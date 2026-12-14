@@ -269,6 +269,8 @@ async function connectPad(page) {
 const setPad = (page, o) => page.evaluate((o) => window.__padSet(o), o);
 
 async function shotTo(page, name, out) {
+  // Sprites from art.js must be loaded (or have failed) before a shot, so the screenshot shows the art.
+  await page.evaluate(() => window.BB.artReady());
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
   const file = path.join(SHOT_DIR, `${name}.png`);
   await page.screenshot({ path: file });

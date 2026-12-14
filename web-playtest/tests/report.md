@@ -1,6 +1,6 @@
 # Playtest acceptance report
 
-Run started: 2026-12-14T16:18:59.532Z
+Run started: 2026-12-14T18:54:56.953Z
 Engine: file:///home/user/ButtonBobins/web-playtest/index.html
 Result: 21/21 passed
 
@@ -20,11 +20,11 @@ Result: 21/21 passed
 | 12 | Game speed 50%, music rate, pause Hush freezes it | PASS | info: 100% moved 5.000 KL in 1 s (run speed is 5.0 in test 2, not here); 100%: player moved 5.000 KL in 1 s (want > 0.5); 50%: moved 2.500 KL (half of 100%: 2.500); 50%: state.t advanced 0.500 s for tickSeconds(1) (want 0.5); 50%: every event t on the 1/60 s step grid; music playbackRate 0.5 at 50% (want 0.5); control: Hush moved 24.000 KL in 300 steps without pause; pause Hush: Hush x 613.097 -> 613.097 over 300 steps (want unchanged) |
 | 13 | Pause: P and Esc toggle, resume, restart | PASS | P opens the pause screen; time stops while paused; Esc resumes (screen hidden: true, t advanced 1 s in 60 steps); btn-resume click: pause shown true, button visible true, hidden after click true, t advanced 1 s in 60 steps; Restart from pause: t 3.05 -> 0.03, x 15.25 -> 0.17 |
 | 14 | Touch multi-touch: sprint drag plus jump | PASS | drag alone: vx 6.500 (6.5), grounded true; drag + jump finger: airborne (grounded false, airtime 0.05); drag still held: vx 6.500 (6.5); held after both fingers: null (shape not documented; checked via vx and airborne state) |
-| 15 | Gamepad: A jumps, left stick X 0.8 sprints | PASS | button A: airborne, vy 16.87; left stick X 0.4 for 0.5 s: vx 5.000 (run 5.0 ±0.05); left stick X 0.6 for 0.5 s: vx 6.500 (sprint 6.5 ±0.05); left stick X 0.8 for 0.5 s: vx 6.500 (6.5 ±0.05) |
+| 15 | Gamepad: A jumps, left stick X 0.8 sprints | PASS | button A: airborne, vy 16.13; left stick X 0.4 for 0.5 s: vx 5.000 (run 5.0 ±0.05); left stick X 0.6 for 0.5 s: vx 6.500 (sprint 6.5 ±0.05); left stick X 0.8 for 0.5 s: vx 6.500 (6.5 ±0.05) |
 | 16 | Portrait shows rotate prompt, landscape hides it | PASS | portrait 390x844: rotate-prompt display flex; landscape 844x390: rotate-prompt display none |
 | 17 | Completability: recorded route clears Level 1 | PASS | clear at frame 9657 of 9657 (x 800.0 KL), assists off, clear card and btn-continue shown |
 | 18 | Text: every BB.textLog entry is a catalog value | PASS | all 21 entries are catalog values or digits (0 distinct digit-only exempt); 1 distinct caption.* strings reached the text log with captions on |
-| 19 | Frame budget: 600 steps under 4 ms each | PASS | 0.041 ms per step (600 steps, 24.8 ms total; limit 4 ms) |
+| 19 | Frame budget: 600 steps under 4 ms each | PASS | 0.026 ms per step (600 steps, 15.6 ms total; limit 4 ms) |
 | 20 | Screenshots: 8 shots at dsf 2 | PASS | all 8 screenshots written \| finale at x 640.02 KL (80% of level.length 800.00 KL) \| files: title.png, options.png, gameplay-start.png, hush-chase.png, finale.png, pause.png, touch-overlay.png, portrait-prompt.png |
 | 21 | Audio: mp3 playable; sfx for jump, throw, cog, clear | PASS | canPlayType('audio/mpeg') = "probably"; sfx ids for jump, throw, cog, clear: kitten-jump, cog-pickup, colour-returns, dust-bunny-wheeze, rider-hit, tumble-fall, ui-tap, bobbin-happy-chirp, throw, night-light-checkpoint, moth-whirr-loop, hush-wave-loop, swap-brothers, flutter-hover, level-clear-jingle (86 sfx, sfxCount 86) |
 

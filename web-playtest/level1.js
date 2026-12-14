@@ -130,9 +130,18 @@
       if (e.hidden) return;
       if (e.state === 'idle' && e.mode === 'fall') {
         // Not visible until it is triggered; its puff shows at the drop point once it is warned.
-        if (e.warned) puff(g, e.trig + (e.y / TU.bunny.fallKLs) * TU.run.runKLs, e.y, 1, E);
+        // Deliberate deviation (review R2): the puff is fitted to a synthetic box at the drop point (0.8 KL,
+        // the same size as the hit box), not to the bunny's own box, which is not drawn before the drop.
+        if (e.warned) {
+          var dx = e.trig + (e.y / TU.bunny.fallKLs) * TU.run.runKLs;
+          if (!E.sprite('bunny_puff', { x0: dx - 0.4, x1: dx + 0.4, y0: e.y - 0.4, y1: e.y + 0.4 })) puff(g, dx, e.y, 1, E);
+        }
         return;
       }
+      // Wheezing (and the warned idle of roll and bonk bunnies) is the puffed pose; otherwise the idle pose.
+      if (e.state === 'wheeze' || (e.state === 'idle' && e.warned)) {
+        if (E.sprite('bunny_puff', e)) return;
+      } else if (E.sprite('bunny_idle', e)) return;
       var k = e.state === 'wheeze' ? Math.min(1, e.t / TU.bunny.wheezeS) : 0;
       if (e.warned && e.state === 'idle') puff(g, e.x, e.y, 1, E);
       if (e.state === 'wheeze') puff(g, e.x, e.y, k, E);
@@ -182,6 +191,7 @@
     },
     draw: function (g, e, E) {
       if (e.hidden) return;
+      if (E.sprite(e.state === 'swoop' ? 'moth_dive' : 'moth_flap', e)) return;
       var flap = 0.35 * Math.sin(2 * Math.PI * TU.moth.wingHz * e.t);
       ink(g, E.hazardInk()); g.fillStyle = '#e7d9a8';
       g.beginPath(); g.ellipse(e.x - 0.3, e.y + 0.1, 0.3, 0.18, -0.5 + flap, 0, Math.PI * 2); g.fill(); g.stroke();
@@ -200,7 +210,8 @@
       var nx = e.base0 + TU.cup.swingAmpKL * Math.sin(ph);
       e.dx = nx - e.x0; e.x0 = nx; e.x1 = nx + e.w;
     },
-    draw: function (g, e) {
+    draw: function (g, e, E) {
+      if (E.sprite('cup', e)) return;
       ink(g, 0.07); g.fillStyle = '#f0a6b8';
       g.fillRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0); g.strokeRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0);
     }
@@ -215,7 +226,9 @@
       e.cracked = 1;
       for (var i = 0; e.reveals && i < e.reveals.length; i++) E.reveal(e.reveals[i]);
     },
-    draw: function (g, e) {
+    draw: function (g, e, E) {
+      // The bowl sprite (2.5:1, the same as its box), or its cracked one once pounced. Placeholder shape if neither loads.
+      if (E.sprite(e.cracked ? 'bowl_cracked' : 'bowl', e)) return;
       ink(g, 0.07); g.fillStyle = e.cracked ? '#f7e7b5' : '#f3d27a';
       g.fillRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0); g.strokeRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0);
     }
@@ -231,7 +244,9 @@
       if (b) { b.hidden = false; b.state = 'falling'; b.vy = 0; }
       E.sfx('ui-tap');
     },
-    draw: function (g, e) {
+    draw: function (g, e, E) {
+      // Both tins are match-safes (design: "a second match-safe"), so both draw tin_match. The cookie tin is a ledge.
+      if (E.sprite('tin_match', e)) return;
       ink(g, 0.07); g.fillStyle = '#b8d8e8';
       g.fillRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0); g.strokeRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0);
     }

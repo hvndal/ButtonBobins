@@ -1,0 +1,212 @@
+[
+  {
+    "name": "shelf_long",
+    "file": "assets/art/shelf_long.png",
+    "w": 480,
+    "h": 92,
+    "source": "Art/Reference/21-platform-kit-acts-i-ii.png component 1 (row 1, col 1: long shelf with brackets)",
+    "sheet": "21",
+    "bbox": [
+      58,
+      68,
+      983,
+      246
+    ]
+  },
+  {
+    "name": "shelf_short",
+    "file": "assets/art/shelf_short.png",
+    "w": 335,
+    "h": 105,
+    "source": "Art/Reference/21-platform-kit-acts-i-ii.png component 3 (row 1, col 2)",
+    "sheet": "21",
+    "bbox": [
+      1071,
+      74,
+      1406,
+      179
+    ]
+  },
+  {
+    "name": "shelf_bracket",
+    "file": "assets/art/shelf_bracket.png",
+    "w": 214,
+    "h": 174,
+    "source": "Art/Reference/21-platform-kit-acts-i-ii.png component 2 (row 1, col 3)",
+    "sheet": "21",
+    "bbox": [
+      1780,
+      70,
+      1994,
+      244
+    ]
+  },
+  {
+    "name": "spoon",
+    "file": "assets/art/spoon.png",
+    "w": 208,
+    "h": 139,
+    "source": "Art/Reference/21-platform-kit-acts-i-ii.png component 9 (row 2, col 1, on its tile)",
+    "sheet": "21",
+    "bbox": [
+      79,
+      275,
+      287,
+      414
+    ]
+  },
+  {
+    "name": "fork",
+    "file": "assets/art/fork.png",
+    "w": 167,
+    "h": 184,
+    "source": "Art/Reference/21-platform-kit-acts-i-ii.png component 5 (row 2, col 2, on its tile)",
+    "sheet": "21",
+    "bbox": [
+      313,
+      230,
+      480,
+      414
+    ]
+  },
+  {
+    "name": "cup",
+    "file": "assets/art/cup.png",
+    "w": 197,
+    "h": 169,
+    "source": "Art/Reference/21-platform-kit-acts-i-ii.png component 6 (row 2, col 3, on its tile)",
+    "sheet": "21",
+    "bbox": [
+      535,
+      245,
+      732,
+      414
+    ]
+  },
+  {
+    "name": "saucer",
+    "file": "assets/art/saucer.png",
+    "w": 191,
+    "h": 127,
+    "source": "Art/Reference/21-platform-kit-acts-i-ii.png component 10 (row 2, col 4, on its tile)",
+    "sheet": "21",
+    "bbox": [
+      786,
+      287,
+      977,
+      414
+    ]
+  },
+  {
+    "name": "shaker",
+    "file": "assets/art/shaker.png",
+    "w": 162,
+    "h": 188,
+    "source": "Art/Reference/21-platform-kit-acts-i-ii.png component 4 (row 2, col 5, spice jar on its tile)",
+    "sheet": "21",
+    "bbox": [
+      1042,
+      226,
+      1204,
+      414
+    ]
+  },
+  {
+    "name": "grill",
+    "file": "assets/art/grill.png",
+    "w": 318,
+    "h": 126,
+    "source": "Art/Reference/21-platform-kit-acts-i-ii.png component 7 (row 2, col 6)",
+    "sheet": "21",
+    "bbox": [
+      1262,
+      254,
+      1580,
+      380
+    ]
+  },
+  {
+    "name": "rolling_pin",
+    "file": "assets/art/rolling_pin.png",
+    "w": 327,
+    "h": 147,
+    "source": "Art/Reference/21-platform-kit-acts-i-ii.png component 8 (row 2, col 7, on its tile)",
+    "sheet": "21",
+    "bbox": [
+      1657,
+      254,
+      1984,
+      401
+    ]
+  },
+  {
+    "name": "counter_strip",
+    "file": "assets/art/counter_strip.png",
+    "w": 480,
+    "h": 40,
+    "source": "Art/Reference/21-platform-kit-acts-i-ii.png component 11 (row 3 band: drawer unit with cream tiled top; gas burner and dough spill above the tile top are cut away)",
+    "sheet": "21",
+    "bbox": [
+      28,
+      526,
+      2020,
+      692
+    ]
+  },
+  {
+    "name": "btn_paw",
+    "file": "assets/art/btn_paw.png",
+    "w": 215,
+    "h": 212,
+    "source": "Art/Reference/12-ui-and-pickups-sheet.png (teal paw disc, above \"PAW BUTTON\" label); circle c=(983,983) r=105",
+    "sheet": "12",
+    "bbox": [
+      876,
+      876,
+      1091,
+      1088
+    ]
+  },
+  {
+    "name": "btn_swap",
+    "file": "assets/art/btn_swap.png",
+    "w": 227,
+    "h": 224,
+    "source": "Art/Reference/12-ui-and-pickups-sheet.png (orange swap disc, above \"SWAP BUTTON\" label); circle c=(1393,980) r=111",
+    "sheet": "12",
+    "bbox": [
+      1280,
+      868,
+      1507,
+      1092
+    ]
+  },
+  {
+    "name": "bg_window",
+    "file": "assets/art/bg_window.png",
+    "w": 548,
+    "h": 596,
+    "source": "Art/Reference/05-act-i-key-art-kitchen.png crop x 1240..1788, y 0..596 (window and curtain only; the earlier crop had both kittens and the sill knob baked in). Made by tools/make_render_fixes.py",
+    "sheet": "05",
+    "bbox": [
+      1240,
+      0,
+      1788,
+      596
+    ]
+  },
+  {
+    "name": "bowl",
+    "file": "assets/art/bowl.png",
+    "w": 500,
+    "h": 200,
+    "source": "Procedural placeholder (no bowl on any Art/Reference sheet; key art 05 bowl has baked English lettering, so it is not cropped). Lidded sugar bowl, flat colour, ink outline. Made by tools/make_render_fixes.py"
+  },
+  {
+    "name": "bowl_cracked",
+    "file": "assets/art/bowl_cracked.png",
+    "w": 500,
+    "h": 200,
+    "source": "As bowl.png, cracked, with a coral thread in the crack. Procedural placeholder. Made by tools/make_render_fixes.py"
+  }
+]

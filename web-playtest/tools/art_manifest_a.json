@@ -1,0 +1,485 @@
+[
+  {
+    "name": "rider_run_1",
+    "file": "assets/art/rider_run_1.png",
+    "w": 309,
+    "h": 355,
+    "source": "Art/Reference/18-brothers-action-pose-sheet.png",
+    "sheet": "18",
+    "bbox": [
+      46,
+      64,
+      355,
+      419
+    ],
+    "fg_px": 54601,
+    "edge_px_unmixed": 1096,
+    "notes": ""
+  },
+  {
+    "name": "rider_run_2",
+    "file": "assets/art/rider_run_2.png",
+    "w": 302,
+    "h": 344,
+    "source": "Art/Reference/18-brothers-action-pose-sheet.png",
+    "sheet": "18",
+    "bbox": [
+      362,
+      76,
+      664,
+      420
+    ],
+    "fg_px": 52543,
+    "edge_px_unmixed": 1148,
+    "notes": ""
+  },
+  {
+    "name": "rider_run_3",
+    "file": "assets/art/rider_run_3.png",
+    "w": 304,
+    "h": 339,
+    "source": "Art/Reference/18-brothers-action-pose-sheet.png",
+    "sheet": "18",
+    "bbox": [
+      662,
+      78,
+      966,
+      417
+    ],
+    "fg_px": 51204,
+    "edge_px_unmixed": 1106,
+    "notes": ""
+  },
+  {
+    "name": "rider_run_4",
+    "file": "assets/art/rider_run_4.png",
+    "w": 298,
+    "h": 315,
+    "source": "Art/Reference/18-brothers-action-pose-sheet.png",
+    "sheet": "18",
+    "bbox": [
+      999,
+      71,
+      1297,
+      386
+    ],
+    "fg_px": 54096,
+    "edge_px_unmixed": 1116,
+    "notes": "Row 1 has six riding poses for five names. Fourth pose used; the stretched frame at x~1319-1606 is left out."
+  },
+  {
+    "name": "rider_land",
+    "file": "assets/art/rider_land.png",
+    "w": 335,
+    "h": 266,
+    "source": "Art/Reference/18-brothers-action-pose-sheet.png",
+    "sheet": "18",
+    "bbox": [
+      1655,
+      175,
+      1990,
+      441
+    ],
+    "fg_px": 48730,
+    "edge_px_unmixed": 1086,
+    "notes": "Dust puffs at both ends."
+  },
+  {
+    "name": "bobbin_flutter",
+    "file": "assets/art/bobbin_flutter.png",
+    "w": 248,
+    "h": 269,
+    "source": "Art/Reference/18-brothers-action-pose-sheet.png",
+    "sheet": "18",
+    "bbox": [
+      80,
+      526,
+      328,
+      795
+    ],
+    "fg_px": 36022,
+    "edge_px_unmixed": 650,
+    "notes": "Bobbin only, with the swirl."
+  },
+  {
+    "name": "button_tumble",
+    "file": "assets/art/button_tumble.png",
+    "w": 391,
+    "h": 216,
+    "source": "Art/Reference/18-brothers-action-pose-sheet.png",
+    "sheet": "18",
+    "bbox": [
+      455,
+      607,
+      846,
+      823
+    ],
+    "fg_px": 38121,
+    "edge_px_unmixed": 656,
+    "notes": "Speed lines included."
+  },
+  {
+    "name": "button_glide",
+    "file": "assets/art/button_glide.png",
+    "w": 422,
+    "h": 211,
+    "source": "Art/Reference/18-brothers-action-pose-sheet.png",
+    "sheet": "18",
+    "bbox": [
+      978,
+      605,
+      1400,
+      816
+    ],
+    "fg_px": 45514,
+    "edge_px_unmixed": 706,
+    "notes": ""
+  },
+  {
+    "name": "button_throw",
+    "file": "assets/art/button_throw.png",
+    "w": 294,
+    "h": 290,
+    "source": "Art/Reference/18-brothers-action-pose-sheet.png",
+    "sheet": "18",
+    "bbox": [
+      1509,
+      568,
+      1803,
+      858
+    ],
+    "fg_px": 41684,
+    "edge_px_unmixed": 823,
+    "notes": "Thrown matchbox (row 2, top right) is excluded; it is the matchbox prop."
+  },
+  {
+    "name": "pair_headbutt",
+    "file": "assets/art/pair_headbutt.png",
+    "w": 480,
+    "h": 312,
+    "source": "Art/Reference/18-brothers-action-pose-sheet.png",
+    "sheet": "18",
+    "bbox": [
+      40,
+      942,
+      533,
+      1262
+    ],
+    "fg_px": 62684,
+    "edge_px_unmixed": 1423,
+    "notes": ""
+  },
+  {
+    "name": "bobbin_leap",
+    "file": "assets/art/bobbin_leap.png",
+    "w": 245,
+    "h": 222,
+    "source": "Art/Reference/18-brothers-action-pose-sheet.png",
+    "sheet": "18",
+    "bbox": [
+      562,
+      998,
+      807,
+      1220
+    ],
+    "fg_px": 25114,
+    "edge_px_unmixed": 680,
+    "notes": "Bobbin and its motion lines only. The orange kitten standing beside it in the same cell is excluded."
+  },
+  {
+    "name": "button_fall",
+    "file": "assets/art/button_fall.png",
+    "w": 293,
+    "h": 269,
+    "source": "Art/Reference/18-brothers-action-pose-sheet.png",
+    "sheet": "18",
+    "bbox": [
+      1054,
+      985,
+      1347,
+      1254
+    ],
+    "fg_px": 34333,
+    "edge_px_unmixed": 793,
+    "notes": "Stars included."
+  },
+  {
+    "name": "pair_dash",
+    "file": "assets/art/pair_dash.png",
+    "w": 480,
+    "h": 194,
+    "source": "Art/Reference/18-brothers-action-pose-sheet.png",
+    "sheet": "18",
+    "bbox": [
+      1383,
+      1003,
+      1998,
+      1251
+    ],
+    "fg_px": 84934,
+    "edge_px_unmixed": 539,
+    "notes": "Speed lines included."
+  },
+  {
+    "name": "bunny_idle",
+    "file": "assets/art/bunny_idle.png",
+    "w": 285,
+    "h": 223,
+    "source": "Art/Reference/19-enemy-roster-sheet.png",
+    "sheet": "19",
+    "bbox": [
+      92,
+      118,
+      377,
+      341
+    ],
+    "fg_px": 39045,
+    "edge_px_unmixed": 1422,
+    "notes": "Dust Bunny. Tint: the main body (low saturation, luma 95 to 223, outside the eye whites dilated 3 px, not aqua) is set to RGB = luma * (196,168,130) / luma(196,168,130), so each pixel keeps its luminance. Ink (luma < 95) and the two eye whites are untouched.",
+    "tint": {
+      "target_rgb": [
+        196,
+        168,
+        130
+      ],
+      "method": "luma-preserving scale",
+      "body_lum_range": [
+        95,
+        223
+      ],
+      "eye_white_threshold": 213,
+      "eye_min_px": 30,
+      "eye_dilate_px": 3,
+      "aqua_rule": "G-R>=8 or B-R>=8 excluded",
+      "body_region": "main connected group of the selection"
+    }
+  },
+  {
+    "name": "bunny_puff",
+    "file": "assets/art/bunny_puff.png",
+    "w": 385,
+    "h": 284,
+    "source": "Art/Reference/19-enemy-roster-sheet.png",
+    "sheet": "19",
+    "bbox": [
+      446,
+      58,
+      831,
+      342
+    ],
+    "fg_px": 58448,
+    "edge_px_unmixed": 2587,
+    "notes": "Dust Bunny puffed out. Its spray drops (pale aqua) are separate parts and are not tinted. Tint: the main body (low saturation, luma 95 to 223, outside the eye whites dilated 3 px, not aqua) is set to RGB = luma * (196,168,130) / luma(196,168,130), so each pixel keeps its luminance. Ink (luma < 95) and the two eye whites are untouched.",
+    "tint": {
+      "target_rgb": [
+        196,
+        168,
+        130
+      ],
+      "method": "luma-preserving scale",
+      "body_lum_range": [
+        95,
+        223
+      ],
+      "eye_white_threshold": 213,
+      "eye_min_px": 30,
+      "eye_dilate_px": 3,
+      "aqua_rule": "G-R>=8 or B-R>=8 excluded",
+      "body_region": "main connected group of the selection"
+    }
+  },
+  {
+    "name": "moth_flap",
+    "file": "assets/art/moth_flap.png",
+    "w": 283,
+    "h": 303,
+    "source": "Art/Reference/19-enemy-roster-sheet.png",
+    "sheet": "19",
+    "bbox": [
+      926,
+      50,
+      1209,
+      353
+    ],
+    "fg_px": 49858,
+    "edge_px_unmixed": 3107,
+    "notes": "Moth with torch, wings level. A grey ground shadow under the feet is kept."
+  },
+  {
+    "name": "moth_dive",
+    "file": "assets/art/moth_dive.png",
+    "w": 480,
+    "h": 309,
+    "source": "Art/Reference/19-enemy-roster-sheet.png",
+    "sheet": "19",
+    "bbox": [
+      1351,
+      75,
+      1872,
+      410
+    ],
+    "fg_px": 65273,
+    "edge_px_unmixed": 4080,
+    "notes": "Moth diving with torch. The torch beam is included, so the sprite is wider than the moth."
+  },
+  {
+    "name": "matchbox",
+    "file": "assets/art/matchbox.png",
+    "w": 151,
+    "h": 224,
+    "source": "Art/Reference/20-throwables-pickups-prop-sheet.png",
+    "sheet": "20",
+    "bbox": [
+      27,
+      181,
+      178,
+      405
+    ],
+    "fg_px": 26935,
+    "edge_px_unmixed": 1042,
+    "notes": "Intact."
+  },
+  {
+    "name": "matchbox_broken",
+    "file": "assets/art/matchbox_broken.png",
+    "w": 138,
+    "h": 223,
+    "source": "Art/Reference/20-throwables-pickups-prop-sheet.png",
+    "sheet": "20",
+    "bbox": [
+      209,
+      182,
+      347,
+      405
+    ],
+    "fg_px": 24335,
+    "edge_px_unmixed": 1061,
+    "notes": "Cracked box (row 1, col 2). The box with spilled matches to its right is not used."
+  },
+  {
+    "name": "tin_match",
+    "file": "assets/art/tin_match.png",
+    "w": 249,
+    "h": 285,
+    "source": "Art/Reference/20-throwables-pickups-prop-sheet.png",
+    "sheet": "20",
+    "bbox": [
+      45,
+      498,
+      294,
+      783
+    ],
+    "fg_px": 49589,
+    "edge_px_unmixed": 1651,
+    "notes": "Open match tin."
+  },
+  {
+    "name": "tin_cookie",
+    "file": "assets/art/tin_cookie.png",
+    "w": 337,
+    "h": 263,
+    "source": "Art/Reference/20-throwables-pickups-prop-sheet.png",
+    "sheet": "20",
+    "bbox": [
+      1678,
+      523,
+      2015,
+      786
+    ],
+    "fg_px": 60323,
+    "edge_px_unmixed": 1868,
+    "notes": "Open green tin."
+  },
+  {
+    "name": "cog",
+    "file": "assets/art/cog.png",
+    "w": 244,
+    "h": 260,
+    "source": "Art/Reference/20-throwables-pickups-prop-sheet.png",
+    "sheet": "20",
+    "bbox": [
+      48,
+      919,
+      292,
+      1179
+    ],
+    "fg_px": 36417,
+    "edge_px_unmixed": 3111,
+    "notes": "Windows between spokes keyed out (paper-coloured pockets)."
+  },
+  {
+    "name": "cog_edge",
+    "file": "assets/art/cog_edge.png",
+    "w": 149,
+    "h": 263,
+    "source": "Art/Reference/20-throwables-pickups-prop-sheet.png",
+    "sheet": "20",
+    "bbox": [
+      327,
+      917,
+      476,
+      1180
+    ],
+    "fg_px": 19243,
+    "edge_px_unmixed": 2405,
+    "notes": "Turning edge-on, with its motion lines (light grey arcs, kept)."
+  },
+  {
+    "name": "ribbon",
+    "file": "assets/art/ribbon.png",
+    "w": 261,
+    "h": 272,
+    "source": "Art/Reference/20-throwables-pickups-prop-sheet.png",
+    "sheet": "20",
+    "bbox": [
+      543,
+      936,
+      804,
+      1208
+    ],
+    "fg_px": 40888,
+    "edge_px_unmixed": 2735,
+    "notes": "Coral bow."
+  },
+  {
+    "name": "nightlight_off",
+    "file": "assets/art/nightlight_off.png",
+    "w": 218,
+    "h": 328,
+    "source": "Art/Reference/20-throwables-pickups-prop-sheet.png",
+    "sheet": "20",
+    "bbox": [
+      871,
+      880,
+      1089,
+      1208
+    ],
+    "fg_px": 47044,
+    "edge_px_unmixed": 1826,
+    "notes": ""
+  },
+  {
+    "name": "nightlight_lit",
+    "file": "assets/art/nightlight_lit.png",
+    "w": 215,
+    "h": 328,
+    "source": "Art/Reference/20-throwables-pickups-prop-sheet.png",
+    "sheet": "20",
+    "bbox": [
+      1157,
+      881,
+      1372,
+      1209
+    ],
+    "fg_px": 52828,
+    "edge_px_unmixed": 714,
+    "notes": "Pale hard-cut glow on the right edge of the moon is kept."
+  },
+  {
+    "name": "bobbin_dazed",
+    "file": "assets/art/bobbin_dazed.png",
+    "w": 297,
+    "h": 282,
+    "source": "assets/art/bobbin_leap.png, largest alpha component (Bobbin body only), tilted 16 degrees, three dizzy stars. Interim: no painted dazed pose yet. Made by tools/make_render_fixes.py"
+  }
+]
