@@ -512,7 +512,10 @@
       var b = S.ents[P.carry];
       b.hidden = true; b.state = 'gone';
       P.carry = -1;
-    }
+    },
+    // Render-only: level kinds draw their sprite through these (false means draw the placeholder).
+    sprite: function (name, box) { return drawSprite(name, box); },
+    spriteOk: artOk
   };
   window.BBENG = { defineKind: defineKind, E: E };
 
@@ -1026,7 +1029,145 @@
 
   // ---------- rendering ----------
   var cv = null, g = null;
-  var view = { sc: 1, camX: 0, camBottom: 0, w: 1, h: 1, dpr: 1, lead: CAM.leadRun, vh: VIEW_W };
+  var view = { sc: 1, camX: 0, camBottom: 0, w: 1, h: 1, dpr: 1, lead: CAM.leadRun, vh: VIEW_W,
+    airWas: false, landF: -999 };   // render-only memo: the last landing frame, for the rider_land pose
+
+  // ---------- art: sliced sprites (art.js manifest) ----------
+  // Images load once, at script start. Nothing reads pixel data, so file:// is fine. A failed image is
+  // counted and skipped. The onerror handler adds no message of its own, but Chromium logs every failed
+  // image load as a console error (net::ERR_FILE_NOT_FOUND), so a build that ships art.js without
+  // assets/art/ fails Test 1 (zero console errors). Its kind keeps the placeholder shape.
+  var ART = { list: {}, total: 0, done: 0, resolve: null, ready: null };
+  ART.ready = new Promise(function (res) { ART.resolve = res; });
+  (function loadArt() {
+    var man = window.BB_ART_MANIFEST || {};
+    var names = Object.keys(man);
+    ART.total = names.length;
+    if (!names.length) { ART.resolve(); return; }
+    function settle() { ART.done++; if (ART.done >= ART.total) ART.resolve(); }
+    names.forEach(function (name) {
+      var m = man[name];
+      var a = { img: new Image(), w: m.w, h: m.h, ok: false };
+      ART.list[name] = a;
+      a.img.onload = function () { a.ok = a.img.naturalWidth > 0; settle(); };
+      a.img.onerror = function () { settle(); };
+      a.img.src = m.src;
+    });
+  })();
+  function artOk(name) { var a = ART.list[name]; return !!(a && a.ok); }
+
+  // Draws sprite a with its left edge at x, its bottom at y0 and its height H (KL). The world transform
+  // flips y, so the image is flipped back here to stand upright. Returns the drawn width in KL.
+  function blit(a, x, y0, H) {
+    var k = H / a.h;
+    g.save();
+    g.translate(x, y0);
+    g.scale(k, -k);
+    g.drawImage(a.img, 0, -a.h, a.w, a.h);
+    g.restore();
+    return a.w * k;
+  }
+
+  // Fits a sprite to a box: height = box height, uniform scale, bottom-centre on the box's bottom edge.
+  // Returns false (caller draws its placeholder) when the sprite has not loaded.
+  function drawSprite(name, box) {
+    var a = ART.list[name];
+    if (!a || !a.ok) return false;
+    var H = box.y1 - box.y0;
+    if (!(H > 0)) return false;
+    var W = a.w * H / a.h;
+    blit(a, (box.x0 + box.x1) * 0.5 - W * 0.5, box.y0, H);
+    return true;
+  }
+
+  // Tiles a sprite along a ledge at the box height, clipped to the box. Deliberate deviation from the
+  // one bottom-centre fit (review R2): one fit of shelf_long (5.2:1) on a 27 KL shelf would leave most of
+  // the walking surface bare, so the shelf repeats instead. Render only; the box is unchanged.
+  function drawSpriteRow(name, box) {
+    var a = ART.list[name];
+    if (!a || !a.ok) return false;
+    var H = box.y1 - box.y0;
+    if (!(H > 0)) return false;
+    var tw = a.w * H / a.h;
+    g.save();
+    g.beginPath(); g.rect(box.x0, box.y0, box.x1 - box.x0, H); g.clip();
+    for (var x = box.x0; x < box.x1; x += tw) blit(a, x, box.y0, H);
+    g.restore();
+    return true;
+  }
+
+  // Floor: counter_strip is tiled with its top edge on the walking surface (y1), at a fixed height on screen.
+  // Tiles are world-aligned so they do not slide with the camera, and clipped to the floor's own span.
+  // Deliberate deviation from the box fit (review R2): the floor box runs from y -20 to 0, so a fit to
+  // the box would draw a 20 KL counter. The strip is FLOOR_ART_KL high instead.
+  var FLOOR_ART_KL = 1.0;
+  function drawFloorArt(e) {
+    var a = ART.list.counter_strip;
+    if (!a || !a.ok) return false;
+    var H = FLOOR_ART_KL, tw = a.w * H / a.h, y0 = e.y1 - H;
+    var xs = Math.max(e.x0, view.camX - tw), xe = Math.min(e.x1, view.camX + VIEW_W + tw);
+    g.save();
+    g.beginPath(); g.rect(e.x0, y0, e.x1 - e.x0, H); g.clip();
+    for (var x = Math.floor(xs / tw) * tw; x < xe; x += tw) blit(a, x, y0, H);
+    g.restore();
+    return true;
+  }
+
+  // Shelf choice: whichever of shelf_long and shelf_short has the aspect nearer the box's.
+  function shelfName(e) {
+    var ratio = (e.x1 - e.x0) / Math.max(EPS, e.y1 - e.y0);
+    var long = ART.list.shelf_long, short = ART.list.shelf_short;
+    if (!long || !short) return null;
+    var dl = Math.abs(ratio - long.w / long.h), ds = Math.abs(ratio - short.w / short.h);
+    return dl < ds ? 'shelf_long' : 'shelf_short';
+  }
+
+  // Cogs spin on screen: cog and cog_edge alternate four times a second (a render-only frame choice).
+  var COG_SPIN_FRAMES = Math.round(FPS / 4);
+
+  // Backdrop: bg_window fills the view, mirrored on alternate tiles and scrolled at half the camera speed.
+  // The gradient stays as the fallback until the window art has loaded.
+  var BG_PARALLAX = 0.5;
+  function drawWindowBackdrop() {
+    var a = ART.list.bg_window;
+    if (!a || !a.ok) return;
+    var th = view.h, tw = a.w * th / a.h;
+    var off = -view.camX * view.sc * BG_PARALLAX;
+    for (var i = Math.floor(-off / tw); off + i * tw < view.w; i++) {
+      var x = off + i * tw;
+      if (i & 1) {
+        g.save(); g.translate(x + tw, 0); g.scale(-1, 1); g.drawImage(a.img, 0, 0, tw, th); g.restore();
+      } else {
+        g.drawImage(a.img, x, 0, tw, th);
+      }
+    }
+  }
+
+  // Rider pose from read-only state. Order matters: a tumble and a wall-kick override the rest.
+  var RUN_POSES = ['rider_run_1', 'rider_run_2', 'rider_run_3', 'rider_run_4'];
+  var LAND_FRAMES = Math.round(0.2 * FPS);     // rider_land shows for 0.2 s after touchdown
+  var THROW_POSE_S = 0.25;                     // button_throw shows for 0.25 s after a release
+  function riderPose() {
+    var f = S.frame;
+    if (P.rider === 'dazed') return P.grounded ? 'button_tumble' : 'button_fall';
+    if (!P.grounded && P.lockUntil > f) return 'bobbin_leap';
+    if (P.flut) return 'bobbin_flutter';
+    for (var i = EVTS.length - 1; i >= 0 && EVTS[i].t >= S.simT - THROW_POSE_S; i--) {
+      if (EVTS[i].type === 'throw') return 'button_throw';
+    }
+    if (P.pounce) return 'pair_headbutt';
+    if (!P.grounded) return 'button_glide';
+    if (f - view.landF < LAND_FRAMES) return 'rider_land';
+    if (P.vx >= SPRINT - EPS) return 'pair_dash';
+    return RUN_POSES[Math.floor(f * 12 / FPS) % 4];   // 12 frames a second of sim time
+  }
+
+  // Landing memo: runs once per rendered frame, after the camera. Touchdown is an air-to-ground edge.
+  function noteLanding() {
+    if (!P) return;
+    if (!P.grounded) view.airWas = true;
+    else if (view.airWas) { view.airWas = false; view.landF = S.frame; }
+  }
 
   function resize() {
     if (!cv) return;
@@ -1067,6 +1208,7 @@
     gr.addColorStop(1, '#b57c84');
     g.fillStyle = gr;
     g.fillRect(0, 0, view.w, view.h);
+    drawWindowBackdrop();
   }
 
   function inkW(px) { return px / view.sc; }
@@ -1110,33 +1252,42 @@
       // Drawn from its collision box: the walking surface is the top edge at y1, with an ink line.
       g.fillStyle = '#2f8f8a'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.07);
       g.fillRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0);
+      drawFloorArt(e);
       g.beginPath(); g.moveTo(e.x0, e.y1); g.lineTo(e.x1, e.y1); g.stroke();
     } else if (e.k === 'ledge') {
+      var shelf = shelfName(e);
+      if (shelf && drawSpriteRow(shelf, e)) return;
       g.fillStyle = '#5fb8b2'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.07);
       g.fillRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0); g.strokeRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0);
     } else if (e.k === 'wall') {
+      if (drawSprite('shaker', e)) return;
       g.fillStyle = '#9fd0e4'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.09);
       g.fillRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0); g.strokeRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0);
     } else if (e.k === 'hazard') {
       drawHazard(e);
     } else if (e.k === 'cog') {
       if (e.done) return;
+      if (drawSprite(Math.floor(S.frame / COG_SPIN_FRAMES) % 2 ? 'cog_edge' : 'cog', e)) return;
       drawCog(e.x, e.y);
     } else if (e.k === 'ribbon') {
       if (e.done) return;
       if (e.gate && !S.flags[e.gate]) return;
+      if (drawSprite('ribbon', e)) return;
       g.fillStyle = '#ff7a6b'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.07);
       g.beginPath(); g.moveTo(e.x - 0.35, e.y - 0.25); g.lineTo(e.x + 0.35, e.y - 0.25);
       g.lineTo(e.x + 0.2, e.y + 0.1); g.lineTo(e.x + 0.35, e.y + 0.4); g.lineTo(e.x - 0.35, e.y + 0.4); g.lineTo(e.x - 0.2, e.y + 0.1);
       g.closePath(); g.fill(); g.stroke();
     } else if (e.k === 'nl') {
+      if (drawSprite(e.lit ? 'nightlight_lit' : 'nightlight_off', e)) return;
       g.fillStyle = e.lit ? '#ffd27a' : '#c9a98a'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.07);
       g.fillRect(e.x - 0.18, 0, 0.36, 0.7); g.strokeRect(e.x - 0.18, 0, 0.36, 0.7);
       g.beginPath(); g.arc(e.x, 0.9, 0.2, 0, Math.PI * 2); g.fill(); g.stroke();
     } else if (e.k === 'box') {
+      if (drawSprite('matchbox', e)) return;
       g.fillStyle = '#c8443a'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.07);
       g.fillRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0); g.strokeRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0);
     } else if (e.k === 'target') {
+      if (drawSprite('spoon', e)) return;
       g.fillStyle = '#f3d27a'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.07);
       g.fillRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0); g.strokeRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0);
     }
@@ -1149,6 +1300,17 @@
     g.beginPath(); g.arc(x, y, 0.09, 0, Math.PI * 2); g.fill();
   }
 
+  // Solo poses show one kitten's sprite. While the pair is together, the kitten a pose leaves out is drawn
+  // first, behind the pose, each from its own box, so both stay on screen (review V-2). A dazed pair is not
+  // together, so the tumble poses are not listed here.
+  var SOLO_POSE = {
+    bobbin_flutter: { who: 'bobbin', partner: 'button_throw' },
+    bobbin_leap: { who: 'bobbin', partner: 'button_throw' },
+    button_glide: { who: 'button', partner: 'bobbin_flutter' },
+    button_throw: { who: 'button', partner: 'bobbin_flutter' }
+  };
+  var BOBBIN_BOX_H = 1.0;   // Bobbin's own box, in KL: his placeholder reaches 1.0 (the thimble top)
+
   function drawPlayer() {
     var lw = inkW(view.sc * 0.09);
     var x = P.x, y = P.y;
@@ -1156,6 +1318,24 @@
     var bobbinY = y;
     // Reduce flashing: the dazed bob (a flicker) is not drawn.
     if (P.rider === 'dazed' && !O.reduceFlashing) bobbinY = y + (S.frame % DAZED_BOB_FRAMES < DAZED_BOB_FRAMES / 2 ? DAZED_BOB : 0);
+    // Each kitten's own box, used by the solo sprites: Bobbin's placeholder extent, and Button's (centre bx).
+    var bx = P.leader === 'button' ? x + 0.08 : x - 0.1;
+    var bobbinBox = { x0: bobbinX - 0.32, x1: bobbinX + 0.32, y0: bobbinY, y1: bobbinY + BOBBIN_BOX_H };
+    var buttonBox = { x0: bx - 0.42, x1: bx + 0.42, y0: y, y1: y + BODY_H };
+    var bodyBox = { x0: x - BODY_W * 0.5, x1: x + BODY_W * 0.5, y0: y, y1: y + BODY_H };
+    // Rider pose: one sprite for the pair, fitted to the body box (bottom-centre on P.x, P.y). If it is drawn,
+    // the placeholders are skipped, except Bobbin's when dazed: he has no solo art, so his shape stays.
+    var pose = riderPose();
+    var solo = P.rider === 'together' ? SOLO_POSE[pose] : null;
+    if (solo && artOk(pose) && artOk(solo.partner)) {
+      drawSprite(solo.partner, solo.who === 'bobbin' ? buttonBox : bobbinBox);   // partner first, behind
+      drawSprite(pose, solo.who === 'bobbin' ? bobbinBox : buttonBox);
+      return;
+    }
+    var art = drawSprite(pose, bodyBox);
+    if (art && P.rider !== 'dazed') return;
+    // Dazed: Bobbin's own dazed sprite, in front of Button's tumble.
+    if (art && drawSprite('bobbin_dazed', bobbinBox)) return;
     // Bobbin (creamy white, thick ink outline, red bandana, blue-tinted thimble)
     g.lineWidth = lw * 1.4;
     if (P.flut) { g.fillStyle = '#f8e9ff'; g.strokeStyle = '#1c1a2b'; g.beginPath();
@@ -1166,6 +1346,7 @@
     g.fillRect(bobbinX - 0.3, bobbinY + 0.5, 0.6, 0.1);
     g.fillStyle = '#9fb8e0';
     g.beginPath(); g.arc(bobbinX, bobbinY + 0.85, 0.16, 0, Math.PI * 2); g.fill(); g.stroke();
+    if (art) return;   // dazed: the tumble sprite is Button, so his placeholder is not drawn
     // Button (ginger body, cream muzzle and belly, charcoal paws, forest-green bandana, gold bell)
     var bx = P.leader === 'button' ? x + 0.08 : x - 0.1;
     g.lineWidth = lw;
@@ -1275,9 +1456,10 @@
   function renderFrame() {
     if (!cv) return;
     g.setTransform(1, 0, 0, 1, 0, 0);
+    if (S) updateCamera();
     drawBackground();
     if (S) {
-      updateCamera();
+      noteLanding();
       drawWorld();
       drawHud();
     }
@@ -1356,6 +1538,26 @@
   }
 
   function applyLeftHanded() { dom.touch.classList.toggle('lefty', !!O.leftHanded); }
+
+  // Touch discs: the paw disc on Jump and the swap disc on Swap. Only the background changes; the size,
+  // the border width (kept, transparent) and the tap area stay as they are. Other buttons keep their fill.
+  function applyTouchArt() {
+    var man = window.BB_ART_MANIFEST || {};
+    [[dom.btnJump, 'btn_paw'], [dom.btnSwap, 'btn_swap']].forEach(function (p) {
+      var el = p[0], name = p[1];
+      if (!el || !artOk(name)) return;
+      var st = el.style;
+      st.backgroundImage = 'url("' + man[name].src + '")';
+      st.backgroundSize = 'contain';
+      st.backgroundRepeat = 'no-repeat';
+      st.backgroundPosition = 'center';
+      st.backgroundColor = 'transparent';
+      st.borderColor = 'transparent';
+      // The label sits over the disc's icon: cream with an ink halo keeps it readable on both discs.
+      st.color = '#fff6e0';
+      st.textShadow = '0 0 3px #1c1a2b, 0 0 3px #1c1a2b, 0 0 2px #1c1a2b';
+    });
+  }
 
   // ---------- touch ----------
   function bindTouch() {
@@ -1487,6 +1689,7 @@
     pendingMask = 0; pendingDir = -1;
     dev.kb = 0; dev.touch = 0; dev.touchAxis = 0; dev.touchDown = 0; dev.gp = 0;
     optOpen = false; optFromPause = false;
+    view.airWas = false; view.landF = -999;
     if (testMode) T('app.name');
     buildRun(levelId || 1, lastOpts);
     dom.captionUntil = 0;
@@ -1547,6 +1750,8 @@
       return optsCopy();
     },
     tuningFrozen: true,
+    // Resolves when every sprite in art.js has loaded or failed (a failed one keeps its placeholder).
+    artReady: function () { return ART.ready; },
     live: function (on) { live = !!on; return live; },
     audio: function () {
       return { music: audioState.track, playbackRate: audioState.el ? audioState.el.playbackRate : O.gameSpeed,
@@ -1611,6 +1816,7 @@
     dom.clearSlots = [document.getElementById('slot-0'), document.getElementById('slot-1'), document.getElementById('slot-2')];
     dom.rotate = document.getElementById('rotate-prompt');
     dom.ready = true;
+    ART.ready.then(applyTouchArt);
     dom.captionText = null; dom.captionUntil = 0;
 
     applyStaticText();
