@@ -280,6 +280,19 @@ Each test name is a row in the report.
 - Music sync is approximate on the web.
 - Apex float is ON per spec. Its effect is in the jump table above.
 
+## Known gaps in the first playable build
+
+Recorded from the first full run. Each one is open; none is hidden by a test.
+
+- **Ribbons.** The route collects 0 of 3 Lost Ribbons. The highest cup (r2) is reachable from the teacups by a jump onto the hanging cup, then a jump. r1 is revealed only after the first bowl's crust is pounced, and r3 only after the cookie-tin lid is tipped. Neither hidden ribbon is tested.
+- **The Hush never closes.** `hush.chaseKLs` is 4.8, below `run.runKLs` 5.0, so a run-pace player is never caught. Test 20's hush-chase shot requires the Hush within 15 KL. That is a playtest threshold, not a number from this spec. Owner: set `chaseKLs` above run speed and below sprint (5.8 is a candidate). That changes the route, so re-record it.
+- **Cogs.** Level 1 places 46 cogs. `collect.cogsPerLevelPlaytest` says 40. Owner: pick one.
+- **One-thumb mode keeps Special.** The "One-thumb" section says only jump, throw and swap remain. The finale pit at 770 to 776 needs Flutter, and an assist must never lock the clear. Owner decision.
+- **Touch buttons are translucent.** Jump reads olive over teal and Throw reads butter over pink. The art rules say touchable things are flat-coloured. Owner: decide whether on-screen controls are in scope.
+- **Route margin.** The recorded route clears on frame 9657 of 9657, with no spare frames. After any timing change, re-record with `node web-playtest/tests/record-route.js` (writes `tests/route1.json`), then run the suite.
+- **Bobbin's thimble** is drawn pale blue-silver (`#9fb8e0`) so that grey stays the Hush's colour. The art brief says silver.
+- **Platform.** Chromium only. iOS Safari, real multi-touch on a phone, and audio unlock on iOS are unverified.
+
 ## Acceptance for the whole task
 
 - Every test in the list above passes in headless Chromium, with screenshots saved.
