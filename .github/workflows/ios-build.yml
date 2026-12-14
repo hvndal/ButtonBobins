@@ -2,6 +2,11 @@ name: iOS build
 
 on:
   push:
+    paths-ignore:
+      - 'web-playtest/**'
+      - 'docs/**'
+      - 'appstore/**'
+      - '*.md'
   workflow_dispatch:
 
 jobs:
