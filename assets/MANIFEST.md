@@ -4,7 +4,7 @@ Everything made so far lives in two places. Claude Code pulls it into the projec
 
 ## ElevenLabs flow "Button & Bobbin: art and sound"
 Flow id: `IZjCCzbMSckM72Mazm5i` (https://elevenlabs.io/app/flows/IZjCCzbMSckM72Mazm5i)
-Each node holds one asset and its prompt. Pull the newest completed generation of every node (ElevenLabs MCP: `creative_get_flow`, then `creative_get_generations` or `creative_get_flow_run_status`, then download each `master_url`). Skip the four teaser nodes labelled "Not used" and any node with no completed generation (the Act I cliffhanger cue J6 may be empty).
+Each node holds one asset and its prompt. Pull the newest completed generation of every node (ElevenLabs MCP: `creative_get_flow`, then `creative_get_generations` or `creative_get_flow_run_status`, then download each `full_res_url`; the signed links expire, so re-fetch them if a download returns 403). Skip the four teaser nodes labelled "Not used" and any node with no completed generation (the Act I cliffhanger cue J6 may be empty).
 
 Save as:
 - Images: `Art/Reference/<two-digit number>-<kebab-case label>.png`
@@ -28,8 +28,8 @@ Key nodes:
 | Title screen | 79P3ekMfvhV3QK9lUaKk |
 | Act I key art | BzZsUbyn0WwO5zfs38En |
 | Main theme M1 | zUHbBAb8FyQzJWPH7geg |
-| Boss themes M9 to M12 | 5fn3LM4C6XQ2meTwD374, zDB85FWYQBDIhvTGQzRq, mPPwBFpXhtWpDlQTwOb0, aw0l8m3HKDbamneHZw9Z |
-| Jingles J1 to J3 | ROWVqU24aorNqKnmQcwc, 0MMYk6QvSz8xvYDQRgQ5, frQAdBANBxSdUNHxHQcp |
+| Boss themes M9 to M12 | YhonIhY8Y7K7DeJHsshn, MbKraOESK4EUOY7NHGtw, EqxhMlXy8Re1LkopDMA6, rHskNoxXIOTZGsoZsiMx |
+| Jingles J1 to J3 | rK2cGQgYSr9bGHvxUVIQ, eDT4UvaH312gzAyalLvS, wNaM72ikuVMvwcom1u5Z |
 
 The full list of 14 first-round images, 14 music cues, 51 sound effects and what each is for is in `docs/art-and-audio.md`.
 

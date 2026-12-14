@@ -10,7 +10,7 @@ Pulled from the ElevenLabs flow `IZjCCzbMSckM72Mazm5i` on the milestone M2 run. 
 ## Corrections against the planning lists
 - The "boss theme" and "jingle" IDs in `assets/MANIFEST.md` (5fn3…, zDB85…, mPPw…, aw0l…, ROWVqU…, 0MMYk…, frQAd…) are session IDs, not node or generation IDs. The generation IDs used here come from the flow nodes. Fix MANIFEST before anyone re-pulls.
 - SFX S11 label corrected from `hush-wave-loop-loop` to `hush-wave-loop.caf`.
-- SFX S42 (`steam-blast`) was generated from a kettle-whistle prompt. The name is kept from the plan. Rename if it should be `kettle-whistle`.
+- SFX S42 is named `steam-blast.caf` because `docs/art-and-audio.md` lists a steam blast as a hazard. The audio itself sounds like a kettle whistle (its prompt said so). Regenerate it with a steam-blast prompt before the Act III hazard work (M9 to M13). It is not a blocker for M3.
 - Teaser nodes 16, 17, T1 and the "Not used" video are not downloaded.
 
 ## Files
