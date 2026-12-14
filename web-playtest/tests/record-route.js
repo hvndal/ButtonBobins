@@ -1,0 +1,224 @@
+// Records a Level 1 route through the BB API only (no engine internals, no god mode, no hand edits).
+//
+// Usage (from the repo root):
+//   node web-playtest/tests/record-route.js                    record the route and write tests/route1.json
+//   node web-playtest/tests/record-route.js --scout            run the bot and dump the obstacle map, events and
+//                                                              flight trace to the scratchpad (no route file)
+//   node web-playtest/tests/record-route.js --cfg='{"k":1}'    override bot tuning fields for one run
+//
+// The bot reads BB.state() each step, picks inputs, calls BB.setInput, then BB.advance(1). Deaths and
+// restarts are part of the route: the bot keeps playing from the last night-light.
+
+const path = require('path');
+const fs = require('fs');
+const { pathToFileURL } = require('url');
+
+const PLAYTEST_DIR = path.resolve(__dirname, '..');
+const TESTS_DIR = __dirname;
+const INDEX_URL = pathToFileURL(path.join(PLAYTEST_DIR, 'index.html')).href;
+const ROUTE_PATH = path.join(TESTS_DIR, 'route1.json');
+const SCRATCH = '/tmp/claude-0/s/310881475680/scratchpad';
+const CAP_SECONDS = 600;          // game-time cap (task: 600 s)
+const CAP_FRAMES = CAP_SECONDS * 60;
+const CHUNK = 600;                 // frames per page.evaluate call
+const TAIL = 0;                    // the sim freezes on the clear card, so no frames are recorded after it
+
+// Bot tuning only. Game numbers come from tuning/tuning.json; these say when the bot presses inputs.
+const DEFAULT_CFG = {
+  trig: 1.2,        // KL before a short obstacle's leading edge to start a jump
+  hold: 28,         // frames of jump held for a short obstacle (about the apex time)
+  longGap: 4,       // gap width (KL) that needs the flutter
+  longTrig: 0.3,    // KL before a long gap's leading edge to take off
+  longHold: 240,    // frames of jump held through a long-gap flight (apex float, then the fall)
+  flutVy: 1.0,      // press flutter when |vy| is at most this (near the apex)
+  tail: TAIL,       // frames kept after the clear
+  swapDist: 3,      // KL before a long gap to swap so Bobbin leads
+  sprintDist: 0,    // KL before a long gap to hold right (sprint); 0 = off
+  throwOnce: true, // throw the first held object forward once, to exercise the throw (not a lob)
+  throwVy: 2,      // throw in the air while rising faster than this (KL/s), so the spawn clears the pickup box
+};
+
+async function launchBrowser() {
+  const { chromium } = require('playwright');
+  try {
+    return await chromium.launch();
+  } catch (e) {
+    return await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+  }
+}
+
+// Runs inside the page. Self-contained: it may only use `window.BB` and its arguments.
+// Bot memory lives on window.__route so successive chunks continue the same run.
+function routeChunk({ frames, cfg }) {
+  const NONE = {
+    left: false, right: false, down: false, up: false, jump: false, special: false,
+    throwBtn: false, swap: false, pause: false, axisX: 0, axisY: 0,
+  };
+  if (!window.__route) {
+    window.__route = {
+      frame: 0, jumpLeft: 0, flight: null, lastSwapFrame: -999, lastThrowFrame: -999, threwOnce: false, lastRestarts: 0, evSeen: 0,
+      maps: {}, events: [], deaths: [], cleared: false, tailLeft: 0, hushFirst: null, hushPrev: false, trace: [],
+      minHushDist: null, throwMaxDist: null, scoopWhileHeld: 0, prevHeld: null,
+    };
+  }
+  const M = window.__route;
+  const SHORT = ['gap', 'hazard', 'ledge', 'wall'];
+  const isLongGap = (o) => o.kind === 'gap' && o.width >= cfg.longGap;
+  for (let k = 0; k < frames; k++) {
+    if (M.cleared && M.tailLeft <= 0) break;
+    const st = BB.state();
+    const p = st.player;
+    const input = { ...NONE };
+    if (M.cleared) { M.tailLeft--; }
+    else if (cfg.throwOnce && !M.threwOnce && st.held && !p.grounded && p.vy > cfg.throwVy) {
+      // One deliberate forward throw of the first held object. Its sfx and throw event exercise the throw path.
+      input.throwBtn = true; M.threwOnce = true; M.lastThrowFrame = M.frame;
+    }
+    if (M.cleared) { /* tail */ }
+    else if (p.grounded) {
+      M.flight = null;               // landed (or never left): the flight is over
+      M.jumpLeft = 0;
+      // Long gap ahead: swap once so Bobbin leads (the flutter needs him), and optionally sprint.
+      const gap = st.ahead.find((o) => isLongGap(o) && o.x - p.x >= 0 && o.x - p.x <= Math.max(cfg.sprintDist, cfg.swapDist));
+      if (gap && cfg.sprintDist > 0 && gap.x - p.x <= cfg.sprintDist) input.right = true;
+      if (gap && p.leader !== 'bobbin' && gap.x - p.x <= cfg.swapDist && M.frame - M.lastSwapFrame > 60) {
+        input.swap = true; M.lastSwapFrame = M.frame;
+      }
+      // Takeoff: a long gap uses the long trigger so the flight starts right at its edge.
+      let near = null;
+      for (const o of st.ahead) {
+        if (!SHORT.includes(o.kind)) continue;
+        const d = o.x - p.x;
+        const t = isLongGap(o) ? cfg.longTrig : cfg.trig;
+        if (d >= -0.3 && d <= t) { near = o; break; }
+      }
+      if (near) {
+        const long = isLongGap(near);
+        M.flight = long ? { long: true, flutDone: false } : null;
+        M.jumpLeft = (long ? cfg.longHold : cfg.hold) - 1;
+        input.jump = true;
+      }
+    } else {
+      // In the air: keep jump held for the planned length, and flutter once near the apex on a long flight.
+      if (M.jumpLeft > 0) { input.jump = true; M.jumpLeft--; }
+      if (M.flight && M.flight.long && !M.flight.flutDone && p.leader === 'bobbin' && p.fluttersLeft > 0 && Math.abs(p.vy) <= cfg.flutVy) {
+        input.special = true; M.flight.flutDone = true;
+      }
+    }
+
+    BB.setInput(input);
+    BB.advance(1);
+    M.frame++;
+    const after = BB.state();
+    for (const o of after.ahead) {
+      const key = o.kind + '@' + o.x.toFixed(2);
+      if (!M.maps[key]) M.maps[key] = { kind: o.kind, x: o.x, width: o.width, top: o.top, firstSeenFrame: M.frame };
+    }
+    if (after.hush.active && !M.hushPrev) {
+      M.events.push({ f: M.frame, t: +after.t.toFixed(3), type: 'hush-on', x: +after.player.x.toFixed(2), hushX: +after.hush.x.toFixed(2) });
+      if (!M.hushFirst) M.hushFirst = { f: M.frame, t: +after.t.toFixed(3), x: +after.player.x.toFixed(2) };
+    }
+    M.hushPrev = after.hush.active;
+    if (after.hush.active) {
+      const dh = Math.abs(after.player.x - after.hush.x);
+      if (M.minHushDist === null || dh < M.minHushDist) M.minHushDist = dh;
+    }
+    for (const o of after.thrown || []) {
+      if (typeof o.distance === 'number' && (M.throwMaxDist === null || o.distance > M.throwMaxDist)) M.throwMaxDist = o.distance;
+    }
+    for (; M.evSeen < BB.events.length; M.evSeen++) {
+      const e = BB.events[M.evSeen];
+      if (e.type === 'scoop' && M.prevHeld) M.scoopWhileHeld++;
+      if (e.type !== 'sfx' && e.type !== 'caption') {
+        M.events.push({ f: M.frame, t: +e.t.toFixed(3), type: e.type, data: e.data, x: +p.x.toFixed(2) });
+      }
+    }
+    if (cfg.traceFrom !== undefined && after.player.x >= cfg.traceFrom && after.player.x <= cfg.traceTo) {
+      const q = after.player;
+      M.trace.push([M.frame, +q.x.toFixed(2), +q.y.toFixed(2), +q.vx.toFixed(2), +q.vy.toFixed(2), q.grounded ? 1 : 0, q.fluttersLeft, q.leader[0], input.jump ? 1 : 0, input.special ? 1 : 0, input.right ? 1 : 0, input.swap ? 1 : 0]);
+    }
+    if (after.cleared && !M.cleared) { M.cleared = true; M.tailLeft = cfg.tail; }
+    M.prevHeld = after.held;
+    if (after.restarts > M.lastRestarts) {
+      M.deaths.push({ f: M.frame, t: +after.t.toFixed(2), x: +p.x.toFixed(2), together: p.together, flutters: p.fluttersLeft, leader: p.leader });
+      M.lastRestarts = after.restarts;
+      M.flight = null; M.jumpLeft = 0;
+    }
+  }
+  const s = BB.state();
+  return {
+    frame: M.frame, t: +s.t.toFixed(3), x: +s.player.x.toFixed(2), cleared: M.cleared, tailDone: M.cleared && M.tailLeft <= 0,
+    cogs: s.cogs, ribbons: s.ribbons, restarts: s.restarts, screen: s.screen,
+    minHushDist: M.minHushDist, throwMaxDist: M.throwMaxDist, scoopWhileHeld: M.scoopWhileHeld,
+  };
+}
+
+function routeSummary() {
+  const M = window.__route;
+  return { maps: Object.values(M.maps).sort((a, b) => a.x - b.x), events: M.events, deaths: M.deaths, hushFirst: M.hushFirst, trace: M.trace };
+}
+
+async function main() {
+  const scoutMode = process.argv.includes('--scout');
+  const cfg = { ...DEFAULT_CFG };
+  const over = process.argv.find((a) => a.startsWith('--cfg='));
+  if (over) Object.assign(cfg, JSON.parse(over.slice(6)));
+  const browser = await launchBrowser();
+  const page = await browser.newPage({ viewport: { width: 844, height: 390 } });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
+  await page.goto(INDEX_URL, { waitUntil: 'load' });
+  await page.waitForFunction(() => typeof window.BB === 'object' && window.BB !== null, null, { timeout: 5000 });
+  await page.evaluate(() => { window.__route = null; BB.start(1, { testMode: true }); BB.recordInputs(true); });
+  let res = null;
+  while (true) {
+    res = await page.evaluate(routeChunk, { frames: CHUNK, cfg });
+    if ((res.cleared && res.tailDone) || res.frame >= CAP_FRAMES) break;
+  }
+  const summary = await page.evaluate(routeSummary);
+  const log = await page.evaluate(() => BB.recordedLog());
+  if (scoutMode) {
+    fs.mkdirSync(SCRATCH, { recursive: true });
+    fs.writeFileSync(path.join(SCRATCH, 'scout.json'), JSON.stringify({ res, summary }, null, 1));
+    console.log(JSON.stringify({ res, deaths: summary.deaths.length, errors: errors.slice(0, 5) }));
+  } else {
+    fs.writeFileSync(ROUTE_PATH, JSON.stringify(log));
+    console.log(JSON.stringify({ res, frames: log.frames, deaths: summary.deaths.length, errors: errors.slice(0, 5) }));
+    const check = await verifyLog(browser, log, res);
+    console.log(JSON.stringify({ verify: check }));
+  }
+  await browser.close();
+}
+
+// Replays the saved log in a fresh page the way test 17 does (start, replayInputs, advance log.frames steps).
+// BB.replayInputs runs the whole log inside the call (the state is already at the end afterwards), so the
+// clear frame is read from the clear event's sim time (t * 60), not from a per-step scan.
+async function verifyLog(browser, log, recorded) {
+  const page = await browser.newPage({ viewport: { width: 844, height: 390 } });
+  await page.goto(INDEX_URL, { waitUntil: 'load' });
+  await page.waitForFunction(() => typeof window.BB === 'object' && window.BB !== null, null, { timeout: 5000 });
+  const r = await page.evaluate(({ log }) => {
+    BB.start(1, { testMode: true });
+    BB.replayInputs(log);
+    for (let i = 0; i < log.frames; i++) BB.advance(1);
+    const clear = BB.events.find((e) => e.type === 'clear');
+    const s = BB.state();
+    return {
+      frames: log.frames, clearFrame: clear ? Math.round(clear.t * 60) : -1,
+      cogs: s.cogs, ribbons: s.ribbons, t: +s.t.toFixed(3), x: +s.player.x.toFixed(2),
+    };
+  }, { log });
+  await page.close();
+  return {
+    ok: r.clearFrame > 0 && r.clearFrame <= r.frames && r.cogs === recorded.cogs && r.ribbons === recorded.ribbons,
+    clearFrame: r.clearFrame, frames: r.frames,
+    cogs: r.cogs, cogsRecorded: recorded.cogs, ribbons: r.ribbons, ribbonsRecorded: recorded.ribbons, x: r.x,
+  };
+}
+
+module.exports = { routeChunk, routeSummary, launchBrowser, INDEX_URL, CAP_FRAMES, CHUNK, DEFAULT_CFG };
+
+if (require.main === module) {
+  main().catch((e) => { console.error('record-route failed:', e); process.exit(1); });
+}

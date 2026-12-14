@@ -4,7 +4,14 @@ window.BB_TUNING = Object.freeze({
   "fixedHz": 60,
   "viewWidthKL": 30,
   "viewAspect": 1.7778,
-  "integrator": "trapezoidal average velocity, step 1/60 s"
+  "integrator": "trapezoidal average velocity, step 1/60 s",
+  "refPxPerKL": 64,
+  "pitRestartKL": -6.0,
+  "maxFrameS": 0.1
+ },
+ "body": {
+  "heightKL": 1.35,
+  "widthKL": 0.8
  },
  "run": {
   "runKLs": 5.0,
@@ -12,7 +19,6 @@ window.BB_TUNING = Object.freeze({
   "sprintKLs": 6.5,
   "stickThreshold": 0.5,
   "groundBlendS": 0.15,
-  "airBlendS": 0.3,
   "releaseToRunS": 0.2,
   "airControlRatio": 0.5
  },
@@ -37,7 +43,8 @@ window.BB_TUNING = Object.freeze({
    "lockS": 0.15,
    "graceFramesPx": 3,
    "wallCoyoteFrames": 5,
-   "minWallKL": 1.5
+   "minWallKL": 1.5,
+   "contactInsetKL": 0.05
   }
  },
  "flutter": {
@@ -61,6 +68,7 @@ window.BB_TUNING = Object.freeze({
   "pickupBoxMult": 1.5,
   "carryLimit": 1,
   "lobAngleDeg": 45,
+  "carryGapKL": 0.1,
   "hitstopFrames": 3
  },
  "swap": {
@@ -68,7 +76,10 @@ window.BB_TUNING = Object.freeze({
   "cooldownS": 0.2
  },
  "rider": {
-  "dazedS": 3.0
+  "dazedS": 3.0,
+  "hitGraceS": 0.5,
+  "dazedBobKL": 0.04,
+  "dazedBobPeriodFrames": 6
  },
  "camera": {
   "leadRun": 0.6,
@@ -77,6 +88,8 @@ window.BB_TUNING = Object.freeze({
   "leadEaseS": 0.4,
   "vertSnapS": 0.25,
   "vertFreeFrac": 0.3,
+  "chaseLead": 0.5,
+  "groundFromBottomFrac": 0.2,
   "kittenHeightFrac": 0.08,
   "minKittenHeightFrac": 0.04,
   "warningS": 1.5
@@ -92,7 +105,65 @@ window.BB_TUNING = Object.freeze({
   "cogsPerLevelPlaytest": 40,
   "ribbonsPerLevel": 3,
   "nightLightMinS": 20,
-  "nightLightMaxS": 40
+  "nightLightMaxS": 40,
+  "cogRingS": 0.6,
+  "itemHalfKL": 0.4
+ },
+ "hush": {
+  "startBehindKL": 30,
+  "creepKLs": 4.2,
+  "chaseKLs": 4.8,
+  "chaseLastKL": 175,
+  "chaseGapKL": 12,
+  "bandOffsetsKL": [
+   0,
+   2.5,
+   5
+  ],
+  "bandAlphas": [
+   0.42,
+   0.3,
+   0.2
+  ],
+  "hissWithinKL": 8
+ },
+ "bunny": {
+  "wheezeS": 1.5,
+  "fallKLs": 3.0,
+  "homeKLs": 2.0,
+  "rollKLs": 2.0,
+  "bounceVxKLs": 5.0,
+  "bounceVyKLs": 6.0,
+  "bounceS": 1.5,
+  "rollLifeS": 14.0,
+  "hitKL": 0.8
+ },
+ "moth": {
+  "swoopS": 1.6,
+  "riseKL": 3.0,
+  "wingHz": 6.0,
+  "carriedHoverKL": 0.6,
+  "hoverKL": 0.7,
+  "wingAmpKL": 0.12,
+  "hitWKL": 0.9,
+  "hitHKL": 0.7
+ },
+ "cup": {
+  "swingAmpKL": 0.8,
+  "swingBeats": 2
+ },
+ "ahead": {
+  "rangeKL": 12.0
+ },
+ "ui": {
+  "captionS": 1.5
+ },
+ "touch": {
+  "swipePx": 40,
+  "slideSpanFrac": 0.25
+ },
+ "input": {
+  "deadzone": 0.15
  },
  "options": {
   "gameSpeeds": [
@@ -100,6 +171,7 @@ window.BB_TUNING = Object.freeze({
    0.75,
    0.5
   ],
+  "extraHitCount": 1,
   "coyoteAssistFrames": 9,
   "beatAssistWindowMs": 200
  }

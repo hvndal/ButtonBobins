@@ -1,0 +1,1664 @@
+/* Button & Bobbin browser playtest: engine (throwaway, not the shipping game).
+ * Plain classic script. Gameplay numbers: window.BB_TUNING only. Player text: BB_t(key) only.
+ * Level content and its kinds (bunny, moth, cup, bowl, tin, count): level1.js via BBENG.
+ *
+ * Per fixed step (dt = 1/60): inputs merge, edges, speed blend, jump starts (buffer, coyote,
+ * wall-kick), flutter/pounce, jump gravity with cut and apex float, trapezoidal move,
+ * collisions, entity steps, touches, checkpoints, clear.
+ *
+ * BB.state().ahead (KL, sorted by x, only within ahead.rangeKL or still under the player):
+ *   gap     x = left edge of a missing floor, width = gap width, top = landing height (0)
+ *   ledge   a platform, shelf or moving cup; top = its top surface
+ *   wall    an upright solid (jar); top = its height; width = thickness
+ *   hazard  a live hazard at its current x; top = its top
+ *   target  something a thrown object can hit; top = its top
+ *   pickup  a cog, ribbon or loose matchbox; top = its top
+ */
+(function () {
+  'use strict';
+
+  var TU = window.BB_TUNING;
+  var FPS = TU.physics.fixedHz;
+  var DT = 1 / FPS;
+  var VIEW_W = TU.physics.viewWidthKL;
+  var RUN = TU.run.runKLs, TROT = TU.run.trotKLs, SPRINT = TU.run.sprintKLs, STICK = TU.run.stickThreshold;
+  var GROUND_BLEND = Math.round(TU.run.groundBlendS * FPS);
+  var RELEASE_BLEND = Math.round(TU.run.releaseToRunS * FPS);
+  // Air control: the air rate is the ground rate times airControlRatio, so the blend is stretched by its inverse.
+  var AIR_BLEND = Math.round(TU.run.groundBlendS / TU.run.airControlRatio * FPS);
+  var G_RISE = TU.jump.gRiseKLs2;
+  var G_FALL = TU.jump.gRiseKLs2 * TU.jump.fallGravityMult;
+  var MAX_FALL = TU.jump.maxFallKLs;
+  var V0 = TU.jump.v0KLs;
+  var FLOAT_VY = TU.jump.apexFloat.vyThresholdKLs;
+  var FLOAT_MULT = TU.jump.apexFloat.gravityMult;
+  var CUT = TU.jump.cut.factor;
+  var CUT_MIN = TU.jump.cut.minHoldFrames;
+  var COYOTE = TU.jump.coyoteFrames;
+  var BUFFER = TU.jump.bufferFrames;
+  var WK_AWAY = TU.jump.wallKick.awayKLs;
+  var WK_LOCK = Math.round(TU.jump.wallKick.lockS * FPS);
+  var WK_GRACE = TU.jump.wallKick.graceFramesPx / TU.physics.refPxPerKL;
+  var WK_COYOTE = TU.jump.wallKick.wallCoyoteFrames;
+  var WK_MIN_H = TU.jump.wallKick.minWallKL;
+  var FL_RISE = TU.flutter.riseKL;
+  var FL_HOVER = Math.round(TU.flutter.hoverS * FPS);
+  var FL_FALL = TU.flutter.hoverFallKLs;
+  var FL_PER_AIRTIME = TU.flutter.perAirtime;
+  var POUNCE_MIN = TU.pounce.minDownStick;
+  var POUNCE_ANGLE = Math.tan(TU.pounce.maxAngleDeg * Math.PI / 180);
+  var POUNCE_HANG = TU.pounce.hangFrames;
+  var POUNCE_DROP = TU.pounce.dropKLs;
+  var POUNCE_STOP = TU.pounce.hitstopFrames;
+  var BOUNCE = TU.pounce.bounceKL;
+  var BOUNCE_HELD = TU.pounce.bounceHeldKL;
+  var THROW_V = TU.throw.forwardKLs;
+  var THROW_RANGE = TU.throw.rangeKL;
+  var PICK_MULT = TU.throw.pickupBoxMult;
+  var LOB_RAD = TU.throw.lobAngleDeg * Math.PI / 180;
+  var SWAP_COOL = Math.round(TU.swap.cooldownS * FPS);
+  var DAZED = Math.round(TU.rider.dazedS * FPS);
+  var HIT_GRACE = Math.round(TU.rider.hitGraceS * FPS);
+  var BODY_H = TU.body.heightKL;
+  var BODY_W = TU.body.widthKL;
+  var CAM = TU.camera;
+  var BEAT_S = 60 / TU.beat.bpmLevel1;
+  var COG_RING = Math.round(TU.collect.cogRingS * FPS);
+  var DAZED_BOB = TU.rider.dazedBobKL, DAZED_BOB_FRAMES = TU.rider.dazedBobPeriodFrames;
+  var MAX_FRAME_S = TU.physics.maxFrameS;
+  var EXTRA_HITS = TU.options.extraHitCount;
+  var RIBBONS = TU.collect.ribbonsPerLevel;
+  var ITEM_HALF = TU.collect.itemHalfKL;
+  var PIT_Y = TU.physics.pitRestartKL;
+  var AHEAD_RANGE = TU.ahead.rangeKL;
+  var CAPTION_FRAMES = Math.round(TU.ui.captionS * FPS);
+  var SWIPE = TU.touch.swipePx;
+  var SLIDE_FRAC = TU.touch.slideSpanFrac;
+  var DEADZONE = TU.input.deadzone;
+  var HUSH = TU.hush;
+  var SPEEDS = TU.options.gameSpeeds;
+  var EPS = 1e-6;
+  var WK_CONTACT = TU.jump.wallKick.contactInsetKL;
+  var CARRY_GAP = TU.throw.carryGapKL;
+  var GROUND_FRAC = CAM.groundFromBottomFrac;
+  // A first-order ease with time constant tau reaches 95 percent after tau * ln(20).
+  var EASE_LOG = Math.log(20);
+
+  var M_LEFT = 1, M_RIGHT = 2, M_UP = 4, M_DOWN = 8, M_JUMP = 16, M_SPECIAL = 32;
+  var M_THROW = 64, M_SWAP = 128, M_PAUSE = 256;
+
+  var SFX_CAPTION = {
+    'kitten-jump': 'caption.sfx.jump', 'throw': 'caption.sfx.throw', 'pounce-land': 'caption.sfx.land',
+    'swap-brothers': 'caption.sfx.swap', 'flutter-hover': 'caption.sfx.flutter', 'rider-hit': 'caption.sfx.rider_hit',
+    'tumble-fall': 'caption.sfx.tumble', 'cog-pickup': 'caption.sfx.cog', 'night-light-checkpoint': 'caption.sfx.night_light',
+    'respawn-night-light': 'caption.sfx.respawn', 'dust-bunny-wheeze': 'caption.sfx.bunny_wheeze',
+    'moth-whirr-loop': 'caption.sfx.moth', 'colour-returns': 'caption.sfx.colour', 'lost-ribbon-found': 'caption.sfx.ribbon',
+    'old-tock-chime': 'caption.clock', 'hush-wave-loop': 'caption.hush', 'ui-tap': 'caption.sfx.ui_tap',
+    'menu-open': 'caption.sfx.menu_open', 'menu-back': 'caption.sfx.menu_back', 'bobbin-happy-chirp': 'caption.sfx.chirp',
+    'button-triumph': 'caption.sfx.triumph', 'unlock-door': 'caption.sfx.door',
+    'level-clear-jingle': 'caption.sfx.clear'
+  };
+
+  var OPT_KEYS = ['gameSpeed', 'extraHit', 'autoAim', 'pauseHush', 'outlines', 'reduceFlashing', 'reduceShake',
+    'captions', 'leftHanded', 'oneThumb'];
+  var OPT_LABEL = { gameSpeed: 'settings.speed', extraHit: 'settings.extra_hit', autoAim: 'settings.auto_aim',
+    pauseHush: 'settings.pause_hush', outlines: 'settings.outlines', reduceFlashing: 'settings.reduce_flash',
+    reduceShake: 'settings.reduce_shake', captions: 'settings.sound_captions', leftHanded: 'settings.left_handed',
+    oneThumb: 'settings.one_thumb' };
+
+  var O = { gameSpeed: SPEEDS[0], extraHit: false, autoAim: false, pauseHush: false, outlines: false,
+    reduceFlashing: false, reduceShake: false, captions: false, leftHanded: false, oneThumb: false };
+
+  var testMode = false;
+  var live = true;
+  var EVTS = [];       // BB.events: one array for the page's lifetime, cleared on start
+  var TEXTLOG = [];    // BB.textLog: one array for the page's lifetime, cleared on test start
+  var textSeen = {};
+  var optOpen = false;       // options screen opened from the title
+  var optFromPause = false;  // options screen opened from the pause overlay
+  var lastOpts = {};
+  var audioState = { track: null, el: null, unlocked: false, sfxCount: 0, pool: {}, resume: null };
+  var K = {};          // kind definitions
+  var S = null;        // run state
+  var P = null;        // player
+  var IN = { mask: 0, axisX: 0, axisY: 0, throwDir: 0 };
+  var dom = {};
+  var acc = 0;
+  var lastNow = 0;
+  var pendingMask = 0, pendingDir = -1;
+  var dev = { kb: 0, touch: 0, touchAxis: 0, touchDown: 0, gp: 0, gpX: 0, gpY: 0 };
+  var script = { mask: 0, axisX: null, axisY: null, dir: -1 };
+  var touchPtr = {};   // pointerId -> {btn, x0, y0}
+  var kbDown = {};
+  var rec = null;      // recorded inputs (one entry per fixed step)
+  var replay = null;   // input steps being replayed
+  var replayIdx = 0;
+
+  // ---------- text ----------
+  function T(key) {
+    var s = window.BB_t(key);
+    if (testMode && !textSeen[s]) { textSeen[s] = true; TEXTLOG.push(s); }
+    return s;
+  }
+  function setLabel(el, key) { if (el) el.textContent = T(key); }
+
+  // Test mode text guard (SPEC: BB.textLog wraps fillText and DOM text writes). Every string that
+  // reaches the canvas or DOM text is logged here, so a literal that skips T() shows up in test 18.
+  // Digits are exempt: HUD counts are numerals drawn directly, not words.
+  function noteText(s) {
+    if (!testMode) return;
+    s = String(s);
+    if (s === '' || /^\d+$/.test(s) || textSeen[s]) return;
+    textSeen[s] = true; TEXTLOG.push(s);
+  }
+  var textGuardInstalled = false;
+  function installTextGuard() {
+    if (textGuardInstalled) return;
+    textGuardInstalled = true;
+    var fill = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (text) { noteText(text); return fill.apply(this, arguments); };
+    var desc = Object.getOwnPropertyDescriptor(Node.prototype, 'textContent');
+    Object.defineProperty(Node.prototype, 'textContent', {
+      configurable: true, enumerable: desc.enumerable, get: desc.get,
+      set: function (v) { noteText(v); return desc.set.call(this, v); }
+    });
+  }
+
+  // ---------- helpers ----------
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function noop() {}
+  function round3(v) { return Math.round(v * 1000) / 1000; }
+  function cloneObj(o) { var r = {}; for (var k in o) { if (Object.prototype.hasOwnProperty.call(o, k)) r[k] = o[k]; } return r; }
+
+  function ev(type, data) { EVTS.push({ t: round3(S ? S.simT : 0), type: type, data: data || {} }); }
+
+  // The sound event and its caption, without playback (for a sound that plays through the music element).
+  function noteSfx(id) {
+    audioState.sfxCount++;
+    ev('sfx', { id: id });
+    var key = SFX_CAPTION[id];
+    if (O.captions && key) {
+      ev('caption', { key: key });
+      dom.captionText = key;
+      dom.captionUntil = S ? S.frame + CAPTION_FRAMES : 0;
+    }
+  }
+
+  function playSfx(id) {
+    noteSfx(id);
+    var a = audioState.pool[id];
+    if (!a) {
+      try { a = new Audio('assets/sfx/' + id + '.mp3'); } catch (e) { return; }
+      audioState.pool[id] = a;
+    }
+    try { a.currentTime = 0; var p = a.play(); if (p && p.catch) p.catch(noop); } catch (e) { /* cannot play: event still recorded */ }
+  }
+
+  function ensureMusic() {
+    if (audioState.el) return;
+    audioState.el = new Audio();
+    audioState.el.preservesPitch = true;
+    if ('webkitPreservesPitch' in audioState.el) audioState.el.webkitPreservesPitch = true;
+    audioState.el.addEventListener('ended', function () {
+      if (audioState.resume) { var r = audioState.resume; audioState.resume = null; playTrack(r, true); }
+    });
+  }
+  function playTrack(id, loop) {
+    ensureMusic();
+    var el = audioState.el;
+    audioState.track = id;
+    el.loop = !!loop;
+    el.src = 'assets/music/' + id + '.mp3';
+    el.defaultPlaybackRate = O.gameSpeed;
+    el.playbackRate = O.gameSpeed;
+    el.preservesPitch = true;
+    try { var p = el.play(); if (p && p.catch) p.catch(noop); } catch (e) { /* ignore */ }
+  }
+
+  // ---------- entity kinds ----------
+  function defineKind(name, def) { K[name] = def; }
+
+  // Solids and hazards take their full box from the level (x0, x1, y0, y1).
+  defineKind('floor', { solid: true, style: 'floor' });
+  defineKind('ledge', { solid: true, ahead: 'ledge', style: 'ledge' });
+  defineKind('wall', { solid: true, ahead: 'wall', style: 'wall' });
+  defineKind('hazard', {
+    ahead: 'hazard',
+    touch: function (e, E) { E.hit(false, 'hazard'); },
+    style: 'hazard'
+  });
+  defineKind('cog', {
+    ahead: 'pickup',
+    make: function (e) { e.x0 = e.x - ITEM_HALF; e.x1 = e.x + ITEM_HALF; e.y0 = e.y - ITEM_HALF; e.y1 = e.y + ITEM_HALF; },
+    touch: function (e, E) {
+      if (e.done || e.hidden) return;
+      e.done = 1; S.cogs++; e.ringF = COG_RING;
+      ev('cog', { count: S.cogs });
+      ev('colour-ring', { x: round3(e.x), y: round3(e.y) });
+      playSfx('cog-pickup');
+      playSfx('colour-returns');
+    }
+  });
+  defineKind('ribbon', {
+    ahead: 'pickup',
+    make: function (e) { e.x0 = e.x - ITEM_HALF; e.x1 = e.x + ITEM_HALF; e.y0 = e.y - ITEM_HALF; e.y1 = e.y + ITEM_HALF; },
+    touch: function (e, E) {
+      if (e.done || e.hidden) return;
+      if (e.gate && !S.flags[e.gate]) return;
+      e.done = 1; S.ribbons++; e.ringF = COG_RING;
+      ev('ribbon', { count: S.ribbons });
+      playSfx('lost-ribbon-found');
+    }
+  });
+  defineKind('nl', {
+    touch: function (e, E) {
+      if (e.lit) return;
+      e.lit = 1;
+      if (e.idx > S.cpIdx) checkpoint(e);
+    }
+  });
+  // Loose matchbox: scooped by running into it, carried overhead, thrown, falls, stops on solids.
+  defineKind('box', {
+    ahead: function (e) { return (e.state === 'loose' || e.state === 'falling') ? 'pickup' : null; },
+    make: function (e) { e.state = e.hidden ? 'hidden' : 'loose'; e.vx = 0; e.vy = 0; e.travel = 0; },
+    touch: function (e, E) { if (e.state === 'loose' && P.carry < 0 && pickupReach(e)) carry(e); },
+    style: 'box'
+  });
+  defineKind('target', {
+    target: true,
+    ahead: 'target',
+    make: function (e) { e.done = 0; },
+    style: 'target'
+  });
+
+  function isTarget(t) {
+    var td = K[t.k];
+    if (!td || !td.target) return false;
+    return typeof td.target === 'function' ? !!td.target(t) : true;
+  }
+
+  function pickupReach(e) {
+    var half = (BODY_W * PICK_MULT) * 0.5;
+    return e.x1 > P.x - half && e.x0 < P.x + half && e.y0 < P.y + BODY_H && e.y1 > P.y;
+  }
+
+  function carry(e) {
+    var idx = S.ents.indexOf(e);
+    if (idx < 0 || P.carry >= 0) return;
+    e.state = 'carried';
+    P.carry = idx;
+    ev('scoop', { id: e.id });
+  }
+
+  function carriedPlace(e) {
+    var w = e.x1 - e.x0, h = e.y1 - e.y0;
+    e.x0 = P.x - w * 0.5; e.x1 = P.x + w * 0.5;
+    e.y0 = P.y + BODY_H + CARRY_GAP; e.y1 = e.y0 + h;
+  }
+
+  // Throw the carried object: dir 0 forward, 1 lob (45 degrees), 2 down (in air).
+  function throwCarried(dir) {
+    if (P.carry < 0) return;
+    var e = S.ents[P.carry];
+    P.carry = -1;
+    var vx = THROW_V, vy = 0;
+    if (dir === 1) { vx = THROW_V * Math.cos(LOB_RAD); vy = THROW_V * Math.sin(LOB_RAD); }
+    else if (dir === 2 && !P.grounded) { vx = 0; vy = -THROW_V; }
+    if (O.autoAim) {
+      var best = null, bd = 1e9;
+      for (var i = 0; i < S.ents.length; i++) {
+        var t = S.ents[i];
+        if (!isTarget(t) || t.done || t.hidden) continue;
+        var dx = (t.x0 + t.x1) * 0.5 - e.x0, dy = (t.y0 + t.y1) * 0.5 - e.y0;
+        var d = Math.sqrt(dx * dx + dy * dy);
+        if (dx > 0 && d < THROW_RANGE && d < bd) { bd = d; best = { dx: dx, dy: dy, d: d }; }
+      }
+      if (best) { vx = THROW_V * best.dx / best.d; vy = THROW_V * best.dy / best.d; }
+    }
+    e.state = 'flying'; e.vx = vx; e.vy = vy; e.travel = 0;
+    ev('throw', { id: e.id, vx: round3(vx), range: THROW_RANGE });
+    playSfx('throw');
+  }
+
+  function flyStep(e) {
+    // Range spent on an earlier step: the object drops from where it stopped (SPEC: range 12 KL).
+    if (e.travel >= THROW_RANGE) { e.state = 'falling'; e.vx = 0; e.vy = 0; return; }
+    var sx = e.vx * DT, sy = e.vy * DT;
+    var stepKL = Math.sqrt(sx * sx + sy * sy), left = THROW_RANGE - e.travel;
+    if (stepKL > left) { sx *= left / stepKL; sy *= left / stepKL; }   // the last step ends exactly at range
+    e.x0 += sx; e.x1 += sx; e.y0 += sy; e.y1 += sy;
+    e.travel += Math.sqrt(sx * sx + sy * sy);
+    // targets
+    for (var i = 0; i < S.ents.length; i++) {
+      var t = S.ents[i];
+      if (!isTarget(t) || t.done || t.hidden) continue;
+      if (e.x1 > t.x0 && e.x0 < t.x1 && e.y1 > t.y0 && e.y0 < t.y1) {
+        t.done = 1; onTargetHit(t);
+        landThrown(e, e.x0, e.y0); return;
+      }
+    }
+    // floor and solids
+    if (e.y0 <= 0 && e.vy <= 0) { e.y1 -= e.y0; e.y0 = 0; landThrown(e, e.x0, 0); return; }
+    for (var j = 0; j < S.ents.length; j++) {
+      var s = S.ents[j];
+      if (!s.solid || s.hidden || s.x0 === undefined) continue;
+      if (e.x1 > s.x0 && e.x0 < s.x1 && e.y1 > s.y0 && e.y0 < s.y1 && e.vy <= 0) {
+        var h = e.y1 - e.y0;
+        e.y0 = s.y1; e.y1 = e.y0 + h;
+        landThrown(e, e.x0, e.y0); return;
+      }
+    }
+  }
+
+  function landThrown(e) {
+    e.state = 'loose'; e.vx = 0; e.vy = 0;
+  }
+
+  // A dropped matchbox (match-safe) falls under gravity until a solid below or the floor.
+  function supportBelow(e) {
+    var best = 0;
+    for (var j = 0; j < S.ents.length; j++) {
+      var s = S.ents[j];
+      if (!s.solid || s.hidden || s.x0 === undefined) continue;
+      if (e.x1 > s.x0 && e.x0 < s.x1 && s.y1 <= e.y0 + EPS && s.y1 > best) best = s.y1;
+    }
+    return best;
+  }
+  function fallStep(e) {
+    e.vy = Math.max(e.vy - G_FALL * DT, -MAX_FALL);
+    var ny0 = e.y0 + e.vy * DT;
+    var floorY = supportBelow(e);
+    if (ny0 <= floorY) {
+      var h = e.y1 - e.y0;
+      e.y0 = floorY; e.y1 = floorY + h;
+      e.state = 'loose'; e.vy = 0;
+    } else {
+      e.y1 += ny0 - e.y0; e.y0 = ny0;
+    }
+  }
+
+  function onTargetHit(t) {
+    if (t.setFlag) S.flags[t.setFlag] = true;
+    if (t.revealId) { var r = byId(t.revealId); if (r) r.hidden = false; }
+    if (t.popId) {
+      var c = byId(t.popId);
+      if (c) {
+        var cx = (t.x0 + t.x1) * 0.5, cy = t.popY !== undefined ? t.popY : (t.y0 + t.y1) * 0.5;
+        c.x = cx; c.y = cy; c.x0 = cx - ITEM_HALF; c.x1 = cx + ITEM_HALF; c.y0 = cy - ITEM_HALF; c.y1 = cy + ITEM_HALF;
+        c.hidden = false; c.done = 0;
+      }
+    }
+    if (t.hideSelf) t.hidden = true;
+    var td = K[t.k];
+    if (td && td.onHit) td.onHit(t, E);
+    playSfx('ui-tap');
+  }
+
+  function byId(id) {
+    for (var i = 0; i < S.ents.length; i++) if (S.ents[i].id === id) return S.ents[i];
+    return null;
+  }
+
+  // ---------- run lifecycle ----------
+  function makeEntities(specs) {
+    var out = [];
+    for (var i = 0; i < specs.length; i++) {
+      var e = cloneObj(specs[i]);
+      var def = K[e.k];
+      if (!def) throw new Error('unknown kind ' + e.k);
+      e.solid = !!def.solid;
+      if (def.make) def.make(e);
+      out.push(e);
+    }
+    return out;
+  }
+
+  function resetPlayer(x) {
+    P = {
+      x: x, y: 0, vx: RUN, vy: 0, grounded: true, lastGroundF: 0, jumpedSince: false,
+      airKind: 'none', airF: 0, airtime: 0, apexY: 0, apexT: 0, bufferUntil: -1,
+      wallSide: 0, wallTouchF: -999, lockUntil: 0, swapCool: 0, cutDone: false,
+      leader: 'button', fluttersLeft: FL_PER_AIRTIME, flut: 0, hoverLeft: 0, pounce: 0, pounceF: 0,
+      speedFrom: RUN, speedTo: RUN, blendStart: 0, blendLen: 1,
+      rider: 'together', dazedUntil: 0, rideEnt: -1, graceUntil: 0, carry: -1
+    };
+  }
+
+  function snapshot(idx, x) {
+    var ents = [];
+    for (var i = 0; i < S.ents.length; i++) ents.push(cloneObj(S.ents[i]));
+    return { idx: idx, x: x, ents: ents, cogs: S.cogs, ribbons: S.ribbons, flags: cloneObj(S.flags),
+      hushX: S.hush.x, hushChase: S.hush.chase, carry: P.carry, leader: P.leader };
+  }
+
+  function checkpoint(e) {
+    S.cpIdx = e.idx;
+    S.cp = snapshot(e.idx, e.x);
+    S.spare = O.extraHit ? EXTRA_HITS : 0;
+    ev('checkpoint', { x: round3(e.x) });
+    playSfx('night-light-checkpoint');
+  }
+
+  // reason: 'hit' (hazard, Hush, moth, extra hit used up), 'fall' (pit)
+  function restoreCheckpoint(reason) {
+    var cp = S.cp;
+    for (var i = 0; i < S.ents.length; i++) {
+      var src = cp.ents[i], dst = S.ents[i];
+      for (var k in dst) { if (!(k in src)) delete dst[k]; }
+      for (var k2 in src) dst[k2] = src[k2];
+    }
+    S.cogs = cp.cogs; S.ribbons = cp.ribbons; S.flags = cloneObj(cp.flags);
+    S.hush.x = cp.hushX; S.hush.chase = cp.hushChase;
+    S.hissed = false;   // the Hush hiss may sound again after a restart
+    // The hit grace window survives the restart, so a Hush or hazard contact cannot repeat on the spot.
+    var keepGrace = P ? P.graceUntil : 0;
+    resetPlayer(cp.x);
+    P.graceUntil = keepGrace;
+    P.carry = cp.carry;
+    P.leader = cp.leader;
+    S.spare = O.extraHit ? EXTRA_HITS : 0;
+    S.restarts++;
+    ev('restart', { reason: reason });
+    playSfx('respawn-night-light');
+    audioState.resume = S.L.music.main;
+    playTrack(S.L.music.retry, false);
+  }
+
+  function buildRun(levelId, opts) {
+    var L = window.BB_LEVELS && window.BB_LEVELS[levelId];
+    if (!L) throw new Error('no level ' + levelId);
+    S = {
+      L: L, screen: 'play', frame: 0, simT: 0, flags: {}, ents: [], cogs: 0, ribbons: 0,
+      cogTotal: 0, ribbonTotal: 0, cp: null, cpIdx: -1, spare: 0, restarts: 0, hits: 0,
+      hush: { x: -HUSH.startBehindKL, chase: false },
+      chaseX: L.lengthKL - HUSH.chaseLastKL, lengthKL: L.lengthKL, prevMask: 0, prevDown: false,
+      beatIdx: 0, apexFloat: (opts && opts.apexFloat !== undefined) ? !!opts.apexFloat : TU.jump.apexFloat.enabled,
+      cleared: false, hissed: false
+    };
+    S.ents = makeEntities(L.entities);
+    S.ents.forEach(function (e) {
+      if (e.k === 'cog') S.cogTotal++;
+      if (e.k === 'ribbon') S.ribbonTotal++;
+    });
+    resetPlayer(0);
+    if (L.onStart) L.onStart(E);
+    // Start lamp: no night-light is lit yet, so the restart point is the level start.
+    S.cp = snapshot(-1, 0);
+    S.cpIdx = -1;
+    dom.captionUntil = 0;
+    dom.captionText = null;
+    acc = 0;
+    playTrack(L.music.main, true);
+  }
+
+  // Sim-side API for kinds in level1.js.
+  var E = {
+    player: function () { return P; },
+    frame: function () { return S.frame; },
+    t: function () { return S.simT; },
+    ents: function () { return S.ents; },
+    byId: byId,
+    reveal: function (id) { var e = byId(id); if (e) e.hidden = false; return e; },
+    hide: function (e) { e.hidden = true; },
+    flag: function (n) { return !!S.flags[n]; },
+    setFlag: function (n, v) { S.flags[n] = v === undefined ? true : v; },
+    sfx: playSfx,
+    hazardInk: hazardInk,   // ink width for hazard shapes drawn in level files (Hazard Outlines option)
+    tuning: TU,
+    hit: function (scripted, why) { hit(scripted, why); },
+    carried: function () { return P.carry >= 0 ? S.ents[P.carry] : null; },
+    consumeCarried: function () {
+      if (P.carry < 0) return;
+      var b = S.ents[P.carry];
+      b.hidden = true; b.state = 'gone';
+      P.carry = -1;
+    }
+  };
+  window.BBENG = { defineKind: defineKind, E: E };
+
+  // ---------- hits and rider ----------
+  function tumble() {
+    P.rider = 'dazed';
+    P.dazedUntil = S.frame + DAZED;
+    playSfx('rider-hit');
+    playSfx('tumble-fall');
+  }
+
+  // Together: the first hit tumbles Bobbin off. Alone or dazed: restart at the last night-light.
+  // A scripted hit (Dust Bunny bonk) can tumble Bobbin but never restarts.
+  function hit(scripted, why) {
+    void why;
+    if (P.graceUntil > S.frame) return;
+    var together = P.rider === 'together';
+    if (scripted && !together) return;
+    S.hits++;
+    P.graceUntil = S.frame + HIT_GRACE;
+    if (together) { ev('hit', { together: true, action: 'tumble' }); tumble(); return; }
+    ev('hit', { together: false, action: 'restart' });
+    if (S.spare > 0) { S.spare--; return; }
+    restoreCheckpoint('hit');
+  }
+
+  // ---------- player physics ----------
+  // Flutter: Bobbin only (he must be the leader). One per airtime.
+  function tryFlutter() {
+    if (P.leader !== 'bobbin') return false;
+    if (P.fluttersLeft <= 0 || P.grounded || P.pounce !== 0) return false;
+    P.fluttersLeft -= 1;
+    P.flut = 1;
+    P.vy = Math.sqrt(2 * G_RISE * FL_RISE);
+    ev('flutter', {});
+    playSfx('flutter-hover');
+    return true;
+  }
+
+  function doSwap() {
+    if (S.frame < P.swapCool) return;
+    P.leader = P.leader === 'button' ? 'bobbin' : 'button';
+    P.swapCool = S.frame + SWAP_COOL;
+    playSfx('swap-brothers');
+  }
+
+  function takeoff(v, kind) {
+    P.vy = v;
+    P.grounded = false;
+    P.airKind = kind;
+    P.airF = 0;
+    P.cutDone = false;
+    P.apexY = P.y;
+    P.apexT = 0;
+    P.jumpedSince = true;
+    P.bufferUntil = -1;
+    P.flut = 0;
+    P.fluttersLeft = FL_PER_AIRTIME;
+  }
+
+  function landed() {
+    P.grounded = true;
+    P.vy = 0;
+    P.airKind = 'none';
+    P.fluttersLeft = FL_PER_AIRTIME;
+    P.flut = 0;
+    P.jumpedSince = false;
+    P.lastGroundF = S.frame;
+  }
+
+  function solidOverlapX(s) { return P.x + BODY_W * 0.5 > s.x0 + EPS && P.x - BODY_W * 0.5 < s.x1 - EPS; }
+
+  function updateSpeed(target) {
+    var f = S.frame;
+    if (f >= P.lockUntil && target !== P.speedTo) {
+      P.speedFrom = P.vx;
+      P.speedTo = target;
+      P.blendStart = f;
+      P.blendLen = P.grounded ? (target === RUN && P.speedFrom > RUN + EPS ? RELEASE_BLEND : GROUND_BLEND) : AIR_BLEND;
+    }
+    if (f >= P.lockUntil) {
+      // The input step is the first blend step, so full speed lands on the blendLen-th step (0.15 s for ground).
+      var p = (f - P.blendStart + 1) / P.blendLen;
+      if (p >= 1) P.vx = P.speedTo;
+      else { var q = 1 - (1 - p) * (1 - p); P.vx = P.speedFrom + (P.speedTo - P.speedFrom) * q; }
+    }
+  }
+
+  function stepPlayer(jumpP, jumpH, specP, throwHeld, swapP, downP) {
+    var f = S.frame;
+    var solids = S.ents;
+
+    // ride moving platforms
+    if (P.grounded && P.rideEnt >= 0) {
+      var rd = solids[P.rideEnt];
+      if (rd && rd.dx) P.x += rd.dx;
+    }
+
+    if (swapP) doSwap();
+    if (specP && !P.grounded) tryFlutter();
+
+    // target speed from input
+    var target;
+    if (O.oneThumb) target = S.hush.chase ? SPRINT : RUN;
+    else if (IN.axisX > STICK) target = SPRINT;
+    else if (IN.axisX < -STICK) target = TROT;
+    else target = RUN;
+    if (!P.grounded && target < TROT) target = TROT;
+
+    // jump starts: buffer on the ground, coyote after a ledge, wall-kick against a wall
+    if (jumpP) P.bufferUntil = f + BUFFER;
+    if (P.grounded) {
+      if (f <= P.bufferUntil) { takeoff(V0, 'jump'); playSfx('kitten-jump'); }
+    } else if (jumpP && !P.jumpedSince && (f - P.lastGroundF) <= COYOTE) {
+      takeoff(V0, 'jump'); playSfx('kitten-jump');
+    } else if (jumpP && P.wallSide !== 0 && (f - P.wallTouchF) <= WK_COYOTE) {
+      var away = -P.wallSide * WK_AWAY;
+      takeoff(V0, 'jump');
+      P.vx = away;
+      P.speedFrom = away; P.speedTo = away; P.blendStart = f; P.blendLen = 1;
+      P.lockUntil = f + WK_LOCK;
+      P.fluttersLeft = FL_PER_AIRTIME;
+      playSfx('kitten-jump');
+    }
+
+    // pounce: airborne Down past the stick threshold, with no throw held
+    if (downP && !P.grounded && P.pounce === 0 && !throwHeld) {
+      P.pounce = 1; P.pounceF = POUNCE_HANG; P.flut = 0;
+    }
+
+    // horizontal speed and move
+    var vxOld = P.vx;
+    updateSpeed(target);
+    var dxStep = (vxOld + P.vx) * 0.5 * DT;
+    P.x += dxStep;
+
+    // horizontal push-out against solids the body overlaps
+    var prevX = P.x - dxStep;
+    for (var i = 0; i < solids.length; i++) {
+      var s = solids[i];
+      if (!s.solid || s.hidden || s.x0 === undefined) continue;
+      if (!(P.y + BODY_H > s.y0 + EPS && P.y < s.y1 - EPS)) continue;
+      if (!solidOverlapX(s)) continue;
+      if (prevX + BODY_W * 0.5 <= s.x0 + EPS) P.x = s.x0 - BODY_W * 0.5;
+      else if (prevX - BODY_W * 0.5 >= s.x1 - EPS) P.x = s.x1 + BODY_W * 0.5;
+    }
+
+    // air frame count: the takeoff step is air frame 1
+    if (!P.grounded) P.airF++;
+
+    // vertical
+    var vy0 = P.vy, vy1 = 0, dy = 0;
+    if (P.pounce === 1) {                       // hang
+      P.pounceF--;
+      vy0 = 0; vy1 = 0;
+      if (P.pounceF <= 0) P.pounce = 2;
+    } else if (P.pounce === 2) {                // drop
+      vy1 = -POUNCE_DROP;
+      dy = (vy0 + vy1) * 0.5 * DT;
+    } else if (P.pounce === 3) {                // hitstop on impact, then the bounce
+      P.pounceF--;
+      vy0 = 0; vy1 = 0;
+      if (P.pounceF <= 0) {
+        P.pounce = 0;
+        var h = jumpH ? BOUNCE_HELD : BOUNCE;
+        takeoff(Math.sqrt(2 * G_RISE * h), 'bounce');
+        ev('bounce', { height: h });
+        vy1 = P.vy;
+      }
+    } else if (P.flut === 2) {                  // flutter hover, falling at FL_FALL
+      vy1 = -FL_FALL;
+      P.hoverLeft--;
+      if (P.hoverLeft <= 0) P.flut = 0;
+      dy = (vy0 + vy1) * 0.5 * DT;
+    } else if (!P.grounded) {
+      // variable jump: cut on release after the minimum hold, while still rising
+      if (P.airKind === 'jump' && !P.cutDone && !jumpH && P.airF > CUT_MIN && vy0 > 0) {
+        vy0 *= CUT; P.cutDone = true;
+      }
+      var g;
+      if (P.flut === 1 && vy0 > 0) g = G_RISE;
+      else if (vy0 < 0) g = G_FALL;
+      else if (P.airKind === 'jump' && jumpH && Math.abs(vy0) < FLOAT_VY && S.apexFloat) g = G_RISE * FLOAT_MULT;
+      else g = G_RISE;
+      vy1 = Math.max(vy0 - g * DT, -MAX_FALL);
+      if (P.flut === 1 && vy1 <= 0) { P.flut = 2; P.hoverLeft = FL_HOVER; vy1 = -FL_FALL; }
+      dy = (vy0 + vy1) * 0.5 * DT;
+    }
+    P.vy = vy1;
+
+    var prevFeet = P.y, newFeet = prevFeet + dy;
+    var landIdx = -1;
+    if (dy <= 0) {
+      var best = -1e9;
+      for (var j = 0; j < solids.length; j++) {
+        var s2 = solids[j];
+        if (!s2.solid || s2.hidden || s2.x0 === undefined || !solidOverlapX(s2)) continue;
+        if (prevFeet >= s2.y1 - EPS && newFeet <= s2.y1 + EPS && s2.y1 > best) { best = s2.y1; landIdx = j; }
+      }
+      P.y = landIdx >= 0 ? best : newFeet;
+    } else {
+      var head = P.y + BODY_H, newHead = head + dy, ceil = 1e9, bonk = false;
+      for (var k = 0; k < solids.length; k++) {
+        var s3 = solids[k];
+        if (!s3.solid || s3.hidden || s3.x0 === undefined || !solidOverlapX(s3)) continue;
+        if (head <= s3.y0 + EPS && newHead >= s3.y0 - EPS && s3.y0 < ceil) { ceil = s3.y0; bonk = true; }
+      }
+      if (bonk) { P.y = ceil - BODY_H; P.vy = 0; } else P.y = newFeet;
+    }
+
+    if (landIdx >= 0) {
+      if (P.pounce === 2) {
+        // pounce impact: feet on the surface, hitstop, then the bounce (still airborne)
+        P.pounce = 3; P.pounceF = POUNCE_STOP; P.vy = 0;
+        var ls = solids[landIdx];
+        if (ls.k && K[ls.k] && K[ls.k].onPounce) K[ls.k].onPounce(ls, E);
+        playSfx('pounce-land');
+      } else if (P.pounce === 0) {
+        if (!P.grounded) {
+          landed();
+          P.airtime = P.airF * DT;
+        }
+        P.rideEnt = landIdx;
+      }
+    } else if (P.grounded && P.pounce !== 3) {
+      // still standing on something?
+      var sup = -1;
+      for (var m = 0; m < solids.length; m++) {
+        var s4 = solids[m];
+        if (!s4.solid || s4.hidden || s4.x0 === undefined || !solidOverlapX(s4)) continue;
+        if (Math.abs(s4.y1 - P.y) < 1e-4) { sup = m; break; }
+      }
+      if (sup >= 0) P.rideEnt = sup;
+      else { P.grounded = false; P.rideEnt = -1; P.airKind = 'fall'; P.airF = 0; P.vy = 0; }
+    }
+
+    if (!P.grounded) {
+      P.airtime = P.airF * DT;
+      if (P.y > P.apexY) { P.apexY = P.y; P.apexT = P.airF * DT; }
+    }
+
+    // wall contact (for wall-kick)
+    P.wallSide = 0;
+    for (var w = 0; w < solids.length; w++) {
+      var sw = solids[w];
+      if (!sw.solid || sw.hidden || !sw.wall || sw.x0 === undefined) continue;
+      if (sw.y1 - sw.y0 < WK_MIN_H) continue;
+      if (!(P.y + WK_CONTACT < sw.y1 && P.y + BODY_H - WK_CONTACT > sw.y0)) continue;
+      if (Math.abs(P.x + BODY_W * 0.5 - sw.x0) <= WK_GRACE + EPS) { P.wallSide = 1; P.wallTouchF = f; break; }
+      if (Math.abs(P.x - BODY_W * 0.5 - sw.x1) <= WK_GRACE + EPS) { P.wallSide = -1; P.wallTouchF = f; break; }
+    }
+    if (P.grounded) P.lastGroundF = f;
+  }
+
+  // ---------- entity updates ----------
+  function updateEntities() {
+    for (var i = 0; i < S.ents.length; i++) {
+      var e = S.ents[i];
+      if (e.hidden) continue;
+      var def = K[e.k];
+      if (def && def.step) def.step(e, E);
+      if (e.k === 'box') {
+        if (e.state === 'flying') flyStep(e);
+        else if (e.state === 'carried') carriedPlace(e);
+        else if (e.state === 'falling') fallStep(e);
+      }
+      if (e.k === 'cog' || e.k === 'ribbon') { if (e.ringF > 0) e.ringF--; }
+    }
+  }
+
+  function touchEntities() {
+    var px0 = P.x - BODY_W * 0.5, px1 = P.x + BODY_W * 0.5, py0 = P.y, py1 = P.y + BODY_H;
+    for (var i = 0; i < S.ents.length; i++) {
+      var e = S.ents[i];
+      if (e.hidden || e.x0 === undefined) continue;
+      var def = K[e.k];
+      if (!def || !def.touch) continue;
+      if (px1 > e.x0 && px0 < e.x1 && py1 > e.y0 && py0 < e.y1) def.touch(e, E);
+    }
+  }
+
+  // Hush: creeps from the left, faster in the last 35 s, freezes with pauseHush.
+  function updateHush() {
+    if (!S.hush.chase && P.x >= S.chaseX) {
+      S.hush.chase = true;
+      S.hush.x = Math.max(S.hush.x, P.x - HUSH.chaseGapKL);
+      playTrack(S.L.music.chase || S.L.music.main, true);
+    }
+    if (!O.pauseHush) S.hush.x += (S.hush.chase ? HUSH.chaseKLs : HUSH.creepKLs) * DT;
+    // Hiss: a sound cue only. It sounds once when the chase starts and once when the Hush gets close.
+    if (!S.hissed && (S.hush.chase || P.x - S.hush.x <= HUSH.hissWithinKL)) {
+      S.hissed = true;
+      playSfx('hush-wave-loop');
+    }
+    if (S.hush.x >= P.x - BODY_W * 0.5) hit(false, 'hush');
+  }
+
+  function updateRider() {
+    if (P.rider !== 'dazed') return;
+    if (S.frame < P.dazedUntil) return;
+    var beat = Math.floor(S.simT / BEAT_S);
+    if (beat !== S.beatIdx) {
+      S.beatIdx = beat;
+      P.rider = 'together';
+      playSfx('bobbin-happy-chirp');
+    }
+  }
+
+  // ---------- inputs ----------
+  // Each fixed step: one mask, one stick X, one stick Y (positive = down), one throw direction.
+  function mergeInputs() {
+    pollGamepad();
+    if (replay) {
+      var entry = replay.steps[replayIdx];
+      replayIdx++;
+      if (entry) {
+        IN.mask = entry[0]; IN.axisX = entry[1] / 1000; IN.axisY = entry[2] / 1000; IN.throwDir = entry[3];
+        pendingMask = 0; pendingDir = -1; dev.touchDown = 0;
+        return;
+      }
+      // The log has ended: held inputs clear (SPEC, Test hook).
+      replay = null;
+      script = { mask: 0, axisX: null, axisY: null, dir: -1 };
+    }
+    // Down is never taken from a button bit: it comes from the stick value (pounce, throw down).
+    var mask = (dev.kb | dev.touch | dev.gp | script.mask | pendingMask) & ~M_DOWN;
+    // Each device is one entry in the max-magnitude merge. Digital Left/Right (and Down) are their own
+    // entries, so a stick value given alongside them does not hide them.
+    var scriptDigX = ((script.mask & M_RIGHT) ? 1 : 0) - ((script.mask & M_LEFT) ? 1 : 0);
+    var kbAxX = ((dev.kb & M_RIGHT) ? 1 : 0) - ((dev.kb & M_LEFT) ? 1 : 0);
+    var axX = 0, axY = 0, c;
+    var cx = [dev.touchAxis, dev.gpX, script.axisX !== null ? script.axisX : 0, scriptDigX, kbAxX];
+    for (c = 0; c < cx.length; c++) if (Math.abs(cx[c]) > Math.abs(axX)) axX = cx[c];
+    var scriptDigY = (script.mask & M_DOWN) ? 1 : 0;
+    var cy = [dev.gpY, dev.touchDown, script.axisY !== null ? script.axisY : 0, scriptDigY, (dev.kb & M_DOWN) ? 1 : 0];
+    for (c = 0; c < cy.length; c++) if (Math.abs(cy[c]) > Math.abs(axY)) axY = cy[c];
+    if (axX > STICK) mask |= M_RIGHT; else if (axX < -STICK) mask |= M_LEFT;
+    if (axY >= POUNCE_MIN) mask |= M_DOWN;
+    // ArrowUp is Up; it jumps too unless X is held (X + Up is the lob).
+    if ((mask & M_UP) && !(mask & M_THROW)) mask |= M_JUMP;
+    var dir = pendingDir >= 0 ? pendingDir : ((mask & M_UP) ? 1 : ((mask & M_DOWN) ? 2 : 0));
+    if (script.dir >= 0 && (script.mask & M_THROW)) dir = script.dir;
+    IN.mask = mask; IN.axisX = axX; IN.axisY = axY; IN.throwDir = dir;
+    if (rec) rec.push([mask, Math.round(axX * 1000), Math.round(axY * 1000), dir]);
+    pendingMask = 0; pendingDir = -1; dev.touchDown = 0;
+  }
+
+  function setScriptMask(obj) {
+    if (replay) return;   // a replay equals its log: script input is ignored while it runs
+    var bits = [['left', M_LEFT], ['right', M_RIGHT], ['up', M_UP], ['down', M_DOWN], ['jump', M_JUMP],
+      ['special', M_SPECIAL], ['throwBtn', M_THROW], ['swap', M_SWAP], ['pause', M_PAUSE]];
+    for (var i = 0; i < bits.length; i++) {
+      if (obj[bits[i][0]] !== undefined) {
+        if (obj[bits[i][0]]) script.mask |= bits[i][1]; else script.mask &= ~bits[i][1];
+      }
+    }
+    if (obj.axisX !== undefined) script.axisX = obj.axisX;
+    else if (obj.left !== undefined || obj.right !== undefined) script.axisX = null;
+    if (obj.axisY !== undefined) script.axisY = obj.axisY;
+    else if (obj.down !== undefined) script.axisY = null;
+    if (obj.throwDir !== undefined) script.dir = obj.throwDir;
+  }
+
+  // ---------- step ----------
+  function screenPauseToggle() {
+    if (S.screen === 'play') { S.screen = 'pause'; ev('pause', { on: true }); showScreen(); }
+    else if (S.screen === 'pause') { S.screen = 'play'; ev('pause', { on: false }); showScreen(); }
+  }
+
+  function step() {
+    if (!S || !S.screen) return;
+    if (S.screen === 'pause' || S.screen === 'options') {
+      mergeInputs();
+      var pp = (IN.mask & M_PAUSE) && !(S.prevMask & M_PAUSE);
+      S.prevMask = IN.mask;
+      if (pp && S.screen === 'pause') screenPauseToggle();
+      return;
+    }
+    if (S.screen !== 'play') { mergeInputs(); S.prevMask = IN.mask; return; }
+
+    mergeInputs();
+    var mask = IN.mask;
+    var pressed = mask & ~S.prevMask;
+    S.prevMask = mask;
+    if (pressed & M_PAUSE) { screenPauseToggle(); return; }
+
+    S.frame++;
+    S.simT = S.frame * DT;
+
+    var jumpP = (pressed & M_JUMP) !== 0;
+    var jumpH = (mask & M_JUMP) !== 0;
+    var specP = (pressed & M_SPECIAL) !== 0;
+    var throwP = (pressed & M_THROW) !== 0;
+    var throwHeld = (mask & M_THROW) !== 0;
+    var swapP = (pressed & M_SWAP) !== 0;
+    var downNow = (mask & M_DOWN) !== 0;
+    var downP = downNow && !S.prevDown;
+    S.prevDown = downNow;
+
+    if (throwP && P.carry >= 0) throwCarried(IN.throwDir);
+
+    updateEntities();
+    stepPlayer(jumpP, jumpH, specP, throwHeld, swapP, downP);
+    if (P.carry >= 0) carriedPlace(S.ents[P.carry]);
+    updateHush();
+    touchEntities();
+    updateRider();
+
+    if (P.pounce === 3 && P.pounceF <= 0) P.pounce = 0;
+
+    if (P.y < PIT_Y) {
+      restoreCheckpoint('fall');
+    } else if (!S.cleared && P.x >= S.lengthKL) {
+      S.cleared = true;
+      S.screen = 'clear';
+      ev('clear', {});
+      playTrack(S.L.music.clear, false);
+      noteSfx('level-clear-jingle');   // J1 plays as the music track above; this is its sound event
+      showScreen();
+    }
+    if (S.L.onStep) S.L.onStep(E);
+  }
+
+  function advanceSteps(n) {
+    for (var i = 0; i < n; i++) {
+      if (!S || (S.screen !== 'play' && S.screen !== 'pause' && S.screen !== 'options')) break;
+      step();
+    }
+  }
+
+  function runAccumulator() {
+    if (!S || S.screen !== 'play') { acc = 0; return; }
+    while (acc >= 1 - 1e-9) {
+      acc -= 1;
+      step();
+      if (!S || S.screen !== 'play') { acc = 0; break; }
+    }
+  }
+
+  // ---------- state for tests ----------
+  function aheadList() {
+    var out = [];
+    var px = P.x;
+    var lim = px + AHEAD_RANGE;
+    var floors = [];
+    for (var i = 0; i < S.ents.length; i++) {
+      var e = S.ents[i];
+      if (e.hidden || e.done || e.x0 === undefined) continue;
+      if (e.k === 'floor') { floors.push(e); continue; }
+      var def = K[e.k];
+      var kind = def && def.ahead ? (typeof def.ahead === 'function' ? def.ahead(e) : def.ahead) : null;
+      if (!kind) continue;
+      if (e.x0 > lim || e.x1 < px) continue;
+      out.push({ x: round3(e.x0), kind: kind, width: round3(e.x1 - e.x0), top: round3(e.y1) });
+    }
+    floors.sort(function (a, b) { return a.x0 - b.x0; });
+    for (var j = 0; j + 1 < floors.length; j++) {
+      var gx0 = floors[j].x1, gx1 = floors[j + 1].x0;
+      if (gx1 - gx0 > EPS && gx0 <= lim && gx1 >= px) out.push({ x: round3(gx0), kind: 'gap', width: round3(gx1 - gx0), top: 0 });
+    }
+    out.sort(function (a, b) { return a.x - b.x; });
+    return out;
+  }
+
+  function stateObj() {
+    var inp = { left: !!(IN.mask & M_LEFT), right: !!(IN.mask & M_RIGHT), up: !!(IN.mask & M_UP), down: !!(IN.mask & M_DOWN),
+      jump: !!(IN.mask & M_JUMP), special: !!(IN.mask & M_SPECIAL), throwBtn: !!(IN.mask & M_THROW), swap: !!(IN.mask & M_SWAP),
+      pause: !!(IN.mask & M_PAUSE), axisX: IN.axisX, axisY: IN.axisY };
+    if (!S) return { t: 0, screen: optOpen ? 'options' : 'title', level: { id: 1, length: 0 }, player: null, hush: null,
+      cogs: 0, ribbons: 0, checkpoint: null, hits: 0, held: null, thrown: [], options: optsCopy(), events: EVTS,
+      ahead: [], input: inp, cleared: false };
+    var held = null;
+    if (P.carry >= 0) { var hb = S.ents[P.carry]; held = { id: hb.id, kind: hb.k }; }
+    var thrown = [];
+    for (var i = 0; i < S.ents.length; i++) {
+      var e = S.ents[i];
+      if (e.k === 'box' && e.state === 'flying' && !e.hidden) {
+        thrown.push({ id: e.id, kind: e.k, x: round3((e.x0 + e.x1) * 0.5), y: round3((e.y0 + e.y1) * 0.5),
+          vx: round3(e.vx), vy: round3(e.vy), distance: round3(e.travel) });
+      }
+    }
+    return {
+      t: round3(S.simT),
+      screen: optOpen ? 'options' : S.screen,
+      level: { id: S.L.id, length: S.lengthKL },
+      player: {
+        x: round3(P.x), y: round3(P.y), vx: round3(P.vx), vy: round3(P.vy), grounded: P.grounded,
+        airtime: round3(P.airtime), leader: P.leader, together: P.rider === 'together', fluttersLeft: P.fluttersLeft,
+        dazed: P.rider !== 'together', apexY: round3(P.apexY), apexT: round3(P.apexT),
+        width: BODY_W, height: BODY_H, pounce: P.pounce, flutter: P.flut
+      },
+      hush: { x: round3(S.hush.x), active: S.hush.chase },
+      cogs: S.cogs,
+      ribbons: S.ribbons,
+      cogTotal: S.cogTotal,
+      ribbonTotal: S.ribbonTotal,
+      checkpoint: { idx: S.cpIdx, x: S.cp ? round3(S.cp.x) : 0 },
+      hits: S.hits,
+      restarts: S.restarts,
+      held: held,
+      thrown: thrown,
+      options: optsCopy(),
+      events: EVTS,
+      ahead: aheadList(),
+      input: inp,
+      cleared: S.cleared
+    };
+  }
+
+  function optsCopy() { var r = {}; for (var i = 0; i < OPT_KEYS.length; i++) r[OPT_KEYS[i]] = O[OPT_KEYS[i]]; return r; }
+
+  // ---------- rendering ----------
+  var cv = null, g = null;
+  var view = { sc: 1, camX: 0, camBottom: 0, w: 1, h: 1, dpr: 1, lead: CAM.leadRun, vh: VIEW_W };
+
+  function resize() {
+    if (!cv) return;
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var w = Math.max(1, Math.floor(window.innerWidth)), h = Math.max(1, Math.floor(window.innerHeight));
+    cv.width = Math.floor(w * dpr); cv.height = Math.floor(h * dpr);
+    cv.style.width = w + 'px'; cv.style.height = h + 'px';
+    view.w = cv.width; view.h = cv.height;
+    view.sc = cv.width / VIEW_W;
+    view.dpr = dpr;
+    view.vh = cv.height / view.sc;
+  }
+
+  function updateCamera() {
+    if (!S || !P) return;
+    var target = CAM.leadRun;
+    if (P.vx >= SPRINT - EPS) target = CAM.leadSprint;
+    else if (P.vx <= TROT + EPS) target = CAM.leadTrot;
+    if (S.hush.chase) target = CAM.chaseLead;
+    var k = 1 - Math.exp(-DT * EASE_LOG / Math.max(EPS, CAM.leadEaseS));
+    view.lead += (target - view.lead) * k;
+    view.camX = P.x - view.lead * VIEW_W;
+    var base = -GROUND_FRAC * view.vh;
+    var want = base;
+    var topLimit = base + (1 - CAM.vertFreeFrac) * view.vh;
+    if (P.y + BODY_H > topLimit) want = P.y + BODY_H - (1 - CAM.vertFreeFrac) * view.vh;
+    var kv = 1 - Math.exp(-DT * EASE_LOG / Math.max(EPS, CAM.vertSnapS));
+    view.camBottom += (want - view.camBottom) * kv;
+  }
+
+  function wx(x) { return (x - view.camX) * view.sc; }
+  function wy(y) { return view.h - (y - view.camBottom) * view.sc; }
+
+  function drawBackground() {
+    var gr = g.createLinearGradient(0, 0, 0, view.h);
+    gr.addColorStop(0, '#e9c2b4');
+    gr.addColorStop(0.55, '#d79c98');
+    gr.addColorStop(1, '#b57c84');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, view.w, view.h);
+  }
+
+  function inkW(px) { return px / view.sc; }
+
+  function drawWorld() {
+    if (!S) return;
+    g.save();
+    var sc = view.sc;
+    g.setTransform(sc, 0, 0, -sc, -view.camX * sc, view.h + view.camBottom * sc);
+    for (var i = 0; i < S.ents.length; i++) {
+      var e = S.ents[i];
+      if (e.hidden || e.x0 === undefined) continue;
+      if (e.x1 < view.camX - 2 || e.x0 > view.camX + VIEW_W + 2) continue;
+      var def = K[e.k];
+      if (def && def.draw) { def.draw(g, e, E, view); continue; }
+      drawKindDefault(e);
+    }
+    if (P.carry >= 0) drawKindDefault(S.ents[P.carry]);
+    drawPlayer();
+    g.restore();
+    drawHush();
+  }
+
+  // Hazard outlines: thicker ink around hazards when the option is on (KL units, like every line here).
+  function hazardInk() { return O.outlines ? 0.16 : 0.08; }
+
+  // A hazard is a row of spikes on a heavy ink base, so its shape marks it, not only its coral fill.
+  function drawHazard(e) {
+    var w = e.x1 - e.x0, n = Math.max(2, Math.round(w / 0.3));
+    g.fillStyle = '#e0664f'; g.strokeStyle = '#1c1a2b'; g.lineWidth = hazardInk();
+    g.beginPath(); g.moveTo(e.x0, e.y0);
+    for (var i = 0; i < n; i++) {
+      g.lineTo(e.x0 + w * (i + 0.5) / n, e.y1);
+      g.lineTo(e.x0 + w * (i + 1) / n, e.y0);
+    }
+    g.closePath(); g.fill(); g.stroke();
+  }
+
+  function drawKindDefault(e) {
+    if (e.k === 'floor') {
+      // Drawn from its collision box: the walking surface is the top edge at y1, with an ink line.
+      g.fillStyle = '#2f8f8a'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.07);
+      g.fillRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0);
+      g.beginPath(); g.moveTo(e.x0, e.y1); g.lineTo(e.x1, e.y1); g.stroke();
+    } else if (e.k === 'ledge') {
+      g.fillStyle = '#5fb8b2'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.07);
+      g.fillRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0); g.strokeRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0);
+    } else if (e.k === 'wall') {
+      g.fillStyle = '#9fd0e4'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.09);
+      g.fillRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0); g.strokeRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0);
+    } else if (e.k === 'hazard') {
+      drawHazard(e);
+    } else if (e.k === 'cog') {
+      if (e.done) return;
+      drawCog(e.x, e.y);
+    } else if (e.k === 'ribbon') {
+      if (e.done) return;
+      if (e.gate && !S.flags[e.gate]) return;
+      g.fillStyle = '#ff7a6b'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.07);
+      g.beginPath(); g.moveTo(e.x - 0.35, e.y - 0.25); g.lineTo(e.x + 0.35, e.y - 0.25);
+      g.lineTo(e.x + 0.2, e.y + 0.1); g.lineTo(e.x + 0.35, e.y + 0.4); g.lineTo(e.x - 0.35, e.y + 0.4); g.lineTo(e.x - 0.2, e.y + 0.1);
+      g.closePath(); g.fill(); g.stroke();
+    } else if (e.k === 'nl') {
+      g.fillStyle = e.lit ? '#ffd27a' : '#c9a98a'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.07);
+      g.fillRect(e.x - 0.18, 0, 0.36, 0.7); g.strokeRect(e.x - 0.18, 0, 0.36, 0.7);
+      g.beginPath(); g.arc(e.x, 0.9, 0.2, 0, Math.PI * 2); g.fill(); g.stroke();
+    } else if (e.k === 'box') {
+      g.fillStyle = '#c8443a'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.07);
+      g.fillRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0); g.strokeRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0);
+    } else if (e.k === 'target') {
+      g.fillStyle = '#f3d27a'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.07);
+      g.fillRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0); g.strokeRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0);
+    }
+  }
+
+  function drawCog(x, y) {
+    g.fillStyle = '#d9a441'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.07);
+    g.beginPath(); g.arc(x, y, 0.3, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = '#1c1a2b';
+    g.beginPath(); g.arc(x, y, 0.09, 0, Math.PI * 2); g.fill();
+  }
+
+  function drawPlayer() {
+    var lw = inkW(view.sc * 0.09);
+    var x = P.x, y = P.y;
+    var bobbinX = P.rider === 'together' ? x - 0.32 : x - 1.3;
+    var bobbinY = y;
+    // Reduce flashing: the dazed bob (a flicker) is not drawn.
+    if (P.rider === 'dazed' && !O.reduceFlashing) bobbinY = y + (S.frame % DAZED_BOB_FRAMES < DAZED_BOB_FRAMES / 2 ? DAZED_BOB : 0);
+    // Bobbin (creamy white, thick ink outline, red bandana, blue-tinted thimble)
+    g.lineWidth = lw * 1.4;
+    if (P.flut) { g.fillStyle = '#f8e9ff'; g.strokeStyle = '#1c1a2b'; g.beginPath();
+      g.ellipse(bobbinX - 0.25, bobbinY + 0.8, 0.28, 0.14, -0.6, 0, Math.PI * 2); g.fill(); g.stroke(); }
+    g.fillStyle = '#fbf1dc'; g.strokeStyle = '#1c1a2b';
+    g.beginPath(); g.ellipse(bobbinX, bobbinY + 0.45, 0.32, 0.3, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = '#c93a3a';
+    g.fillRect(bobbinX - 0.3, bobbinY + 0.5, 0.6, 0.1);
+    g.fillStyle = '#9fb8e0';
+    g.beginPath(); g.arc(bobbinX, bobbinY + 0.85, 0.16, 0, Math.PI * 2); g.fill(); g.stroke();
+    // Button (ginger body, cream muzzle and belly, charcoal paws, forest-green bandana, gold bell)
+    var bx = P.leader === 'button' ? x + 0.08 : x - 0.1;
+    g.lineWidth = lw;
+    g.fillStyle = '#e8772e'; g.strokeStyle = '#1c1a2b';
+    g.beginPath(); g.ellipse(bx, y + 0.5, 0.42, 0.36, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.beginPath(); g.arc(bx + 0.12, y + 1.02, 0.3, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(bx - 0.05, y + 1.26); g.lineTo(bx + 0.02, y + 1.52); g.lineTo(bx + 0.14, y + 1.25); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#fff0d6';
+    g.beginPath(); g.ellipse(bx + 0.32, y + 0.95, 0.16, 0.12, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.beginPath(); g.ellipse(bx, y + 0.5, 0.22, 0.2, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#2e6b3f';
+    g.fillRect(bx - 0.36, y + 0.82, 0.62, 0.1);
+    g.fillStyle = '#e9b949';
+    g.beginPath(); g.arc(bx + 0.02, y + 0.76, 0.07, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = '#2b2836';
+    g.beginPath(); g.ellipse(bx - 0.18, y + 0.06, 0.13, 0.07, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.beginPath(); g.ellipse(bx + 0.2, y + 0.06, 0.13, 0.07, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+  }
+
+  function drawHush() {
+    if (!S) return;
+    var edge = wx(S.hush.x);
+    if (edge <= 0) return;
+    var edgeX = Math.min(view.w, edge);
+    var offs = HUSH.bandOffsetsKL, alphas = HUSH.bandAlphas;
+    for (var i = 0; i < alphas.length; i++) {
+      var bx = Math.max(0, edgeX - offs[i] * view.sc);
+      g.fillStyle = 'rgba(128,136,150,' + alphas[i] + ')';
+      g.fillRect(0, 0, bx, view.h);
+    }
+    g.fillStyle = '#7f8796';
+    g.beginPath(); g.moveTo(edgeX, 0); g.lineTo(edgeX + 6, view.h * 0.25); g.lineTo(edgeX - 4, view.h * 0.5);
+    g.lineTo(edgeX + 5, view.h * 0.75); g.lineTo(edgeX, view.h); g.lineTo(edgeX - 12, view.h); g.lineTo(edgeX - 12, 0); g.closePath(); g.fill();
+  }
+
+  // "a / b": the numerals are drawn directly and the slash is a stroke, so the separator is a shape, not text.
+  function drawCount(a, b, xRight, y) {
+    g.textAlign = 'right';
+    g.fillText(String(b), xRight, y);
+    var xs = xRight - g.measureText(String(b)).width - 8;
+    g.save(); g.strokeStyle = '#fff6e0'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(xs - 3, y + 17); g.lineTo(xs + 3, y + 1); g.stroke(); g.restore();
+    g.fillText(String(a), xs - 8, y);
+    g.textAlign = 'left';
+  }
+
+  function drawHud() {
+    if (!S || S.screen === 'title') return;
+    // Laid out in CSS pixels and scaled by the device pixel ratio, so the text is the same size on every phone.
+    // Top centre: clear of the swap and pause corners in both handednesses.
+    var k = view.dpr, W = view.w / k;
+    var bw = Math.min(200, W * 0.3), bx = Math.round((W - bw) / 2), by = 8;
+    g.save();
+    g.setTransform(k, 0, 0, k, 0, 0);
+    g.fillStyle = 'rgba(31,42,77,0.9)';
+    g.fillRect(bx - 8, by - 6, bw + 16, 68);
+    g.fillStyle = '#fff6e0';
+    g.font = 'bold 18px Trebuchet MS, sans-serif';
+    g.textBaseline = 'top';
+    g.textAlign = 'left';
+    drawTxt('hud.cogs', bx, by);
+    drawCount(S.cogs, S.cogTotal, bx + bw, by);
+    var frac = S.cogTotal ? S.cogs / S.cogTotal : 0;
+    g.fillStyle = '#2c3e6b'; g.fillRect(bx, by + 26, bw, 12);
+    g.fillStyle = '#d9a441'; g.fillRect(bx, by + 26, bw * clamp(frac, 0, 1), 12);
+    g.strokeStyle = '#1c1a2b'; g.lineWidth = 2; g.strokeRect(bx, by + 26, bw, 12);
+    // ribbons as slots: lit when found, ink-blue when not
+    for (var r = 0; r < RIBBONS; r++) {
+      var rx = bx + r * 30 + 12, ry = by + 52;
+      g.fillStyle = r < S.ribbons ? '#ff7a6b' : '#2c3e6b';
+      g.strokeStyle = '#1c1a2b'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(rx - 9, ry - 6); g.lineTo(rx + 9, ry - 6); g.lineTo(rx + 5, ry); g.lineTo(rx + 9, ry + 6);
+      g.lineTo(rx - 9, ry + 6); g.lineTo(rx - 5, ry); g.closePath(); g.fill(); g.stroke();
+    }
+    g.fillStyle = '#fff6e0';   // the slot loop leaves the unlit colour set; the count is cream
+    drawCount(S.ribbons, S.ribbonTotal, bx + bw, by + 40);
+    // sound captions (captions option): text from the catalog key, under the HUD
+    if (O.captions && dom.captionText && S.frame < dom.captionUntil) {
+      var txt = T(dom.captionText);
+      g.font = 'bold 20px Trebuchet MS, sans-serif';
+      g.textAlign = 'center';
+      var cw = g.measureText(txt).width + 24, cy = by + 70;
+      g.fillStyle = 'rgba(20,32,74,0.85)';
+      g.fillRect(W * 0.5 - cw / 2, cy, cw, 30);
+      g.fillStyle = '#fff6e0';
+      g.fillText(txt, W * 0.5, cy + 5);
+    }
+    g.restore();
+    // cog ring (device pixels, in step with the world)
+    for (var i = 0; i < S.ents.length; i++) {
+      var e = S.ents[i];
+      if ((e.k === 'cog' || e.k === 'ribbon') && e.ringF > 0) {
+        // Reduce flashing: the ring holds its full size instead of pulsing outward.
+        var rr = O.reduceFlashing ? 1 : (COG_RING - e.ringF) / COG_RING;
+        var sx = wx(e.x), sy = wy(e.y);
+        g.strokeStyle = '#ffd27a'; g.lineWidth = 3 + 4 * (1 - rr);
+        g.beginPath(); g.arc(sx, sy, (0.5 + rr * 2.5) * view.sc / VIEW_W * 3, 0, Math.PI * 2); g.stroke();
+      }
+    }
+  }
+
+  function drawTxt(key, x, y) {
+    var s = T(key);
+    g.fillText(s, x, y);
+  }
+
+  function renderFrame() {
+    if (!cv) return;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    drawBackground();
+    if (S) {
+      updateCamera();
+      drawWorld();
+      drawHud();
+    }
+  }
+
+  // ---------- screens and DOM ----------
+  function showScreen() {
+    if (!dom.ready) return;
+    var title = optOpen ? 'options' : (S ? S.screen : 'title');
+    dom.title.hidden = !(title === 'title');
+    dom.options.hidden = !(title === 'options');
+    dom.pause.hidden = !(title === 'pause');
+    dom.clear.hidden = !(title === 'clear');
+    var touchOn = navigator.maxTouchPoints > 0 || /[?&]touch=1/.test(location.search);
+    dom.touch.hidden = !(touchOn && (title === 'play' || title === 'pause'));
+    if ((title === 'title' || title === 'options') && dom.optsBtn.parentNode !== dom.titlePanel) dom.titlePanel.appendChild(dom.optsBtn);
+    if (title === 'pause' && dom.optsBtn.parentNode !== dom.pausePanel) dom.pausePanel.appendChild(dom.optsBtn);
+    if (title === 'clear') refreshClear();
+    if (title === 'options') refreshOptions();
+  }
+
+  function refreshClear() {
+    dom.clearBar.style.width = (S.cogTotal ? (100 * S.cogs / S.cogTotal) : 0) + '%';
+    dom.clearCogsNum.textContent = S.cogs;
+    dom.clearCogsTotal.textContent = S.cogTotal;
+    dom.clearRibbonsNum.textContent = S.ribbons;
+    dom.clearRibbonsTotal.textContent = S.ribbonTotal;
+    for (var i = 0; i < dom.clearSlots.length; i++) dom.clearSlots[i].className = 'slot' + (i < S.ribbons ? ' on' : '');
+    dom.goldReel.hidden = !(S.cogs >= S.cogTotal && S.restarts === 0);
+  }
+
+  function optionLabelValue(k) {
+    if (k === 'gameSpeed') {
+      // The label comes from the speed itself, so a changed tuning value shows its own percentage.
+      // A speed with no catalog key throws in T(), as a missing string must.
+      return T('settings.speed_' + Math.round(O.gameSpeed * 100));
+    }
+    return O[k] ? T('settings.on') : T('settings.off');
+  }
+
+  function refreshOptions() {
+    if (!dom.optList) return;
+    dom.optList.innerHTML = '';
+    for (var i = 0; i < OPT_KEYS.length; i++) {
+      var k = OPT_KEYS[i];
+      var b = document.createElement('button');
+      b.className = 'opt';
+      b.setAttribute('data-opt', k);
+      b.setAttribute('data-testid', 'opt-' + k);
+      var a = document.createElement('span'); a.className = 'opt-label'; a.textContent = T(OPT_LABEL[k]);
+      var v = document.createElement('span'); v.className = 'opt-value'; v.textContent = optionLabelValue(k);
+      b.appendChild(a); b.appendChild(v);
+      dom.optList.appendChild(b);
+    }
+    dom.optBack.textContent = T('menu.back');
+    dom.optsTitle.textContent = T('menu.settings');
+    dom.assistTitle.textContent = T('settings.assist');
+  }
+
+  function cycleOption(k) {
+    if (k === 'gameSpeed') {
+      var idx = SPEEDS.indexOf(O.gameSpeed);
+      O.gameSpeed = SPEEDS[(idx + 1) % SPEEDS.length];
+      if (audioState.el) { audioState.el.defaultPlaybackRate = O.gameSpeed; audioState.el.playbackRate = O.gameSpeed; }
+    } else if (k === 'leftHanded') {
+      O.leftHanded = !O.leftHanded;
+      applyLeftHanded();
+    } else if (k === 'oneThumb') {
+      O.oneThumb = !O.oneThumb;
+      dom.touch.classList.toggle('onethumb', O.oneThumb);
+    } else {
+      O[k] = !O[k];
+    }
+    playSfx('ui-tap');
+    if (dom.options && !dom.options.hidden) refreshOptions();
+  }
+
+  function applyLeftHanded() { dom.touch.classList.toggle('lefty', !!O.leftHanded); }
+
+  // ---------- touch ----------
+  function bindTouch() {
+    function anyHeld(btn) { for (var k in touchPtr) if (touchPtr[k].btn === btn) return true; return false; }
+    function btnDown(btn) { return function (ev2) {
+      ev2.preventDefault();
+      touchPtr[ev2.pointerId] = { btn: btn, x0: ev2.clientX, y0: ev2.clientY };
+      if (btn === 'jump') { dev.touch |= M_JUMP; pendingMask |= M_JUMP; }
+      if (btn === 'special') { dev.touch |= M_SPECIAL; pendingMask |= M_SPECIAL; }
+      if (btn === 'swap') pendingMask |= M_SWAP;
+      if (btn === 'pause') pendingMask |= M_PAUSE;
+    }; }
+    function btnUp(ev2) {
+      var t = touchPtr[ev2.pointerId];
+      if (!t) return;
+      delete touchPtr[ev2.pointerId];
+      if (t.btn === 'jump' && !anyHeld('jump')) dev.touch &= ~M_JUMP;
+      if (t.btn === 'special' && !anyHeld('special')) dev.touch &= ~M_SPECIAL;
+      if (t.btn === 'throw') {
+        var dy = ev2.clientY - t.y0;
+        var dir = 0;
+        if (dy < -SWIPE) dir = 1; else if (dy > SWIPE) dir = 2;
+        pendingMask |= M_THROW; pendingDir = dir;
+      }
+    }
+    dom.btnJump.addEventListener('pointerdown', btnDown('jump'));
+    dom.btnSpecial.addEventListener('pointerdown', btnDown('special'));
+    dom.btnThrow.addEventListener('pointerdown', btnDown('throw'));
+    dom.btnSwap.addEventListener('pointerdown', btnDown('swap'));
+    dom.btnPause.addEventListener('pointerdown', btnDown('pause'));
+    [dom.btnJump, dom.btnSpecial, dom.btnThrow, dom.btnSwap, dom.btnPause].forEach(function (el) {
+      el.addEventListener('pointerup', btnUp);
+      el.addEventListener('pointercancel', btnUp);
+    });
+    // left thumb: slide for trot and sprint
+    var lt = dom.touchLeft;
+    lt.addEventListener('pointerdown', function (e2) { e2.preventDefault(); touchPtr[e2.pointerId] = { btn: 'move', x0: e2.clientX, y0: e2.clientY, w: lt.getBoundingClientRect().width }; dev.touchAxis = 0; });
+    lt.addEventListener('pointermove', function (e2) {
+      var t = touchPtr[e2.pointerId]; if (!t || t.btn !== 'move') return;
+      var span = Math.max(1, t.w * SLIDE_FRAC);
+      dev.touchAxis = clamp((e2.clientX - t.x0) / span, -1, 1);
+    });
+    var endMove = function (e2) { var t = touchPtr[e2.pointerId]; if (t && t.btn === 'move') { delete touchPtr[e2.pointerId]; dev.touchAxis = 0; } };
+    lt.addEventListener('pointerup', endMove); lt.addEventListener('pointercancel', endMove);
+    // right half: a swipe down within the pounce angle is Down for one step
+    var rt = dom.touchRight;
+    rt.addEventListener('pointerdown', function (e2) { e2.preventDefault(); touchPtr[e2.pointerId] = { btn: 'swipe', x0: e2.clientX, y0: e2.clientY }; });
+    var endSwipe = function (e2) {
+      var t = touchPtr[e2.pointerId];
+      if (!t || t.btn !== 'swipe') return;
+      delete touchPtr[e2.pointerId];
+      var dx = e2.clientX - t.x0, dy = e2.clientY - t.y0;
+      if (dy > SWIPE && Math.abs(dx) <= POUNCE_ANGLE * dy) dev.touchDown = 1;
+    };
+    rt.addEventListener('pointerup', endSwipe); rt.addEventListener('pointercancel', endSwipe);
+  }
+
+  // ---------- gamepad and keyboard ----------
+  // ArrowUp is Up only; mergeInputs adds the jump unless X is held.
+  var KEYMAP = {
+    ArrowLeft: M_LEFT, ArrowRight: M_RIGHT, ArrowUp: M_UP, ArrowDown: M_DOWN,
+    Space: M_JUMP, KeyW: M_JUMP, KeyZ: M_SPECIAL, KeyE: M_SPECIAL, KeyX: M_THROW, KeyJ: M_THROW,
+    KeyQ: M_SWAP, ShiftLeft: M_SWAP, ShiftRight: M_SWAP, Escape: M_PAUSE, KeyP: M_PAUSE
+  };
+
+  function pollGamepad() {
+    var pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    var m = 0, x = 0, y = 0;
+    for (var i = 0; i < pads.length; i++) {
+      var p = pads[i];
+      if (!p) continue;
+      var b = p.buttons || [];
+      if (b[0] && b[0].pressed) m |= M_JUMP;
+      if (b[1] && b[1].pressed) m |= M_SPECIAL;
+      if (b[2] && b[2].pressed) m |= M_THROW;
+      if (b[5] && b[5].pressed) m |= M_SWAP;
+      if (b[9] && b[9].pressed) m |= M_PAUSE;
+      var ax = p.axes && p.axes.length > 0 ? p.axes[0] : 0;
+      var ay = p.axes && p.axes.length > 1 ? p.axes[1] : 0;
+      if (Math.abs(ax) > DEADZONE && Math.abs(ax) > Math.abs(x)) x = ax;
+      if (Math.abs(ay) > DEADZONE && Math.abs(ay) > Math.abs(y)) y = ay;
+    }
+    dev.gp = m; dev.gpX = x; dev.gpY = y;
+  }
+
+  function bindKeys() {
+    window.addEventListener('keydown', function (e) {
+      if (!cv) return;
+      if (!audioState.unlocked) unlockAudio();
+      var m = KEYMAP[e.code];
+      if (m === undefined) {
+        if (S && S.screen === 'title' && e.code === 'Enter') start(1, null);
+        return;
+      }
+      e.preventDefault();
+      if (!e.repeat) kbDown[e.code] = true;
+      dev.kb = recomputeKb();
+    });
+    window.addEventListener('keyup', function (e) {
+      if (KEYMAP[e.code] === undefined) return;
+      kbDown[e.code] = false;
+      dev.kb = recomputeKb();
+    });
+    window.addEventListener('blur', function () { kbDown = {}; dev.kb = 0; });
+    window.addEventListener('pointerdown', function () { if (!audioState.unlocked) unlockAudio(); });
+  }
+
+  function recomputeKb() {
+    var m = 0;
+    for (var c in kbDown) if (kbDown[c] && KEYMAP[c] !== undefined) m |= KEYMAP[c];
+    return m;
+  }
+
+  function unlockAudio() {
+    audioState.unlocked = true;
+    if (audioState.el && audioState.track) { try { var p = audioState.el.play(); if (p && p.catch) p.catch(noop); } catch (e) { /* ignore */ } }
+  }
+
+  // ---------- public API ----------
+  function start(levelId, opts) {
+    testMode = !!(opts && opts.testMode);
+    live = testMode ? false : true;
+    if (testMode) { TEXTLOG.length = 0; textSeen = {}; installTextGuard(); }
+    EVTS.length = 0;
+    lastOpts = opts || {};
+    audioState.sfxCount = 0;
+    rec = null; replay = null; replayIdx = 0;
+    script = { mask: 0, axisX: null, axisY: null, dir: -1 };
+    pendingMask = 0; pendingDir = -1;
+    dev.kb = 0; dev.touch = 0; dev.touchAxis = 0; dev.touchDown = 0; dev.gp = 0;
+    optOpen = false; optFromPause = false;
+    if (testMode) T('app.name');
+    buildRun(levelId || 1, lastOpts);
+    dom.captionUntil = 0;
+    dom.captionText = null;
+    applyStaticText();
+    showScreen();
+    return stateObj();
+  }
+
+  function applyStaticText() {
+    if (!dom.ready) return;
+    setLabel(dom.appName, 'app.name');
+    setLabel(dom.appSub, 'app.subtitle');
+    setLabel(dom.btnStart, 'title.press_to_start');
+    setLabel(dom.btnResume, 'pause.resume');
+    setLabel(dom.btnRestart, 'pause.restart');
+    setLabel(dom.pauseTitle, 'pause.title');
+    setLabel(dom.optsBtn, 'pause.settings');
+    setLabel(dom.clearTitle, 'results.title');
+    setLabel(dom.clearLevel, 'level.1');
+    setLabel(dom.clearCogsLabel, 'results.cogs');
+    setLabel(dom.clearRibbonsLabel, 'results.ribbons');
+    setLabel(dom.goldReel, 'results.gold_reel');
+    setLabel(dom.btnContinue, 'menu.continue');
+    setLabel(dom.btnJump, 'move.jump');
+    setLabel(dom.btnSpecial, 'move.flutter');
+    setLabel(dom.btnThrow, 'move.throw');
+    setLabel(dom.btnSwap, 'move.swap');
+    setLabel(dom.btnPause, 'touch.pause');
+    setLabel(dom.rotate, 'rotate.prompt');
+    setLabel(dom.optBack, 'menu.back');
+    document.title = T('app.name');
+  }
+
+  var api = {
+    tuning: TU,
+    textLog: TEXTLOG,
+    events: EVTS,
+    start: function (levelId, opts) { return start(levelId, opts); },
+    advance: function (n) { advanceSteps(n | 0); return stateObj(); },
+    tickSeconds: function (s) {
+      if (!S) return stateObj();
+      acc += s * FPS * O.gameSpeed + EPS;
+      if (S.screen === 'play') runAccumulator(); else acc = 0;
+      return stateObj();
+    },
+    setInput: function (obj) { setScriptMask(obj || {}); return stateObj(); },
+    state: function () { return stateObj(); },
+    options: function (obj) {
+      if (obj) {
+        for (var k in obj) {
+          if (OPT_KEYS.indexOf(k) < 0) continue;
+          O[k] = (k === 'gameSpeed') ? obj[k] : !!obj[k];
+        }
+        if (audioState.el) { audioState.el.defaultPlaybackRate = O.gameSpeed; audioState.el.playbackRate = O.gameSpeed; }
+        if (dom.ready) { applyLeftHanded(); dom.touch.classList.toggle('onethumb', !!O.oneThumb); }
+      }
+      return optsCopy();
+    },
+    tuningFrozen: true,
+    live: function (on) { live = !!on; return live; },
+    audio: function () {
+      return { music: audioState.track, playbackRate: audioState.el ? audioState.el.playbackRate : O.gameSpeed,
+        sfxCount: audioState.sfxCount };
+    },
+    recordInputs: function (on) { rec = on ? [] : null; return !!on; },
+    recordedLog: function () {
+      var steps = rec ? rec.slice() : [];
+      return { v: 2, fps: FPS, frames: steps.length, steps: steps };
+    },
+    // Installs the log. The steps run later, one log entry per fixed step, through advance(), tickSeconds()
+    // or the live loop (SPEC, Test hook). Replay starts from the current run.
+    replayInputs: function (log) {
+      if (!log || !log.steps || !S) return stateObj();
+      replay = { steps: log.steps };
+      replayIdx = 0;
+      acc = 0;
+      return stateObj();
+    }
+  };
+
+  // ---------- boot ----------
+  function boot() {
+    cv = document.getElementById('game');
+    g = cv.getContext('2d');
+    dom.title = document.getElementById('screen-title');
+    dom.options = document.getElementById('screen-options');
+    dom.pause = document.getElementById('screen-pause');
+    dom.clear = document.getElementById('screen-clear');
+    dom.touch = document.getElementById('touch-layer');
+    dom.touchLeft = document.getElementById('touch-left');
+    dom.touchRight = document.getElementById('touch-right');
+    dom.btnJump = document.getElementById('btn-jump');
+    dom.btnSpecial = document.getElementById('btn-special');
+    dom.btnThrow = document.getElementById('btn-throw');
+    dom.btnSwap = document.getElementById('btn-swap');
+    dom.btnPause = document.getElementById('btn-pause');
+    dom.btnStart = document.getElementById('btn-start');
+    dom.btnResume = document.getElementById('btn-resume');
+    dom.btnRestart = document.getElementById('btn-restart');
+    dom.btnContinue = document.getElementById('btn-continue');
+    dom.optsBtn = document.getElementById('btn-options');
+    dom.optBack = document.getElementById('btn-options-back');
+    dom.optList = document.getElementById('opt-list');
+    dom.optsTitle = document.getElementById('opts-title');
+    dom.assistTitle = document.getElementById('assist-title');
+    dom.titlePanel = document.getElementById('title-panel');
+    dom.pausePanel = document.getElementById('pause-panel');
+    dom.appName = document.getElementById('app-name');
+    dom.appSub = document.getElementById('app-sub');
+    dom.pauseTitle = document.getElementById('pause-title');
+    dom.clearTitle = document.getElementById('clear-title');
+    dom.clearLevel = document.getElementById('clear-level');
+    dom.clearCogsLabel = document.getElementById('clear-cogs-label');
+    dom.clearRibbonsLabel = document.getElementById('clear-ribbons-label');
+    dom.clearCogsNum = document.getElementById('clear-cogs-num');
+    dom.clearCogsTotal = document.getElementById('clear-cogs-total');
+    dom.clearRibbonsNum = document.getElementById('clear-ribbons-num');
+    dom.clearRibbonsTotal = document.getElementById('clear-ribbons-total');
+    dom.clearBar = document.getElementById('clear-bar');
+    dom.goldReel = document.getElementById('gold-reel');
+    dom.clearSlots = [document.getElementById('slot-0'), document.getElementById('slot-1'), document.getElementById('slot-2')];
+    dom.rotate = document.getElementById('rotate-prompt');
+    dom.ready = true;
+    dom.captionText = null; dom.captionUntil = 0;
+
+    applyStaticText();
+    bindTouch();
+    bindKeys();
+    dom.btnStart.addEventListener('click', function () { unlockAudio(); start(1, null); });
+    dom.btnResume.addEventListener('click', function () { if (S && S.screen === 'pause') screenPauseToggle(); });
+    dom.btnRestart.addEventListener('click', function () {
+      if (!S) return;
+      ev('restart', { reason: 'menu' });
+      buildRun(1, lastOpts);
+      showScreen();
+    });
+    dom.btnContinue.addEventListener('click', function () { if (S) { S.screen = 'title'; showScreen(); } });
+    dom.optsBtn.addEventListener('click', function () {
+      if (S && S.screen === 'pause') { S.screen = 'options'; optFromPause = true; }
+      else optOpen = true;
+      showScreen();
+    });
+    dom.optBack.addEventListener('click', function () {
+      if (optFromPause && S) S.screen = 'pause';
+      optFromPause = false;
+      optOpen = false;
+      showScreen();
+    });
+    dom.optList.addEventListener('click', function (e) {
+      var t = e.target;
+      while (t && t !== dom.optList && !t.getAttribute('data-opt')) t = t.parentNode;
+      if (t && t.getAttribute && t.getAttribute('data-opt')) cycleOption(t.getAttribute('data-opt'));
+    });
+
+    resize();
+    window.addEventListener('resize', function () { resize(); });
+    dom.touch.classList.toggle('lefty', !!O.leftHanded);
+    dom.touch.classList.toggle('onethumb', !!O.oneThumb);
+    showScreen();
+    lastNow = performance.now();
+    function frame(now) {
+      var dtReal = Math.min(MAX_FRAME_S, Math.max(0, (now - lastNow) / 1000));
+      lastNow = now;
+      if (live && S && S.screen === 'play') { acc += dtReal * FPS * O.gameSpeed; runAccumulator(); }
+      try { renderFrame(); } catch (e) { console.error(e); }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  window.BB = api;
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();

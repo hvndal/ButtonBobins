@@ -1,19 +1,42 @@
-# Simulates the jump constants in tuning/tuning.json at 60 Hz with trapezoidal integration.
+# Simulates the jump in tuning/tuning.json at 60 Hz with trapezoidal (average-velocity) integration.
 # usage: python3 tuning/simulate_jump.py   (prints the table in web-playtest/SPEC.md)
-# Trapezoidal (average-velocity) integration at 60 Hz, same constants as the audit.
-DT = 1/60
-G_RISE, FALL_MULT, V0, VMAX_FALL = 44.0, 1.6, 17.6, 18.0
-FLOAT_VY, FLOAT_MULT, CUT, MIN_HOLD_FR = 2.0, 0.5, 0.45, 3
+# Every constant is read from tuning/tuning.json, so a tuning change changes this table.
+# Release cut: while rising, letting go of jump scales vy by cut.factor. The cut cannot fire
+# before cut.minHoldFrames have passed, so a tap of n frames is cut at frame max(n, minHold) + 1.
+# The web playtest engine follows the same rule (see web-playtest/game.js).
+import json
+import os
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+with open(os.path.join(HERE, 'tuning.json'), encoding='utf-8') as f:
+    T = json.load(f)
+
+DT = 1.0 / T['physics']['fixedHz']
+V0 = T['jump']['v0KLs']
+G_RISE = T['jump']['gRiseKLs2']
+FALL_MULT = T['jump']['fallGravityMult']
+VMAX_FALL = T['jump']['maxFallKLs']
+FLOAT_VY = T['jump']['apexFloat']['vyThresholdKLs']
+FLOAT_MULT = T['jump']['apexFloat']['gravityMult']
+CUT = T['jump']['cut']['factor']
+MIN_HOLD = T['jump']['cut']['minHoldFrames']
+COYOTE = T['jump']['coyoteFrames']
+BUFFER = T['jump']['bufferFrames']
+RUN = T['run']['runKLs']
+SPRINT = T['run']['sprintKLs']
+
 
 def sim(hold_frames, float_on):
+    """hold_frames None means jump is held through the whole rise.
+    Returns (apex in KL, time to apex in s, airtime in s)."""
+    cut_frame = None if hold_frames is None else max(hold_frames, MIN_HOLD) + 1
     y, vy, apex_y, apex_t = 0.0, V0, 0.0, 0.0
+    airtime = None
     frame = 0
-    airtime_end = None
     while frame < 600:
         frame += 1
         held = hold_frames is None or frame <= hold_frames
-        # release cut applies at the first frame after min hold has passed and the button is up
-        if hold_frames is not None and frame == hold_frames + 1 and vy > 0:
+        if cut_frame is not None and frame == cut_frame and vy > 0:
             vy *= CUT
         if vy < 0:
             g = G_RISE * FALL_MULT
@@ -27,14 +50,26 @@ def sim(hold_frames, float_on):
         if y > apex_y:
             apex_y, apex_t = y, frame * DT
         if vy < 0 and y <= 0:
-            airtime_end = frame * DT
+            airtime = frame * DT
             break
-    return apex_y, apex_t, airtime_end
+    return apex_y, apex_t, airtime
 
-for label, hold, fl in [('full jump, float OFF', None, False), ('full jump, float ON', None, True),
-                        ('short hop (3-frame tap), float ON', 3, True), ('short hop (3-frame tap), float OFF', 3, False)]:
-    a, t, air = sim(hold, fl)
-    print(f'{label:36s} apex {a:.3f} KL at {t:.3f} s   airtime {air:.3f} s')
-print('forward distance over full airtime, float ON: run 5.0 ->', round(5.0*sim(None,True)[2],2), 'KL; sprint 6.5 ->', round(6.5*sim(None,True)[2],2), 'KL')
-print('forward distance over full airtime, float OFF: run ->', round(5.0*sim(None,False)[2],2), 'KL; sprint ->', round(6.5*sim(None,False)[2],2), 'KL')
-print('coyote 6 frames =', round(6*DT,3), 's ; buffer 7 frames =', round(7*DT,3), 's')
+
+if __name__ == '__main__':
+    cases = [
+        ('full jump, float OFF', None, False),
+        ('full jump, float ON', None, True),
+        ('short hop (3-frame tap), float ON', 3, True),
+        ('short hop (3-frame tap), float OFF', 3, False),
+    ]
+    for label, hold, fl in cases:
+        a, t, air = sim(hold, fl)
+        print(f'{label:36s} apex {a:.3f} KL at {t:.3f} s   airtime {air:.3f} s')
+    for n in (1, 2, 3, 4):
+        a, t, air = sim(n, True)
+        print(f'tap of {n} frame(s), float ON: apex {a:.3f} KL at {t:.3f} s   airtime {air:.3f} s')
+    print('forward distance over full airtime, float ON: run', RUN, '->', round(RUN * sim(None, True)[2], 2),
+          'KL; sprint', SPRINT, '->', round(SPRINT * sim(None, True)[2], 2), 'KL')
+    print('forward distance over full airtime, float OFF: run ->', round(RUN * sim(None, False)[2], 2),
+          'KL; sprint ->', round(SPRINT * sim(None, False)[2], 2), 'KL')
+    print('coyote', COYOTE, 'frames =', round(COYOTE * DT, 3), 's ; buffer', BUFFER, 'frames =', round(BUFFER * DT, 3), 's')

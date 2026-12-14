@@ -45,7 +45,7 @@ Source of truth:
 | Trot | 3.5 KL/s (0.7x run) |
 | Sprint | 6.5 KL/s (1.3x run) |
 | Speed state | Stick right beyond 0.5 = sprint. Stick left beyond 0.5 = trot. Otherwise run. Keyboard: Right = sprint, Left = trot. |
-| Ground speed blend | 0.15 s ease-out toward target |
+| Ground speed blend | Ease-out that reaches the target exactly 0.15 s after the stick or key changes, then holds it |
 | Air speed blend | 0.3 s |
 | Release back to run | 0.2 s |
 | Air control | State may change in air at half the ground rate, never below trot |
@@ -80,6 +80,7 @@ Measured at 60 Hz with the trapezoidal step (script: `tuning/simulate_jump.py`, 
 ## Flutter (Bobbin's special, audit 08.7)
 
 - One per airtime. Press Special again in the air.
+- Only Bobbin flutters. Flutter needs Bobbin as `player.leader`; Swap makes him the leader. Tests that flutter press Swap first when Button leads.
 - Gives 2 KL rise, then a 0.35 s hover falling at 2 KL/s.
 - Resets on landing, wall-kick, enemy bounce or launcher. Swap never refunds it.
 - A second press while spent does nothing.
@@ -205,17 +206,23 @@ Assist never locks ribbons, cogs, Gold Reel progress or the level-clear card.
 
 The engine exposes a deterministic API so tests do not depend on wall-clock time. A test never touches `game.js` internals.
 
-- `BB.start(levelId = 1, opts?)` starts a run from the title or the map. `opts` may set `testMode: true` (see below) and `apexFloat: true|false`. `apexFloat` overrides `jump.apexFloat.enabled` for that run in test mode only, because `BB.tuning` is frozen. Test 3 uses it for the float-OFF case.
+- `BB.start(levelId = 1, opts?)` starts a run from the title or the map. `opts` may set `testMode: true` (see below) and `apexFloat: true|false`. `apexFloat` overrides `jump.apexFloat.enabled` for that run in any mode, because `BB.tuning` is frozen and the owner needs to compare both. Test 3 uses it for the float-OFF case.
 - `BB.advance(frames)` runs fixed steps synchronously. Returns the state.
 - `BB.tickSeconds(s)` runs the real-time accumulator for `s` seconds at the current game speed. Use it to test the speed assist.
-- `BB.setInput(obj)` sets held actions: `{left, right, down, up, jump, special, throwBtn, swap, pause}`, each boolean, plus `axisX` in [-1, 1].
-- `BB.state()` returns `{t, screen, player:{x,y,vx,vy,grounded,airtime,leader,fluttersLeft,dazed,apexY,apexT}, hush:{x,active}, cogs, ribbons, checkpoint, hits, held, options, events, ahead}`.
+- `BB.setInput(obj)` sets held actions: `{left, right, down, up, jump, special, throwBtn, swap, pause}`, each boolean, plus `axisX` and `axisY` in [-1, 1]. `axisY` is stick Y, positive is down; digital Down sets `axisY` to 1 when `axisY` is not given. Pounce and throw-down thresholds read `axisY`.
+- `BB.state()` returns `{t, screen, level:{id,length}, player:{x,y,vx,vy,width,grounded,airtime,leader,together,fluttersLeft,dazed,apexY,apexT}, hush:{x,active}, cogs, ribbons, checkpoint, hits, held, thrown, options, events, ahead}`.
+  - `player.together` is true while Bobbin rides Button. `player.width` is the body width in KL; the scoop box is 1.5x that. `held` is null or `{id, kind}`. `thrown` lists objects in flight as `{id, kind, x, y, vx, vy, distance}`, where `distance` is KL travelled since release.
 - `BB.state().ahead` lists upcoming obstacles within 12 KL of the player, sorted by x: `{x, kind, width, top}` in KL. `kind` is one of `gap`, `hazard`, `ledge`, `wall`, `target`, `pickup`. Test bots use this field and nothing else from the engine.
-- `BB.events` is an array of `{t, type, data}`. Types include `sfx`, `caption`, `hit`, `checkpoint`, `cog`, `ribbon`, `restart`, `clear`, `pause`. Audio is recorded as `sfx` events; tests assert events, not sound output.
+- `BB.events` is an array of `{t, type, data}`, `t` in sim seconds. Types and data:
+  - `sfx` `{id}`, where `id` is the catalog sound name, for example `kitten-jump`. Recorded even when audio cannot play.
+  - `caption` `{key}`, `checkpoint` `{x}`, `cog` `{count}`, `ribbon` `{count}`, `restart` `{reason}`, `clear`, `pause`, `flutter`.
+  - `hit` `{together, action}`, where `action` is `tumble` or `restart`.
+  - `throw` `{id, vx, range}`, `scoop` `{id}`, `bounce` `{height}` (KL, from pounce), `colour-ring` `{x, y}`.
+  - Tests assert events, not sound output.
 - `BB.options()` returns a copy of the options. `BB.options({k: v, ...})` merges and returns the new copy. Keys: gameSpeed, extraHit, autoAim, pauseHush, outlines, reduceFlashing, reduceShake, captions, leftHanded, oneThumb.
 - `BB.tuning` is `window.BB_TUNING`, frozen.
 - `BB.textLog` (test mode only, enabled by `BB.start(1, {testMode: true})`): every string that reaches the canvas or DOM text, wrapped at `fillText` and DOM text writes. The tests check each entry is a catalog value.
-- `BB.recordInputs(true|false)`, `BB.recordedLog()` and `BB.replayInputs(log)`: deterministic input logs for the completability test. `BB.recordedLog()` returns an opaque JSON-serialisable object; the engine owns its format. Replay starts from the current run, one log frame per fixed step, and the held inputs are cleared when the log ends.
+- `BB.recordInputs(true|false)`, `BB.recordedLog()` and `BB.replayInputs(log)`: deterministic input logs for the completability test. `BB.recordedLog()` returns an opaque JSON-serialisable object; the engine owns its format. Replay starts from the current run, one log frame per fixed step, and the held inputs are cleared when the log ends. The log object has a `frames` number: the count of fixed steps it covers. While a replay runs, `setInput` calls are ignored, so a replay is exactly its log.
 - `BB.live(on)`: when off, the render loop still draws but does not advance the simulation. It is off by default in test mode (`testMode: true`) so tests drive time with `BB.advance` and `BB.tickSeconds`. Outside test mode it is on.
 - `BB.audio()` returns `{music, playbackRate, sfxCount}`. `music` is the current track id (for example `act-i-kitchen-foxtrot`) or null. `playbackRate` is the music element's rate. `sfxCount` is the number of `sfx` events so far this run.
 - Apex fields: `player.apexY` is the highest y (KL) reached in the current airtime. `player.apexT` is seconds since takeoff at that apex. Both reset on takeoff.
@@ -243,13 +250,13 @@ Tests use `page.locator('[data-testid="..."]')`. Multi-touch tests use the CDP `
 Each test name is a row in the report.
 
 1. Loads from `file://` with zero console errors. The title shows `app.name` and `title.*` strings from `BB_t`.
-2. Run speed 5.0 KL/s within 0.05. Trot 3.5. Sprint 6.5 after 0.5 s.
+2. Run 5.0 KL/s, trot 3.5, sprint 6.5, each within 0.05 KL/s, measured 0.5 s after the input changes.
 3. Full jump, apex float ON: apex 3.54 KL within 0.03, time to apex 0.433 s within 0.01, airtime 0.783 s within 0.01. Full jump with the float OFF (set in test): apex 3.52, 0.400 s, 0.733 s. These are the simulated values in the table above, not the audit's continuous ones.
 4. Short hop (3-frame tap): apex 1.37 KL within 0.03, airtime 0.417 s within 0.01.
 5. Coyote: walking off a ledge and pressing jump 5 frames later still jumps. 8 frames later does not.
 6. Buffer: a jump pressed 5 frames before landing jumps on landing. 9 frames before does not.
 7. Flutter: fires once per airtime. A second press in the same airtime does nothing. Resets on landing.
-8. Pounce: fires only past 0.8 down. Bounce 2.5 KL, or 3.5 KL with jump held.
+8. Pounce: fires only when `axisY` is past 0.8 (or the digital Down rule). Bounce 2.5 KL, or 3.5 KL with jump held, read from the `bounce` event's `height`.
 9. Throw forward: initial speed 15 KL/s. Object range 12 KL. Scoop inside 1.5x body. Holding one blocks a second scoop.
 10. Hush contact causes a rider tumble. A second hit within 3 s restarts at the last night-light. A hit while alone restarts.
 11. Cog pickup increments the cog count and emits a colour-ring event. Ribbons count separately.
@@ -259,7 +266,7 @@ Each test name is a row in the report.
 15. Gamepad: a mocked `navigator.getGamepads` with A pressed triggers a jump. Left stick past 0.5 gives sprint.
 16. Portrait: the rotate prompt shows in portrait (CSS media query). It hides in landscape.
 17. Completability, no cheats: a recorded input log (made by a scripted route while every assist is off, no god mode, Hush not paused) replays from the title with `BB.replayInputs` and must emit the `clear` event within the log's length. The log is saved in `tests/route1.json`. Test 17 fails if the log is shorter than the route.
-18. Text: `BB.textLog` after a full run contains only `BB_t` values, and every value is in `en`. No other text reaches the screen.
+18. Text: `BB.textLog` after a full run contains only `BB_t` values, and every value is in `en`. No other text reaches the screen. Numerals are exempt: HUD counts are digits drawn directly, not words (they are not localisable).
 19. Frame budget: 600 gameplay frames average under 4 ms of JS time in headless Chromium.
 20. Screenshots at deviceScaleFactor 2 for an iPhone-size landscape viewport (844 x 390 CSS, `isMobile`, `hasTouch`): title, options, gameplay start, Hush chase, finale, pause, touch overlay, and portrait prompt.
 21. Audio: `canPlayType('audio/mpeg')` reports a playable format in the test browser. Sound events fire for jump, throw, cog and clear.

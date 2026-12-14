@@ -6001,6 +6001,1302 @@
         }
       }
     },
+    "rotate.prompt": {
+      "comment": "Shown in portrait orientation on phones.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn your device sideways to play."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Turn your device sideways to play."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Turn your device sideways to play."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Turn your device sideways to play."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Turn your device sideways to play."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Turn your device sideways to play."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Turn your device sideways to play."
+          }
+        }
+      }
+    },
+    "settings.one_thumb": {
+      "comment": "Assist option: sprint and trot are automatic.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One-Thumb Mode"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "One-Thumb Mode"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "new",
+            "value": "One-Thumb Mode"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "One-Thumb Mode"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "new",
+            "value": "One-Thumb Mode"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "new",
+            "value": "One-Thumb Mode"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "new",
+            "value": "One-Thumb Mode"
+          }
+        }
+      }
+    },
+    "settings.speed_100": {
+      "comment": "Game speed option value: full speed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "100%"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "100%"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "new",
+            "value": "100%"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "100%"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "new",
+            "value": "100%"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "new",
+            "value": "100%"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "new",
+            "value": "100%"
+          }
+        }
+      }
+    },
+    "settings.speed_75": {
+      "comment": "Game speed option value: three quarters speed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "75%"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "75%"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "new",
+            "value": "75%"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "75%"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "new",
+            "value": "75%"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "new",
+            "value": "75%"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "new",
+            "value": "75%"
+          }
+        }
+      }
+    },
+    "settings.speed_50": {
+      "comment": "Game speed option value: half speed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "50%"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "50%"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "new",
+            "value": "50%"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "50%"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "new",
+            "value": "50%"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "new",
+            "value": "50%"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "new",
+            "value": "50%"
+          }
+        }
+      }
+    },
+    "touch.pause": {
+      "comment": "Label on the touch pause button.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Pause"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Pause"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Pause"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Pause"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Pause"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Pause"
+          }
+        }
+      }
+    },
+    "caption.sfx.jump": {
+      "comment": "Sound caption for a kitten jump.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[boing]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[boing]"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[boing]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[boing]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[boing]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[boing]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[boing]"
+          }
+        }
+      }
+    },
+    "caption.sfx.throw": {
+      "comment": "Sound caption for a throw.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[swish]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[swish]"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[swish]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[swish]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[swish]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[swish]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[swish]"
+          }
+        }
+      }
+    },
+    "caption.sfx.land": {
+      "comment": "Sound caption for a pounce landing.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[thump]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[thump]"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[thump]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[thump]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[thump]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[thump]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[thump]"
+          }
+        }
+      }
+    },
+    "caption.sfx.swap": {
+      "comment": "Sound caption for swapping brothers.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[two-note chime]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[two-note chime]"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[two-note chime]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[two-note chime]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[two-note chime]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[two-note chime]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[two-note chime]"
+          }
+        }
+      }
+    },
+    "caption.sfx.flutter": {
+      "comment": "Sound caption for Bobbin's flutter.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[whirr]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[whirr]"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[whirr]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[whirr]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[whirr]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[whirr]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[whirr]"
+          }
+        }
+      }
+    },
+    "caption.sfx.rider_hit": {
+      "comment": "Sound caption for a rider hit.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[yelp and bonk]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[yelp and bonk]"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[yelp and bonk]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[yelp and bonk]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[yelp and bonk]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[yelp and bonk]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[yelp and bonk]"
+          }
+        }
+      }
+    },
+    "caption.sfx.tumble": {
+      "comment": "Sound caption for a rider tumbling off.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[tumble]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[tumble]"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[tumble]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[tumble]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[tumble]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[tumble]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[tumble]"
+          }
+        }
+      }
+    },
+    "caption.sfx.cog": {
+      "comment": "Sound caption for collecting a cog.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[brass ding]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[brass ding]"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[brass ding]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[brass ding]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[brass ding]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[brass ding]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[brass ding]"
+          }
+        }
+      }
+    },
+    "caption.sfx.night_light": {
+      "comment": "Sound caption for a night-light lighting.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[warm hum]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[warm hum]"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[warm hum]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[warm hum]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[warm hum]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[warm hum]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[warm hum]"
+          }
+        }
+      }
+    },
+    "caption.sfx.respawn": {
+      "comment": "Sound caption for restarting at a night-light.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[soft bell]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[soft bell]"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[soft bell]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[soft bell]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[soft bell]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[soft bell]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[soft bell]"
+          }
+        }
+      }
+    },
+    "caption.sfx.bunny_wheeze": {
+      "comment": "Sound caption for a Dust Bunny puffing up.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[wheeze]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[wheeze]"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[wheeze]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[wheeze]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[wheeze]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[wheeze]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[wheeze]"
+          }
+        }
+      }
+    },
+    "caption.sfx.moth": {
+      "comment": "Sound caption for a Moth Usher's wingbeat.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[wings whirr]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[wings whirr]"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[wings whirr]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[wings whirr]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[wings whirr]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[wings whirr]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[wings whirr]"
+          }
+        }
+      }
+    },
+    "caption.sfx.colour": {
+      "comment": "Sound caption for colour coming back.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[colour returns]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[colour returns]"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[colour returns]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[colour returns]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[colour returns]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[colour returns]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[colour returns]"
+          }
+        }
+      }
+    },
+    "caption.sfx.ribbon": {
+      "comment": "Sound caption for a Lost Ribbon.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[sparkle]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[sparkle]"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[sparkle]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[sparkle]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[sparkle]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[sparkle]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[sparkle]"
+          }
+        }
+      }
+    },
+    "caption.sfx.ui_tap": {
+      "comment": "Sound caption for a menu tap.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[tap]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[tap]"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[tap]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[tap]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[tap]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[tap]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[tap]"
+          }
+        }
+      }
+    },
+    "caption.sfx.menu_open": {
+      "comment": "Sound caption for opening a menu.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[menu opens]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[menu opens]"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[menu opens]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[menu opens]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[menu opens]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[menu opens]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[menu opens]"
+          }
+        }
+      }
+    },
+    "caption.sfx.menu_back": {
+      "comment": "Sound caption for going back in a menu.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[menu closes]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[menu closes]"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[menu closes]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[menu closes]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[menu closes]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[menu closes]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[menu closes]"
+          }
+        }
+      }
+    },
+    "caption.sfx.chirp": {
+      "comment": "Sound caption for Bobbin's chirp on remount.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[chirp]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[chirp]"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[chirp]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[chirp]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[chirp]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[chirp]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[chirp]"
+          }
+        }
+      }
+    },
+    "caption.sfx.triumph": {
+      "comment": "Sound caption for Button's triumph on level clear.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[triumphant meow]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[triumphant meow]"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[triumphant meow]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[triumphant meow]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[triumphant meow]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[triumphant meow]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[triumphant meow]"
+          }
+        }
+      }
+    },
+    "caption.sfx.clear": {
+      "comment": "Sound caption for the level-clear jingle.",
+      "extractionState": "manual",
+      "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "[level clear]"
+            }
+          },
+          "ja": {
+            "stringUnit": {
+              "state": "new",
+              "value": "[level clear]"
+            }
+          },
+          "ko": {
+            "stringUnit": {
+              "state": "new",
+              "value": "[level clear]"
+            }
+          },
+          "de": {
+            "stringUnit": {
+              "state": "new",
+              "value": "[level clear]"
+            }
+          },
+          "fr": {
+            "stringUnit": {
+              "state": "new",
+              "value": "[level clear]"
+            }
+          },
+          "es": {
+            "stringUnit": {
+              "state": "new",
+              "value": "[level clear]"
+            }
+          },
+          "pt-BR": {
+            "stringUnit": {
+              "state": "new",
+              "value": "[level clear]"
+            }
+          }
+      }
+    },
+    "caption.sfx.door": {
+      "comment": "Sound caption for the door unlocking.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[door unlocks]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[door unlocks]"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[door unlocks]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[door unlocks]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[door unlocks]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[door unlocks]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[door unlocks]"
+          }
+        }
+      }
+    },
     "save.icloud_on": {
       "comment": "Info line in settings.",
       "extractionState": "manual",
