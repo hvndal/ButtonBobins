@@ -226,7 +226,7 @@ Per-level lookups (nothing Level 1 specific stays in `game.js`):
 ## Results card
 
 - Shown on clear. The Level 1 flow is unchanged up to the card (the iris-out, then the card).
-- Rows, each a label and digits (test ids `results-cogs`, `results-ribbons`, `results-time`, `results-hits`): cogs found out of the total, Lost Ribbons found out of 3, time, hits. Time is minutes and seconds from the sim clock (`S.simT`), not wall time, so pause and game speed do not change it. A "new best" line (`results.new_best`) shows when this run beat the saved best cogs or best time, or found a ribbon not found before. It never shows on the first clear.
+- Rows, each a label and digits (test ids `results-cogs`, `results-ribbons`, `results-time`, `results-hits`): cogs found out of the total, Lost Ribbons found out of 3, time, hits. Time is minutes and seconds from the sim clock (`S.simT`), not wall time, so pause and game speed do not change it. A "new best" line (`results.new_best`) shows when this run beat the saved best cogs or the saved best time. A ribbon found for the first time is saved (and flagged as `newRibbons` in `BB.state().results`) but does not by itself show the line. The line never shows on the first clear.
 - Buttons:
   - `btn-next` (Next level): shown, and `btn-continue` hidden, when the next level is built and open.
   - `btn-continue` (Continue): shown instead when there is no next playable level. It goes to the main menu.
@@ -382,7 +382,7 @@ Multi-level shell, tests 22 to 32. They use only `window.BB` and the `data-testi
 31. Catalog (runs in Node, no browser): each of the 18 new keys has all 7 languages with a non-empty value and state `translated`, `strings.js` matches the catalog value for value, the ja and ko help bodies are not English, every help body has the same line count as English, and `strings.js` has as many English keys as the catalog.
 32. Screenshots at deviceScaleFactor 2, 844 x 390 CSS: `menu`, `help`, `results` (a cleared synthetic level with a next level built) and `levels` (levels 1 to 3 built, 4 and 5 stubbed).
 
-Test edits for the new flow (the only existing test changed): test 17 used to require `btn-continue` visible after the clear. The card now shows `btn-next` instead of `btn-continue` when a next level is built and open, so test 17 accepts either one. With only Level 1 built, `btn-continue` is what shows, so in this build the assertion behaves as before. Tests 1 to 16 and 18 to 21 are unchanged, and the recorded route `tests/route1.json` is not re-recorded (Level 1 plays frame for frame as before; it still clears on frame 9657 of 9657). Test 20 still takes its 8 screenshots; test 32 adds 4.
+Test edits for the new flow (the only existing test changed): test 17 used to require `btn-continue` visible after the clear. The card now shows `btn-next` instead of `btn-continue` when a next level is built and open, so test 17 accepts either one. This edit is forward-looking: with only Level 1 built, `btn-continue` is what shows, test 17 passed unedited before the change, and in this build the assertion behaves as before. Tests 1 to 16 and 18 to 21 are unchanged, and the recorded route `tests/route1.json` is not re-recorded (Level 1 plays frame for frame as before; it still clears on frame 9657 of 9657). Test 20 still takes its 8 screenshots; test 32 adds 4.
 
 ## Deviations (report them)
 
@@ -411,6 +411,9 @@ Recorded from the first full run. Each one is open; none is hidden by a test.
 - **Missing `assets/art/`.** With `art.js` but no `assets/art/`, Chromium logs one console error per sprite and test 1 fails. Ship the two together.
 - **Route margin.** The recorded route clears on frame 9657 of 9657, with no spare frames. After any timing change, re-record with `node web-playtest/tests/record-route.js` (writes `tests/route1.json`), then run the suite.
 - **Platform.** Chromium only. iOS Safari, real multi-touch on a phone, and audio unlock on iOS are unverified.
+- **`?reset=1` address clean-up** (`history.replaceState`) and **`localStorage` on `file://`** were verified in headless Chromium only (test 27 and test 25). Other browsers are unverified; a browser that blocks `replaceState` would leave `?reset=1` in the address and clear the save again on a reload.
+- **Hosted link.** This step did not publish or refresh the hosted playtest link, and nothing was pushed from this step. The commits are on the branch locally.
+- **Security scan.** The HawkScan DAST scan was not run (no API key and no running scan target in this environment).
 - **Readability rules on the new screens are checked by eye, not by a test.** Locked cards are lock-shaped and dim ink-blue, not grey; touchables are inked and flat-coloured. Only the screenshots (`menu`, `help`, `results`, `levels`) show it. No test measures a colour.
 - **Translations are first drafts.** The 18 new shell keys (menu, level select, results hits, How to play) have real ja, ko, de, fr, es and pt-BR text, but none was reviewed by a native speaker. They are not marked for review. Re-check at M9.
 - **No menu music.** The title, menu and level select play nothing. M1 and M14 exist in `Audio/Music/` and are unused. Only 4 mp3s are converted in `assets/music/`; the other levels' loops and boss cues are named in `levels-meta.js` but have no file, and `tools/convert_audio.sh` is not extended.

@@ -84,7 +84,7 @@ Browser: `screen-clear`, built by `refreshClear()` from the object `commitClear(
 Shown on level clear:
 
 - Cogs found out of the level total, Lost Ribbons found out of 3, time as minutes and seconds, hits taken.
-- A "new best" line when this run beat the saved best cogs or best time, or found a ribbon not found before. It never shows on a first clear.
+- A "new best" line when this run beat the saved best cogs or the saved best time. A ribbon found for the first time is saved and flagged (`newRibbons`) but does not by itself show the line; decide in Swift whether it should. It never shows on a first clear.
 - Buttons, in order:
   - `btn-next`: Next level. Shown (and `btn-continue` hidden) when the next level is built and open.
   - `btn-continue`: Continue. Shown instead of Next when there is no next playable level. It goes to the main menu.
@@ -174,7 +174,7 @@ Swift folder: `Localization/` (keys), `Save/` (options).
 
 `menu.play`, `menu.help`, `levels.locked`, `levels.soon`, `levels.cleared`, `act.1.label` to `act.5.label`, `results.hits`, `help.goal`, `help.keyboard`, `help.touch`, `help.gamepad`, `help.keyboard.body`, `help.touch.body`, `help.gamepad.body`.
 
-The six non-English values are first drafts written for this playtest. They follow the glossary already in the catalog (for example the Hush as シジマ, 고요, die Stille, la Sourdine, el Silencio, o Psiu). A native speaker should read them before release. They are not marked `needs_review` because the owner asked for translated, shippable state; treat that as a decision to revisit at M9.
+The six non-English values are first drafts written for this playtest. They follow the glossary already in the catalog (for example the Hush as シジマ, 고요, die Stille, la Sourdine, el Silencio, o Psiu). A native speaker should read them before release. They are marked `translated`, not `needs_review`, because the brief for this piece asked for real translations in every language with nothing left flagged for review. That makes it easy to mistake a first draft for a reviewed string. Revisit this at M9 and re-flag them if no native speaker has read them.
 
 Existing keys reused: `menu.level_select`, `pause.map`, `results.*`, `menu.continue`, `menu.back`, `act.N`, `level.N`.
 
