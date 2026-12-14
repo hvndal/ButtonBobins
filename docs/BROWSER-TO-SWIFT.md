@@ -65,6 +65,7 @@ title (Tap to start) -> main menu -> Play | Levels | Options | How to play
 Rules:
 
 - Title button `btn-start` goes to the main menu. It is also the audio-unlock gesture.
+- Enter on the title opens the main menu only once. In the browser a focused button takes Enter itself, and with focus elsewhere the key handler opens the menu and swallows that Enter (`preventDefault`), so the same keypress cannot land on the newly focused Play button. In Swift, give a confirm press one owner per screen change: the transition consumes the input, and the next screen sees only fresh presses.
 - Main menu: Play (`btn-play`), Levels (`btn-levels-menu`, label `menu.level_select`, "The House"), How to play (`btn-help`), Options (`btn-options`).
 - Play starts the first level that is built, open and not yet cleared. If none, it opens the level select.
 - Level select groups cards by act. House order: Act V at the top, Act I at the bottom; within an act the levels run 1, 2, 3 left to right. Each card has one of three states, and a cleared mark, best cogs and Lost Ribbons found 0 to 3:

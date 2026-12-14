@@ -1129,6 +1129,18 @@ async function t22(browser) {
   const items = [];
   const rec = (ok, msg) => items.push({ ok, msg });
   rec((await screenOf(page)) === 'title' && (await isVis(page, 'screen-title')) && !(await isVis(page, 'screen-menu')), 'opens on the title, main menu hidden');
+  // Enter with focus off the buttons (a click on a blank spot of the title) opens the menu and must not also press Play.
+  {
+    const g2 = await newGame(browser, { start: false });
+    await g2.page.mouse.click(4, 4);
+    await g2.page.evaluate(() => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); });
+    const offBtn = await g2.page.evaluate(() => { const a = document.activeElement; return !a || a.tagName !== 'BUTTON'; });
+    const before = await screenOf(g2.page);
+    await g2.page.keyboard.press('Enter');
+    const afterEnter = await g2.page.evaluate(() => ({ screen: BB.state().screen, level: BB.state().level.id }));
+    rec(before === 'title' && offBtn && afterEnter.screen === 'menu' && afterEnter.level === null,
+      `Enter on the title with no button focused opens the menu, not a run (${before} > ${afterEnter.screen}, level ${afterEnter.level})`);
+  }
   await page.click('[data-testid="btn-start"]');
   rec((await screenOf(page)) === 'menu' && (await isVis(page, 'screen-menu')) && !(await isVis(page, 'screen-title')), 'btn-start goes to the main menu (screen-menu)');
   const labels = await page.evaluate(() => ({

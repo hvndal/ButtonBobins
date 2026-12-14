@@ -1971,6 +1971,8 @@
       if (m === undefined) {
         // Enter on the title goes on to the menu (a focused button handles Enter itself).
         if (e.code === 'Enter' && !S && ui === 'title' && !optOpen && !(document.activeElement && document.activeElement.tagName === 'BUTTON')) {
+          // preventDefault: goUi moves focus to btn-play, and without it the same Enter would click that button.
+          e.preventDefault();
           goUi('menu');
         }
         return;
