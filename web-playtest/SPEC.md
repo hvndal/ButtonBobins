@@ -205,16 +205,38 @@ Assist never locks ribbons, cogs, Gold Reel progress or the level-clear card.
 
 The engine exposes a deterministic API so tests do not depend on wall-clock time. A test never touches `game.js` internals.
 
-- `BB.start(levelId = 1, opts?)` starts a run from the title or the map.
+- `BB.start(levelId = 1, opts?)` starts a run from the title or the map. `opts` may set `testMode: true` (see below) and `apexFloat: true|false`. `apexFloat` overrides `jump.apexFloat.enabled` for that run in test mode only, because `BB.tuning` is frozen. Test 3 uses it for the float-OFF case.
 - `BB.advance(frames)` runs fixed steps synchronously. Returns the state.
 - `BB.tickSeconds(s)` runs the real-time accumulator for `s` seconds at the current game speed. Use it to test the speed assist.
 - `BB.setInput(obj)` sets held actions: `{left, right, down, up, jump, special, throwBtn, swap, pause}`, each boolean, plus `axisX` in [-1, 1].
-- `BB.state()` returns `{t, screen, player:{x,y,vx,vy,grounded,airtime,leader,fluttersLeft,dazed,apexY,apexT}, hush:{x,active}, cogs, ribbons, checkpoint, hits, held, options, events}`.
+- `BB.state()` returns `{t, screen, player:{x,y,vx,vy,grounded,airtime,leader,fluttersLeft,dazed,apexY,apexT}, hush:{x,active}, cogs, ribbons, checkpoint, hits, held, options, events, ahead}`.
+- `BB.state().ahead` lists upcoming obstacles within 12 KL of the player, sorted by x: `{x, kind, width, top}` in KL. `kind` is one of `gap`, `hazard`, `ledge`, `wall`, `target`, `pickup`. Test bots use this field and nothing else from the engine.
 - `BB.events` is an array of `{t, type, data}`. Types include `sfx`, `caption`, `hit`, `checkpoint`, `cog`, `ribbon`, `restart`, `clear`, `pause`. Audio is recorded as `sfx` events; tests assert events, not sound output.
-- `BB.options` gets and sets the options (gameSpeed, extraHit, autoAim, pauseHush, outlines, reduceFlashing, reduceShake, captions, leftHanded, oneThumb).
+- `BB.options()` returns a copy of the options. `BB.options({k: v, ...})` merges and returns the new copy. Keys: gameSpeed, extraHit, autoAim, pauseHush, outlines, reduceFlashing, reduceShake, captions, leftHanded, oneThumb.
 - `BB.tuning` is `window.BB_TUNING`, frozen.
 - `BB.textLog` (test mode only, enabled by `BB.start(1, {testMode: true})`): every string that reaches the canvas or DOM text, wrapped at `fillText` and DOM text writes. The tests check each entry is a catalog value.
-- `BB.recordInputs(true)` and `BB.replayInputs(log)`: deterministic input logs for the completability test.
+- `BB.recordInputs(true|false)`, `BB.recordedLog()` and `BB.replayInputs(log)`: deterministic input logs for the completability test. `BB.recordedLog()` returns an opaque JSON-serialisable object; the engine owns its format. Replay starts from the current run, one log frame per fixed step, and the held inputs are cleared when the log ends.
+- `BB.live(on)`: when off, the render loop still draws but does not advance the simulation. It is off by default in test mode (`testMode: true`) so tests drive time with `BB.advance` and `BB.tickSeconds`. Outside test mode it is on.
+- `BB.audio()` returns `{music, playbackRate, sfxCount}`. `music` is the current track id (for example `act-i-kitchen-foxtrot`) or null. `playbackRate` is the music element's rate. `sfxCount` is the number of `sfx` events so far this run.
+- Apex fields: `player.apexY` is the highest y (KL) reached in the current airtime. `player.apexT` is seconds since takeoff at that apex. Both reset on takeoff.
+
+### DOM contract (`data-testid`)
+
+Tests and the engine agree on these ids. Keep them exact.
+
+| Id | Element |
+| --- | --- |
+| `game` | The game canvas (`<canvas id="game">`). |
+| `rotate-prompt` | Portrait prompt. Shown by a CSS media query only. |
+| `screen-title`, `btn-start` | Title screen and its "Tap to start" button. |
+| `screen-options`, `btn-options` | Options screen, and the button that opens it (title and pause). |
+| `screen-pause`, `btn-resume`, `btn-restart` | Pause overlay and its buttons. |
+| `screen-clear`, `btn-continue` | Level-clear card and its button. |
+| `touch-layer` | Touch overlay. Shown when `navigator.maxTouchPoints > 0` or the URL has `?touch=1`. |
+| `touch-left` | Movement zone (left thumb). |
+| `btn-jump`, `btn-special`, `btn-throw`, `btn-swap`, `btn-pause` | Virtual buttons. |
+
+Tests use `page.locator('[data-testid="..."]')`. Multi-touch tests use the CDP `Input.dispatchTouchEvent` with two touch points.
 
 ## Acceptance tests (tests/)
 
