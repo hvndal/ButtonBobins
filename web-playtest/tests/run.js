@@ -3,7 +3,7 @@
 /*
  * Acceptance tests for the browser playtest (web-playtest/SPEC.md, "Acceptance tests").
  *
- *   node web-playtest/tests/run.js            all 21 tests
+ *   node web-playtest/tests/run.js            all 32 tests
  *   node web-playtest/tests/run.js --only 3,4,17
  *
  * Writes tests/report.md and tests/screenshots/*.png. Exit code 1 if any test fails.
@@ -161,7 +161,7 @@ async function newGame(browser, o = {}) {
   const errors = [];
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
-  await page.goto(INDEX_URL, { waitUntil: 'load' });
+  await page.goto(INDEX_URL + (o.query || ''), { waitUntil: 'load' });
   try {
     await page.waitForFunction(() => typeof window.BB === 'object' && window.BB !== null, null, { timeout: 5000 });
   } catch (e) {
@@ -176,9 +176,9 @@ async function newGame(browser, o = {}) {
 // Replays the route from a fresh run. cond: {kind:'none'} | {kind:'clear'} | {kind:'x', x} |
 // {kind:'hushActive'} | {kind:'hushNear', d}. Replays at most route.len frames. While a replay runs
 // setInput is ignored, so nothing here sets input during the replay.
-async function replayUntil(page, route, cond) {
-  return page.evaluate(({ log, len, cond, tail }) => {
-    BB.start(1, { testMode: true });
+async function replayUntil(page, route, cond, startOpts) {
+  return page.evaluate(({ log, len, cond, tail, startOpts }) => {
+    BB.start(1, startOpts || { testMode: true });
     BB.replayInputs(log);
     let seen = 0;      // only new events are scanned, so a long replay stays linear
     let clearAt = -1;  // step index of the first clear event
@@ -203,7 +203,7 @@ async function replayUntil(page, route, cond) {
     }
     const s = BB.state();
     return { ok: cond.kind === 'none' && clearAt >= 0, n: len, x: s.player.x, hushX: s.hush.x, hushActive: !!s.hush.active, cleared: clearAt >= 0 };
-  }, { log: route.log, len: route.len, cond, tail: TAIL_STEPS });
+  }, { log: route.log, len: route.len, cond, tail: TAIL_STEPS, startOpts });
 }
 
 // Traces one jump from settled ground. mode 'full' holds jump until landing; 'tap3' holds 3 frames.
@@ -930,9 +930,11 @@ async function t17(browser) {
   if (!r.ok) return fail(`no clear event within the log's ${route.frames} frames; player x ${r.x.toFixed(1)} KL. The log is shorter than the route, or the replay diverged`);
   // The level-clear card is what the player sees next: it must be up, with its continue button.
   const cardUp = await page.locator('[data-testid="screen-clear"]').isVisible();
-  const contUp = (await page.locator('[data-testid="btn-continue"]:visible').count()) > 0;
-  if (!cardUp || !contUp) return fail(`after clear: screen-clear visible ${cardUp}, btn-continue visible ${contUp}`);
-  return pass(`clear at frame ${r.n} of ${route.frames} (x ${r.x.toFixed(1)} KL), assists off, clear card and btn-continue shown`);
+  // The card shows btn-next when a next level is built and open, and btn-continue when there is none (SPEC, Screens).
+  const contUp = (await page.locator('[data-testid="btn-continue"]:visible').count()) > 0
+    || (await page.locator('[data-testid="btn-next"]:visible').count()) > 0;
+  if (!cardUp || !contUp) return fail(`after clear: screen-clear visible ${cardUp}, btn-continue or btn-next visible ${contUp}`);
+  return pass(`clear at frame ${r.n} of ${route.frames} (x ${r.x.toFixed(1)} KL), assists off, clear card and its continue or next button shown`);
 }
 
 // 18. Text: every BB.textLog entry is a catalog value (en), after a full route run.
@@ -1074,6 +1076,562 @@ async function t21(browser) {
   ]);
 }
 
+// ---- Multi-level shell: menu, level select, unlock, save, URL parameters, results (tests 22 to 32) ----------
+
+const SAVE_KEY = 'bb.save.v1';
+const NEW_KEYS = [
+  'menu.play', 'menu.help', 'levels.locked', 'levels.soon', 'levels.cleared',
+  'act.1.label', 'act.2.label', 'act.3.label', 'act.4.label', 'act.5.label', 'results.hits',
+  'help.goal', 'help.keyboard', 'help.touch', 'help.gamepad', 'help.keyboard.body', 'help.touch.body', 'help.gamepad.body',
+];
+
+// Synthetic levels. Only Level 1 is built, so the unlock order, the next-level button and the results card
+// would be untestable on real levels. These short floor-only levels go through the same registries a level
+// file uses (window.BB_LEVELS and the built flag in window.BB_LEVEL_META). Each spec:
+// {id, lengthKL, cogs: [x...], ribbons: [{x, id}...], hazards: [x...]}. The Hush never chases in them.
+function synRegister(specs) {
+  for (const s of specs) {
+    const ents = [{ k: 'floor', x0: -5, x1: s.lengthKL + 60, y0: -20, y1: 0 }];
+    (s.cogs || []).forEach((x, i) => ents.push({ k: 'cog', x, y: 1.0, id: 'c' + i }));
+    (s.ribbons || []).forEach((r) => ents.push({ k: 'ribbon', x: r.x, y: 1.0, id: r.id }));
+    (s.hazards || []).forEach((x) => ents.push({ k: 'hazard', x0: x, x1: x + 1, y0: 0, y1: 1.2, id: 'h' + x }));
+    window.BB_LEVELS[s.id] = { id: s.id, lengthKL: s.lengthKL, hush: { chase: false }, entities: ents };
+    window.BB_LEVEL_META.levels[s.id - 1].built = true;
+  }
+}
+// Registers the specs after the page scripts have loaded but before the engine boots (a DOMContentLoaded
+// listener added first runs first), so URL parameters see these levels.
+function synInit(specs) {
+  return `document.addEventListener('DOMContentLoaded', function () { (${synRegister.toString()})(${JSON.stringify(specs)}); });`;
+}
+function synPlayOut(max) {
+  for (let i = 0; i < max && BB.state().screen === 'play'; i++) BB.advance(1);
+  return BB.state().screen;
+}
+const SYN_A = { id: 2, lengthKL: 30, cogs: [8, 10, 12], ribbons: [{ x: 14, id: 'r1' }], hazards: [20] };
+const SYN_B = { id: 2, lengthKL: 25, cogs: [8, 10, 12, 16], ribbons: [{ x: 14, id: 'r2' }] };
+const SYN_L1 = { id: 1, lengthKL: 30, cogs: [8], ribbons: [] };
+const SYN_L3 = { id: 3, lengthKL: 30, cogs: [8, 10], ribbons: [] };
+
+async function load(page, query) {
+  await page.goto(INDEX_URL + (query || ''), { waitUntil: 'load' });
+  await page.waitForFunction(() => typeof window.BB === 'object' && window.BB !== null, null, { timeout: 5000 });
+}
+const screenOf = (page) => page.evaluate(() => BB.state().screen);
+const isVis = (page, id) => page.locator(`[data-testid="${id}"]`).isVisible();
+const visCount = (page, id) => page.locator(`[data-testid="${id}"]:visible`).count();
+const storageOf = (page) => page.evaluate((k) => localStorage.getItem(k), SAVE_KEY);
+const T_ = (page, key) => page.evaluate((k) => window.BB_t(k), key);
+
+// 22. Menu flow: title, main menu, options, how to play, level select, Play, pause, Level select, Escape.
+async function t22(browser) {
+  const { page, errors } = await newGame(browser, { start: false });
+  const items = [];
+  const rec = (ok, msg) => items.push({ ok, msg });
+  rec((await screenOf(page)) === 'title' && (await isVis(page, 'screen-title')) && !(await isVis(page, 'screen-menu')), 'opens on the title, main menu hidden');
+  await page.click('[data-testid="btn-start"]');
+  rec((await screenOf(page)) === 'menu' && (await isVis(page, 'screen-menu')) && !(await isVis(page, 'screen-title')), 'btn-start goes to the main menu (screen-menu)');
+  const labels = await page.evaluate(() => ({
+    play: document.querySelector('[data-testid="btn-play"]').textContent, playKey: BB_t('menu.play'),
+    levels: document.querySelector('[data-testid="btn-levels-menu"]').textContent, levelsKey: BB_t('menu.level_select'),
+  }));
+  rec(labels.play === labels.playKey && labels.levels === labels.levelsKey, `btn-play "${labels.play}" and btn-levels-menu "${labels.levels}" carry catalog text`);
+  rec((await visCount(page, 'btn-play')) === 1 && (await visCount(page, 'btn-levels-menu')) === 1 && (await visCount(page, 'btn-options')) === 1,
+    'menu shows Play, Levels and Options (one visible btn-options)');
+  // Options from the menu come back to the menu.
+  await page.click('[data-testid="btn-options"]:visible');
+  const optScreen = await screenOf(page);
+  await page.click('[data-testid="btn-options-back"]');
+  rec(optScreen === 'options' && (await screenOf(page)) === 'menu', `options from the menu (${optScreen}) and Back returns to the menu`);
+  // How to play: three columns from the catalog.
+  await page.click('[data-testid="btn-help"]');
+  const help = await page.evaluate(() => ({
+    text: document.querySelector('[data-testid="screen-help"]').innerText.replace(/\s+/g, ' '),
+    need: ['help.goal', 'help.keyboard', 'help.touch', 'help.gamepad', 'help.keyboard.body', 'help.touch.body', 'help.gamepad.body']
+      .map((k) => [k, BB_t(k).replace(/\s+/g, ' ').trim()]),
+    screen: BB.state().screen,
+  }));
+  const missingHelp = help.need.filter(([, v]) => !help.text.includes(v)).map(([k]) => k);
+  rec(help.screen === 'help' && missingHelp.length === 0, missingHelp.length ? `help card is missing: ${missingHelp.join(', ')}` : 'how-to-play card shows the goal and the keyboard, touch and gamepad controls from the catalog');
+  await page.click('[data-testid="btn-help-back"]');
+  rec((await screenOf(page)) === 'menu', 'Back from how to play returns to the menu');
+  // Level select and back.
+  await page.click('[data-testid="btn-levels-menu"]');
+  rec((await screenOf(page)) === 'levels' && (await isVis(page, 'screen-levels')) && (await isVis(page, 'btn-level-1')), 'btn-levels-menu opens screen-levels with btn-level-1');
+  await page.click('[data-testid="btn-levels-back"]');
+  rec((await screenOf(page)) === 'menu', 'Back from the level select returns to the menu');
+  // Play starts the first open level that is not cleared.
+  await page.click('[data-testid="btn-play"]');
+  const play = await page.evaluate(() => ({ screen: BB.state().screen, level: BB.state().level.id, music: BB.audio().music, row: BB.levels()[0].music }));
+  rec(play.screen === 'play' && play.level === 1 && play.music === play.row, `btn-play starts level ${play.level} (screen ${play.screen}), music "${play.music}" is the level's act loop`);
+  // Pause, then Level select from the pause screen.
+  await page.waitForTimeout(150);
+  await page.click('[data-testid="btn-pause"]');
+  await page.waitForFunction(() => BB.state().screen === 'pause', null, { timeout: 3000 });
+  const pauseLevels = await page.evaluate(() => ({ n: document.querySelectorAll('[data-testid="btn-levels"]').length, text: document.querySelector('[data-testid="btn-levels"]').textContent, key: BB_t('pause.map') }));
+  rec(pauseLevels.n === 1 && pauseLevels.text === pauseLevels.key && (await visCount(page, 'btn-levels')) === 1, `pause screen has one btn-levels, labelled "${pauseLevels.text}"`);
+  await page.click('[data-testid="btn-levels"]:visible');
+  const left = await page.evaluate(() => ({ screen: BB.state().screen, music: BB.audio().music, id: BB.state().level.id }));
+  rec(left.screen === 'levels' && (await isVis(page, 'screen-levels')) && left.music === null && left.id === null, `pause > btn-levels leaves the run for the level select (screen ${left.screen}, music ${left.music}, no level running)`);
+  // Escape steps back, and a level card starts a fresh run.
+  await page.keyboard.press('Escape');
+  rec((await screenOf(page)) === 'menu', 'Escape on the level select returns to the menu');
+  await page.click('[data-testid="btn-levels-menu"]');
+  await page.click('[data-testid="btn-level-1"]');
+  const again = await page.evaluate(() => ({ screen: BB.state().screen, level: BB.state().level.id, t: BB.state().t }));
+  rec(again.screen === 'play' && again.level === 1 && again.t < 0.5, `btn-level-1 starts a fresh run (t ${again.t})`);
+  rec(errors.length === 0, errors.length ? `errors: ${errors.slice(0, 3).join(' / ')}` : 'no console or page errors');
+  return checkAll(items);
+}
+
+// 23. Level select: 15 cards in 5 acts, house order, states, and the metadata agrees with the level registry.
+async function t23(browser) {
+  const { page } = await newGame(browser, { start: false });
+  await page.click('[data-testid="btn-start"]');
+  await page.click('[data-testid="btn-levels-menu"]');
+  const d = await page.evaluate(() => {
+    const cards = [...document.querySelectorAll('[data-testid^="btn-level-"]')];
+    const byId = (n) => document.querySelector(`[data-testid="btn-level-${n}"]`);
+    const follows = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const rows = BB.levels();
+    const text = document.querySelector('[data-testid="screen-levels"]').innerText.replace(/\s+/g, ' ');
+    return {
+      n: cards.length,
+      ids: cards.map((c) => c.getAttribute('data-testid')).sort(),
+      states: cards.map((c) => [c.getAttribute('data-testid'), c.getAttribute('data-state'), c.disabled]),
+      actTop: follows(byId(13), byId(1)), within: follows(byId(1), byId(2)) && follows(byId(2), byId(3)) && follows(byId(10), byId(11)),
+      actsOrder: [5, 4, 3, 2].every((a) => follows(byId(a * 3 - 2), byId((a - 1) * 3 - 2))),
+      titles: rows.map((r) => [r.id, BB_t(r.titleKey), cards.find((c) => c.getAttribute('data-level') === String(r.id)).innerText.includes(BB_t(r.titleKey))]),
+      actText: [1, 2, 3, 4, 5].map((a) => [a, text.includes(BB_t('act.' + a + '.label')), text.includes(BB_t('act.' + a))]),
+      soonText: text.includes(BB_t('levels.soon')),
+      rows: rows.map((r) => ({ id: r.id, act: r.act, titleKey: r.titleKey, music: r.music, bpm: r.bpm, lengthKL: r.lengthKL, built: r.built, state: r.state })),
+      bpmTable: BB.tuning.beat.bpmByLevel,
+      registered: rows.map((r) => !!(window.BB_LEVELS && window.BB_LEVELS[r.id])),
+    };
+  });
+  const items = [];
+  const rec = (ok, msg) => items.push({ ok, msg });
+  rec(d.n === 15 && d.ids.length === 15, `${d.n} level buttons (btn-level-1 to btn-level-15)`);
+  rec(d.actTop && d.actsOrder, 'house order: Act V (levels 13 to 15) at the top, then IV, III, II, Act I at the bottom');
+  rec(d.within, 'within an act the levels run 1, 2, 3 left to right');
+  const badAct = d.actText.filter(([, a, b]) => !a || !b).map(([a]) => a);
+  rec(badAct.length === 0, badAct.length ? `act headings missing for acts ${badAct.join(', ')}` : 'five act headings, each with its act.N.label and act.N text');
+  rec(d.titles.every(([, , ok]) => ok), 'every card shows its level.N title from the catalog');
+  const actsOk = d.rows.every((r) => r.act === Math.ceil(r.id / 3) && r.titleKey === 'level.' + r.id);
+  rec(actsOk, 'levels 1 to 15 map to acts 1 to 5, three each, with level.N title keys');
+  const bpmOk = d.rows.every((r) => r.bpm === d.bpmTable[String(r.id)] && r.bpm > 0);
+  rec(bpmOk, `bpm per level comes from tuning beat.bpmByLevel (level 1 ${d.rows[0].bpm}, level 15 ${d.rows[14].bpm})`);
+  rec(d.rows.every((r) => typeof r.music === 'string' && r.music.length > 0), `each row names a music track (level 1 "${d.rows[0].music}", level 15 "${d.rows[14].music}")`);
+  const stateOk = d.rows[0].state === 'open' && d.rows.slice(1).every((r) => r.state === 'soon');
+  const btnOk = d.states.every(([id, st, dis]) => (id === 'btn-level-1' ? st === 'open' && dis === false : st === 'soon' && dis === true));
+  rec(stateOk && btnOk && d.soonText, 'shipped build: level 1 open, levels 2 to 15 coming soon (disabled, data-state soon, "coming soon" text)');
+  // Metadata against the registry: built means a level file registered it; lengthKL is the level's own length.
+  const regOk = d.rows.every((r, i) => r.built === d.registered[i]);
+  rec(regOk, `built flags match the level registry (${d.rows.filter((r) => r.built).map((r) => r.id).join(', ') || 'none'} built; the level2.js and level3.js stubs register nothing)`);
+  const len = await page.evaluate(() => BB.levels().filter((r) => r.built).map((r) => ({ id: r.id, meta: r.lengthKL, real: BB.start(r.id, { testMode: true }).level.length, music: BB.audio().music, row: r.music })));
+  rec(len.length > 0 && len.every((l) => l.meta === l.real), `lengthKL in the metadata equals the level's own length: ${len.map((l) => `${l.id}: ${l.meta} / ${l.real}`).join('; ')}`);
+  rec(len.every((l) => l.music === l.row), 'a started level plays the music track its metadata row names');
+  rec(d.rows.filter((r) => !r.built).every((r) => r.lengthKL === null), 'lengthKL is null until a level is built');
+  return checkAll(items);
+}
+
+// 24. Unlock order: one level at a time, in order. Synthetic levels (the real Level 1 is replaced in this page only).
+async function t24(browser) {
+  const { page } = await newGame(browser);
+  await page.evaluate(synRegister, [SYN_L1, { ...SYN_A, cogs: [8], ribbons: [], hazards: [] }, SYN_L3]);
+  const items = [];
+  const rec = (ok, msg) => items.push({ ok, msg });
+  const states = () => page.evaluate(() => BB.levels().slice(0, 5).map((r) => `${r.id}:${r.state}${r.cleared ? '+' : ''}`).join(' '));
+  await page.evaluate(() => BB.start(1, { testMode: true }));
+  rec((await states()) === '1:open 2:locked 3:locked 4:soon 5:soon', `fresh save: ${await states()} (1 open, built 2 and 3 locked, unbuilt soon)`);
+  await page.evaluate(synPlayOut, 2000);
+  let r = await page.evaluate(() => ({ screen: BB.state().screen, res: BB.state().results }));
+  rec(r.screen === 'clear' && r.res && r.res.level === 1 && r.res.nextLevel === 2, `level 1 clears: next level is ${r.res && r.res.nextLevel}`);
+  rec((await states()) === '1:open+ 2:open 3:locked 4:soon 5:soon', `after clearing 1: ${await states()}`);
+  rec((await isVis(page, 'btn-next')) && (await visCount(page, 'btn-continue')) === 0, 'results card shows btn-next (and not btn-continue) when the next level is built and open');
+  await page.click('[data-testid="btn-levels"]:visible');
+  rec((await screenOf(page)) === 'levels', 'results btn-levels opens the level select');
+  const cards = await page.evaluate(() => ['btn-level-2', 'btn-level-3'].map((id) => { const c = document.querySelector(`[data-testid="${id}"]`); return [c.getAttribute('data-state'), c.disabled, c.innerText.includes(BB_t('levels.locked'))]; }));
+  rec(cards[0][0] === 'open' && cards[0][1] === false && cards[1][0] === 'locked' && cards[1][1] === true && cards[1][2], `level 2 card open and enabled; level 3 card locked, disabled, labelled "locked": ${JSON.stringify(cards)}`);
+  await page.evaluate(() => document.querySelector('[data-testid="btn-level-3"]').click());
+  rec((await screenOf(page)) === 'levels', 'a locked card does nothing when clicked');
+  await page.click('[data-testid="btn-level-2"]');
+  rec((await page.evaluate(() => [BB.state().screen, BB.state().level.id].join())) === 'play,2', 'btn-level-2 starts level 2');
+  await page.evaluate(synPlayOut, 2000);
+  rec((await states()) === '1:open+ 2:open+ 3:open 4:soon 5:soon', `after clearing 2: ${await states()}`);
+  await page.click('[data-testid="btn-next"]');
+  rec((await page.evaluate(() => [BB.state().screen, BB.state().level.id].join())) === 'play,3', 'btn-next starts level 3');
+  await page.evaluate(synPlayOut, 2000);
+  r = await page.evaluate(() => ({ screen: BB.state().screen, next: BB.state().results.nextLevel }));
+  rec(r.screen === 'clear' && r.next === 0 && (await visCount(page, 'btn-next')) === 0 && (await visCount(page, 'btn-continue')) === 1,
+    'level 4 is not built, so level 3 shows btn-continue and no btn-next');
+  await page.click('[data-testid="btn-continue"]');
+  rec((await screenOf(page)) === 'menu', 'btn-continue returns to the main menu');
+  // Test mode keeps its save in memory and starts it fresh each time.
+  await page.evaluate(() => BB.start(1, { testMode: true }));
+  rec((await states()) === '1:open 2:locked 3:locked 4:soon 5:soon', 'a new test-mode start begins from an empty save again');
+  await page.evaluate(() => BB.start(1, { testMode: true, unlockAll: true }));
+  rec((await states()) === '1:open 2:open 3:open 4:soon 5:soon', `unlockAll opens every built level at once, unbuilt ones stay soon: ${await states()}`);
+  return checkAll(items);
+}
+
+// 25. Save round trip with the real Level 1: format, reload, options, reset, damaged saves, merge rule.
+async function t25(browser) {
+  const route = loadRoute();
+  if (!route.ok) return fail(route.error);
+  const { page, errors } = await newGame(browser, { start: false });
+  const items = [];
+  const rec = (ok, msg) => items.push({ ok, msg });
+  rec((await storageOf(page)) === null, 'nothing is stored before anything is played');
+  const r = await replayUntil(page, route, { kind: 'clear' }, { testMode: true, save: true });
+  if (!r.ok) return fail('the route did not clear Level 1, so the save cannot be checked');
+  const got = await page.evaluate(() => ({ res: BB.state().results, save: BB.save.get() }));
+  const raw = await storageOf(page);
+  let parsed = null;
+  try { parsed = JSON.parse(raw); } catch (e) { /* reported below */ }
+  rec(parsed !== null && parsed.version === 1 && Object.keys(parsed).sort().join() === 'levels,options,version', `localStorage ${SAVE_KEY} holds {version, levels, options}`);
+  const row = parsed && parsed.levels && parsed.levels['1'];
+  rec(!!row && Object.keys(row).sort().join() === 'bestCogs,bestTimeS,cleared,hits,ribbons', `level row has cleared, bestCogs, ribbons, bestTimeS, hits: ${JSON.stringify(row)}`);
+  rec(!!row && row.cleared === true && row.bestCogs === got.res.cogs && row.hits === got.res.hits && row.bestTimeS === got.res.timeS
+    && JSON.stringify(row.ribbons) === JSON.stringify([...got.res.ribbonIds].sort()) && row.ribbons.length === got.res.ribbons,
+    `row matches the results card: cogs ${got.res.cogs}, ribbons ${got.res.ribbons} (${(row && row.ribbons || []).join(',')}), time ${got.res.timeS} s, hits ${got.res.hits}`);
+  rec(JSON.stringify(got.save) === JSON.stringify(parsed), 'BB.save.get() equals the stored JSON');
+  // Reload: the record comes back, and the level select shows it.
+  await load(page);
+  const back = await page.evaluate(() => ({ lv: BB.levels()[0], save: BB.save.get() }));
+  rec(back.lv.cleared && back.lv.bestCogs === got.res.cogs && back.lv.ribbons.length === got.res.ribbons && back.lv.bestTimeS === got.res.timeS && back.lv.hits === got.res.hits,
+    `after a reload level 1 is still cleared with ${back.lv.bestCogs} cogs, ${back.lv.ribbons.length} ribbons, ${back.lv.bestTimeS} s, ${back.lv.hits} hits`);
+  await page.click('[data-testid="btn-start"]');
+  await page.click('[data-testid="btn-levels-menu"]');
+  const card = await page.evaluate(() => { const c = document.querySelector('[data-testid="btn-level-1"]'); return { cleared: c.getAttribute('data-cleared'), cogs: c.getAttribute('data-best-cogs'), rib: c.getAttribute('data-ribbons'), text: c.innerText.replace(/\s+/g, ' ') }; });
+  rec(card.cleared === '1' && card.cogs === String(got.res.cogs) && card.rib === String(got.res.ribbons) && card.text.includes(String(got.res.cogs)), `level 1 card shows cleared, ${card.cogs} cogs, ${card.rib} ribbons: "${card.text}"`);
+  await page.click('[data-testid="btn-levels-back"]');
+  await page.click('[data-testid="btn-play"]');
+  rec((await screenOf(page)) === 'levels', 'Play with nothing left to clear opens the level select');
+  // Options persist between visits.
+  await page.click('[data-testid="btn-levels-back"]');
+  await page.click('[data-testid="btn-options"]:visible');
+  await page.click('[data-testid="opt-extraHit"]');
+  await page.click('[data-testid="opt-captions"]');
+  const optsNow = await page.evaluate(() => BB.options());
+  rec(optsNow.extraHit === true && optsNow.captions === true && JSON.parse(await storageOf(page)).options.extraHit === true, 'options changed on the options screen are written to the save');
+  await load(page);
+  const optsBack = await page.evaluate(() => BB.options());
+  rec(optsBack.extraHit === true && optsBack.captions === true && optsBack.leftHanded === false, `after a reload the options are back: ${JSON.stringify(optsBack)}`);
+  // Test mode starts from the defaults and leaves the stored save alone.
+  const before = await storageOf(page);
+  const testOpts = await page.evaluate(() => { BB.start(1, { testMode: true }); BB.options({ leftHanded: true }); return BB.options(); });
+  rec(testOpts.extraHit === false && testOpts.captions === false && (await storageOf(page)) === before, 'a plain test-mode start does not take the saved options, and setting options there does not write the save');
+  // Reset.
+  await load(page);
+  const rs = await page.evaluate(() => BB.save.reset());
+  rec(Object.keys(rs.levels).length === 0 && (await storageOf(page)) === null && !(await page.evaluate(() => BB.levels()[0].cleared)), 'BB.save.reset() empties the save and removes the stored key');
+  // Damaged and foreign saves become the defaults, without errors.
+  await page.evaluate((k) => localStorage.setItem(k, 'not json {'), SAVE_KEY);
+  await load(page);
+  const bad1 = await page.evaluate(() => ({ lv: BB.levels()[0].cleared, state: BB.levels()[0].state, screen: BB.state().screen }));
+  await page.evaluate((k) => localStorage.setItem(k, JSON.stringify({ version: 9, levels: { 1: { cleared: true, bestCogs: 3, ribbons: [], bestTimeS: 5, hits: 0 } }, options: {} })), SAVE_KEY);
+  await load(page);
+  const bad2 = await page.evaluate(() => BB.levels()[0].cleared);
+  await page.evaluate((k) => localStorage.setItem(k, JSON.stringify({ version: 1, levels: { 1: { cleared: 'yes', bestCogs: -4, ribbons: [7, 'r1', 'r1'], bestTimeS: 'x', hits: 1.5 }, 99: { cleared: true } }, options: { gameSpeed: 7, extraHit: 'maybe', captions: true } })), SAVE_KEY);
+  await load(page);
+  const bad3 = await page.evaluate(() => ({ lv: BB.levels()[0], save: BB.save.get(), opts: BB.options() }));
+  rec(bad1.lv === false && bad1.state === 'open' && bad1.screen === 'title' && bad2 === false, 'unparsable and wrong-version saves load as the defaults');
+  rec(bad3.lv.cleared === false && bad3.lv.bestCogs === 0 && JSON.stringify(bad3.lv.ribbons) === '["r1"]' && bad3.lv.hits === 1 && bad3.lv.bestTimeS === null
+    && !('99' in bad3.save.levels) && bad3.opts.captions === true && bad3.opts.extraHit === false && bad3.opts.gameSpeed === 1,
+    `bad fields are cleaned (row ${JSON.stringify(bad3.save.levels['1'])}, options ${JSON.stringify(bad3.opts)})`);
+  // The merge rule, on the pure save module.
+  const m = await page.evaluate(() => {
+    const S = window.BB_SAVE, d = S.defaults();
+    const a = S.recordClear(d, 4, { cogs: 5, ribbons: ['r1'], timeS: 100, hits: 2 });
+    const b = S.recordClear(d, 4, { cogs: 3, ribbons: ['r2'], timeS: 120, hits: 1 });
+    const mid = JSON.parse(JSON.stringify(d.levels['4']));
+    const c = S.recordClear(d, 4, { cogs: 9, ribbons: [], timeS: 90, hits: 4 });
+    return { a, b, c, mid, end: d.levels['4'], unlocked: [1, 2, 3, 5].map((n) => S.isUnlocked(d, n, false)), all: S.isUnlocked(S.defaults(), 9, true) };
+  });
+  rec(m.a.firstClear && !m.b.firstClear && m.mid.bestCogs === 5 && m.mid.bestTimeS === 100 && m.mid.hits === 1 && JSON.stringify(m.mid.ribbons) === '["r1","r2"]',
+    `merge: a worse replay keeps the best cogs and time, takes fewer hits, and adds ribbons: ${JSON.stringify(m.mid)}`);
+  rec(m.c.newBestCogs && m.c.newBestTime && m.end.bestCogs === 9 && m.end.bestTimeS === 90 && m.end.hits === 1 && m.end.cleared, `merge: a better replay raises cogs to ${m.end.bestCogs} and lowers time to ${m.end.bestTimeS}, flagged as new bests`);
+  rec(JSON.stringify(m.unlocked) === '[true,false,false,true]' && m.all === true, `unlock rule: level N opens when N-1 is cleared (with level 4 cleared: ${JSON.stringify(m.unlocked)} for 1, 2, 3, 5); the unlock-all override opens any`);
+  rec(errors.length === 0, errors.length ? `errors: ${errors.slice(0, 3).join(' / ')}` : 'no console or page errors');
+  return checkAll(items);
+}
+
+// 26. Test mode never reads or writes the real save, unless save:true is passed.
+async function t26(browser) {
+  const { page } = await newGame(browser, { start: false });
+  const seed = JSON.stringify({ version: 1, levels: { 1: { cleared: true, bestCogs: 7, ribbons: ['r1'], bestTimeS: 99.5, hits: 0 } }, options: { extraHit: true } });
+  await page.evaluate(([k, v]) => localStorage.setItem(k, v), [SAVE_KEY, seed]);
+  await load(page);
+  const items = [];
+  const rec = (ok, msg) => items.push({ ok, msg });
+  const boot = await page.evaluate(() => ({ lv: BB.levels()[0].cleared, extra: BB.options().extraHit }));
+  rec(boot.lv && boot.extra, 'a real (live) page load reads the stored save and its options');
+  await page.evaluate(synRegister, [SYN_L1, SYN_A]);
+  await page.evaluate(() => BB.start(1, { testMode: true }));
+  const t = await page.evaluate(() => ({ save: BB.save.get(), s2: BB.levels()[1].state, extra: BB.options().extraHit }));
+  rec(Object.keys(t.save.levels).length === 0 && t.s2 === 'locked' && t.extra === false, `test-mode start ignores the stored save (levels ${JSON.stringify(t.save.levels)}, level 2 ${t.s2}, extraHit ${t.extra})`);
+  await page.evaluate(synPlayOut, 2000);
+  await page.evaluate(() => BB.options({ captions: true }));
+  rec((await storageOf(page)) === seed, 'clearing a level and setting options in test mode leave the stored save byte for byte unchanged');
+  const kept = await page.evaluate(() => { BB.start(1, { testMode: true }); return BB.options().captions; });
+  rec(kept === true, 'options a test sets itself survive the next test-mode start');
+  // save:true opts in: the stored save is read, and clears and options are written.
+  const s = await page.evaluate(() => { BB.start(1, { testMode: true, save: true }); return { lv1: BB.save.get().levels['1'], s2: BB.levels()[1].state, extra: BB.options().extraHit }; });
+  rec(s.lv1 && s.lv1.cleared && s.lv1.bestCogs === 7 && s.s2 === 'open' && s.extra === true, `save:true reads the stored save: level 1 cleared, level 2 ${s.s2}, saved options applied`);
+  await page.evaluate(() => BB.options({ leftHanded: true }));
+  await page.evaluate(() => BB.start(2, { testMode: true, save: true }));
+  await page.evaluate(synPlayOut, 2000);
+  const w = JSON.parse(await storageOf(page));
+  rec(w.options.leftHanded === true && w.levels['2'] && w.levels['2'].cleared && w.levels['1'].bestCogs === 7, `save:true writes: options.leftHanded ${w.options.leftHanded}, level 2 ${JSON.stringify(w.levels['2'])}`);
+  return checkAll(items);
+}
+
+// 27. URL parameters: ?level=N, ?unlock=all, ?reset=1.
+async function t27(browser) {
+  const items = [];
+  const rec = (ok, msg) => items.push({ ok, msg });
+  const syn = synInit([SYN_L1, { ...SYN_A, cogs: [8], ribbons: [], hazards: [] }]);
+  // Without synthetic levels: the real build (level 1 only).
+  {
+    const { page, errors } = await newGame(browser, { start: false, query: '?level=1' });
+    const s = await page.evaluate(() => ({ screen: BB.state().screen, id: BB.state().level.id, music: BB.audio().music }));
+    rec(s.screen === 'play' && s.id === 1 && !(await isVis(page, 'screen-title')), `?level=1 starts level 1 directly (screen ${s.screen}, level ${s.id})`);
+    const fall = [];
+    for (const q of ['?level=7', '?level=2', '?level=0', '?level=-3', '?level=abc', '?level=', '?level=99', '?level=1.5x']) {
+      await load(page, q);
+      fall.push(`${q}: ${await screenOf(page)}`);
+    }
+    const bad = fall.filter((f) => !f.endsWith(': title'));
+    rec(bad.length === 0, bad.length ? `did not fall back quietly: ${bad.join(', ')}` : `unbuilt, unknown and malformed ?level values fall back to the title (${fall.slice(0, 4).join('; ')} ...)`);
+    rec(errors.length === 0, errors.length ? `errors: ${errors.slice(0, 3).join(' / ')}` : 'no console errors for any ?level value');
+  }
+  // With synthetic levels 1 and 2: a locked level, then ?unlock=all.
+  {
+    const { page, errors } = await newGame(browser, { start: false, init: syn, query: '?level=2' });
+    rec((await screenOf(page)) === 'title', '?level=2 for a built level that is still locked falls back to the title');
+    await load(page, '?level=2&unlock=all');
+    const u = await page.evaluate(() => ({ screen: BB.state().screen, id: BB.state().level.id }));
+    rec(u.screen === 'play' && u.id === 2, `?level=2&unlock=all starts level 2 (screen ${u.screen}, level ${u.id})`);
+    await load(page, '?unlock=all');
+    const rows = await page.evaluate(() => BB.levels().slice(0, 4).map((r) => `${r.id}:${r.state}`).join(' '));
+    rec(rows === '1:open 2:open 3:soon 4:soon', `?unlock=all opens every built level and not the unbuilt ones: ${rows}`);
+    await page.click('[data-testid="btn-start"]');
+    await page.click('[data-testid="btn-levels-menu"]');
+    rec(!(await page.locator('[data-testid="btn-level-2"]').isDisabled()), 'with ?unlock=all the level 2 card is enabled');
+    rec((await storageOf(page)) === null, '?unlock=all is not written to the save');
+    await load(page);
+    await page.evaluate(synRegister, [SYN_A]);
+    rec((await page.evaluate(() => BB.levels()[1].state)) === 'locked', 'a plain load afterwards has level 2 locked again');
+    rec(errors.length === 0, errors.length ? `errors: ${errors.slice(0, 3).join(' / ')}` : 'no console errors');
+  }
+  // ?reset=1
+  {
+    const { page, errors } = await newGame(browser, { start: false });
+    const seed = JSON.stringify({ version: 1, levels: { 1: { cleared: true, bestCogs: 5, ribbons: [], bestTimeS: 80, hits: 1 } }, options: { extraHit: true } });
+    await page.evaluate(([k, v]) => localStorage.setItem(k, v), [SAVE_KEY, seed]);
+    await load(page);
+    rec((await page.evaluate(() => BB.levels()[0].cleared)) === true, 'seeded save is read on a plain load');
+    await load(page, '?reset=1');
+    const r = await page.evaluate(() => ({ lv: BB.levels()[0].cleared, save: BB.save.get(), opts: BB.options() }));
+    rec(r.lv === false && Object.keys(r.save.levels).length === 0 && r.opts.extraHit === false && (await storageOf(page)) === null, '?reset=1 clears the stored save and its options');
+    await page.evaluate(() => BB.options({ captions: true }));
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForFunction(() => typeof window.BB === 'object', null, { timeout: 5000 });
+    const afterReload = await page.evaluate(() => BB.options().captions);
+    rec(afterReload === true, 'after ?reset=1 a plain reload keeps what was saved since (the parameter is removed from the address)');
+    await page.evaluate(([k, v]) => localStorage.setItem(k, v), [SAVE_KEY, seed]);
+    await load(page, '?reset=1&level=1');
+    const both = await page.evaluate(() => ({ screen: BB.state().screen, cleared: BB.levels()[0].cleared }));
+    rec(both.screen === 'play' && both.cleared === false, '?reset=1&level=1 clears the save, then starts level 1');
+    rec(errors.length === 0, errors.length ? `errors: ${errors.slice(0, 3).join(' / ')}` : 'no console errors');
+  }
+  return checkAll(items);
+}
+
+// 28. Results card: figures, buttons, retry, next level, new best and the merge into the save.
+async function t28(browser) {
+  const { page } = await newGame(browser);
+  await page.evaluate(synRegister, [SYN_A]);
+  const items = [];
+  const rec = (ok, msg) => items.push({ ok, msg });
+  await page.evaluate(() => BB.start(2, { testMode: true }));
+  await page.evaluate(synPlayOut, 2000);
+  const a = await page.evaluate(() => ({ res: BB.state().results, hush: BB.state().hush.active, text: {
+    cogs: document.querySelector('[data-testid="results-cogs"]').innerText.replace(/\s+/g, ''),
+    ribbons: document.querySelector('[data-testid="results-ribbons"]').innerText.replace(/\s+/g, ''),
+    time: document.querySelector('[data-testid="results-time"]').innerText.replace(/\s+/g, ''),
+    hits: document.querySelector('[data-testid="results-hits"]').innerText.replace(/\s+/g, ''),
+    keys: ['results.cogs', 'results.ribbons', 'results.time', 'results.hits'].map((k) => BB_t(k).replace(/\s+/g, '')),
+  } }));
+  const r = a.res;
+  rec(r && r.cogs === 3 && r.cogTotal === 3 && r.ribbons === 1 && r.hits === 1 && r.timeS > 5.9 && r.timeS < 6.2, `results: ${r && r.cogs}/${r && r.cogTotal} cogs, ${r && r.ribbons} ribbon, ${r && r.timeS} s, ${r && r.hits} hit (the hazard)`);
+  const secs = Math.floor(r.timeS);
+  const mm = String(Math.floor(secs / 60)), ss = (secs % 60 < 10 ? '0' : '') + (secs % 60);
+  rec(a.text.cogs === `${a.text.keys[0]}33` && a.text.ribbons.startsWith(`${a.text.keys[1]}11`) && a.text.time === `${a.text.keys[2]}${mm}${ss}` && a.text.hits === `${a.text.keys[3]}1`,
+    `card rows read: ${JSON.stringify(a.text.cogs)} ${JSON.stringify(a.text.ribbons)} ${JSON.stringify(a.text.time)} ${JSON.stringify(a.text.hits)}`);
+  rec(a.hush === false, 'a level with hush: {chase: false} never starts the chase');
+  rec((await isVis(page, 'btn-levels')) && (await isVis(page, 'btn-retry')) && (await isVis(page, 'btn-continue')) && (await visCount(page, 'btn-next')) === 0, 'level 3 is not built here: card shows btn-continue, btn-levels, btn-retry (no btn-next)');
+  rec((await visCount(page, 'screen-clear')) === 1 && (await page.locator('[data-testid="screen-clear"]').innerText()).includes(await T_(page, 'results.title')), 'screen-clear shows the results title');
+  rec(!(await page.locator('[data-testid="screen-clear"]').innerText()).includes(await T_(page, 'results.new_best')), 'the first clear shows no "new best" line');
+  // Retry: a fresh run of the same level.
+  await page.click('[data-testid="btn-retry"]');
+  const rt = await page.evaluate(() => ({ screen: BB.state().screen, id: BB.state().level.id, t: BB.state().t, cogs: BB.state().cogs, clears: BB.events.filter((e) => e.type === 'clear').length }));
+  rec(rt.screen === 'play' && rt.id === 2 && rt.t === 0 && rt.cogs === 0 && rt.clears === 0, `btn-retry starts level ${rt.id} again from the start (t ${rt.t}, cogs ${rt.cogs}, ${rt.clears} clear events)`);
+  // The same layout again: no new best.
+  await page.evaluate(synPlayOut, 2000);
+  const same = await page.evaluate(() => BB.state().results);
+  rec(same.cogs === 3 && !same.newBestCogs && !same.newBestTime, `a repeat of the same clear is no new best (cogs ${same.cogs}, newBestCogs ${same.newBestCogs}, newBestTime ${same.newBestTime})`);
+  // A better layout (more cogs, shorter run, no hazard, the other ribbon): new bests; hits keep the fewest; ribbons unite.
+  await page.evaluate(synRegister, [SYN_B]);
+  await page.click('[data-testid="btn-retry"]');
+  await page.evaluate(synPlayOut, 2000);
+  const c = await page.evaluate(() => ({ res: BB.state().results, text: document.querySelector('[data-testid="screen-clear"]').innerText, save: BB.save.get().levels['2'] }));
+  rec(c.res.cogs === 4 && c.res.newBestCogs && c.res.newBestTime, `better layout: ${c.res.cogs} cogs, newBestCogs ${c.res.newBestCogs}, newBestTime ${c.res.newBestTime}`);
+  rec(c.text.includes(await T_(page, 'results.new_best')), 'the "new best" line is shown on the card');
+  rec(c.save.bestCogs === 4 && JSON.stringify(c.save.ribbons) === '["r1","r2"]' && c.save.hits === 0 && c.save.bestTimeS === c.res.timeS && c.res.timeS < 5.5,
+    `save merged: ${JSON.stringify(c.save)}`);
+  // Back to the worse layout: nothing in the record gets worse.
+  await page.evaluate(synRegister, [SYN_A]);
+  await page.click('[data-testid="btn-retry"]');
+  await page.evaluate(synPlayOut, 2000);
+  const d = await page.evaluate(() => ({ res: BB.state().results, save: BB.save.get().levels['2'] }));
+  rec(d.res.cogs === 3 && !d.res.newBestCogs && !d.res.newBestTime && d.save.bestCogs === 4 && d.save.hits === 0 && d.save.bestTimeS === c.res.timeS, `a worse replay changes nothing: ${JSON.stringify(d.save)}`);
+  // btn-next when the next level is built; btn-levels and btn-continue destinations.
+  await page.evaluate(synRegister, [SYN_L3]);
+  await page.evaluate(() => BB.start(2, { testMode: true }));
+  await page.evaluate(synPlayOut, 2000);
+  rec((await visCount(page, 'btn-next')) === 1 && (await visCount(page, 'btn-continue')) === 0, 'with level 3 built the card shows btn-next instead of btn-continue');
+  await page.click('[data-testid="btn-next"]');
+  rec((await page.evaluate(() => `${BB.state().screen},${BB.state().level.id}`)) === 'play,3', 'btn-next starts level 3');
+  await page.evaluate(synPlayOut, 2000);
+  await page.click('[data-testid="btn-levels"]:visible');
+  rec((await screenOf(page)) === 'levels' && (await page.evaluate(() => BB.audio().music)) === null, 'btn-levels on the card opens the level select and stops the music');
+  return checkAll(items);
+}
+
+// 29. Live mode: P and Esc end a pause in real time (the frame loop used to stop stepping while paused).
+async function t29(browser) {
+  const { page } = await newGame(browser, { start: false });
+  await page.evaluate(() => { BB.start(1, { testMode: true }); BB.live(true); });
+  const items = [];
+  const rec = (ok, msg) => items.push({ ok, msg });
+  await page.waitForFunction(() => BB.state().t > 0.3, null, { timeout: 5000 });
+  for (const key of ['p', 'Escape']) {
+    await page.keyboard.down(key);
+    await page.waitForTimeout(120);
+    await page.keyboard.up(key);
+    const paused = await page.waitForFunction(() => BB.state().screen === 'pause', null, { timeout: 3000 }).then(() => true).catch(() => false);
+    const t0 = await page.evaluate(() => BB.state().t);
+    await page.waitForTimeout(300);
+    const frozen = (await page.evaluate(() => BB.state().t)) === t0;
+    await page.keyboard.down(key);
+    await page.waitForTimeout(120);
+    await page.keyboard.up(key);
+    const resumed = await page.waitForFunction(() => BB.state().screen === 'play', null, { timeout: 3000 }).then(() => true).catch(() => false);
+    const t1 = await page.evaluate(() => BB.state().t);
+    await page.waitForTimeout(300);
+    const moving = (await page.evaluate(() => BB.state().t)) > t1;
+    rec(paused && frozen && resumed && moving, `${key}: pauses (${paused}), time frozen (${frozen}), the same key resumes (${resumed}), time moves again (${moving})`);
+  }
+  // Escape closes the options overlay opened from the pause screen instead of pausing.
+  await page.keyboard.down('p'); await page.waitForTimeout(120); await page.keyboard.up('p');
+  await page.waitForFunction(() => BB.state().screen === 'pause', null, { timeout: 3000 });
+  await page.click('[data-testid="btn-options"]:visible');
+  rec((await screenOf(page)) === 'options', 'options open from the pause screen');
+  await page.keyboard.press('Escape');
+  rec((await screenOf(page)) === 'pause', 'Escape on the options screen goes back to the pause screen');
+  return checkAll(items);
+}
+
+// 30. Text: the new screens only show catalog values or digits (the text guard), and use the whole catalog value.
+async function t30(browser) {
+  const { page } = await newGame(browser, { start: false });
+  await page.evaluate(synRegister, [SYN_L1, SYN_A, SYN_L3]);
+  // BB.start clears the text log, so it comes first; every screen visited after it is logged.
+  await page.evaluate(() => BB.start(1, { testMode: true }));
+  const items = [];
+  const rec = (ok, msg) => items.push({ ok, msg });
+  await page.evaluate(synPlayOut, 2000);                            // results card
+  await page.click('[data-testid="btn-levels"]:visible');           // level select, level 2 open, level 3 locked
+  await page.click('[data-testid="btn-level-2"]');
+  await page.click('[data-testid="btn-pause"]');
+  await page.evaluate(() => BB.advance(2));                         // pause screen
+  await page.click('[data-testid="btn-levels"]:visible');           // pause > level select
+  await page.click('[data-testid="btn-levels-back"]');              // main menu
+  await page.click('[data-testid="btn-help"]');                     // how to play
+  await page.click('[data-testid="btn-help-back"]');
+  await page.click('[data-testid="btn-options"]:visible');          // options from the menu
+  await page.click('[data-testid="btn-options-back"]');
+  const data = await page.evaluate(() => ({ log: BB.textLog, en: Object.values(window.BB_STRINGS.en), keys: ['menu.play', 'menu.help', 'levels.soon', 'levels.locked', 'levels.cleared', 'act.5.label', 'act.1', 'results.hits', 'results.time', 'help.goal', 'help.keyboard.body', 'help.touch.body', 'help.gamepad.body', 'level.15', 'pause.map'].map((k) => [k, BB_t(k)]) }));
+  const exact = new Set(data.en);
+  const bad = [...new Set(data.log.filter((e) => !exact.has(e) && !/^\d+$/.test(e)))];
+  rec(data.log.length > 0 && bad.length === 0, bad.length ? `${bad.length} entries are not catalog values: ${bad.slice(0, 6).map((s) => JSON.stringify(s)).join(', ')}` : `all ${data.log.length} logged strings are catalog values or digits`);
+  const seen = new Set(data.log);
+  const notSeen = data.keys.filter(([, v]) => !seen.has(v)).map(([k]) => k);
+  rec(notSeen.length === 0, notSeen.length ? `never reached the screen (so never checked): ${notSeen.join(', ')}` : 'the level select, pause, menu, help card and results card all reached the text guard');
+  return checkAll(items);
+}
+
+// 31. Catalog: the new keys exist in all 7 languages, are marked translated, and strings.js matches the catalog.
+async function t31() {
+  const cat = JSON.parse(fs.readFileSync(path.resolve(PLAYTEST_DIR, '..', 'localization', 'Localizable.xcstrings'), 'utf8'));
+  const langs = ['en', 'ja', 'ko', 'de', 'fr', 'es', 'pt-BR'];
+  const vm = require('vm');
+  const sb = { window: {} };
+  vm.createContext(sb);
+  vm.runInContext(fs.readFileSync(path.resolve(PLAYTEST_DIR, 'strings.js'), 'utf8'), sb);
+  const S = sb.window.BB_STRINGS;
+  const problems = [];
+  for (const k of NEW_KEYS) {
+    const e = cat.strings[k];
+    if (!e) { problems.push(`${k} missing from the catalog`); continue; }
+    for (const l of langs) {
+      const u = e.localizations && e.localizations[l] && e.localizations[l].stringUnit;
+      if (!u || typeof u.value !== 'string' || !u.value.trim()) problems.push(`${k} ${l}: empty`);
+      else if (u.state !== 'translated') problems.push(`${k} ${l}: state ${u.state}`);
+      else if (!S[l] || S[l][k] !== u.value) problems.push(`${k} ${l}: strings.js differs from the catalog (regenerate with tools/build_strings.py)`);
+    }
+    for (const l of ['ja', 'ko']) {
+      if (k.endsWith('.body') && e.localizations[l].stringUnit.value === e.localizations.en.stringUnit.value) problems.push(`${k} ${l}: still English`);
+    }
+    for (const l of langs) {
+      const v = e.localizations[l] && e.localizations[l].stringUnit.value;
+      if (k.endsWith('.body') && v && (v.split('\n').length !== e.localizations.en.stringUnit.value.split('\n').length)) problems.push(`${k} ${l}: line count differs from en`);
+    }
+  }
+  const total = Object.keys(cat.strings).length;
+  const enKeys = Object.keys(S.en).length;
+  if (enKeys !== total) problems.push(`strings.js has ${enKeys} en keys, the catalog ${total}`);
+  return problems.length ? fail(problems.slice(0, 6).join(' | ')) : pass(`${NEW_KEYS.length} new keys have all 7 languages, state translated, and strings.js matches the catalog (${total} keys)`);
+}
+
+// 32. Screenshots of the new screens at dsf 2: menu, levels, help, results.
+async function t32(browser) {
+  const shots = [];
+  const problems = [];
+  const specs = [SYN_L1, SYN_A, SYN_L3, { id: 4, lengthKL: 30 }, { id: 5, lengthKL: 30 }];
+  try {
+    const { page } = await newGame(browser, { dsf: 2, start: false });
+    await page.click('[data-testid="btn-start"]');
+    await shotTo(page, 'menu', shots);
+    await page.click('[data-testid="btn-help"]');
+    await shotTo(page, 'help', shots);
+  } catch (e) { problems.push(`menu/help: ${firstLine(e.message)}`); }
+  try {
+    const { page } = await newGame(browser, { dsf: 2 });
+    await page.evaluate(synRegister, specs);
+    await page.evaluate(() => { BB.start(1, { testMode: true }); });
+    await page.evaluate(synPlayOut, 2000);
+    await shotTo(page, 'results', shots);
+    await page.click('[data-testid="btn-levels"]:visible');
+    await shotTo(page, 'levels', shots);
+  } catch (e) { problems.push(`results/levels: ${firstLine(e.message)}`); }
+  const expected = ['menu', 'help', 'results', 'levels'];
+  const missing = expected.filter((n) => !fs.existsSync(path.join(SHOT_DIR, `${n}.png`)));
+  return { pass: missing.length === 0 && problems.length === 0, detail: [missing.length ? `missing: ${missing.join(', ')}` : `all ${expected.length} screenshots written`, ...problems].join(' | ') };
+}
+
 // Runner ----------------------------------------------------------------------------
 
 const TESTS = [
@@ -1098,9 +1656,20 @@ const TESTS = [
   { n: 19, name: 'Frame budget: 600 steps under 4 ms each', run: t19 },
   { n: 20, name: 'Screenshots: 8 shots at dsf 2', run: t20 },
   { n: 21, name: 'Audio: mp3 playable; sfx for jump, throw, cog, clear', run: t21 },
+  { n: 22, name: 'Menu flow: title, menu, options, help, levels, Play, pause > levels', run: t22 },
+  { n: 23, name: 'Level select: 15 cards in 5 acts; meta matches the registry', run: t23 },
+  { n: 24, name: 'Unlock order: one level at a time, next level, continue', run: t24 },
+  { n: 25, name: 'Save: round trip with Level 1, reload, options, reset, merge', run: t25 },
+  { n: 26, name: 'Test mode never touches the real save unless save:true', run: t26 },
+  { n: 27, name: 'URL parameters: ?level, ?unlock=all, ?reset=1', run: t27 },
+  { n: 28, name: 'Results card: figures, buttons, retry, next, new best', run: t28 },
+  { n: 29, name: 'Live mode: P and Esc end a pause; Esc backs out of options', run: t29 },
+  { n: 30, name: 'Text: new screens show only catalog values or digits', run: t30 },
+  { n: 31, name: 'Catalog: new keys in 7 languages, strings.js matches', run: t31 },
+  { n: 32, name: 'Screenshots: menu, help, results, levels at dsf 2', run: t32 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
-for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;
+for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;
 
 function printTable(results) {
   const rows = results.map((r) => [String(r.n), r.name, r.pass ? 'PASS' : 'FAIL', oneLine(r.detail, 200)]);
@@ -1129,7 +1698,7 @@ function writeReport(results, startedAt) {
   for (const r of results) {
     lines.push(`| ${r.n} | ${esc(r.name)} | ${r.pass ? 'PASS' : 'FAIL'} | ${esc(r.detail)} |`);
   }
-  lines.push('', 'Screenshots: `tests/screenshots/` (title, options, gameplay-start, hush-chase, finale, pause, touch-overlay, portrait-prompt).', '');
+  lines.push('', 'Screenshots: `tests/screenshots/` (title, options, gameplay-start, hush-chase, finale, pause, touch-overlay, portrait-prompt, menu, help, results, levels).', '');
   fs.writeFileSync(REPORT_PATH, lines.join('\n'));
 }
 function oneLineMd(s) { return String(s).replace(/\s+/g, ' ').replace(/\|/g, '\\|'); }
@@ -1142,7 +1711,7 @@ async function main() {
     : null;
   const picked = TESTS.filter((t) => !only || only.has(t.n));
   if (!picked.length) {
-    console.error('No tests selected. Use --only with numbers from 1 to 21.');
+    console.error('No tests selected. Use --only with numbers from 1 to 32.');
     process.exitCode = 2;
     return;
   }

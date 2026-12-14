@@ -2277,7 +2277,8 @@
     window.addEventListener('resize', function () { resize(); });
     dom.touch.classList.toggle('lefty', !!O.leftHanded);
     dom.touch.classList.toggle('onethumb', !!O.oneThumb);
-    var wantLevel = parseInt(qp.get('level'), 10);
+    var rawLevel = qp.get('level');
+    var wantLevel = /^\d{1,2}$/.test(rawLevel || '') ? parseInt(rawLevel, 10) : 0;
     if (wantLevel >= 1 && isPlayable(wantLevel)) beginRun(wantLevel);
     else showScreen();
     lastNow = performance.now();

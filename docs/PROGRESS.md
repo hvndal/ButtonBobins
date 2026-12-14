@@ -11,3 +11,7 @@
 - M2: 98 files from ElevenLabs flow IZjCCzbMSckM72Mazm5i in Art/Reference (27 PNG), Audio/Music (20 m4a), Audio/SFX (51 caf). Inventory in assets/INVENTORY.md (eb347fa).
 - Left: fix boss and jingle IDs in assets/MANIFEST.md (they are session IDs); SFX S42 name vs its kettle-whistle prompt; afconvert was replaced by ffmpeg (same output formats).
 - Next: M1 CI still unverified. M4 after that.
+
+## 2026-12-14 · Browser playtest: multi-level shell (off the milestone path)
+- web-playtest has a main menu, level select (15 levels, Acts I to V), results card, how-to-play card, a local save (`bb.save.v1`), and `?level`, `?unlock=all`, `?reset=1`. Only Level 1 is built. Tests 1 to 32 pass.
+- Porting notes for Swift are in docs/BROWSER-TO-SWIFT.md. Left: the non-English strings for the new keys are first drafts; no menu music; gamepad cannot drive the menus.
