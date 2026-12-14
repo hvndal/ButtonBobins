@@ -1,0 +1,41 @@
+name: ButtonBobbin
+options:
+  bundleIdPrefix: com.hermanify
+  deploymentTarget:
+    iOS: "17.0"
+  developmentLanguage: en
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    TARGETED_DEVICE_FAMILY: "1,2"
+    CURRENT_PROJECT_VERSION: 1
+    MARKETING_VERSION: "0.1.0"
+    GENERATE_INFOPLIST_FILE: YES
+    INFOPLIST_KEY_UIRequiresFullScreen: YES
+    INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+    INFOPLIST_KEY_UISupportedInterfaceOrientations~ipad: "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+    INFOPLIST_KEY_UILaunchScreen_Generation: YES
+    INFOPLIST_KEY_CFBundleDisplayName: "Button & Bobbin"
+    CODE_SIGNING_ALLOWED: NO
+targets:
+  ButtonBobbin:
+    type: application
+    platform: iOS
+    sources:
+      - path: ButtonBobbin
+    resources:
+      - path: localization/Localizable.xcstrings
+      - path: ButtonBobbin/Store/ButtonBobbin.storekit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.hermanify.buttonbobbin
+        PRODUCT_NAME: ButtonBobbin
+        ENABLE_PREVIEWS: YES
+schemes:
+  ButtonBobbin:
+    build:
+      targets:
+        ButtonBobbin: all
+    run:
+      config: Debug

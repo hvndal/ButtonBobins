@@ -1,0 +1,20 @@
+{
+  "identifier" : "D2C1A0B4-0000-4000-8000-000000000001",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    {
+      "displayPrice" : "6.99",
+      "familyName" : "Button & Bobbin",
+      "internalID" : "1000001",
+      "localizations" : [
+        { "description" : "Unlocks Acts II to V.", "displayName" : "The Rest of the House", "locale" : "en_US" }
+      ],
+      "productID" : "com.hermanify.buttonbobbin.unlock",
+      "referenceName" : "Unlock",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : { "_applicationInternalID" : "1000000", "_developerTeamID" : "" },
+  "subscriptionGroups" : [],
+  "version" : { "major" : 3, "minor" : 0 }
+}
