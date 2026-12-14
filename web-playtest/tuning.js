@@ -95,7 +95,24 @@ window.BB_TUNING = Object.freeze({
   "warningS": 1.5
  },
  "beat": {
-  "bpmLevel1": 112,
+  "bpmByLevel": {
+   "1": 112,
+   "2": 96,
+   "3": 140,
+   "4": 168,
+   "5": 150,
+   "6": 120,
+   "7": 128,
+   "8": 76,
+   "9": 130,
+   "10": 132,
+   "11": 116,
+   "12": 90,
+   "13": 104,
+   "14": 120,
+   "15": 120
+  },
+  "bpmNote": "Starting tempo per level, from the level-script headers in docs/design.md. Levels 8 (76 rising to 100), 12 (records at 90, 120, 150) and 15 (120 pushed toward 160) change tempo mid-level; the browser build holds the starting tempo.",
   "goldenWindowMs": 80,
   "goodWindowMs": 150,
   "assistWindowMs": 200

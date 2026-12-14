@@ -62,7 +62,7 @@
   var BODY_H = TU.body.heightKL;
   var BODY_W = TU.body.widthKL;
   var CAM = TU.camera;
-  var BEAT_S = 60 / TU.beat.bpmLevel1;
+  var META = window.BB_LEVEL_META;
   var COG_RING = Math.round(TU.collect.cogRingS * FPS);
   var DAZED_BOB = TU.rider.dazedBobKL, DAZED_BOB_FRAMES = TU.rider.dazedBobPeriodFrames;
   var MAX_FRAME_S = TU.physics.maxFrameS;
@@ -106,16 +106,25 @@
     reduceShake: 'settings.reduce_shake', captions: 'settings.sound_captions', leftHanded: 'settings.left_handed',
     oneThumb: 'settings.one_thumb' };
 
-  var O = { gameSpeed: SPEEDS[0], extraHit: false, autoAim: false, pauseHush: false, outlines: false,
-    reduceFlashing: false, reduceShake: false, captions: false, leftHanded: false, oneThumb: false };
+  function defaultOptions() {
+    return { gameSpeed: SPEEDS[0], extraHit: false, autoAim: false, pauseHush: false, outlines: false,
+      reduceFlashing: false, reduceShake: false, captions: false, leftHanded: false, oneThumb: false };
+  }
+  var O = defaultOptions();
 
   var testMode = false;
   var live = true;
   var EVTS = [];       // BB.events: one array for the page's lifetime, cleared on start
   var TEXTLOG = [];    // BB.textLog: one array for the page's lifetime, cleared on test start
   var textSeen = {};
-  var optOpen = false;       // options screen opened from the title
-  var optFromPause = false;  // options screen opened from the pause overlay
+  var optOpen = false;       // the options overlay is up
+  var optReturn = 'title';   // where its Back button returns: 'title', 'menu' or 'pause'
+  var ui = 'title';          // the screen while no run exists (S is null): 'title', 'menu', 'levels' or 'help'
+  var SV = null;             // the save store (save.js open()): localStorage in a real session, memory in test mode
+  var urlUnlockAll = false;  // ?unlock=all: a session override that is never written to the save
+  var unlockAll = false;     // the override in force now (test mode takes it from start() opts)
+  var optsFromSave = false;  // O holds options read from the real save; a plain test-mode start puts the defaults back
+  var shownScreen = null;    // the screen last shown, so focus moves only when the screen changes
   var lastOpts = {};
   var audioState = { track: null, el: null, unlocked: false, sfxCount: 0, pool: {}, resume: null };
   var K = {};          // kind definitions
@@ -460,20 +469,38 @@
     S.restarts++;
     ev('restart', { reason: reason });
     playSfx('respawn-night-light');
-    audioState.resume = S.L.music.main;
-    playTrack(S.L.music.retry, false);
+    audioState.resume = S.music.main;
+    playTrack(S.music.retry, false);
   }
+
+  // Level lookups. Everything that differs from one level to the next comes from here (levels-meta.js,
+  // tuning.json beat.bpmByLevel, the level file), never from a Level 1 constant.
+  function metaRow(id) { return META.levels[id - 1] || null; }
+  function beatSeconds(id) {
+    var bpm = TU.beat.bpmByLevel[String(id)];
+    if (!(bpm > 0)) throw new Error('no tempo for level ' + id + ' in tuning.json beat.bpmByLevel');
+    return 60 / bpm;
+  }
+  // Music for one run: the act loop from the meta row, the shared cues from META.shared. A level file may
+  // override any of the four with its own `music` object.
+  function runMusic(id, L) {
+    var row = metaRow(id), sh = META.shared, o = L.music || {};
+    return { main: o.main || row.music, chase: o.chase || sh.hush, clear: o.clear || sh.clear, retry: o.retry || sh.retry };
+  }
+  function levelRegistered(id) { return !!(window.BB_LEVELS && window.BB_LEVELS[id]); }
 
   function buildRun(levelId, opts) {
     var L = window.BB_LEVELS && window.BB_LEVELS[levelId];
     if (!L) throw new Error('no level ' + levelId);
+    // A level file can ask for no chase (hush: {chase: false}); the Hush then only creeps.
+    var chases = !(L.hush && L.hush.chase === false);
     S = {
       L: L, screen: 'play', frame: 0, simT: 0, flags: {}, ents: [], cogs: 0, ribbons: 0,
       cogTotal: 0, ribbonTotal: 0, cp: null, cpIdx: -1, spare: 0, restarts: 0, hits: 0,
       hush: { x: -HUSH.startBehindKL, chase: false },
-      chaseX: L.lengthKL - HUSH.chaseLastKL, lengthKL: L.lengthKL, prevMask: 0, prevDown: false,
+      chaseX: chases ? L.lengthKL - HUSH.chaseLastKL : Infinity, lengthKL: L.lengthKL, prevMask: 0, prevDown: false,
       beatIdx: 0, apexFloat: (opts && opts.apexFloat !== undefined) ? !!opts.apexFloat : TU.jump.apexFloat.enabled,
-      cleared: false, hissed: false
+      cleared: false, hissed: false, beatS: beatSeconds(levelId), music: runMusic(levelId, L)
     };
     S.ents = makeEntities(L.entities);
     S.ents.forEach(function (e) {
@@ -488,7 +515,121 @@
     dom.captionUntil = 0;
     dom.captionText = null;
     acc = 0;
-    playTrack(L.music.main, true);
+    playTrack(S.music.main, true);
+  }
+
+  // The clear: ribbon ids come from the ribbons that are done in the entity list right now, so a ribbon lost to a
+  // checkpoint rewind does not count. Time is sim time (S.simT), so it follows the game-speed assist. The merge into
+  // the save is in save.js recordClear.
+  function commitClear() {
+    var ids = [];
+    for (var i = 0; i < S.ents.length; i++) {
+      var e = S.ents[i];
+      if (e.k === 'ribbon' && e.done) ids.push(e.id !== undefined ? String(e.id) : '#' + i);
+    }
+    var res = BB_SAVE.recordClear(SV.data, S.L.id, { cogs: S.cogs, ribbons: ids, timeS: S.simT, hits: S.hits });
+    SV.commit();
+    return {
+      level: S.L.id, cogs: S.cogs, cogTotal: S.cogTotal, ribbons: S.ribbons, ribbonTotal: S.ribbonTotal,
+      ribbonIds: ids, timeS: round3(S.simT), hits: S.hits, restarts: S.restarts,
+      firstClear: res.firstClear, newBestCogs: res.newBestCogs, newBestTime: res.newBestTime, newRibbons: res.newRibbons,
+      nextLevel: nextLevelAfter(S.L.id)
+    };
+  }
+
+  function resultCopy(r) {
+    var c = cloneObj(r);
+    c.ribbonIds = r.ribbonIds.slice();
+    return c;
+  }
+
+  // ---------- moving between screens ----------
+  function resetInputs() {
+    rec = null; replay = null; replayIdx = 0;
+    script = { mask: 0, axisX: null, axisY: null, dir: -1 };
+    pendingMask = 0; pendingDir = -1;
+    dev.kb = 0; dev.touch = 0; dev.touchAxis = 0; dev.touchDown = 0; dev.gp = 0;
+    optOpen = false;
+    view.airWas = false; view.landF = -999;
+  }
+
+  function stopMusic() {
+    audioState.resume = null;
+    audioState.track = null;
+    if (audioState.el) { try { audioState.el.pause(); } catch (e) { /* ignore */ } }
+  }
+
+  // A fresh run of one level from a menu: the same steps as start(), without touching mode or save.
+  function beginRun(levelId, keepEvents) {
+    if (!keepEvents) EVTS.length = 0;
+    resetInputs();
+    buildRun(levelId, lastOpts);
+    showScreen();
+  }
+
+  // Leaves the run for a screen with no run: the level select or the main menu. The music stops.
+  function leaveRun(target) {
+    S = null; P = null;
+    acc = 0;
+    stopMusic();
+    view.camX = 0;
+    dom.captionText = null; dom.captionUntil = 0;
+    optOpen = false;
+    ui = target;
+    showScreen();
+  }
+
+  function goUi(target) { ui = target; showScreen(); }
+
+  function tap(id) { playSfx(id || 'ui-tap'); }
+
+  function openOptions() {
+    var under = currentScreen();
+    optReturn = under === 'pause' ? 'pause' : (under === 'menu' ? 'menu' : 'title');
+    if (under === 'pause' && S) S.screen = 'options';
+    optOpen = true;
+    showScreen();
+  }
+
+  function closeOptions() {
+    if (!optOpen) return;
+    optOpen = false;
+    if (optReturn === 'pause' && S && S.screen === 'options') S.screen = 'pause';
+    showScreen();
+  }
+
+  // Escape steps back out of the screens that have a Back button. In a run it stays the pause key.
+  function escapeBack() {
+    if (optOpen) { closeOptions(); return true; }
+    if (!S && (ui === 'levels' || ui === 'help')) { tap('menu-back'); goUi('menu'); return true; }
+    return false;
+  }
+
+  // ---------- options and the save ----------
+  function applyOptionEffects() {
+    if (audioState.el) { audioState.el.defaultPlaybackRate = O.gameSpeed; audioState.el.playbackRate = O.gameSpeed; }
+    if (dom.ready) { applyLeftHanded(); dom.touch.classList.toggle('onethumb', !!O.oneThumb); }
+  }
+
+  // Takes the saved options that are valid (a known key, a boolean, or a speed from tuning). True if any applied.
+  function applySavedOptions(src) {
+    var any = false;
+    for (var i = 0; i < OPT_KEYS.length; i++) {
+      var k = OPT_KEYS[i];
+      if (!src || !(k in src)) continue;
+      if (k === 'gameSpeed') { if (SPEEDS.indexOf(src[k]) >= 0) { O[k] = src[k]; any = true; } }
+      else if (typeof src[k] === 'boolean') { O[k] = src[k]; any = true; }
+    }
+    return any;
+  }
+
+  function resetOptionsToDefaults() {
+    var d = defaultOptions();
+    for (var k in d) O[k] = d[k];
+  }
+
+  function persistOptions() {
+    if (SV && SV.persistent) { SV.data.options = optsCopy(); SV.commit(); }
   }
 
   // Sim-side API for kinds in level1.js.
@@ -496,6 +637,7 @@
     player: function () { return P; },
     frame: function () { return S.frame; },
     t: function () { return S.simT; },
+    beatS: function () { return S.beatS; },   // seconds per beat of this level's tempo (tuning beat.bpmByLevel)
     ents: function () { return S.ents; },
     byId: byId,
     reveal: function (id) { var e = byId(id); if (e) e.hidden = false; return e; },
@@ -802,7 +944,7 @@
     if (!S.hush.chase && P.x >= S.chaseX) {
       S.hush.chase = true;
       S.hush.x = Math.max(S.hush.x, P.x - HUSH.chaseGapKL);
-      playTrack(S.L.music.chase || S.L.music.main, true);
+      playTrack(S.music.chase || S.music.main, true);
     }
     if (!O.pauseHush) S.hush.x += (S.hush.chase ? HUSH.chaseKLs : HUSH.creepKLs) * DT;
     // Hiss: a sound cue only. It sounds once when the chase starts and once when the Hush gets close.
@@ -816,7 +958,7 @@
   function updateRider() {
     if (P.rider !== 'dazed') return;
     if (S.frame < P.dazedUntil) return;
-    var beat = Math.floor(S.simT / BEAT_S);
+    var beat = Math.floor(S.simT / S.beatS);
     if (beat !== S.beatIdx) {
       S.beatIdx = beat;
       P.rider = 'together';
@@ -930,9 +1072,10 @@
       restoreCheckpoint('fall');
     } else if (!S.cleared && P.x >= S.lengthKL) {
       S.cleared = true;
+      S.result = commitClear();
       S.screen = 'clear';
       ev('clear', {});
-      playTrack(S.L.music.clear, false);
+      playTrack(S.music.clear, false);
       noteSfx('level-clear-jingle');   // J1 plays as the music track above; this is its sound event
       showScreen();
     }
@@ -984,9 +1127,9 @@
     var inp = { left: !!(IN.mask & M_LEFT), right: !!(IN.mask & M_RIGHT), up: !!(IN.mask & M_UP), down: !!(IN.mask & M_DOWN),
       jump: !!(IN.mask & M_JUMP), special: !!(IN.mask & M_SPECIAL), throwBtn: !!(IN.mask & M_THROW), swap: !!(IN.mask & M_SWAP),
       pause: !!(IN.mask & M_PAUSE), axisX: IN.axisX, axisY: IN.axisY };
-    if (!S) return { t: 0, screen: optOpen ? 'options' : 'title', level: { id: 1, length: 0 }, player: null, hush: null,
+    if (!S) return { t: 0, screen: optOpen ? 'options' : ui, level: { id: null, length: 0 }, player: null, hush: null,
       cogs: 0, ribbons: 0, checkpoint: null, hits: 0, held: null, thrown: [], options: optsCopy(), events: EVTS,
-      ahead: [], input: inp, cleared: false };
+      ahead: [], input: inp, cleared: false, results: null };
     var held = null;
     if (P.carry >= 0) { var hb = S.ents[P.carry]; held = { id: hb.id, kind: hb.k }; }
     var thrown = [];
@@ -1021,7 +1164,8 @@
       events: EVTS,
       ahead: aheadList(),
       input: inp,
-      cleared: S.cleared
+      cleared: S.cleared,
+      results: (S.screen === 'clear' && S.result) ? resultCopy(S.result) : null
     };
   }
 
@@ -1466,29 +1610,202 @@
   }
 
   // ---------- screens and DOM ----------
+  // The screen the player sees: the options overlay, a run screen (play, pause, clear) or, with no run, ui.
+  function currentScreen() {
+    if (optOpen) return 'options';
+    return S ? S.screen : ui;
+  }
+
+  function focusEl(el) { try { if (el && !el.hidden) el.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+
+  // The primary button of a screen takes focus when the screen changes, so Enter works from the keyboard.
+  function focusPrimary(cur) {
+    if (cur === 'title') focusEl(dom.btnStart);
+    else if (cur === 'menu') focusEl(dom.btnPlay);
+    else if (cur === 'levels') focusEl(dom.nextCard || dom.btnLevelsBack);
+    else if (cur === 'help') focusEl(dom.btnHelpBack);
+    else if (cur === 'clear') focusEl(dom.btnNext.hidden ? dom.btnContinue : dom.btnNext);
+  }
+
+  // btn-options and btn-levels are each one element, moved to the panel of the screen that shows them.
+  function placeShared(under) {
+    if (under === 'title' && dom.optsBtn.parentNode !== dom.titlePanel) dom.titlePanel.appendChild(dom.optsBtn);
+    if (under === 'menu' && dom.optsBtn.parentNode !== dom.menuPanel) dom.menuPanel.appendChild(dom.optsBtn);
+    if (under === 'pause') {
+      if (dom.optsBtn.parentNode !== dom.pausePanel || dom.btnLevels.parentNode !== dom.pausePanel) {
+        dom.pausePanel.appendChild(dom.optsBtn);
+        dom.pausePanel.appendChild(dom.btnLevels);
+      }
+      setLabel(dom.btnLevels, 'pause.map');
+    }
+    if (under === 'clear') {
+      if (dom.btnLevels.parentNode !== dom.clearActions) dom.clearActions.insertBefore(dom.btnLevels, dom.btnRetry);
+      setLabel(dom.btnLevels, 'menu.level_select');
+    }
+  }
+
   function showScreen() {
     if (!dom.ready) return;
-    var title = optOpen ? 'options' : (S ? S.screen : 'title');
-    dom.title.hidden = !(title === 'title');
-    dom.options.hidden = !(title === 'options');
-    dom.pause.hidden = !(title === 'pause');
-    dom.clear.hidden = !(title === 'clear');
+    var cur = currentScreen();
+    var under = cur === 'options' ? optReturn : cur;
+    dom.title.hidden = cur !== 'title';
+    dom.menu.hidden = cur !== 'menu';
+    dom.levels.hidden = cur !== 'levels';
+    dom.help.hidden = cur !== 'help';
+    dom.options.hidden = cur !== 'options';
+    dom.pause.hidden = cur !== 'pause';
+    dom.clear.hidden = cur !== 'clear';
     var touchOn = navigator.maxTouchPoints > 0 || /[?&]touch=1/.test(location.search);
-    dom.touch.hidden = !(touchOn && (title === 'play' || title === 'pause'));
-    if ((title === 'title' || title === 'options') && dom.optsBtn.parentNode !== dom.titlePanel) dom.titlePanel.appendChild(dom.optsBtn);
-    if (title === 'pause' && dom.optsBtn.parentNode !== dom.pausePanel) dom.pausePanel.appendChild(dom.optsBtn);
-    if (title === 'clear') refreshClear();
-    if (title === 'options') refreshOptions();
+    dom.touch.hidden = !(touchOn && (cur === 'play' || cur === 'pause'));
+    placeShared(under);
+    if (cur === 'clear') refreshClear();
+    if (cur === 'options') refreshOptions();
+    if (cur === 'levels') refreshLevels();
+    if (cur !== shownScreen) { shownScreen = cur; focusPrimary(cur); }
   }
 
   function refreshClear() {
+    var r = S.result;
+    if (!r) return;
+    setLabel(dom.clearLevel, metaRow(S.L.id).titleKey);
     dom.clearBar.style.width = (S.cogTotal ? (100 * S.cogs / S.cogTotal) : 0) + '%';
     dom.clearCogsNum.textContent = S.cogs;
     dom.clearCogsTotal.textContent = S.cogTotal;
     dom.clearRibbonsNum.textContent = S.ribbons;
     dom.clearRibbonsTotal.textContent = S.ribbonTotal;
     for (var i = 0; i < dom.clearSlots.length; i++) dom.clearSlots[i].className = 'slot' + (i < S.ribbons ? ' on' : '');
+    // Time is shown as digits with a drawn colon, so no character of it is text that skips the catalog.
+    var secs = Math.floor(r.timeS);
+    dom.clearMin.textContent = String(Math.floor(secs / 60));
+    dom.clearSec.textContent = (secs % 60 < 10 ? '0' : '') + (secs % 60);
+    dom.clearHits.textContent = r.hits;
+    dom.clearBest.hidden = !(r.newBestCogs || r.newBestTime);
     dom.goldReel.hidden = !(S.cogs >= S.cogTotal && S.restarts === 0);
+    // The next level (when one is built and open) replaces Continue; Continue then goes back to the menu.
+    dom.btnNext.hidden = !r.nextLevel;
+    dom.btnContinue.hidden = !!r.nextLevel;
+  }
+
+  // ---------- level rows, unlock, Play ----------
+  function isBuilt(id) { var m = metaRow(id); return !!(m && m.built && levelRegistered(id)); }
+
+  // One row per level for the select screen and for BB.levels(). state: 'soon' (not built), 'locked' (built,
+  // the level before it is not cleared) or 'open'.
+  function levelRows() {
+    var data = SV ? SV.data : BB_SAVE.defaults();
+    return META.levels.map(function (m) {
+      var r = BB_SAVE.row(data, m.id);
+      var built = isBuilt(m.id);
+      var unlocked = BB_SAVE.isUnlocked(data, m.id, unlockAll);
+      return {
+        id: m.id, act: m.act, titleKey: m.titleKey, music: m.music, boss: m.boss, bpm: m.bpm, lengthKL: m.lengthKL,
+        built: built, unlocked: unlocked, playable: built && unlocked,
+        state: !built ? 'soon' : (unlocked ? 'open' : 'locked'),
+        cleared: !!(r && r.cleared), bestCogs: r ? r.bestCogs : 0, ribbons: r ? r.ribbons.slice() : [],
+        bestTimeS: r ? r.bestTimeS : null, hits: r ? r.hits : null
+      };
+    });
+  }
+
+  function isPlayable(id) {
+    return !!(id >= 1 && id <= META.levels.length && isBuilt(id) && BB_SAVE.isUnlocked(SV.data, id, unlockAll));
+  }
+
+  // The first built, open level that is not cleared yet; 0 when there is none.
+  function firstPlayLevel() {
+    var rows = levelRows();
+    for (var i = 0; i < rows.length; i++) if (rows[i].state === 'open' && !rows[i].cleared) return rows[i].id;
+    return 0;
+  }
+
+  // The level after id, when it is built and open (a clear has just been saved, so it is open if built).
+  function nextLevelAfter(id) { return isPlayable(id + 1) ? id + 1 : 0; }
+
+  function mk(tag, cls, text) {
+    var el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text !== undefined && text !== null) el.textContent = text;
+    return el;
+  }
+
+  function levelCard(r) {
+    var b = mk('button', 'lv');
+    b.setAttribute('data-testid', 'btn-level-' + r.id);
+    b.setAttribute('data-level', r.id);
+    b.setAttribute('data-state', r.state);
+    b.setAttribute('data-cleared', r.cleared ? '1' : '0');
+    b.setAttribute('data-best-cogs', r.bestCogs);
+    b.setAttribute('data-ribbons', r.ribbons.length);
+    b.disabled = r.state !== 'open';
+    var top = mk('span', 'lv-top');
+    top.appendChild(mk('span', 'lv-num', String(r.id)));
+    top.appendChild(mk('span', 'lv-title', T(r.titleKey)));
+    b.appendChild(top);
+    var meta = mk('span', 'lv-meta');
+    var note = '';
+    if (r.state === 'soon') {
+      meta.appendChild(mk('span', 'lv-note', T('levels.soon')));
+      note = T('levels.soon');
+    } else if (r.state === 'locked') {
+      meta.appendChild(mk('span', 'lock'));
+      meta.appendChild(mk('span', 'lv-note', T('levels.locked')));
+      note = T('levels.locked');
+    } else {
+      if (r.cleared) {
+        meta.appendChild(mk('span', 'tick'));
+        var cog = mk('span', 'cogico'); cog.setAttribute('title', T('results.cogs'));
+        meta.appendChild(cog);
+        meta.appendChild(mk('span', 'lv-cogs', String(r.bestCogs)));
+        note = T('levels.cleared');
+      }
+      for (var i = 0; i < RIBBONS; i++) meta.appendChild(mk('span', 'slot mini' + (i < r.ribbons.length ? ' on' : '')));
+    }
+    b.appendChild(meta);
+    b.setAttribute('aria-label', T(r.titleKey) + (note ? ' ' + note : ''));
+    return b;
+  }
+
+  // Centres the list on a card (the next level to play) without scrolling the page.
+  function scrollListTo(card) {
+    var list = dom.levelsList;
+    if (!card || !list) return;
+    var cr = card.getBoundingClientRect(), lr = list.getBoundingClientRect();
+    list.scrollTop += (cr.top - lr.top) - (lr.height - cr.height) / 2;
+  }
+
+  function refreshLevels() {
+    var list = dom.levelsList;
+    list.innerHTML = '';
+    dom.nextCard = null;
+    var rows = levelRows();
+    var nextId = firstPlayLevel();
+    list.appendChild(mk('div', 'roof'));
+    for (var a = META.acts.length; a >= 1; a--) {
+      var act = META.acts[a - 1];
+      var sec = mk('section', 'act-row');
+      sec.setAttribute('data-act', a);
+      var head = mk('div', 'act-head');
+      head.appendChild(mk('span', 'act-label', T(act.labelKey)));
+      head.appendChild(mk('span', 'act-name', T(act.titleKey)));
+      sec.appendChild(head);
+      var rooms = mk('div', 'act-rooms');
+      for (var i = 0; i < rows.length; i++) {
+        if (rows[i].act !== a) continue;
+        var card = levelCard(rows[i]);
+        if (rows[i].id === nextId) dom.nextCard = card;
+        rooms.appendChild(card);
+      }
+      sec.appendChild(rooms);
+      list.appendChild(sec);
+    }
+    list.appendChild(mk('div', 'foundation'));
+    if (!dom.nextCard) {
+      // Nothing left to play: centre on the highest open level.
+      for (var j = rows.length - 1; j >= 0; j--) {
+        if (rows[j].state === 'open') { dom.nextCard = list.querySelector('[data-level="' + rows[j].id + '"]'); break; }
+      }
+    }
+    scrollListTo(dom.nextCard);
   }
 
   function optionLabelValue(k) {
@@ -1534,6 +1851,8 @@
       O[k] = !O[k];
     }
     playSfx('ui-tap');
+    optsFromSave = false;
+    persistOptions();
     if (dom.options && !dom.options.hidden) refreshOptions();
   }
 
@@ -1647,9 +1966,13 @@
     window.addEventListener('keydown', function (e) {
       if (!cv) return;
       if (!audioState.unlocked) unlockAudio();
+      if (e.code === 'Escape' && escapeBack()) { e.preventDefault(); return; }
       var m = KEYMAP[e.code];
       if (m === undefined) {
-        if (S && S.screen === 'title' && e.code === 'Enter') start(1, null);
+        // Enter on the title goes on to the menu (a focused button handles Enter itself).
+        if (e.code === 'Enter' && !S && ui === 'title' && !optOpen && !(document.activeElement && document.activeElement.tagName === 'BUTTON')) {
+          goUi('menu');
+        }
         return;
       }
       e.preventDefault();
@@ -1684,12 +2007,19 @@
     EVTS.length = 0;
     lastOpts = opts || {};
     audioState.sfxCount = 0;
-    rec = null; replay = null; replayIdx = 0;
-    script = { mask: 0, axisX: null, axisY: null, dir: -1 };
-    pendingMask = 0; pendingDir = -1;
-    dev.kb = 0; dev.touch = 0; dev.touchAxis = 0; dev.touchDown = 0; dev.gp = 0;
-    optOpen = false; optFromPause = false;
-    view.airWas = false; view.landF = -999;
+    // Save: a real session reads and writes localStorage. Test mode keeps a fresh save in memory and never
+    // touches the real one, unless the test passes save:true.
+    var persistent = testMode ? !!(opts && opts.save) : true;
+    SV = BB_SAVE.open(persistent);
+    unlockAll = testMode ? !!(opts && opts.unlockAll) : urlUnlockAll;
+    if (persistent) {
+      if (applySavedOptions(SV.data.options)) { optsFromSave = true; applyOptionEffects(); }
+    } else if (optsFromSave) {
+      // Options that came from the real save do not leak into a test; options a test set itself stay.
+      resetOptionsToDefaults(); optsFromSave = false; applyOptionEffects();
+    }
+    resetInputs();
+    optReturn = 'title';
     if (testMode) T('app.name');
     buildRun(levelId || 1, lastOpts);
     dom.captionUntil = 0;
@@ -1709,8 +2039,28 @@
     setLabel(dom.pauseTitle, 'pause.title');
     setLabel(dom.optsBtn, 'pause.settings');
     setLabel(dom.clearTitle, 'results.title');
-    setLabel(dom.clearLevel, 'level.1');
+    setLabel(dom.menuName, 'app.name');
+    setLabel(dom.btnPlay, 'menu.play');
+    setLabel(dom.btnLevelsMenu, 'menu.level_select');
+    setLabel(dom.btnHelp, 'menu.help');
+    setLabel(dom.levelsTitle, 'menu.level_select');
+    setLabel(dom.btnLevelsBack, 'menu.back');
+    setLabel(dom.helpTitle, 'menu.help');
+    setLabel(dom.helpGoal, 'help.goal');
+    setLabel(dom.helpKbH, 'help.keyboard');
+    setLabel(dom.helpTouchH, 'help.touch');
+    setLabel(dom.helpPadH, 'help.gamepad');
+    // The control lists are one catalog value each, set whole (the lines break by CSS pre-line).
+    setLabel(dom.helpKb, 'help.keyboard.body');
+    setLabel(dom.helpTouch, 'help.touch.body');
+    setLabel(dom.helpPad, 'help.gamepad.body');
+    setLabel(dom.btnHelpBack, 'menu.back');
     setLabel(dom.clearCogsLabel, 'results.cogs');
+    setLabel(dom.clearTimeLabel, 'results.time');
+    setLabel(dom.clearHitsLabel, 'results.hits');
+    setLabel(dom.clearBest, 'results.new_best');
+    setLabel(dom.btnNext, 'results.next');
+    setLabel(dom.btnRetry, 'results.retry');
     setLabel(dom.clearRibbonsLabel, 'results.ribbons');
     setLabel(dom.goldReel, 'results.gold_reel');
     setLabel(dom.btnContinue, 'menu.continue');
@@ -1744,10 +2094,22 @@
           if (OPT_KEYS.indexOf(k) < 0) continue;
           O[k] = (k === 'gameSpeed') ? obj[k] : !!obj[k];
         }
-        if (audioState.el) { audioState.el.defaultPlaybackRate = O.gameSpeed; audioState.el.playbackRate = O.gameSpeed; }
-        if (dom.ready) { applyLeftHanded(); dom.touch.classList.toggle('onethumb', !!O.oneThumb); }
+        applyOptionEffects();
+        optsFromSave = false;   // the test owns these options now
+        persistOptions();
       }
       return optsCopy();
+    },
+    // One row per level, 1 to 15: its metadata, whether it is built, open or locked, and its saved record.
+    levels: function () { return levelRows(); },
+    // The save (SPEC, Save). get() is a copy of the JSON object; reset() clears levels and stored options.
+    save: {
+      get: function () { return BB_SAVE.copy(SV ? SV.data : BB_SAVE.defaults()); },
+      reset: function () {
+        if (SV) SV.reset();
+        if (dom.ready && currentScreen() === 'levels') showScreen();
+        return BB_SAVE.copy(SV ? SV.data : BB_SAVE.defaults());
+      }
     },
     tuningFrozen: true,
     // Resolves when every sprite in art.js has loaded or failed (a failed one keeps its placeholder).
@@ -1778,6 +2140,9 @@
     cv = document.getElementById('game');
     g = cv.getContext('2d');
     dom.title = document.getElementById('screen-title');
+    dom.menu = document.getElementById('screen-menu');
+    dom.levels = document.getElementById('screen-levels');
+    dom.help = document.getElementById('screen-help');
     dom.options = document.getElementById('screen-options');
     dom.pause = document.getElementById('screen-pause');
     dom.clear = document.getElementById('screen-clear');
@@ -1793,6 +2158,34 @@
     dom.btnResume = document.getElementById('btn-resume');
     dom.btnRestart = document.getElementById('btn-restart');
     dom.btnContinue = document.getElementById('btn-continue');
+    dom.btnNext = document.getElementById('btn-next');
+    dom.btnRetry = document.getElementById('btn-retry');
+    dom.btnLevels = document.getElementById('btn-levels');
+    dom.btnPlay = document.getElementById('btn-play');
+    dom.btnLevelsMenu = document.getElementById('btn-levels-menu');
+    dom.btnHelp = document.getElementById('btn-help');
+    dom.btnLevelsBack = document.getElementById('btn-levels-back');
+    dom.btnHelpBack = document.getElementById('btn-help-back');
+    dom.levelsList = document.getElementById('levels-list');
+    dom.menuName = document.getElementById('menu-name');
+    dom.menuPanel = document.getElementById('menu-panel');
+    dom.levelsTitle = document.getElementById('levels-title');
+    dom.helpTitle = document.getElementById('help-title');
+    dom.helpGoal = document.getElementById('help-goal');
+    dom.helpKbH = document.getElementById('help-kb-h');
+    dom.helpTouchH = document.getElementById('help-touch-h');
+    dom.helpPadH = document.getElementById('help-pad-h');
+    dom.helpKb = document.getElementById('help-kb');
+    dom.helpTouch = document.getElementById('help-touch');
+    dom.helpPad = document.getElementById('help-pad');
+    dom.clearActions = document.getElementById('clear-actions');
+    dom.clearTimeLabel = document.getElementById('clear-time-label');
+    dom.clearHitsLabel = document.getElementById('clear-hits-label');
+    dom.clearMin = document.getElementById('clear-min');
+    dom.clearSec = document.getElementById('clear-sec');
+    dom.clearHits = document.getElementById('clear-hits');
+    dom.clearBest = document.getElementById('clear-best');
+    dom.nextCard = null;
     dom.optsBtn = document.getElementById('btn-options');
     dom.optBack = document.getElementById('btn-options-back');
     dom.optList = document.getElementById('opt-list');
@@ -1822,42 +2215,78 @@
     applyStaticText();
     bindTouch();
     bindKeys();
-    dom.btnStart.addEventListener('click', function () { unlockAudio(); start(1, null); });
+    // Title, main menu, level select, how to play.
+    dom.btnStart.addEventListener('click', function () { unlockAudio(); tap(); goUi('menu'); });
+    dom.btnPlay.addEventListener('click', function () {
+      tap();
+      var id = firstPlayLevel();
+      if (id) beginRun(id); else goUi('levels');
+    });
+    dom.btnLevelsMenu.addEventListener('click', function () { tap(); goUi('levels'); });
+    dom.btnHelp.addEventListener('click', function () { tap(); goUi('help'); });
+    dom.btnLevelsBack.addEventListener('click', function () { tap('menu-back'); goUi('menu'); });
+    dom.btnHelpBack.addEventListener('click', function () { tap('menu-back'); goUi('menu'); });
+    dom.levelsList.addEventListener('click', function (e) {
+      var t = e.target;
+      while (t && t !== dom.levelsList && !(t.getAttribute && t.getAttribute('data-level'))) t = t.parentNode;
+      if (!t || t === dom.levelsList || t.disabled) return;
+      var id = parseInt(t.getAttribute('data-level'), 10);
+      if (!isPlayable(id)) return;
+      tap();
+      beginRun(id);
+    });
+    // Pause.
     dom.btnResume.addEventListener('click', function () { if (S && S.screen === 'pause') screenPauseToggle(); });
     dom.btnRestart.addEventListener('click', function () {
       if (!S) return;
       ev('restart', { reason: 'menu' });
-      buildRun(1, lastOpts);
+      buildRun(S.L.id, lastOpts);
       showScreen();
     });
-    dom.btnContinue.addEventListener('click', function () { if (S) { S.screen = 'title'; showScreen(); } });
-    dom.optsBtn.addEventListener('click', function () {
-      if (S && S.screen === 'pause') { S.screen = 'options'; optFromPause = true; }
-      else optOpen = true;
-      showScreen();
+    // The level card: Next level, Continue (no next level: back to the main menu), Level select, Retry.
+    dom.btnNext.addEventListener('click', function () {
+      if (!S || !S.result || !S.result.nextLevel) return;
+      tap(); beginRun(S.result.nextLevel);
     });
-    dom.optBack.addEventListener('click', function () {
-      if (optFromPause && S) S.screen = 'pause';
-      optFromPause = false;
-      optOpen = false;
-      showScreen();
-    });
+    dom.btnContinue.addEventListener('click', function () { if (S) { tap(); leaveRun('menu'); } });
+    dom.btnLevels.addEventListener('click', function () { if (S) { tap(); leaveRun('levels'); } });
+    dom.btnRetry.addEventListener('click', function () { if (S) { tap(); beginRun(S.L.id); } });
+    dom.optsBtn.addEventListener('click', openOptions);
+    dom.optBack.addEventListener('click', closeOptions);
     dom.optList.addEventListener('click', function (e) {
       var t = e.target;
       while (t && t !== dom.optList && !t.getAttribute('data-opt')) t = t.parentNode;
       if (t && t.getAttribute && t.getAttribute('data-opt')) cycleOption(t.getAttribute('data-opt'));
     });
 
+    // The real save, and the URL parameters (SPEC, Save). ?reset=1 clears the save; ?unlock=all opens every built
+    // level for this visit only; ?level=N goes straight into level N when it is built and open, otherwise the
+    // title shows as usual.
+    var qp = new URLSearchParams(location.search);
+    SV = BB_SAVE.open(true);
+    if (qp.get('reset') === '1') {
+      SV.reset();
+      // So a reload does not clear the save a second time. Not every file:// page may rewrite its URL.
+      try { qp.delete('reset'); var qs = qp.toString(); history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash); } catch (e) { /* ignore */ }
+    }
+    urlUnlockAll = qp.get('unlock') === 'all';
+    unlockAll = urlUnlockAll;
+    if (applySavedOptions(SV.data.options)) optsFromSave = true;
+
     resize();
     window.addEventListener('resize', function () { resize(); });
     dom.touch.classList.toggle('lefty', !!O.leftHanded);
     dom.touch.classList.toggle('onethumb', !!O.oneThumb);
-    showScreen();
+    var wantLevel = parseInt(qp.get('level'), 10);
+    if (wantLevel >= 1 && isPlayable(wantLevel)) beginRun(wantLevel);
+    else showScreen();
     lastNow = performance.now();
     function frame(now) {
       var dtReal = Math.min(MAX_FRAME_S, Math.max(0, (now - lastNow) / 1000));
       lastNow = now;
       if (live && S && S.screen === 'play') { acc += dtReal * FPS * O.gameSpeed; runAccumulator(); }
+      // A paused run still steps once per frame, so P or Esc (read in mergeInputs) can end the pause.
+      else if (live && S && S.screen === 'pause') step();
       try { renderFrame(); } catch (e) { console.error(e); }
       requestAnimationFrame(frame);
     }

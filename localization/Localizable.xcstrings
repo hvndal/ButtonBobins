@@ -7536,6 +7536,870 @@
           }
         }
       }
+    },
+    "menu.play": {
+      "comment": "Main menu: starts the next level that is open and not yet cleared. One short word.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プレイ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "플레이"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spielen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jouer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jugar"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jogar"
+          }
+        }
+      }
+    },
+    "menu.help": {
+      "comment": "Main menu button and the title of the how-to-play card (controls for keyboard, touch and gamepad).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How to Play"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あそびかた"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "게임 방법"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spielanleitung"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment jouer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cómo jugar"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Como jogar"
+          }
+        }
+      }
+    },
+    "levels.locked": {
+      "comment": "Level select: a level that opens once the one before it is cleared. Shown next to a padlock shape.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locked"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロック中"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠김"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesperrt"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verrouillé"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloqueado"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloqueado"
+          }
+        }
+      }
+    },
+    "levels.soon": {
+      "comment": "Level select: a level that is not built yet. Short, fits on a small card.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coming soon"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "近日公開"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "곧 공개"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bald verfügbar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bientôt disponible"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Próximamente"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Em breve"
+          }
+        }
+      }
+    },
+    "levels.cleared": {
+      "comment": "Level select: marks a level the player has cleared. Also read aloud by screen readers.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cleared"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クリア済み"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "클리어"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geschafft"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminé"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Superado"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Concluída"
+          }
+        }
+      }
+    },
+    "act.1.label": {
+      "comment": "Level select: the act number, shown above the act name (act.1). Theatre-programme style: a numbered act of a play.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Act I"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第1幕"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1막"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Akt I"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acte I"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acto I"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ato I"
+          }
+        }
+      }
+    },
+    "act.2.label": {
+      "comment": "Level select: the act number, shown above the act name (act.2). Theatre-programme style: a numbered act of a play.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Act II"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第2幕"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2막"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Akt II"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acte II"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acto II"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ato II"
+          }
+        }
+      }
+    },
+    "act.3.label": {
+      "comment": "Level select: the act number, shown above the act name (act.3). Theatre-programme style: a numbered act of a play.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Act III"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第3幕"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3막"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Akt III"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acte III"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acto III"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ato III"
+          }
+        }
+      }
+    },
+    "act.4.label": {
+      "comment": "Level select: the act number, shown above the act name (act.4). Theatre-programme style: a numbered act of a play.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Act IV"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第4幕"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4막"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Akt IV"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acte IV"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acto IV"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ato IV"
+          }
+        }
+      }
+    },
+    "act.5.label": {
+      "comment": "Level select: the act number, shown above the act name (act.5). Theatre-programme style: a numbered act of a play.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Act V"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第5幕"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5막"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Akt V"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acte V"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acto V"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ato V"
+          }
+        }
+      }
+    },
+    "results.hits": {
+      "comment": "Results card: how many times the kittens were hit during the run. A count follows it.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hits"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ぶつかった回数"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "부딪힌 횟수"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treffer"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coups reçus"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Golpes"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Golpes"
+          }
+        }
+      }
+    },
+    "help.goal": {
+      "comment": "How-to-play card: one-sentence goal. The Hush is the grey fog (see char.hush); keep the same name here.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run to the end of the room before the Hush catches you. Collect cogs and Lost Ribbons on the way."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シジマに追いつかれる前に、部屋の終わりまで走ろう。途中で歯車と迷子のリボンを集めよう。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "고요에게 따라잡히기 전에 방 끝까지 달려요. 가는 길에 톱니와 잃어버린 리본을 모아요."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lauf bis zum Ende des Zimmers, bevor dich die Stille einholt. Sammle unterwegs Zahnräder und Verlorene Schleifen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cours jusqu'au bout de la pièce avant que la Sourdine ne te rattrape. Ramasse des rouages et des rubans perdus en chemin."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corre hasta el final de la habitación antes de que el Silencio te alcance. Recoge engranajes y lazos perdidos por el camino."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corra até o fim do cômodo antes que o Psiu te alcance. Pegue rodinhas e Laços Perdidos pelo caminho."
+          }
+        }
+      }
+    },
+    "help.keyboard": {
+      "comment": "How-to-play card: heading of the keyboard column.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keyboard"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キーボード"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "키보드"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tastatur"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clavier"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teclado"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teclado"
+          }
+        }
+      }
+    },
+    "help.touch": {
+      "comment": "How-to-play card: heading of the touch column.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "タッチ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "터치"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tactile"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Táctil"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toque"
+          }
+        }
+      }
+    },
+    "help.gamepad": {
+      "comment": "How-to-play card: heading of the gamepad column.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gamepad"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲームパッド"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "게임패드"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gamepad"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manette"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mando"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controle"
+          }
+        }
+      }
+    },
+    "help.keyboard.body": {
+      "comment": "How-to-play card: keyboard controls, one per line (\\n). Keep key names as printed on a keyboard (X, Z, E, Q, P, W). Use the same move names as move.* and the Hush name as char.hush. Flutter works only while Bobbin leads.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left: trot. Right: sprint.\nSpace, W or Up: jump (hold for higher).\nDown in the air: pounce.\nX: throw. X and Up: lob.\nZ or E: flutter, when Bobbin leads.\nQ or Shift: swap brothers.\nP or Esc: pause."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "左：トロット　右：ダッシュ\nスペース、W、上：ジャンプ（長押しで高く）\n空中で下：とびかかり\nX：投げる　X＋上：山なりに投げる\nZ か E：パタパタ（ボビンが先頭のとき）\nQ か Shift：チェンジ\nP か Esc：ポーズ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "왼쪽: 천천히 달리기, 오른쪽: 전력 질주\n스페이스, W, 위: 점프 (길게 누르면 높이)\n공중에서 아래: 덮치기\nX: 던지기, X와 위: 높이 던지기\nZ 또는 E: 꼬리 파닥 (보빈이 앞에 있을 때)\nQ 또는 Shift: 교대\nP 또는 Esc: 일시정지"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Links: Trab. Rechts: Sprint.\nLeertaste, W oder Hoch: Sprung (länger halten für höher).\nRunter in der Luft: Plumpser.\nX: Wurf. X und Hoch: Bogenwurf.\nZ oder E: Flattern, wenn Bobbin vorne ist.\nQ oder Shift: Wechsel.\nP oder Esc: Pause."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gauche : trot. Droite : sprint.\nEspace, W ou Haut : saut (maintiens pour sauter plus haut).\nBas en l'air : piqué.\nX : lancer. X et Haut : lancer en cloche.\nZ ou E : virevolte, quand Bobbin est en tête.\nQ ou Maj : échange.\nP ou Échap : pause."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Izquierda: trote. Derecha: sprint.\nEspacio, W o Arriba: salto (mantén para saltar más alto).\nAbajo en el aire: pisotón.\nX: lanzar. X y Arriba: lanzar en arco.\nZ o E: revoloteo, cuando Bobbin va delante.\nQ o Mayús: cambiar.\nP o Esc: pausa."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esquerda: trote. Direita: corrida.\nEspaço, W ou Cima: pulo (segure para pular mais alto).\nBaixo no ar: bote.\nX: arremessar. X e Cima: arremesso em arco.\nZ ou E: rabo-hélice, quando o Bobbin está na frente.\nQ ou Shift: trocar.\nP ou Esc: pausa."
+          }
+        }
+      }
+    },
+    "help.touch.body": {
+      "comment": "How-to-play card: touch controls, one per line (\\n). Names match the on-screen buttons (move.jump, move.flutter, move.throw, move.swap, touch.pause). Flutter works only while Bobbin leads.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slide your left thumb: trot or sprint.\nJump button: jump (hold for higher).\nSwipe down on the right: pounce.\nThrow button: throw (swipe up to lob).\nFlutter button: flutter, when Bobbin leads.\nSwap, top left: swap brothers.\nPause, top right."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "左の親指をスライド：トロット／ダッシュ\nジャンプボタン：ジャンプ（長押しで高く）\n右側を下にスワイプ：とびかかり\n投げるボタン：投げる（上にスワイプで山なり）\nパタパタボタン：パタパタ（ボビンが先頭のとき）\n左上のチェンジ：兄弟を入れ替え\n右上のポーズ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "왼쪽 엄지로 밀기: 천천히 달리기 / 전력 질주\n점프 버튼: 점프 (길게 누르면 높이)\n오른쪽에서 아래로 쓸기: 덮치기\n던지기 버튼: 던지기 (위로 쓸면 높이 던지기)\n꼬리 파닥 버튼: 꼬리 파닥 (보빈이 앞에 있을 때)\n왼쪽 위 교대: 형제 교대\n오른쪽 위 일시정지"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linken Daumen schieben: Trab oder Sprint.\nSprung-Taste: Sprung (länger halten für höher).\nRechts nach unten wischen: Plumpser.\nWurf-Taste: Wurf (nach oben wischen für Bogenwurf).\nFlattern-Taste: Flattern, wenn Bobbin vorne ist.\nWechsel oben links: Brüder tauschen.\nPause oben rechts."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glisse le pouce gauche : trot ou sprint.\nBouton Saut : saut (maintiens pour sauter plus haut).\nGlisse vers le bas à droite : piqué.\nBouton Lancer : lancer (glisse vers le haut pour un lancer en cloche).\nBouton Virevolte : virevolte, quand Bobbin est en tête.\nÉchange, en haut à gauche : échange des frères.\nPause, en haut à droite."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desliza el pulgar izquierdo: trote o sprint.\nBotón Saltar: salto (mantén para saltar más alto).\nDesliza hacia abajo a la derecha: pisotón.\nBotón Lanzar: lanzar (desliza hacia arriba para lanzar en arco).\nBotón Revoloteo: revoloteo, cuando Bobbin va delante.\nCambiar, arriba a la izquierda: cambia de hermano.\nPausa, arriba a la derecha."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deslize o polegar esquerdo: trote ou corrida.\nBotão Pular: pulo (segure para pular mais alto).\nDeslize para baixo à direita: bote.\nBotão Arremessar: arremessar (deslize para cima para arremesso em arco).\nBotão Rabo-Hélice: rabo-hélice, quando o Bobbin está na frente.\nTrocar, no alto à esquerda: troca os irmãos.\nPausa, no alto à direita."
+          }
+        }
+      }
+    },
+    "help.gamepad.body": {
+      "comment": "How-to-play card: gamepad controls, one per line (\\n). A, B, X and Start are the standard controller button names; keep them. Flutter works only while Bobbin leads.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left stick: trot or sprint.\nA: jump (hold for higher).\nStick down in the air: pounce.\nX: throw.\nB: flutter, when Bobbin leads.\nRight shoulder button: swap brothers.\nStart: pause."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "左スティック：トロット／ダッシュ\nA：ジャンプ（長押しで高く）\n空中でスティックを下：とびかかり\nX：投げる\nB：パタパタ（ボビンが先頭のとき）\n右のバンパー：チェンジ\nスタート：ポーズ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "왼쪽 스틱: 천천히 달리기 / 전력 질주\nA: 점프 (길게 누르면 높이)\n공중에서 스틱 아래: 덮치기\nX: 던지기\nB: 꼬리 파닥 (보빈이 앞에 있을 때)\n오른쪽 어깨 버튼: 교대\n스타트: 일시정지"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linker Stick: Trab oder Sprint.\nA: Sprung (länger halten für höher).\nStick nach unten in der Luft: Plumpser.\nX: Wurf.\nB: Flattern, wenn Bobbin vorne ist.\nRechte Schultertaste: Wechsel.\nStart: Pause."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stick gauche : trot ou sprint.\nA : saut (maintiens pour sauter plus haut).\nStick vers le bas en l'air : piqué.\nX : lancer.\nB : virevolte, quand Bobbin est en tête.\nBouton d'épaule droit : échange.\nStart : pause."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Palanca izquierda: trote o sprint.\nA: salto (mantén para saltar más alto).\nPalanca hacia abajo en el aire: pisotón.\nX: lanzar.\nB: revoloteo, cuando Bobbin va delante.\nBotón superior derecho: cambiar.\nStart: pausa."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analógico esquerdo: trote ou corrida.\nA: pulo (segure para pular mais alto).\nAnalógico para baixo no ar: bote.\nX: arremessar.\nB: rabo-hélice, quando o Bobbin está na frente.\nBotão superior direito: trocar.\nStart: pausa."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
