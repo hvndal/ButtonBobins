@@ -1,0 +1,671 @@
+[
+ {
+  "key": "app.name",
+  "en": "Button & Bobbin",
+  "context": "Game name. Brand: keep in Latin letters in every language; the logo stays English.",
+  "max_chars": 30
+ },
+ {
+  "key": "app.subtitle",
+  "en": "The Midnight House",
+  "context": "Game subtitle shown under the name on the title screen. Translate the meaning: a house at midnight, cosy-spooky, not horror.",
+  "max_chars": 30
+ },
+ {
+  "key": "title.press_to_start",
+  "en": "Tap to start",
+  "context": "Title screen prompt, blinking."
+ },
+ {
+  "key": "menu.continue",
+  "en": "Continue",
+  "context": "Main menu, resumes the save."
+ },
+ {
+  "key": "menu.new_game",
+  "en": "New Game",
+  "context": "Main menu."
+ },
+ {
+  "key": "menu.level_select",
+  "en": "The House",
+  "context": "Main menu: opens the level-select map drawn as a cut-away house."
+ },
+ {
+  "key": "menu.settings",
+  "en": "Settings",
+  "context": "Main menu."
+ },
+ {
+  "key": "menu.extras",
+  "en": "Extras",
+  "context": "Main menu: Shorts, cartoons, art gallery, credits."
+ },
+ {
+  "key": "menu.credits",
+  "en": "Credits",
+  "context": "Main menu / extras."
+ },
+ {
+  "key": "menu.back",
+  "en": "Back",
+  "context": "Generic back button."
+ },
+ {
+  "key": "menu.confirm_new_game",
+  "en": "Start a new game? Your current progress will be replaced.",
+  "context": "Confirmation dialog before overwriting the save."
+ },
+ {
+  "key": "common.yes",
+  "en": "Yes",
+  "context": "Dialog button."
+ },
+ {
+  "key": "common.no",
+  "en": "No",
+  "context": "Dialog button."
+ },
+ {
+  "key": "common.ok",
+  "en": "OK",
+  "context": "Dialog button."
+ },
+ {
+  "key": "common.cancel",
+  "en": "Cancel",
+  "context": "Dialog button."
+ },
+ {
+  "key": "pause.title",
+  "en": "Intermission",
+  "context": "Pause menu title. The pause menu looks like a 1930s cinema programme, so use the word a 1930s cinema would print."
+ },
+ {
+  "key": "pause.resume",
+  "en": "Back to the Show",
+  "context": "Pause: resume playing. Cinema-programme flavour."
+ },
+ {
+  "key": "pause.restart",
+  "en": "Restart Level",
+  "context": "Pause."
+ },
+ {
+  "key": "pause.restart_checkpoint",
+  "en": "Back to Last Night-Light",
+  "context": "Pause: respawn at the last checkpoint. Checkpoints are night-lights."
+ },
+ {
+  "key": "pause.map",
+  "en": "Return to the House",
+  "context": "Pause: go back to the level-select map."
+ },
+ {
+  "key": "pause.settings",
+  "en": "Settings",
+  "context": "Pause."
+ },
+ {
+  "key": "move.jump",
+  "en": "Jump",
+  "context": "Move name."
+ },
+ {
+  "key": "move.flutter",
+  "en": "Flutter",
+  "context": "Move: Bobbin's spinning-tail hover, a short double jump."
+ },
+ {
+  "key": "move.headbutt",
+  "en": "Headbutt",
+  "context": "Move: Button's dash that breaks things."
+ },
+ {
+  "key": "move.pounce",
+  "en": "Pounce",
+  "context": "Move: drop down hard onto an enemy or switch."
+ },
+ {
+  "key": "move.throw",
+  "en": "Throw",
+  "context": "Move: throw the box or item you are holding."
+ },
+ {
+  "key": "move.brother_toss",
+  "en": "Brother Toss",
+  "context": "Move: Button throws Bobbin forward. Keep it playful and short."
+ },
+ {
+  "key": "move.swap",
+  "en": "Swap",
+  "context": "Move: the brothers change places; whoever is in front decides your abilities."
+ },
+ {
+  "key": "move.purr_dash",
+  "en": "Purr Dash",
+  "context": "Special move: golden speed burst when the Purr meter is full."
+ },
+ {
+  "key": "hud.purr_meter",
+  "en": "Purr",
+  "context": "Short label on the meter that fills as you chain moves. The kittens purr.",
+  "max_chars": 8
+ },
+ {
+  "key": "hud.cogs",
+  "en": "Cogs",
+  "context": "Collectible currency: little brass cogs.",
+  "max_chars": 10
+ },
+ {
+  "key": "tutorial.new_move",
+  "en": "New move!",
+  "context": "Banner when a move is learned."
+ },
+ {
+  "key": "tutorial.touch_jump",
+  "en": "Tap the right side to jump. Hold to jump higher.",
+  "context": "Touch tutorial, first level."
+ },
+ {
+  "key": "tutorial.touch_swap",
+  "en": "Tap Swap to change who leads.",
+  "context": "Touch tutorial."
+ },
+ {
+  "key": "tutorial.touch_throw",
+  "en": "Swipe up to throw.",
+  "context": "Touch tutorial."
+ },
+ {
+  "key": "tutorial.touch_purr",
+  "en": "When the purr is full, tap Swap and Throw together.",
+  "context": "Touch tutorial for Purr Dash."
+ },
+ {
+  "key": "tutorial.controller",
+  "en": "Controller connected. Press any button to play.",
+  "context": "Shown when a game controller connects."
+ },
+ {
+  "key": "coop.join",
+  "en": "Player 2: press any button on a second controller to ride along.",
+  "context": "Co-op hint. Player 2 plays the rider."
+ },
+ {
+  "key": "coop.joined",
+  "en": "Player 2 joined!",
+  "context": "Toast."
+ },
+ {
+  "key": "coop.left",
+  "en": "Player 2 left.",
+  "context": "Toast."
+ },
+ {
+  "key": "results.title",
+  "en": "Level Clear!",
+  "context": "Results card after a level."
+ },
+ {
+  "key": "results.time",
+  "en": "Time",
+  "context": "Results row."
+ },
+ {
+  "key": "results.cogs",
+  "en": "Cogs",
+  "context": "Results row."
+ },
+ {
+  "key": "results.ribbons",
+  "en": "Lost Ribbons",
+  "context": "Results row. Lost Ribbons are 3 hidden bows per level."
+ },
+ {
+  "key": "results.ribbons_count",
+  "en": "%d of 3",
+  "context": "Ribbon count on the results card, e.g. 2 of 3."
+ },
+ {
+  "key": "results.gold_reel",
+  "en": "Gold Reel!",
+  "context": "Award for a fast, clean run. A reel of film painted gold."
+ },
+ {
+  "key": "results.new_best",
+  "en": "New best!",
+  "context": "Results badge."
+ },
+ {
+  "key": "results.next",
+  "en": "Next Level",
+  "context": "Results button."
+ },
+ {
+  "key": "results.retry",
+  "en": "Try Again",
+  "context": "Results button."
+ },
+ {
+  "key": "results.short_unlocked",
+  "en": "A new Short is open!",
+  "context": "Toast: every 9 ribbons unlock a Short, a remixed harder version of a level."
+ },
+ {
+  "key": "retry.tip",
+  "en": "The night-light kept your place.",
+  "context": "Shown briefly after a fall, before respawn. Warm, never scolding."
+ },
+ {
+  "key": "map.locked_act",
+  "en": "Locked. Unlock the whole house to keep climbing.",
+  "context": "On the map, tapping a locked act (Acts II to V)."
+ },
+ {
+  "key": "map.ribbons_total",
+  "en": "Lost Ribbons: %d / 45",
+  "context": "Map counter."
+ },
+ {
+  "key": "map.shorts",
+  "en": "Shorts",
+  "context": "Map tab for the bonus remixed levels."
+ },
+ {
+  "key": "act.1",
+  "en": "The Kitchen",
+  "context": "Act I room."
+ },
+ {
+  "key": "act.2",
+  "en": "The Sewing Room",
+  "context": "Act II room."
+ },
+ {
+  "key": "act.3",
+  "en": "The Waterworks",
+  "context": "Act III: bathroom, pipes and laundry."
+ },
+ {
+  "key": "act.4",
+  "en": "The Parlour and Nursery",
+  "context": "Act IV: music room and toy room."
+ },
+ {
+  "key": "act.5",
+  "en": "The Attic and the Clock",
+  "context": "Act V: attic and the great clock."
+ },
+ {
+  "key": "level.1",
+  "en": "Shelf Life",
+  "context": "Level name. Kitchen shelves; pun on shelf life (how long food keeps). Recreate a pun or idiom in your language that fits the room; do not translate word for word.",
+  "max_chars": 28
+ },
+ {
+  "key": "level.2",
+  "en": "Sink or Swim",
+  "context": "Level name. Kitchen sink level. Recreate a pun or idiom in your language that fits the room; do not translate word for word.",
+  "max_chars": 28
+ },
+ {
+  "key": "level.3",
+  "en": "Toast of the Town",
+  "context": "Level name. Boss level with Ol' Crackle the toaster; pun on being celebrated. Recreate a pun or idiom in your language that fits the room; do not translate word for word.",
+  "max_chars": 28
+ },
+ {
+  "key": "level.4",
+  "en": "Pins and Needles",
+  "context": "Level name. Sewing room; pun on nervous tension. Recreate a pun or idiom in your language that fits the room; do not translate word for word.",
+  "max_chars": 28
+ },
+ {
+  "key": "level.5",
+  "en": "Spool Run",
+  "context": "Level name. Running along thread spools. Recreate a pun or idiom in your language that fits the room; do not translate word for word.",
+  "max_chars": 28
+ },
+ {
+  "key": "level.6",
+  "en": "Cut It Out",
+  "context": "Level name. Boss with the scissors Snip & Snap; pun on 'stop it'. Recreate a pun or idiom in your language that fits the room; do not translate word for word.",
+  "max_chars": 28
+ },
+ {
+  "key": "level.7",
+  "en": "Rubber Duck Regatta",
+  "context": "Level name. Riding Admiral Quack the rubber duck across the bath. Recreate a pun or idiom in your language that fits the room; do not translate word for word.",
+  "max_chars": 28
+ },
+ {
+  "key": "level.8",
+  "en": "Down the Drain",
+  "context": "Level name. Dark pipes under the bath. Recreate a pun or idiom in your language that fits the room; do not translate word for word.",
+  "max_chars": 28
+ },
+ {
+  "key": "level.9",
+  "en": "Spin Cycle",
+  "context": "Level name. Laundry boss, the Mangle; washing-machine pun. Recreate a pun or idiom in your language that fits the room; do not translate word for word.",
+  "max_chars": 28
+ },
+ {
+  "key": "level.10",
+  "en": "Keys to the Kingdom",
+  "context": "Level name. Piano keys in the parlour. Recreate a pun or idiom in your language that fits the room; do not translate word for word.",
+  "max_chars": 28
+ },
+ {
+  "key": "level.11",
+  "en": "Toy Box Brigade",
+  "context": "Level name. Tin soldier army in the nursery. Recreate a pun or idiom in your language that fits the room; do not translate word for word.",
+  "max_chars": 28
+ },
+ {
+  "key": "level.12",
+  "en": "The Maestro",
+  "context": "Level name. Boss, Maestro Vox the gramophone. Recreate a pun or idiom in your language that fits the room; do not translate word for word.",
+  "max_chars": 28
+ },
+ {
+  "key": "level.13",
+  "en": "Attic Storm",
+  "context": "Level name. Storm in the attic; Bobbin is captured. Recreate a pun or idiom in your language that fits the room; do not translate word for word.",
+  "max_chars": 28
+ },
+ {
+  "key": "level.14",
+  "en": "Clockworks",
+  "context": "Level name. Inside the great clock. Recreate a pun or idiom in your language that fits the room; do not translate word for word.",
+  "max_chars": 28
+ },
+ {
+  "key": "level.15",
+  "en": "Midnight Forever",
+  "context": "Level name. Final boss on the clock face. Recreate a pun or idiom in your language that fits the room; do not translate word for word.",
+  "max_chars": 28
+ },
+ {
+  "key": "char.button",
+  "en": "Button",
+  "context": "Older brother, round ginger kitten. Name can stay as is or be transliterated; keep it cute."
+ },
+ {
+  "key": "char.bobbin",
+  "en": "Bobbin",
+  "context": "Younger brother, white kitten with a thimble helmet. A bobbin is a thread spool."
+ },
+ {
+  "key": "char.brewster",
+  "en": "Mrs. Brewster",
+  "context": "Kind old teapot who guides the kittens with steam pictures."
+ },
+ {
+  "key": "char.tock",
+  "en": "Old Tock",
+  "context": "The great grandfather clock in the attic."
+ },
+ {
+  "key": "char.cobweb",
+  "en": "Count Cobweb",
+  "context": "Villain: a gentleman spider in a top hat who wants it to be midnight forever."
+ },
+ {
+  "key": "char.hush",
+  "en": "the Hush",
+  "context": "Grey fog that drains colour from the house. Should sound quiet and eerie."
+ },
+ {
+  "key": "char.crackle",
+  "en": "Ol' Crackle",
+  "context": "Grumpy toaster boss."
+ },
+ {
+  "key": "char.snipsnap",
+  "en": "Snip & Snap",
+  "context": "Twin scissor blades who always argue."
+ },
+ {
+  "key": "char.mangle",
+  "en": "the Mangle",
+  "context": "Laundry wringer boss."
+ },
+ {
+  "key": "char.vox",
+  "en": "Maestro Vox",
+  "context": "Vain gramophone conductor."
+ },
+ {
+  "key": "char.quack",
+  "en": "Admiral Quack",
+  "context": "Rubber duck who ferries the kittens."
+ },
+ {
+  "key": "char.saltpepper",
+  "en": "Salt and Pepper",
+  "context": "Two shakers who sneeze clouds."
+ },
+ {
+  "key": "char.puff",
+  "en": "Puff",
+  "context": "Toy model train."
+ },
+ {
+  "key": "card.crackle",
+  "en": "Ol' Crackle in Burnt to a Crisp",
+  "context": "Boss title card in the style of a 1930s cartoon short: '[Character] in [Short title]'. Keep the format; make the short title a pun that works in your language."
+ },
+ {
+  "key": "card.snipsnap",
+  "en": "Snip & Snap in A Close Shave",
+  "context": "Boss title card in the style of a 1930s cartoon short: '[Character] in [Short title]'. Keep the format; make the short title a pun that works in your language."
+ },
+ {
+  "key": "card.mangle",
+  "en": "The Mangle in Wrung Out",
+  "context": "Boss title card in the style of a 1930s cartoon short: '[Character] in [Short title]'. Keep the format; make the short title a pun that works in your language."
+ },
+ {
+  "key": "card.vox",
+  "en": "Maestro Vox in Grand Finale",
+  "context": "Boss title card in the style of a 1930s cartoon short: '[Character] in [Short title]'. Keep the format; make the short title a pun that works in your language."
+ },
+ {
+  "key": "card.cobweb",
+  "en": "Count Cobweb in Midnight Forever",
+  "context": "Boss title card in the style of a 1930s cartoon short: '[Character] in [Short title]'. Keep the format; make the short title a pun that works in your language."
+ },
+ {
+  "key": "unlock.title",
+  "en": "Unlock the Whole House",
+  "context": "Paywall title after Act I."
+ },
+ {
+  "key": "unlock.body",
+  "en": "Climb all five rooms, free every friend and stop Count Cobweb before the clock strikes. One payment, no ads, no subscriptions.",
+  "context": "Paywall body. Clear, warm, honest."
+ },
+ {
+  "key": "unlock.buy",
+  "en": "Unlock for %@",
+  "context": "Purchase button; %@ is the local price from the App Store."
+ },
+ {
+  "key": "unlock.restore",
+  "en": "Restore Purchase",
+  "context": "Button."
+ },
+ {
+  "key": "unlock.thanks",
+  "en": "Thank you! The whole house is open.",
+  "context": "After purchase."
+ },
+ {
+  "key": "unlock.failed",
+  "en": "The purchase didn't go through. Please try again.",
+  "context": "Purchase error."
+ },
+ {
+  "key": "unlock.restored",
+  "en": "Your purchase is restored.",
+  "context": "After restore."
+ },
+ {
+  "key": "unlock.nothing_to_restore",
+  "en": "No earlier purchase was found for this Apple Account.",
+  "context": "Restore found nothing."
+ },
+ {
+  "key": "settings.audio",
+  "en": "Sound",
+  "context": "Settings section."
+ },
+ {
+  "key": "settings.music",
+  "en": "Music",
+  "context": "Volume slider."
+ },
+ {
+  "key": "settings.sfx",
+  "en": "Sound Effects",
+  "context": "Volume slider."
+ },
+ {
+  "key": "settings.haptics",
+  "en": "Haptics",
+  "context": "Toggle for vibration feedback."
+ },
+ {
+  "key": "settings.language",
+  "en": "Language",
+  "context": "Opens the language list."
+ },
+ {
+  "key": "settings.controls",
+  "en": "Controls",
+  "context": "Section."
+ },
+ {
+  "key": "settings.left_handed",
+  "en": "Left-Handed Layout",
+  "context": "Toggle: mirrors the touch buttons."
+ },
+ {
+  "key": "settings.button_size",
+  "en": "Button Size",
+  "context": "Slider for touch buttons."
+ },
+ {
+  "key": "settings.assist",
+  "en": "Assist",
+  "context": "Section title for accessibility and difficulty help."
+ },
+ {
+  "key": "settings.assist_note",
+  "en": "Assist options never lock any rewards.",
+  "context": "Note under the Assist section."
+ },
+ {
+  "key": "settings.speed",
+  "en": "Game Speed",
+  "context": "Option: 100%, 75%, 50%."
+ },
+ {
+  "key": "settings.extra_hit",
+  "en": "Extra Hit",
+  "context": "Toggle: one more hit before restarting."
+ },
+ {
+  "key": "settings.auto_aim",
+  "en": "Auto-Aim Throws",
+  "context": "Toggle."
+ },
+ {
+  "key": "settings.pause_hush",
+  "en": "Pause the Hush",
+  "context": "Toggle: the grey fog stops chasing you."
+ },
+ {
+  "key": "settings.outlines",
+  "en": "Hazard Outlines",
+  "context": "Toggle: extra outlines on dangers."
+ },
+ {
+  "key": "settings.reduce_flash",
+  "en": "Reduce Flashing",
+  "context": "Toggle."
+ },
+ {
+  "key": "settings.reduce_shake",
+  "en": "Reduce Screen Shake",
+  "context": "Toggle."
+ },
+ {
+  "key": "settings.sound_captions",
+  "en": "Sound Captions",
+  "context": "Toggle: small icons and words show important sounds for deaf or hard-of-hearing players."
+ },
+ {
+  "key": "settings.on",
+  "en": "On",
+  "context": "Toggle state."
+ },
+ {
+  "key": "settings.off",
+  "en": "Off",
+  "context": "Toggle state."
+ },
+ {
+  "key": "caption.hush",
+  "en": "[the Hush hisses]",
+  "context": "Sound caption for deaf players, shown in square brackets."
+ },
+ {
+  "key": "caption.boss_warning",
+  "en": "[warning fanfare]",
+  "context": "Sound caption for deaf players, shown in square brackets."
+ },
+ {
+  "key": "caption.clock",
+  "en": "[the clock strikes]",
+  "context": "Sound caption for deaf players, shown in square brackets."
+ },
+ {
+  "key": "caption.steam",
+  "en": "[steam whistles]",
+  "context": "Sound caption for deaf players, shown in square brackets."
+ },
+ {
+  "key": "caption.purr",
+  "en": "[purring]",
+  "context": "Sound caption for deaf players, shown in square brackets."
+ },
+ {
+  "key": "save.icloud_on",
+  "en": "Progress syncs with iCloud.",
+  "context": "Info line in settings."
+ },
+ {
+  "key": "error.generic",
+  "en": "Something went wrong. Please try again.",
+  "context": "Generic error."
+ },
+ {
+  "key": "extras.gallery",
+  "en": "Art Gallery",
+  "context": "Extras item."
+ },
+ {
+  "key": "extras.cartoons",
+  "en": "Cartoons",
+  "context": "Extras item: short unlockable cartoons."
+ },
+ {
+  "key": "extras.epilogue",
+  "en": "Epilogue",
+  "context": "Extras item, unlocked with all ribbons."
+ }
+]
