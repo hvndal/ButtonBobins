@@ -3612,7 +3612,7 @@ async function t57(browser) {
 // its box must not meet the player's box, nor the lane ahead of him (from his front edge, camera.warningS x run.runKLs ahead,
 // the warning distance a hazard needs; from the floor up to the top of a full jump, so the floor strip with the pits is in it).
 async function t58(browser) {
-  const SIZES = [[844, 390], [812, 375], [896, 414], [932, 430], [667, 375], [1180, 820]];
+  const SIZES = [[844, 390], [812, 375], [896, 414], [932, 430], [667, 375], [1180, 820], [844, 340], [667, 320]];   // the last two: a phone browser tab in landscape is shorter than the device
   const BUTTONS = ['jump', 'special', 'throw', 'swap', 'purr', 'pause'];
   const FRAMES = ['lead', 'chase'];
   const items = [];
@@ -3739,7 +3739,7 @@ const TESTS = [
   { n: 55, name: 'Hush as a slow wall: creep, leash, night-light and Purr Dash pushes, the marked chase, Pause Hush', run: t55 },
   { n: 56, name: 'Game speed 50% leaves manual speeds, turns and the Hush creep unchanged step for step', run: t56 },
   { n: 57, name: 'oneThumb is gone; an old save that holds it loads and drops it', run: t57 },
-  { n: 58, name: 'Touch buttons stay out of the player box and the lane ahead (both hands, both facings, lead and chase frames, six sizes)', run: t58 },
+  { n: 58, name: 'Touch buttons stay out of the player box and the lane ahead (both hands, both facings, lead and chase frames, eight sizes)', run: t58 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;

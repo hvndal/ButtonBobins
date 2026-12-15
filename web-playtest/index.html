@@ -104,7 +104,9 @@
     overflow: hidden; background: rgba(140, 112, 60, 0.55); }
   #btn-purr.ready { background: rgba(255, 210, 122, 0.95); outline: 4px double #1c1a2b; outline-offset: 3px; }
   #btn-purr.on { background: rgba(255, 210, 122, 0.95); box-shadow: 0 3px 0 #1c1a2b, 0 0 0 5px #ffd27a; }
-  #btn-pause { right: 12px; top: 12px; width: 60px; height: 60px; }
+  /* Pause sits beside Swap along the top edge, on the other side of the screen from the cluster: the column of Jump, Special and
+     Throw is 8 percent plus 260 px tall, so on a short viewport (a phone browser tab) its top button reaches the top-right corner. */
+  #btn-pause { left: calc(12px + 72px); top: 12px; width: 60px; height: 60px; }
   #touch-layer.lefty #touch-left { left: auto; right: 0; }
   #touch-layer.lefty #touch-right { right: auto; left: 0; }
   #touch-layer.lefty #btn-jump { right: auto; left: 4%; }
@@ -112,7 +114,7 @@
   #touch-layer.lefty #btn-throw { right: auto; left: 4%; }
   #touch-layer.lefty #btn-swap { left: auto; right: 12px; }
   #touch-layer.lefty #btn-purr { right: auto; left: calc(4% + 84px); }
-  #touch-layer.lefty #btn-pause { right: auto; left: 12px; }
+  #touch-layer.lefty #btn-pause { left: auto; right: calc(12px + 72px); }
   /* Short landscape (phone): the options fit without scrolling, two to a row, with a margin top and bottom. */
   @media (orientation: landscape) and (max-height: 500px) {
     .screen { gap: 6px; padding-top: 10px; padding-bottom: 10px; }
