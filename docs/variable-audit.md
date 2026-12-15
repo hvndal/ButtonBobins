@@ -27,7 +27,7 @@ Owner decision: the game is not an auto-runner. The player steers the brothers l
 
 | Spec | Decision | Why |
 | --- | --- | --- |
-| Speeds and stick | Walk 2.5 and run 5 KL/s. Radial dead zone 0.15; the stick from 0.15 to 0.5 walks, from 0.5 up runs. Keyboard and d-pad always run. The facing is the sign of stick X past the dead zone; with no input you keep the last facing | Top speed equals the old base run, so every gap budget holds. Walk is a proposal: a walking jump is about 1.95 KL, too short for a saucer gap, so a gap reads as run and jump |
+| Speeds and stick | Walk 2.5 and run 5 KL/s. Radial dead zone 0.15; the stick from 0.15 to 0.5 walks, from 0.5 up runs. Keyboard and d-pad always run. The facing is the sign of stick X past the dead zone; with no input you keep the last facing | Top speed equals the old base run, so every gap budget holds. Walk is a proposal: a walking jump is about 1.95 KL with the apex float on, too short for a saucer gap, so a gap reads as run and jump |
 | Ground feel | 0 to top speed in 5 frames (0.083 s), top speed to 0 in 3 frames (0.05 s), full reversal in 6 frames (0.1 s). Facing flips on the input frame. No landing lag. A skid pose only if the speed was above 0.8 x top | The 5 frames are audit 07.3 (Celeste); the stop, the turn and the skid threshold are proposals |
 | Air | Acceleration and turning at 0.65 x the ground rates (Celeste, inside the audit's 0.5 to 0.7). Letting go of the stick bleeds speed over 0.3 s. The air can stop and reverse, with no floor | A drifting touch thumb must not cut a jump short; the 0.3 s is a proposal |
 | Camera lead | 60% of the 30 KL view (18 KL) lies ahead in the facing direction, 12 KL behind. After a new facing is held for 0.2 s the lead mirrors with a 0.6 s pan; standing still keeps the last facing's lead. Marked chases use a 50/50 frame | 0.6 s is audit 10.4; the 0.2 s hold is a proposal. 18 KL at 5 KL/s is 3.6 s of sight, at the Purr Dash's 8 KL/s 2.25 s, both over the 1.5 s warning |
@@ -252,7 +252,7 @@ Owner decision: the game is not an auto-runner. The player steers the brothers l
 
 | # | Variable | Our design now | Industry benchmark | Check | Improvement and where |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Jump arc: height and time to apex | "Hold for height." No height or timing. | Typical: full jump 3 to 4 body heights, apex in 0.35 to 0.45 s. | Below | Full jump 3.5 KL, apex at 0.4 s, airtime about 0.72 s: 3.6 KL forward at run (3.9 with the apex float on, as the playtest ships), about 1.95 KL at walk. (Superseded: 4.7 KL at sprint.) |
+| 1 | Jump arc: height and time to apex | "Hold for height." No height or timing. | Typical: full jump 3 to 4 body heights, apex in 0.35 to 0.45 s. | Below | Full jump 3.5 KL, apex at 0.4 s, airtime about 0.72 s: 3.6 KL forward at run, about 1.8 KL at walk (3.9 and 1.95 with the apex float on, as the playtest ships). (Superseded: 4.7 KL at sprint.) |
 | 2 | Asymmetric gravity | Not specified. | Fall gravity 1.5 to 2.5x rise (typical); Celeste halves gravity near the apex while jump is held; fall speed capped. | Below | Rise 44 KL/s², fall 1.6x. Half gravity when vertical speed is under 2 KL/s and jump is held. Max fall 18 KL/s. |
 | 3 | Coyote time | 0.1 s. | Celeste uses 0.1 s; typical 0.07 to 0.12 s. | Meets | Also grant it after leaving rides, popped bubbles, sinking grey keys and snapping threads. Wall coyote 0.08 s. |
 | 4 | Jump buffer | 0.12 s. | Typical 0.08 to 0.15 s. | Meets | Buffer pounce, swap and throw too. Buffer into launchers so Level 3 on-beat toaster pops never eat a press. |
@@ -265,7 +265,7 @@ Owner decision: the game is not an auto-runner. The player steers the brothers l
 
 **Changes to make.**
 
-- **How it plays, Jump row:** add an arc spec (height, apex time, gravity values, cut, max fall) and a gap budget for level builders, in forward distance: short hop 2.1 KL, full jump 3.6 KL at run (walk 1.95 KL), Flutter adds about 2 KL. (Superseded: 4.7 KL at sprint.)
+- **How it plays, Jump row:** add an arc spec (height, apex time, gravity values, cut, max fall) and a gap budget for level builders, in forward distance: short hop 2.1 KL, full jump 3.6 KL at run (walk about 1.8 KL; 3.9 and 1.95 with the apex float on), Flutter adds about 2 KL. (Superseded: 4.7 KL at sprint.)
 - **Characters, Bobbin:** one Flutter per airtime, never refunded by swap, with its own tail-whirr sound so player 2 in co-op hears it is spent.
 - **How it plays, Pounce and Scoop rows:** pounce needs a firm down within 30 deg; throw-down stays X with down, so the two never collide.
 - **Levels 3 and 4:** cap launcher and pincushion bounces at 1.6x full jump; a pounce landing gives the top bounce; an on-beat toaster pop adds 25% height inside a 100 ms window.
