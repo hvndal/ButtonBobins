@@ -1750,6 +1750,29 @@ async function t33(browser) {
     T.press({ special: true });
     const air = T.sample(8);
     out.buttonAir = { started: T.ev('headbutt', n0).map((e) => e.data.air), ys: air.map((s) => s.y), y0, actions: air.map((s) => s.action) };
+    // One Headbutt per airtime (tuning perAirtime), like the Flutter: pressing again after the recover does nothing, and
+    // landing or a wall-kick gives it back. Without the limit it chains across any pit (measured: 6 in a row, 20 KL).
+    T.start(); T.runTo(8); T.press({ jump: true }); T.adv(10);
+    const leftBefore = BB.state().player.headbuttsLeft;
+    n0 = BB.events.length;
+    T.press({ special: true });
+    const leftSpent = BB.state().player.headbuttsLeft;
+    const phases = [];
+    for (let i = 0; i < 60 && !BB.state().player.grounded; i++) { T.press({ special: true }); phases.push(BB.state().player.headbutt.phase); }
+    out.airLimit = { leftBefore, leftSpent, total: T.ev('headbutt', n0).length, grounded: BB.state().player.grounded, leftLanded: BB.state().player.headbuttsLeft,
+      sawRecover: phases.includes('recover'), sawLungeAgain: phases.slice(phases.indexOf('recover')).includes('lunge') };
+    T.start({ startX: 110 }); T.runTo(116.6); T.press({ jump: true }); T.adv(6);
+    n0 = BB.events.length;
+    T.press({ special: true });
+    const wkSpent = BB.state().player.headbuttsLeft;
+    let wkLeft = null;
+    for (let i = 0; i < 40 && wkLeft === null; i++) {
+      T.adv(1);
+      if (BB.state().player.grounded) break;
+      if (i > 2) T.press({ jump: true });
+      if (T.ev('purr', n0).some((e) => e.data.why === 'wallkick')) wkLeft = BB.state().player.headbuttsLeft;
+    }
+    out.wallRefresh = { spent: wkSpent, afterKick: wkLeft };
     // A swap in mid-lunge hands over to Bobbin, who cannot Headbutt: the lunge ends there.
     T.start(); T.runTo(8);
     T.press({ special: true }); T.adv(3);
@@ -1775,6 +1798,9 @@ async function t33(browser) {
     { ok: r.bobbinAir.flutter === 1 && r.bobbinAir.started === 0 && r.bobbinAir.action === 'flutter', msg: `Bobbin in the air: special is the Flutter (${r.bobbinAir.flutter} flutter, ${r.bobbinAir.started} headbutt, action ${r.bobbinAir.action})` },
     { ok: r.buttonAir.started.length === 1 && r.buttonAir.started[0] === true && r.buttonAir.actions.slice(0, TU.hb.activeFrames).every((a) => a === 'headbutt'), msg: `Button in the air: ${r.buttonAir.started.length} headbutt event, air ${r.buttonAir.started[0]}, action headbutt for the lunge steps` },
     { ok: TU.hb.holdHeightInAir ? r.buttonAir.ys.slice(0, TU.hb.activeFrames).every((y) => near(y, r.buttonAir.ys[0], 1e-6)) : true, msg: `air lunge holds its height (tuning holdHeightInAir ${TU.hb.holdHeightInAir}): y ${r.buttonAir.ys.slice(0, 3).join(', ')} ...` },
+    { ok: r.airLimit.leftBefore === TU.hb.perAirtime && r.airLimit.leftSpent === TU.hb.perAirtime - 1 && r.airLimit.total === TU.hb.perAirtime && r.airLimit.sawRecover && !r.airLimit.sawLungeAgain && r.airLimit.grounded, msg: `air Headbutts per airtime: ${r.airLimit.leftBefore} left before, ${r.airLimit.leftSpent} after the first (tuning perAirtime ${TU.hb.perAirtime}); pressing every step for the rest of the airtime gave ${r.airLimit.total} lunge in all, none after the recover` },
+    { ok: r.airLimit.leftLanded === TU.hb.perAirtime, msg: `landing gives it back (headbuttsLeft ${r.airLimit.leftLanded})` },
+    { ok: r.wallRefresh.spent === TU.hb.perAirtime - 1 && r.wallRefresh.afterKick === TU.hb.perAirtime, msg: `a wall-kick gives it back (spent ${r.wallRefresh.spent}, after the kick ${r.wallRefresh.afterKick})` },
     { ok: r.swapCancel.mid === 'lunge' && r.swapCancel.leader === 'bobbin' && r.swapCancel.phase === 'none' && r.swapCancel.action === 'none', msg: `swap in mid-lunge: was ${r.swapCancel.mid}, then leader ${r.swapCancel.leader}, phase ${r.swapCancel.phase}` },
     { ok: r.backToButton.leader === 'button' && r.backToButton.started === 1, msg: `back to Button: ${r.backToButton.started} headbutt event` },
     noErrors(errors),

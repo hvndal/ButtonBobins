@@ -81,6 +81,7 @@ window.BB_TUNING = Object.freeze({
   "recoverFrames": 8,
   "reachKL": 0.6,
   "holdHeightInAir": true,
+  "perAirtime": 1,
   "hitstopFrames": 3,
   "smearFrames": 2,
   "shoveKLs": 9.0,
@@ -89,7 +90,7 @@ window.BB_TUNING = Object.freeze({
   "kickKL": 0.15,
   "kickFrames": 6,
   "crumbFrames": 24,
-  "note": "Button leading only; the leader decides the move (design.md Moves: 'a short charging dash that smashes sugar crusts, crates and webs'). FROM the audit: it launches on frame 1 with no wind-up (variable-audit 'Takeoff response'), hit-stop 3 frames (typical 2 to 6; same figure as pounce and throw), and 1 to 2 smear frames ('Smear frames'; smearFrames is render-only). NOT in the audit, so these are PROPOSALS to be tuned by feel: activeFrames, speedKLs (lunge distance = speedKLs * activeFrames / 60 = 2.0 KL), recoverFrames (the cooldown before the next one), reachKL (how far in front of the body a hit lands), holdHeightInAir (gravity is held off for the lunge so an air Headbutt goes straight, as the Level 2 'swap mid-air at the end of a Flutter' beat needs), shoveKLs and shoveFrames (a shoved light object starts at shoveKLs and slows to a stop over shoveFrames), refuseFrames (the visible refusal when Bobbin leads; render-only), kickKL and kickFrames (the camera kick on a smash; render-only and skipped under Reduce shake), crumbFrames (how long the smash crumbs show; render-only). The lunge frames do not count down during hit-stop."
+  "note": "Button leading only; the leader decides the move (design.md Moves: 'a short charging dash that smashes sugar crusts, crates and webs'). FROM the audit: it launches on frame 1 with no wind-up (variable-audit 'Takeoff response'), hit-stop 3 frames (typical 2 to 6; same figure as pounce and throw), and 1 to 2 smear frames ('Smear frames'; smearFrames is render-only). NOT in the audit, so these are PROPOSALS to be tuned by feel: activeFrames, speedKLs (lunge distance = speedKLs * activeFrames / 60 = 2.0 KL), recoverFrames (the cooldown before the next one), reachKL (how far in front of the body a hit lands), holdHeightInAir (gravity is held off for the lunge so an air Headbutt goes straight, as the Level 2 'swap mid-air at the end of a Flutter' beat needs), perAirtime (how many Headbutts one airtime allows, like Flutter's perAirtime; refreshed on landing, wall-kick, a bounce or a jump; without it an air Headbutt could be chained to cross any pit: measured 6 in a row, 20 KL from one jump apex), shoveKLs and shoveFrames (a shoved light object starts at shoveKLs and slows to a stop over shoveFrames), refuseFrames (the visible refusal when Bobbin leads; render-only), kickKL and kickFrames (the camera kick on a smash; render-only and skipped under Reduce shake), crumbFrames (how long the smash crumbs show; render-only). The lunge frames do not count down during hit-stop."
  },
  "purr": {
   "steps": 3,

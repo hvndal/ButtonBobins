@@ -64,6 +64,7 @@
   var HB_SPEED = HB.speedKLs;
   var HB_REC = HB.recoverFrames;
   var HB_REACH = HB.reachKL;
+  var HB_PER_AIR = HB.perAirtime;   // Headbutts per airtime, like Flutter's perAirtime
   var HB_STOP = HB.hitstopFrames;
   var HB_SMEAR = HB.smearFrames;
   var HB_SHOVE_V = HB.shoveKLs;
@@ -460,7 +461,7 @@
       x: x, y: 0, vx: RUN, vy: 0, grounded: true, lastGroundF: 0, jumpedSince: false,
       airKind: 'none', airF: 0, airtime: 0, apexY: 0, apexT: 0, bufferUntil: -1,
       wallSide: 0, wallTouchF: -999, lockUntil: 0, swapCool: 0, cutDone: false,
-      leader: 'button', fluttersLeft: FL_PER_AIRTIME, flut: 0, hoverLeft: 0, pounce: 0, pounceF: 0,
+      leader: 'button', fluttersLeft: FL_PER_AIRTIME, hbAirLeft: HB_PER_AIR, flut: 0, hoverLeft: 0, pounce: 0, pounceF: 0,
       speedFrom: RUN, speedTo: RUN, blendStart: 0, blendLen: 1,
       rider: 'together', dazedUntil: 0, rideEnt: -1, graceUntil: 0, carry: -1,
       // Headbutt: ph 0 none, 1 lunge, 2 hit-stop, 3 recover. See hbTick.
@@ -801,7 +802,14 @@
   // The special button: the leader decides the move.
   function special() {
     if (P.pounce !== 0) return;
-    if (P.leader === 'button') { if (P.hb.ph === 0) startHeadbutt(); return; }
+    if (P.leader === 'button') {
+      if (P.hb.ph !== 0) return;
+      // Airborne, a Headbutt is spent like a Flutter: HB_PER_AIR per airtime, refreshed where Flutter is (landing,
+      // a jump, wall-kick, bounce). Otherwise it could be chained across any pit. A press while spent does nothing.
+      if (!P.grounded) { if (P.hbAirLeft <= 0) return; P.hbAirLeft--; }
+      startHeadbutt();
+      return;
+    }
     if (!P.grounded) tryFlutter(); else refuseHeadbutt();
   }
 
@@ -960,6 +968,7 @@
     P.bufferUntil = -1;
     P.flut = 0;
     P.fluttersLeft = FL_PER_AIRTIME;
+    P.hbAirLeft = HB_PER_AIR;
   }
 
   function landed() {
@@ -967,6 +976,7 @@
     P.vy = 0;
     P.airKind = 'none';
     P.fluttersLeft = FL_PER_AIRTIME;
+    P.hbAirLeft = HB_PER_AIR;
     P.flut = 0;
     P.jumpedSince = false;
     P.lastGroundF = S.frame;
@@ -1047,6 +1057,7 @@
       P.speedFrom = away; P.speedTo = away; P.blendStart = f; P.blendLen = 1;
       P.lockUntil = f + WK_LOCK;
       P.fluttersLeft = FL_PER_AIRTIME;
+      P.hbAirLeft = HB_PER_AIR;
       cancelHeadbutt();
       playSfx('kitten-jump');
       purrAction('wallkick');
@@ -1435,7 +1446,7 @@
       level: { id: S.L.id, length: S.lengthKL },
       player: {
         x: round3(P.x), y: round3(P.y), vx: round3(P.vx), vy: round3(P.vy), grounded: P.grounded,
-        airtime: round3(P.airtime), leader: P.leader, together: P.rider === 'together', fluttersLeft: P.fluttersLeft,
+        airtime: round3(P.airtime), leader: P.leader, together: P.rider === 'together', fluttersLeft: P.fluttersLeft, headbuttsLeft: P.hbAirLeft,
         dazed: P.rider !== 'together', apexY: round3(P.apexY), apexT: round3(P.apexT),
         width: BODY_W, height: BODY_H, pounce: P.pounce, flutter: P.flut,
         action: P.pounce !== 0 ? 'pounce' : (P.hb.ph !== 0 ? 'headbutt' : (P.flut !== 0 ? 'flutter' : 'none')),
