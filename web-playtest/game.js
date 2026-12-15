@@ -472,7 +472,7 @@
 
   function resetPlayer(x) {
     P = {
-      x: x, y: 0, vx: 0, vy: 0, facing: 1, stick: 0, stickX: 0, skid: false, skidOn: false, skidPeak: 0, phase: 0, easeF: 0, rescoopUntil: 0, grounded: true, lastGroundF: 0, jumpedSince: false,
+      x: x, y: 0, vx: 0, vy: 0, facing: 1, stick: 0, stickX: 0, skid: false, skidOn: false, skidPeak: 0, phase: 0, easeF: 0, turnTo: 0, rescoopUntil: 0, grounded: true, lastGroundF: 0, jumpedSince: false,
       airKind: 'none', airF: 0, airtime: 0, apexY: 0, apexT: 0, bufferUntil: -1,
       wallSide: 0, wallTouchF: -999, lockUntil: 0, swapCool: 0, cutDone: false,
       leader: 'button', fluttersLeft: FL_PER_AIRTIME, hbAirLeft: HB_PER_AIR, flut: 0, hoverLeft: 0, pounce: 0, pounceF: 0,
@@ -1046,17 +1046,23 @@
   // airControlRatio; slowing down (letting go, or going from a run to a walk) bleeds at the air-release rate.
   function moveToward(vx, vt) {
     var grounded = P.grounded, rate;
-    var sameWay = vt === 0 || vx === 0 || (vx < 0) === (vt < 0);
+    var st = vt === 0 ? 0 : (vt < 0 ? -1 : 1);
+    var sameWay = st === 0 || vx === 0 || (vx < 0) === (vt < 0);
+    // A turn is one move at the turn rate from the old way to the new top speed, straight through zero: turnTo remembers
+    // that it is under way, so the step that lands exactly on zero does not fall back to the (slower) start-up rate.
+    if (!sameWay) P.turnTo = st;
+    else if (P.turnTo !== st) P.turnTo = 0;
     if (P.easeF > 0 && sameWay && Math.abs(vx) > Math.abs(vt) + EPS) rate = (Math.abs(vx) - Math.abs(vt)) / P.easeF;
     else if (vt === 0) rate = grounded ? D_RATE : R_RATE;
-    else if (!sameWay) rate = grounded ? T_RATE : T_RATE * AIR_CTRL;
+    else if (P.turnTo !== 0) rate = grounded ? T_RATE : T_RATE * AIR_CTRL;
     else if (Math.abs(vt) > Math.abs(vx)) rate = grounded ? A_RATE : A_RATE * AIR_CTRL;
     else rate = grounded ? D_RATE : R_RATE;
     if (P.easeF > 0) P.easeF--;
-    var d = vt - vx;
-    if (d > rate) return vx + rate;
-    if (d < -rate) return vx - rate;
-    return vt;
+    var d = vt - vx, out;
+    if (d > rate) out = vx + rate;
+    else if (d < -rate) out = vx - rate;
+    else { out = vt; P.turnTo = 0; }
+    return out;
   }
 
   // The stick, read once at the start of a step, before any press is handled (so a throw or a Headbutt on the same step

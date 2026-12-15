@@ -5,7 +5,8 @@
  * localStorage key `bb.save.v1`, one JSON object:
  *   { "version": 1,
  *     "levels": { "<n>": { "cleared": bool, "bestCogs": int, "ribbons": ["r1", ...], "bestTimeS": number|null, "hits": int|null } },
- *     "options": { gameSpeed, extraHit, autoAim, pauseHush, outlines, reduceFlashing, reduceShake, captions, leftHanded, oneThumb } }
+ *     "options": { gameSpeed, extraHit, autoAim, pauseHush, outlines, reduceFlashing, reduceShake, captions, leftHanded } }
+ *     (An old save may still hold `oneThumb`. The save file keeps unknown keys; game.js reads only its OPT_KEYS and writes only those, so the key is dropped on the next save, see test 57.)
  *   A level row exists only once that level has been cleared. Rows are keyed by the level number as a string.
  *
  * Merge rule on every clear (a replay can never make a record worse):

@@ -3,7 +3,7 @@
 /*
  * Acceptance tests for the browser playtest (web-playtest/SPEC.md, "Acceptance tests").
  *
- *   node web-playtest/tests/run.js            all 49 tests
+ *   node web-playtest/tests/run.js            all 57 tests
  *   node web-playtest/tests/run.js --only 3,4,17
  *
  * Writes tests/report.md and tests/screenshots/*.png. Exit code 1 if any test fails.
@@ -2435,7 +2435,7 @@ async function t42(browser) {
 // as the runway, a crack pad at 200 to 260); 45 and 46 run on Level 1.
 
 // 43. A Headbutt cannot be repeated faster than headbutt.repeatFrames, and mashing Special never out-runs the audit's
-// 1.6x speed cap (run speed times purr.dashSpeedMult), on the ground, at sprint, hopping with an air Headbutt, or
+// 1.6x speed cap (run speed times purr.dashSpeedMult), on the ground at a walk and at a run, hopping with an air Headbutt, or
 // during a Purr Dash.
 async function t43(browser) {
   const { page, errors } = await new99(browser);
@@ -2444,22 +2444,22 @@ async function t43(browser) {
   const r = await page.evaluate(() => {
     const T = __t;
     const out = {};
-    const run = (name, sprint, hop) => {
+    const run = (name, walk, hop) => {
       T.start({ startX: 270 }); T.adv(30);
+      T.base = walk ? { axisX: 0.3 } : { right: true };   // the baseline push: a walk (stick 0.3) or a run (Right held)
       const x0 = BB.state().player.x, n0 = BB.events.length, N = 600;
       for (let i = 0; i < N; i++) {
         const p = BB.state().player;
         const o = { special: hop ? (!p.grounded && i % 2 === 0) : i % 2 === 0, jump: hop && p.grounded };
-        if (sprint) { o.right = true; o.axisX = 1; }
         T.set(o); T.adv(1);
       }
       T.set();
       const s = BB.state();
       out[name] = { kls: (s.player.x - x0) / (N / 60), starts: T.ev('headbutt', n0).length, hits: s.hits };
     };
-    run('ground', false, false);
-    run('sprint', true, false);
-    run('hop', true, true);
+    run('walk', true, false);
+    run('run', false, false);
+    run('hop', false, true);
     // During a Purr Dash: Button leads, and Special is mashed from the first dash step to the last. A lunge in a dash is
     // no faster than the dash, so the fastest the pair ever goes is the cap.
     T.start(); T.fill(3); T.swapTo('button');
@@ -2533,9 +2533,9 @@ async function t43(browser) {
   const coolAfter = await cooling();
   const items = [
     { ok: coolBefore === false && coolDuring === true && coolAfter === false, msg: `touch btn-special has class cooling only while the gap runs (before ${coolBefore}, during ${coolDuring}, after ${coolAfter})` },
-    { ok: r.ground.starts >= 8 && r.ground.kls <= cap + 0.005, msg: `mashing Special on flat ground (${r.ground.starts} Headbutts in 10 s) averages ${r.ground.kls.toFixed(2)} KL/s, at most the 1.6x cap ${cap} (run ${TU.run.runKLs}; it was 9.9)` },
-    { ok: r.sprint.starts >= 8 && r.sprint.kls <= cap + 0.005, msg: `mashing Special at sprint (${r.sprint.starts} Headbutts) averages ${r.sprint.kls.toFixed(2)} KL/s, at most ${cap}` },
-    { ok: r.hop.starts >= 5 && r.hop.kls <= cap + 0.005, msg: `hopping with an air Headbutt on every hop at sprint (${r.hop.starts} Headbutts) averages ${r.hop.kls.toFixed(2)} KL/s, at most ${cap}` },
+    { ok: r.walk.starts >= 8 && r.walk.kls <= cap + 0.005, msg: `mashing Special on flat ground at a walk (${r.walk.starts} Headbutts in 10 s) averages ${r.walk.kls.toFixed(2)} KL/s, at most the 1.6x cap ${cap} (walk ${TU.run.walkKLs}, run ${TU.run.runKLs}; it was 9.9)` },
+    { ok: r.run.starts >= 8 && r.run.kls <= cap + 0.005, msg: `mashing Special at a run (${r.run.starts} Headbutts) averages ${r.run.kls.toFixed(2)} KL/s, at most ${cap}` },
+    { ok: r.hop.starts >= 5 && r.hop.kls <= cap + 0.005, msg: `hopping with an air Headbutt on every hop at a run (${r.hop.starts} Headbutts) averages ${r.hop.kls.toFixed(2)} KL/s, at most ${cap}` },
     { ok: r.dash.starts >= 2 && r.dash.kls <= cap + 0.005 && r.dash.maxVx <= cap + 1e-6, msg: `mashing Special through a whole Purr Dash (${r.dash.steps} steps, ${r.dash.starts} Headbutts) averages ${r.dash.kls.toFixed(2)} KL/s and never goes faster than ${r.dash.maxVx.toFixed(2)} KL/s, at most ${cap}` },
     { ok: ['ground', 'air'].every((m) => r.rev[m].lunges === 1 && r.rev[m].dashes === 1 && r.rev[m].top <= cap + 1e-6 && r.rev[m].top > 0), msg: `Special and then the dash on the next step (a lunge already running): the fastest the pair goes while dashing is ${r.rev.ground.top.toFixed(2)} KL/s on the ground and ${r.rev.air.top.toFixed(2)} in the air, at most ${cap}` },
     { ok: r.gap === TU.hb.repeatFrames, msg: `the second Headbutt starts ${r.gap} steps after the first (want headbutt.repeatFrames ${TU.hb.repeatFrames}; the lunge and recover alone take ${TU.hb.activeFrames + TU.hb.recoverFrames})` },
@@ -2678,15 +2678,15 @@ async function t45(browser) {
 
 // 46. The Level 1 finale pit (770 to 776) needs the Flutter. With Button leading, a run jump from the coyote window plus an
 // air Headbutt used to cross it (x 777 reached), and so did a Purr Dash. Replays the recorded route to x 745, then tries,
-// with no Flutter: 20 jump and Headbutt timings, sprint jumps, pounce bounces off the near lip (tap and held Jump, run and
-// sprint, many jump and pounce timings) and a wall-kick try against the far face (a floor side is not a wall to kick).
+// with no Flutter: 20 jump and Headbutt timings, run jumps, pounce bounces off the near lip (tap and held Jump, run and
+// walk, many jump and pounce timings) and a wall-kick try against the far face (a floor side is not a wall to kick).
 async function t46(browser) {
   const route = loadRoute();
   if (!route.ok) return fail(route.error);
   const { page, errors } = await newGame(browser, { start: false, init: T99_INIT });
   const r = await page.evaluate(({ steps }) => {
     const T = __t;
-    const res = { combos: [], sprint: [], pounce: [], kick: [] };
+    const res = { combos: [], run: [], pounce: [], kick: [] };
     BB.start(1, { testMode: true }); BB.replayInputs({ steps });
     let n = 0;
     while (BB.state().player.x < 745 && n < steps.length) { BB.advance(1); n++; }
@@ -2696,7 +2696,8 @@ async function t46(browser) {
     // One try: walk to x0, jump, then do `kind` ('headbutt' at hbAt steps, 'pounce' at hbAt steps, 'kick' near the face).
     const attempt = (kind, x0, hbAt, opt) => {
       toEdge();
-      const sp = opt.sprint ? { right: true, axisX: 1 } : {};
+      T.base = opt.walk ? { axisX: 0.3 } : { right: true };   // run (Right held) or walk (stick 0.3); the old sprint is gone
+      const sp = {};
       const held = opt.hold ? { jump: true } : {};
       T.set(sp);
       let g = 0; while (BB.state().player.x < x0 && g++ < 900) T.adv(1);
@@ -2740,19 +2741,19 @@ async function t46(browser) {
       }
       res.combos.push({ jd, hbAt, mx: Math.round(mx * 100) / 100, crossed, flutters: BB.events.filter((e) => e.type === 'flutter').length - fl0 });
     }
-    // 2. Sprint jumps with nothing else.
-    for (const x0 of [764, 767, 769, 769.6, 770.3]) res.sprint.push(attempt('none', x0, -1, { sprint: true }));
-    // 3. Pounce bounces: run and sprint, tap and held Jump, from the run-up, pounce 2 to 14 steps after take-off.
-    for (const sprint of [false, true]) for (const hold of [false, true]) for (const x0 of [764, 768, 769.6]) for (const d of [2, 6, 10, 14]) res.pounce.push(attempt('pounce', x0, d, { sprint, hold }));
+    // 2. Run jumps with nothing else (top speed, the fastest the brothers go on foot).
+    for (const x0 of [764, 767, 769, 769.6, 770.3]) res.run.push(attempt('none', x0, -1, {}));
+    // 3. Pounce bounces: walk and run, tap and held Jump, from the run-up, pounce 2 to 14 steps after take-off.
+    for (const walk of [false, true]) for (const hold of [false, true]) for (const x0 of [764, 768, 769.6]) for (const d of [2, 6, 10, 14]) res.pounce.push(attempt('pounce', x0, d, { walk, hold }));
     // 4. Wall-kick off the far face: fall short, then press Jump below the lip.
-    for (const sprint of [false, true]) for (const x0 of [768, 769.6, 770.3]) res.kick.push(attempt('kick', x0, 0, { sprint }));
+    for (const walk of [false, true]) for (const x0 of [768, 769.6, 770.3]) res.kick.push(attempt('kick', x0, 0, { walk }));
     return res;
   }, { steps: route.log.steps });
-  const all = [].concat(r.combos, r.sprint, r.pounce, r.kick);
+  const all = [].concat(r.combos, r.run, r.pounce, r.kick);
   const crossed = all.filter((c) => c.crossed);
   const best = all.reduce((m, c) => Math.max(m, c.mx), 0);
   const items = [
-    { ok: r.combos.length === 20 && r.sprint.length === 5 && r.pounce.length === 48 && r.kick.length === 6, msg: `${all.length} tries made (jump and Headbutt ${r.combos.length}, sprint jumps ${r.sprint.length}, pounce bounces ${r.pounce.length}, wall-kick tries ${r.kick.length})` },
+    { ok: r.combos.length === 20 && r.run.length === 5 && r.pounce.length === 48 && r.kick.length === 6, msg: `${all.length} tries made (jump and Headbutt ${r.combos.length}, run jumps ${r.run.length}, pounce bounces ${r.pounce.length}, wall-kick tries ${r.kick.length})` },
     { ok: crossed.length === 0, msg: `none of them lands past the pit without a Flutter (${crossed.length} did; best reach x ${best}, the far edge is 776; the jump and Headbutt tries used to cross in 8 of 20)` },
     { ok: all.every((c) => c.flutters === 0), msg: 'no Flutter was used in any try' },
     noErrors(errors),
@@ -2952,6 +2953,547 @@ async function t49(browser) {
   return checkAll(items);
 }
 
+// ===== Manual movement (SPEC "Movement"), tests 50 to 57 ================================================
+// The brothers move only when the player does. Every number below is derived from BB.tuning (tuning/tuning.json) the way
+// the engine derives it, so a retune moves the test with the engine and nothing here types a speed or a time.
+// Frames are Math.max(1, Math.round(seconds * 60)); the per-step rates are constants (RUN / frames), so the stop, start
+// and turn-around distances are exact under the trapezoidal integrator.
+
+const moveTuningOf = (page) => page.evaluate(() => JSON.parse(JSON.stringify({
+  run: BB.tuning.run, hush: BB.tuning.hush, camera: BB.tuning.camera, throw: BB.tuning.throw, body: BB.tuning.body,
+  physics: BB.tuning.physics, input: BB.tuning.input, hb: BB.tuning.headbutt, pu: BB.tuning.purr })));
+
+function moveNums(TU) {
+  const R = TU.run;
+  const F = (s) => Math.max(1, Math.round(s * 60));
+  const accelF = F(R.groundAccelS), decelF = F(R.groundDecelS), turnF = F(R.turnS), airRelF = F(R.airReleaseDecelS);
+  return { RUN: R.runKLs, WALK: R.walkKLs, THR: R.stickThreshold, air: R.airControlRatio, accelF, decelF, turnF, airRelF,
+    aRate: R.runKLs / accelF, dRate: R.runKLs / decelF, tRate: (2 * R.runKLs) / turnF, rRate: R.runKLs / airRelF };
+}
+
+// 50. No input stands still, and the facing is kept when the stick is let go.
+async function t50(browser) {
+  const { page, errors } = await new99(browser, { cfg: { stand: true, startX: 30 } });
+  const r = await page.evaluate(() => {
+    const T = __t;
+    const P = () => BB.state().player;
+    T.adv(2);
+    const a = P();
+    const ev0 = BB.events.length;
+    const rows = [];
+    for (let i = 0; i < 120; i++) { T.adv(1); const p = P(); rows.push({ x: p.x, vx: p.vx, gait: p.gait, stick: p.stick, facing: p.facing, grounded: p.grounded }); }
+    const idle = {
+      moved: Math.max(...rows.map((p) => Math.abs(p.x - a.x))), vx: Math.max(...rows.map((p) => Math.abs(p.vx))),
+      gaits: [...new Set(rows.map((p) => p.gait))].join(), facings: [...new Set(rows.map((p) => p.facing))].join(),
+      grounded: rows.every((p) => p.grounded), sticks: Math.max(...rows.map((p) => p.stick)),
+      bad: BB.events.slice(ev0).filter((e) => e.type === 'hit' || e.type === 'restart').length,
+    };
+    T.set({ axisX: -0.3 }); T.adv(1);
+    const flip = { facing: P().facing, dir: P().dir, gait: P().gait };
+    T.adv(19); T.set(); T.adv(60);
+    const kept = { facing: P().facing, dir: P().dir, vx: P().vx, gait: P().gait, x: P().x };
+    T.adv(60);
+    const kept2 = { x: P().x, facing: P().facing };
+    T.set({ right: true }); T.adv(1);
+    const back = { facing: P().facing, dir: P().dir };
+    T.set(); T.adv(30);
+    return { a, idle, flip, kept, kept2, back };
+  });
+  // The left edge: holding Left at the very start stops the brothers at the edge of the level (half the body width).
+  const edge = await new99(browser, { cfg: { stand: true } });
+  const e = await edge.page.evaluate(() => {
+    const T = __t; const P = () => BB.state().player;
+    T.adv(2);
+    const x0 = P().x;
+    T.set({ left: true }); T.adv(40);
+    return { x0, x: P().x, vx: P().vx, bw: BB.state().player.width };
+  });
+  return checkAll([
+    { ok: r.idle.moved === 0 && r.idle.vx === 0 && r.idle.gaits === 'idle' && r.idle.sticks === 0 && r.idle.grounded, msg: `no input for 2 s: moved ${r.idle.moved} KL, |vx| ${r.idle.vx}, gait ${r.idle.gaits}, stick ${r.idle.sticks}, grounded ${r.idle.grounded}` },
+    { ok: r.idle.facings === 'right' && r.idle.bad === 0, msg: `facing ${r.idle.facings} at the start (the level runs left to right), ${r.idle.bad} hit/restart while standing` },
+    { ok: r.flip.facing === 'left' && r.flip.dir === -1 && r.flip.gait === 'walk', msg: `the facing flips on the first input step: ${r.flip.facing}, dir ${r.flip.dir}, gait ${r.flip.gait}` },
+    { ok: r.kept.facing === 'left' && r.kept.dir === -1 && r.kept.vx === 0 && r.kept.gait === 'idle' && r.kept2.facing === 'left' && r.kept2.x === r.kept.x, msg: `after letting go the facing stays ${r.kept.facing} (dir ${r.kept.dir}) for 2 s, vx ${r.kept.vx}, gait ${r.kept.gait}, no drift (x ${r.kept.x} -> ${r.kept2.x})` },
+    { ok: r.back.facing === 'right' && r.back.dir === 1, msg: `Right flips it back on its first step: ${r.back.facing}` },
+    { ok: near(e.x, e.bw / 2, 0.001) && e.vx === 0 && e.x0 >= e.bw / 2 - 0.001, msg: `left edge: holding Left for 40 steps from x ${e.x0} stops at x ${e.x} (half the body width ${e.bw / 2}), vx ${e.vx}` },
+    noErrors(errors),
+  ]);
+}
+
+// 51. The numbers: time to top speed, stop distance, turn-around, walk, and the air control, all from tuning.
+async function t51(browser) {
+  const { page, errors } = await new99(browser, { cfg: { stand: true, startX: 30 } });
+  const TU = await moveTuningOf(page);
+  const N = moveNums(TU);
+  const r = await page.evaluate(() => {
+    const T = __t;
+    const P = () => BB.state().player;
+    const out = {};
+    T.adv(5);
+    const x0 = P().x;
+    T.set({ right: true });
+    out.accel = []; for (let i = 0; i < 12; i++) { T.adv(1); out.accel.push([P().vx, P().x - x0]); }
+    const xr = P().x;
+    T.set();
+    out.stop = []; for (let i = 0; i < 8; i++) { T.adv(1); out.stop.push([P().vx, P().x - xr]); }
+    T.adv(10);
+    T.set({ right: true }); T.adv(12);
+    const xt = P().x;
+    T.set({ left: true });
+    out.turn = []; for (let i = 0; i < 10; i++) { T.adv(1); out.turn.push([P().vx, P().x - xt, P().facing]); }
+    T.set(); T.adv(10);
+    T.set({ axisX: 0.3 });
+    out.walk = []; for (let i = 0; i < 6; i++) { T.adv(1); out.walk.push(P().vx); }
+    T.set({ right: true }); T.adv(10);
+    T.set({ axisX: 0.3 });
+    out.down = []; for (let i = 0; i < 5; i++) { T.adv(1); out.down.push(P().vx); }
+    // Air control: a standing jump, then Right held in the air.
+    T.start({ startX: 30, stand: true }); T.adv(2);
+    T.set({ jump: true }); T.adv(12); T.set(); T.adv(2);
+    T.set({ right: true });
+    out.air = []; for (let i = 0; i < 6; i++) { T.adv(1); out.air.push([P().vx, P().grounded]); }
+    // Letting go in the air, and turning in the air, both from a running jump.
+    T.start({ startX: 30, stand: true }); T.adv(2);
+    T.set({ right: true }); T.adv(10);
+    T.set({ right: true, jump: true }); T.adv(3); T.set({ right: true }); T.adv(1);
+    out.preRel = [P().vx, P().grounded];
+    T.set();
+    out.rel = []; for (let i = 0; i < 6; i++) { T.adv(1); out.rel.push([P().vx, P().grounded]); }
+    T.start({ startX: 30, stand: true }); T.adv(2);
+    T.set({ right: true }); T.adv(10);
+    T.set({ right: true, jump: true }); T.adv(3); T.set({ right: true }); T.adv(1);
+    T.set({ left: true });
+    out.airTurn = []; for (let i = 0; i < 4; i++) { T.adv(1); out.airTurn.push([P().vx, P().grounded]); }
+    return out;
+  });
+  const tol = 0.002, DT = 1 / 60;
+  const seqOk = (got, want) => got.every((v, i) => Math.abs(v - want[i]) <= tol);
+  const ks = (n) => Array.from({ length: n }, (_, i) => i + 1);
+  // Accelerate: vx_k = min(RUN, k * aRate); the step that reaches RUN is accelF; the distance then is RUN * accelF * DT / 2.
+  const wantAcc = ks(12).map((k) => Math.min(N.RUN, k * N.aRate));
+  const topAt = r.accel.findIndex((v) => v[0] >= N.RUN - 0.001) + 1;
+  const distAcc = r.accel[N.accelF - 1][1];
+  const wantDistAcc = (N.RUN * N.accelF * DT) / 2;
+  // Stop: vx_k = max(0, RUN - k * dRate); zero at decelF; stop distance RUN * decelF * DT / 2.
+  const wantStop = ks(8).map((k) => Math.max(0, N.RUN - k * N.dRate));
+  const stopAt = r.stop.findIndex((v) => v[0] === 0) + 1;
+  const wantStopDist = (N.RUN * N.decelF * DT) / 2;
+  // Turn: RUN to -RUN in turnF steps at tRate; the overrun is the furthest forward point of the reversal.
+  const wantTurn = ks(10).map((k) => Math.max(-N.RUN, N.RUN - k * N.tRate));
+  const turnAt = r.turn.findIndex((v) => v[0] <= -N.RUN + 0.001) + 1;
+  let overrun = 0; for (let k = 0; k <= N.turnF; k++) overrun = Math.max(overrun, DT * (k * N.RUN - (N.tRate * k * k) / 2));
+  const gotOver = Math.max(...r.turn.map((v) => v[1]));
+  // Walk: vx_k = min(WALK, k * aRate). Run to walk: down at dRate.
+  const wantWalk = ks(6).map((k) => Math.min(N.WALK, k * N.aRate));
+  const wantDown = ks(5).map((k) => Math.max(N.WALK, N.RUN - k * N.dRate));
+  // Air: speeding up and turning scale by airControlRatio; letting go bleeds at RUN / airReleaseDecelS.
+  const wantAir = ks(6).map((k) => Math.min(N.RUN, k * N.aRate * N.air));
+  const wantRel = ks(6).map((k) => Math.max(0, N.RUN - k * N.rRate));
+  const wantAirTurn = ks(4).map((k) => Math.max(-N.RUN, N.RUN - k * N.tRate * N.air));
+  return checkAll([
+    { ok: seqOk(r.accel.map((v) => v[0]), wantAcc) && topAt === N.accelF, msg: `time to top speed: ${topAt} steps = groundAccelS ${TU.run.groundAccelS} s rounded to ${N.accelF} steps; vx ${r.accel.slice(0, N.accelF + 1).map((v) => v[0]).join(', ')}` },
+    { ok: near(distAcc, wantDistAcc, 0.003), msg: `distance to top speed ${distAcc.toFixed(3)} KL (want RUN x ${N.accelF} steps / 60 / 2 = ${wantDistAcc.toFixed(3)})` },
+    { ok: seqOk(r.stop.map((v) => v[0]), wantStop) && stopAt === N.decelF && near(r.stop[7][1], wantStopDist, 0.003), msg: `stop: zero after ${stopAt} steps (groundDecelS ${TU.run.groundDecelS} s = ${N.decelF}), stop distance ${r.stop[7][1].toFixed(3)} KL (want ${wantStopDist.toFixed(3)})` },
+    { ok: r.turn[0][2] === 'left' && seqOk(r.turn.map((v) => v[0]), wantTurn) && turnAt === N.turnF, msg: `turn-around: facing left on step 1, from ${N.RUN} to ${-N.RUN} in ${turnAt} steps (turnS ${TU.run.turnS} s = ${N.turnF}); vx ${r.turn.slice(0, N.turnF).map((v) => v[0]).join(', ')}` },
+    { ok: near(gotOver, overrun, 0.003), msg: `the turn carries the brothers ${gotOver.toFixed(3)} KL past the press before they come back (want ${overrun.toFixed(3)})` },
+    { ok: seqOk(r.walk, wantWalk) && r.walk[5] === N.WALK, msg: `walk: ${r.walk.join(', ')} (reaches walkKLs ${N.WALK} in ${Math.ceil(N.WALK / N.aRate)} steps)` },
+    { ok: seqOk(r.down, wantDown), msg: `run to walk (stick eased from full to 0.3): ${r.down.join(', ')}, down at the ground slow-down rate to walkKLs ${N.WALK}` },
+    { ok: seqOk(r.air.map((v) => v[0]), wantAir) && r.air.every((v) => v[1] === false), msg: `air control: speeding up from standing is ${N.air} of the ground rate per step: ${r.air.map((v) => v[0]).join(', ')} (airborne on every step)` },
+    { ok: r.preRel[0] === N.RUN && r.preRel[1] === false && seqOk(r.rel.map((v) => v[0]), wantRel) && r.rel.every((v) => v[1] === false), msg: `letting go in the air bleeds RUN / airReleaseDecelS (${TU.run.airReleaseDecelS} s = ${N.airRelF} steps) per step: ${r.rel.map((v) => v[0]).join(', ')}` },
+    { ok: seqOk(r.airTurn.map((v) => v[0]), wantAirTurn) && r.airTurn.every((v) => v[1] === false), msg: `turning in the air is ${N.air} of the ground turn rate: ${r.airTurn.map((v) => v[0]).join(', ')}` },
+    noErrors(errors),
+  ]);
+}
+
+// 52. The stick: dead zone, walk below the threshold, run from it, either way; Left/Right booleans are a full stick;
+// the keyboard runs.
+async function t52(browser) {
+  const { page, errors } = await new99(browser, { cfg: { stand: true, startX: 40 } });
+  const TU = await moveTuningOf(page);
+  const N = moveNums(TU);
+  const dz = TU.input.deadzone;
+  const vals = [dz * 0.6, dz + 0.01, -(dz + 0.01), 0.3, -0.3, N.THR - 0.01, -(N.THR - 0.01), N.THR, -N.THR, 0.75, -0.75, 1, -1];
+  const r = await page.evaluate((vals) => {
+    const T = __t;
+    const P = () => BB.state().player;
+    const rows = [];
+    for (const a of vals) {
+      T.set(); T.adv(15);
+      T.set({ axisX: a }); T.adv(20);
+      const p = P();
+      rows.push({ a, vx: p.vx, gait: p.gait, facing: p.facing, stick: p.stick });
+    }
+    // Digital Left and Right are a full stick.
+    const dig = {};
+    T.set({ right: true }); T.adv(20); dig.right = { vx: P().vx, gait: P().gait, ax: BB.state().input.axisX };
+    T.set({ left: true }); T.adv(20); dig.left = { vx: P().vx, gait: P().gait, ax: BB.state().input.axisX, facing: P().facing };
+    T.set({ left: true, right: true }); T.adv(20); dig.both = { vx: P().vx, gait: P().gait, ax: BB.state().input.axisX };
+    T.set({ right: true, axisX: 0.3 }); T.adv(20); dig.mix = { vx: P().vx, gait: P().gait };
+    T.set(); T.adv(20);
+    return { rows, dig };
+  }, vals);
+  // The keyboard: ArrowRight and ArrowLeft run.
+  await page.evaluate(() => { __t.set(); __t.adv(15); });
+  await page.keyboard.down('ArrowRight');
+  await page.evaluate(() => __t.adv(20));
+  const kr = await page.evaluate(() => ({ vx: BB.state().player.vx, gait: BB.state().player.gait }));
+  await page.keyboard.up('ArrowRight');
+  await page.evaluate(() => { __t.adv(15); });
+  await page.keyboard.down('ArrowLeft');
+  await page.evaluate(() => __t.adv(20));
+  const kl = await page.evaluate(() => ({ vx: BB.state().player.vx, gait: BB.state().player.gait, facing: BB.state().player.facing }));
+  await page.keyboard.up('ArrowLeft');
+  const items = [];
+  for (const row of r.rows) {
+    const mag = Math.abs(row.a);
+    const want = mag <= dz ? { vx: 0, gait: 'idle' } : (mag < N.THR ? { vx: Math.sign(row.a) * N.WALK, gait: 'walk' } : { vx: Math.sign(row.a) * N.RUN, gait: 'run' });
+    items.push({ ok: near(row.vx, want.vx, 0.01) && row.gait === want.gait && (want.gait === 'idle' || row.facing === (row.a < 0 ? 'left' : 'right')), msg: `stick ${row.a.toFixed(2)}: vx ${row.vx.toFixed(2)} ${row.gait}${want.gait === 'idle' ? '' : ' ' + row.facing} (want ${want.vx} ${want.gait})` });
+  }
+  items.push({ ok: r.dig.right.vx === N.RUN && r.dig.right.gait === 'run' && r.dig.right.ax === 1 && r.dig.left.vx === -N.RUN && r.dig.left.ax === -1 && r.dig.left.facing === 'left', msg: `Right is axisX ${r.dig.right.ax}, runs ${r.dig.right.vx}; Left is axisX ${r.dig.left.ax}, runs ${r.dig.left.vx} facing ${r.dig.left.facing}` });
+  items.push({ ok: r.dig.both.vx === 0 && r.dig.both.gait === 'idle' && r.dig.both.ax === 0, msg: `Left and Right together cancel: axisX ${r.dig.both.ax}, vx ${r.dig.both.vx}, ${r.dig.both.gait}` });
+  items.push({ ok: r.dig.mix.vx === N.RUN && r.dig.mix.gait === 'run', msg: `Right together with a 0.3 stick value is still a full push (the largest push wins): vx ${r.dig.mix.vx}, ${r.dig.mix.gait}` });
+  items.push({ ok: kr.vx === N.RUN && kr.gait === 'run' && kl.vx === -N.RUN && kl.gait === 'run' && kl.facing === 'left', msg: `keyboard ArrowRight runs ${kr.vx}, ArrowLeft runs ${kl.vx} facing ${kl.facing}` });
+  items.push(noErrors(errors));
+  return checkAll(items);
+}
+
+// 53. Facing decides the Headbutt and the throw: Left lunges left, a throw goes the way the brothers face, the facing
+// flips on the input frame, and a thrown box is not scooped again for rescoopLockS.
+async function t53(browser) {
+  const { page, errors } = await new99(browser, { cfg: { stand: true, startX: 30 } });
+  const TU = await moveTuningOf(page);
+  const r = await page.evaluate(() => {
+    const T = __t;
+    const P = () => BB.state().player;
+    const row = () => ({ x: P().x, vx: P().vx, phase: P().headbutt.phase, facing: P().facing });
+    T.adv(2);
+    T.set({ left: true }); T.adv(4); T.set(); T.adv(30);
+    const x0 = P().x;
+    const facingBefore = P().facing;
+    T.set({ special: true }); T.adv(1);
+    const rows = [row()];
+    T.set({ right: true });                          // Right held through the whole Headbutt: it must not turn the brothers round
+    for (let i = 0; i < 40; i++) { T.adv(1); rows.push(row()); }
+    return { x0, facingBefore, rows };
+  });
+  const lunge = r.rows.filter((s) => s.phase === 'lunge');
+  const wantDist = (TU.hb.speedKLs * TU.hb.activeFrames) / 60;
+  const lastLunge = lunge[lunge.length - 1];
+  const during = r.rows.filter((s) => s.phase !== 'none');
+  const after = r.rows[r.rows.length - 1];
+  // Throws on Level 1 (matchbox mb3 at x 240; Level 1 has no Headbutt, so a plain Level 1 start is the throw rig).
+  const g1 = await newGame(browser, { opts: { startX: 236 } });
+  const th = await g1.page.evaluate(({ NONE }) => {
+    const set = (o) => BB.setInput(Object.assign({}, NONE, o || {}));
+    const P = () => BB.state().player;
+    const fresh = () => { BB.start(1, { testMode: true, startX: 236 }); set(); BB.advance(2); set({ right: true }); for (let i = 0; i < 120 && !BB.state().held; i++) BB.advance(1); set(); BB.advance(15); return BB.state().held; };
+    const out = {};
+    // facing right (the default)
+    out.heldR = fresh();
+    let n0 = BB.events.length; set({ throwBtn: true }); BB.advance(1); set();
+    out.right = { ev: BB.events.slice(n0).filter((e) => e.type === 'throw').map((e) => e.data.vx), facing: P().facing, thrown: BB.state().thrown.map((t) => t.vx) };
+    // facing left after a tap, the stick let go
+    out.heldL = fresh();
+    set({ left: true }); BB.advance(4); set(); BB.advance(10);
+    out.leftFacing = P().facing;
+    n0 = BB.events.length; set({ throwBtn: true }); BB.advance(1); set();
+    out.left = { ev: BB.events.slice(n0).filter((e) => e.type === 'throw').map((e) => e.data.vx), thrown: BB.state().thrown.map((t) => t.vx) };
+    // Left and Throw on the same step: the facing flips on the input frame, so the throw goes left
+    out.heldS = fresh();
+    n0 = BB.events.length; set({ left: true, throwBtn: true }); BB.advance(1); set();
+    out.same = { ev: BB.events.slice(n0).filter((e) => e.type === 'throw').map((e) => e.data.vx), facing: P().facing };
+    // Rescoop lock: a throw straight down in the air lands under the brothers; it is not scooped again until rescoopLockS has run out
+    fresh();
+    set({ jump: true }); BB.advance(12); set(); BB.advance(18);
+    const air = !P().grounded;
+    n0 = BB.events.length; set({ throwBtn: true, throwDir: 2 }); BB.advance(1); set();
+    const downEv = BB.events.slice(n0).filter((e) => e.type === 'throw').map((e) => e.data.vx);
+    let landedAt = -1, heldAt = -1;
+    for (let i = 1; i <= 90; i++) {
+      BB.advance(1);
+      const s = BB.state();
+      if (landedAt < 0 && s.thrown.length === 0 && !s.held) landedAt = i;
+      if (s.held) { heldAt = i; break; }
+    }
+    out.down = { air, downEv, landedAt, heldAt };
+    return out;
+  }, { NONE });
+  const V = TU.throw.forwardKLs;
+  const lockF = Math.round(TU.throw.rescoopLockS * 60);
+  return checkAll([
+    { ok: r.facingBefore === 'left' && lunge.length === TU.hb.activeFrames && lunge.every((s) => near(s.vx, -TU.hb.speedKLs, 0.01)), msg: `facing ${r.facingBefore}: Special lunges left, ${lunge.length} lunge steps at vx -${TU.hb.speedKLs} (want activeFrames ${TU.hb.activeFrames})` },
+    { ok: near(lastLunge.x - r.x0, -wantDist, 0.005), msg: `left lunge distance ${(lastLunge.x - r.x0).toFixed(4)} KL (want -speedKLs ${TU.hb.speedKLs} x ${TU.hb.activeFrames} / 60 = -${wantDist.toFixed(4)})` },
+    { ok: during.every((s) => s.facing === 'left') && after.facing === 'right', msg: `Right held through the lunge and recover does not turn him round (facing left on all ${during.length} steps of the move); the facing follows the stick once it is over (${after.facing})` },
+    { ok: th.heldR && th.heldR.id === 'mb3' && th.right.ev.length === 1 && th.right.ev[0] === V && th.right.facing === 'right', msg: `facing right: the throw goes right, vx ${th.right.ev[0]} (forwardKLs ${V}); the box in flight: ${th.right.thrown.join(',')}` },
+    { ok: th.leftFacing === 'left' && th.left.ev.length === 1 && th.left.ev[0] === -V, msg: `facing left (stick let go): the throw goes left, vx ${th.left.ev[0]} (want ${-V}); the box in flight: ${th.left.thrown.join(',')}` },
+    { ok: th.same.ev.length === 1 && th.same.ev[0] === -V && th.same.facing === 'left', msg: `Left and Throw on one step: the facing flips on the input frame and the throw goes left (vx ${th.same.ev[0]})` },
+    { ok: th.down.air && th.down.downEv.length === 1 && th.down.downEv[0] === 0 && th.down.landedAt > 0 && th.down.landedAt < lockF - 5 && Math.abs(th.down.heldAt - lockF) <= 1, msg: `throw down in the air: the box lies under the brothers from step ${th.down.landedAt} but is not scooped until step ${th.down.heldAt} (rescoopLockS ${TU.throw.rescoopLockS} s = ${lockF} steps)` },
+    noErrors([...errors, ...g1.errors]),
+  ]);
+}
+
+// A one-off copy of level 99 for the Hush tests: a flat floor, a night-light at x 160, 300 KL long, and NO hush key, so the
+// marked chase starts at length - hush.chaseLastKL = 125. It replaces BB_LEVELS[99] in that page only (before the engine boots).
+function chaseRegister() {
+  window.BB_LEVELS[99] = {
+    id: 99, lengthKL: 300, music: { main: 'act-i-kitchen-foxtrot' },
+    entities: [{ k: 'floor', x0: -5, x1: 360, y0: -20, y1: 0 }, { k: 'nl', x: 160, idx: 0, x0: 159.5, x1: 160.5, y0: 0, y1: 1.3 }],
+  };
+}
+const CHASE_INIT = `document.addEventListener('DOMContentLoaded', function () { (${chaseRegister.toString()})(); });`;
+async function newChase(browser, startX, extra) {
+  const g = await newGame(browser, { start: false, init: T99_INIT + CHASE_INIT });
+  await g.page.evaluate((cfg) => { __t.start(cfg); }, Object.assign({ stand: true, startX }, extra || {}));
+  return g;
+}
+
+// 54. The camera leads in the facing direction: 18 of the 30 KL ahead, mirrored after the new facing has been held
+// turnHoldS and panned over turnPanS; standing still keeps the lead; a chase uses the 50/50 frame whichever way he faces.
+async function t54(browser) {
+  const { page, errors } = await new99(browser, { cfg: { stand: true, startX: 60 } });
+  const TU = await moveTuningOf(page);
+  const C = TU.camera, W = TU.physics.viewWidthKL;
+  const holdF = Math.round(C.turnHoldS * 60), panF = Math.round(C.turnPanS * 60);
+  const leadR = 1 - C.leadAheadFrac, leadL = C.leadAheadFrac;
+  const r = await page.evaluate(() => {
+    const T = __t;
+    const P = () => BB.state().player, Cm = () => BB.state().camera;
+    const out = {};
+    T.adv(2);
+    out.start = Object.assign({}, Cm(), { off: P().x - Cm().x });
+    T.set({ right: true }); T.adv(60);
+    out.runR = Object.assign({}, Cm(), { off: P().x - Cm().x });
+    // A quick tap the other way (under turnHoldS) and back: the frame does not move.
+    const tap = [];
+    T.set({ left: true }); for (let i = 0; i < 6; i++) { T.adv(1); tap.push([Cm().lead, Cm().facing]); }
+    T.set({ right: true }); for (let i = 0; i < 40; i++) { T.adv(1); tap.push([Cm().lead, Cm().facing]); }
+    out.tap = tap;
+    // Held left: the frame mirrors after the hold, then pans.
+    T.set({ left: true });
+    const held = []; for (let i = 0; i < 100; i++) { T.adv(1); held.push([Cm().lead, Cm().facing, P().facing]); }
+    out.held = held;
+    out.heldEnd = Object.assign({}, Cm(), { off: P().x - Cm().x });
+    T.set(); T.adv(90);
+    out.stand = Object.assign({}, Cm(), { off: P().x - Cm().x });
+    return out;
+  });
+  const firstLeft = r.held.findIndex((h) => h[1] === 'left') + 1;
+  const panStart = r.held[firstLeft - 1][0];
+  const atPan = r.held[firstLeft + panF - 1][0];
+  const tapMax = Math.max(...r.tap.map((t) => Math.abs(t[0] - leadR)));
+  const items = [
+    { ok: r.start.facing === 'right' && near(r.start.lead, leadR, 0.001) && near(r.start.aheadKL, C.leadAheadFrac * W, 0.01), msg: `facing right at the start: lead ${r.start.lead} from the left edge, ${r.start.aheadKL} KL of the ${W} KL view ahead (want ${leadR}, ${(C.leadAheadFrac * W).toFixed(1)})` },
+    { ok: near(r.start.off, leadR * W, 0.01) && near(r.runR.off, leadR * W, 0.01) && r.runR.facing === 'right', msg: `the player sits ${r.runR.off.toFixed(2)} KL from the left edge of the frame while running right (want ${(leadR * W).toFixed(2)})` },
+    { ok: tapMax < 0.001 && r.tap.every((t) => t[1] === 'right'), msg: `a quick tap left (6 steps, under turnHoldS ${C.turnHoldS} s) and back does not move the frame: lead moved at most ${tapMax.toFixed(4)}` },
+    { ok: firstLeft === holdF || firstLeft === holdF + 1, msg: `the frame mirrors on step ${firstLeft} of a held Left (turnHoldS ${C.turnHoldS} s = ${holdF} steps)` },
+    { ok: Math.abs(atPan - leadL) <= 0.05 * (leadL - leadR) + 0.003 && atPan > panStart, msg: `${panF} steps (turnPanS ${C.turnPanS} s) after the mirror the lead is ${atPan.toFixed(3)} of its way to ${leadL} (95 percent or more)` },
+    { ok: near(r.heldEnd.lead, leadL, 0.005) && r.heldEnd.facing === 'left' && near(r.heldEnd.aheadKL, C.leadAheadFrac * W, 0.1) && near(r.heldEnd.off, leadL * W, 0.1), msg: `facing left: lead ${r.heldEnd.lead}, ${r.heldEnd.aheadKL} KL ahead, the player ${r.heldEnd.off.toFixed(2)} KL from the left edge (want ${leadL}, ${(C.leadAheadFrac * W).toFixed(1)}, ${(leadL * W).toFixed(1)})` },
+    { ok: near(r.stand.lead, r.heldEnd.lead, 0.001) && r.stand.facing === 'left', msg: `standing still keeps the lead: ${r.stand.lead} after 1.5 s (no recentring)` },
+  ];
+  // The chase frame: 50/50, the same whichever way he faces, eased over leadEaseS.
+  const ch = await newChase(browser, 120);
+  const c = await ch.page.evaluate(() => {
+    const T = __t;
+    const P = () => BB.state().player, Cm = () => BB.state().camera;
+    const out = {};
+    T.adv(2);
+    out.before = { lead: Cm().lead, active: BB.state().hush.active };
+    T.set({ right: true }); T.adv(150);
+    out.right = { lead: Cm().lead, aheadKL: Cm().aheadKL, active: BB.state().hush.active, facing: Cm().facing };
+    T.set({ left: true });
+    const l = []; for (let i = 0; i < 40; i++) { T.adv(1); l.push([Cm().lead, Cm().facing, BB.state().hush.gap]); }
+    out.left = l;
+    return out;
+  });
+  const leftSpread = Math.max(...c.left.map((v) => Math.abs(v[0] - C.chaseLead)));
+  items.push({ ok: c.before.active === false && near(c.before.lead, leadR, 0.001) && c.right.active === true && near(c.right.lead, C.chaseLead, 0.003) && near(c.right.aheadKL, C.chaseLead * W, 0.1), msg: `chase from x 125: lead ${c.right.lead} (want chaseLead ${C.chaseLead}), ${c.right.aheadKL} KL ahead, was ${c.before.lead} before it` });
+  items.push({ ok: leftSpread < 0.005, msg: `in the chase, turning to face left does not pan the frame: lead stays within ${leftSpread.toFixed(4)} of ${C.chaseLead} (camera facing ${c.left[c.left.length - 1][1]})` });
+  items.push(noErrors([...errors, ...ch.errors]));
+  return checkAll(items);
+}
+
+// 55. The Hush is a slow wall: it creeps at hush.creepKLs from startBehindKL, never trails by more than maxBehindKL, is
+// pushed back by a night-light and the Purr Dash, runs at chaseKLs only in the marked chase, and Pause Hush freezes it.
+async function t55(browser) {
+  const ch = await newChase(browser, 20);
+  const TU = await moveTuningOf(ch.page);
+  const H = TU.hush, N = moveNums(TU), BW = TU.body.widthKL;
+  const r = await ch.page.evaluate(() => {
+    const T = __t;
+    const P = () => BB.state().player, Hu = () => BB.state().hush;
+    const out = {};
+    // Standing: the gap closes at creepKLs until contact.
+    T.adv(2);
+    out.g0 = Hu().gap;
+    T.adv(118); out.g2 = Hu().gap;
+    const n0 = BB.events.length;
+    let hitT = -1;
+    for (let i = 0; i < 1200 && hitT < 0; i++) { T.adv(1); const h = BB.events.slice(n0).find((e) => e.type === 'hit'); if (h) hitT = h.t; }
+    out.hitT = hitT; out.activeBefore = Hu().active;
+    // Moving away on the leash: running and walking keep the gap at maxBehindKL, never more.
+    for (const mode of ['run', 'walk']) {
+      T.start({ startX: 20, stand: true }); T.adv(2);
+      T.set(mode === 'run' ? { right: true } : { axisX: 0.3 });
+      let max = 0; for (let i = 0; i < 480; i++) { T.adv(1); max = Math.max(max, Hu().gap); }
+      out[mode] = { max, end: Hu().gap, x: P().x };
+      T.set(); T.adv(180);
+      out[mode].after3s = Hu().gap;
+    }
+    return out;
+  });
+  const wantHit = (H.startBehindKL - BW / 2) / H.creepKLs;
+  const items = [
+    { ok: near(r.g0, H.startBehindKL - H.creepKLs * 2 / 60, 0.01), msg: `start gap ${r.g0} KL (startBehindKL ${H.startBehindKL}, less two steps of creep)` },
+    { ok: near(r.g0 - r.g2, H.creepKLs * 118 / 60, 0.01), msg: `standing still the gap closes ${(r.g0 - r.g2).toFixed(3)} KL in 118 steps (creepKLs ${H.creepKLs}: ${(H.creepKLs * 118 / 60).toFixed(3)})` },
+    { ok: r.hitT > 0 && near(r.hitT, wantHit, 0.06) && r.activeBefore === false, msg: `standing still the Hush reaches the brothers at t ${r.hitT} s (want (${H.startBehindKL} - ${BW / 2}) / ${H.creepKLs} = ${wantHit.toFixed(2)} s), with no chase active` },
+  ];
+  for (const mode of ['run', 'walk']) {
+    items.push({ ok: r[mode].max <= H.maxBehindKL + 0.001 && near(r[mode].end, H.maxBehindKL, 0.01) && near(r[mode].after3s, H.maxBehindKL - H.creepKLs * 3, 0.15), msg: `${mode} for 8 s (${(mode === 'run' ? N.RUN : N.WALK)} KL/s, past creepKLs ${H.creepKLs}): the gap never goes over maxBehindKL ${H.maxBehindKL} (max ${r[mode].max.toFixed(3)}, end ${r[mode].end.toFixed(3)}); 3 s of standing then gives ${r[mode].after3s.toFixed(3)} (want ${(H.maxBehindKL - H.creepKLs * 3).toFixed(3)} to within the leash holding the gap through the ${mode === 'run' ? N.decelF : 2}-step stop)` });
+  }
+  // The marked chase: from x 125 the front is chaseGapKL behind and runs at chaseKLs; a walker is caught, a runner is not.
+  const chase = async (mode, startX) => {
+    const g = await newChase(browser, startX);
+    const o = await g.page.evaluate((mode) => {
+      const T = __t;
+      const P = () => BB.state().player, Hu = () => BB.state().hush;
+      T.adv(2);
+      T.set(mode === 'run' ? { right: true } : (mode === 'walk' ? { axisX: 0.3 } : {}));
+      const out = { gapAtStart: null, startStep: -1, hitStep: -1, gaps: [], light: null };
+      const n0 = BB.events.length;
+      for (let i = 1; i <= 1500; i++) {
+        T.adv(1);
+        const s = BB.state();
+        if (out.startStep < 0 && s.hush.active) { out.startStep = i; out.gapAtStart = s.hush.gap; }
+        if (out.startStep > 0 && (i - out.startStep) % 60 === 0) out.gaps.push(s.hush.gap);
+        if (!out.light) { const c = BB.events.slice(n0).find((e) => e.type === 'checkpoint'); if (c) out.light = { step: i, x: c.data.x, hushX: s.hush.x, playerX: s.player.x, gap: s.hush.gap, slack: s.hush.slack }; }
+        if (BB.events.slice(n0).some((e) => e.type === 'hit')) { out.hitStep = i; break; }
+        if (mode === 'run' && out.light && i > out.light.step + 5) break;
+      }
+      return out;
+    }, mode);
+    return { o, errors: g.errors };
+  };
+  const walker = await chase('walk', 120);
+  const stand = await chase('stand', 128);
+  const runner = await chase('run', 120);
+  const wantWalkHit = (H.chaseGapKL - BW / 2) / (H.chaseKLs - N.WALK);
+  const wantStandHit = (H.chaseGapKL - BW / 2) / H.chaseKLs;
+  const walkHit = (walker.o.hitStep - walker.o.startStep) / 60;
+  const standHit = (stand.o.hitStep - stand.o.startStep) / 60;
+  items.push({ ok: near(walker.o.gapAtStart, H.chaseGapKL, 0.5) && walker.o.hitStep > 0 && near(walkHit, wantWalkHit, 0.2), msg: `marked chase: front ${walker.o.gapAtStart} KL behind at the start (chaseGapKL ${H.chaseGapKL}); a walker (${N.WALK}) is caught after ${walkHit.toFixed(2)} s (want (${H.chaseGapKL} - ${BW / 2}) / (${H.chaseKLs} - ${N.WALK}) = ${wantWalkHit.toFixed(2)} s)` });
+  items.push({ ok: stand.o.hitStep > 0 && near(standHit, wantStandHit, 0.1), msg: `standing in the chase: caught after ${standHit.toFixed(2)} s (want ${wantStandHit.toFixed(2)} s at chaseKLs ${H.chaseKLs})` });
+  const grow = (N.RUN - H.chaseKLs);
+  items.push({ ok: runner.o.hitStep < 0 && runner.o.gaps.length >= 4 && near(runner.o.gaps[3] - runner.o.gaps[0], grow * 3, 0.1), msg: `holding run (${N.RUN}) in the chase is never caught and gains ${grow.toFixed(1)} KL/s: the gap grew ${(runner.o.gaps[3] - runner.o.gaps[0]).toFixed(2)} KL in 3 s (want ${(grow * 3).toFixed(2)}), from ${runner.o.gaps[0] && runner.o.gaps[0].toFixed(2)}` });
+  const L = runner.o.light;
+  items.push({ ok: !!L && L.hushX <= L.x - H.nightLightPushKL + 0.001 && L.slack === 0 && L.gap >= H.nightLightPushKL - 1, msg: L ? `night-light at x ${L.x} in the chase: the front goes back to ${L.hushX} (at most light - nightLightPushKL ${H.nightLightPushKL} = ${L.x - H.nightLightPushKL}), ${L.gap.toFixed(2)} KL behind the player` : 'GAP: the runner never lit the night-light' });
+  // Night-light push after a long stand: the front was 12 KL away, the light sends it back to the leash.
+  const nl = await newChase(browser, 150);
+  const n = await nl.page.evaluate(() => {
+    const T = __t;
+    const Hu = () => BB.state().hush;
+    T.adv(2);
+    T.set({ right: true });
+    let c = null; const n0 = BB.events.length;
+    for (let i = 0; i < 400 && !c; i++) { T.adv(1); c = BB.events.slice(n0).find((e) => e.type === 'checkpoint'); }
+    return { c, hush: Hu(), x: BB.state().player.x };
+  });
+  items.push({ ok: !!n.c && n.hush.x <= 160 - H.nightLightPushKL + 0.001, msg: n.c ? `a night-light at x 160 puts the front at ${n.hush.x} (at most ${160 - H.nightLightPushKL})` : 'GAP: no night-light event' });
+  // Purr Dash: the push is not undone by the leash.
+  const d = await new99(browser);
+  const dash = await d.page.evaluate(() => {
+    const T = __t;
+    const Hu = () => BB.state().hush;
+    T.fill(3);
+    T.adv(5);
+    const before = Hu();
+    const n0 = BB.events.length;
+    T.press({ purr: true });
+    const after = Hu();
+    T.adv(100);
+    return { before, after, later: Hu(), dashes: T.ev('purr-dash', n0).length };
+  });
+  const push = TU.pu.hushPushKL;
+  items.push({ ok: dash.dashes === 1 && near(dash.after.gap - dash.before.gap, push, 0.3) && near(dash.after.slack, push, 0.001) && dash.later.gap >= dash.after.gap - 0.2, msg: `Purr Dash: gap ${dash.before.gap} -> ${dash.after.gap} (+${push} KL, hushPushKL), slack ${dash.after.slack}; 100 steps later the leash has not pulled it back (${dash.later.gap})` });
+  // Pause Hush freezes the creep and the leash together.
+  const pz = await newChase(browser, 20);
+  const pr = await pz.page.evaluate(() => {
+    const T = __t;
+    BB.options({ pauseHush: true });
+    T.adv(2);
+    const a = BB.state().hush.x;
+    T.adv(600);
+    const stood = BB.state().hush.x;
+    T.set({ right: true }); T.adv(300);
+    return { a, stood, moved: BB.state().hush.x, gap: BB.state().hush.gap, hits: BB.state().hits };
+  });
+  items.push({ ok: pr.a === pr.stood && pr.stood === pr.moved && pr.hits === 0, msg: `Pause Hush: the front stays at ${pr.a} through 10 s of standing and 5 s of running (${pr.moved}), gap ${pr.gap}, ${pr.hits} hits` });
+  items.push(noErrors([...ch.errors, ...walker.errors, ...stand.errors, ...runner.errors, ...nl.errors, ...d.errors, ...pz.errors]));
+  return checkAll(items);
+}
+
+// 56. Game speed 50% changes steps per second only: the same steps give the same movement, speeds, turn-around and Hush
+// creep. (The distance per real second is test 12; here the game itself is compared step for step.)
+async function t56(browser) {
+  const run = async (slow) => {
+    const g = await newChase(browser, 20, { slow });
+    const o = await g.page.evaluate(() => {
+      const T = __t;
+      const P = () => BB.state().player;
+      const snap = (name) => { const s = BB.state(); return { name, x: s.player.x, vx: s.player.vx, gap: s.hush.gap, hushX: s.hush.x, t: s.t, facing: s.player.facing, gait: s.player.gait, lead: s.camera.lead }; };
+      const phases = [];
+      T.adv(60); phases.push(snap('stand'));
+      T.set({ right: true }); T.adv(60); phases.push(snap('run'));
+      T.set(); T.adv(30); phases.push(snap('stop'));
+      T.set({ axisX: 0.3 }); T.adv(60); phases.push(snap('walk'));
+      T.set({ left: true }); T.adv(30); phases.push(snap('turn'));
+      T.set(); T.adv(60); phases.push(snap('stand again'));
+      return { phases, opt: BB.options().gameSpeed };
+    });
+    return { o, errors: g.errors };
+  };
+  const full = await run(false);
+  const half = await run(true);
+  const same = full.o.phases.map((p, i) => JSON.stringify(p) === JSON.stringify(half.o.phases[i]));
+  const walk = full.o.phases[3], runP = full.o.phases[1];
+  return checkAll([
+    { ok: half.o.opt === 0.5 || half.o.opt === 50, msg: `the assist is on in the slow run: gameSpeed ${half.o.opt} (100% run: ${full.o.opt})` },
+    { ok: same.every(Boolean), msg: `step for step the 100% and 50% games are identical in all ${same.length} phases (stand, run, stop, walk, turn, stand): ${full.o.phases.map((p, i) => `${p.name} x ${p.x}${same[i] ? '' : ' != ' + half.o.phases[i].x}`).join(', ')}` },
+    { ok: runP.vx === 5 && walk.vx === 2.5 && half.o.phases[1].vx === 5 && half.o.phases[3].vx === 2.5, msg: `manual speeds are not scaled by the assist: run ${half.o.phases[1].vx} and walk ${half.o.phases[3].vx} at 50% (5 and 2.5 at 100%)` },
+    { ok: near(half.o.phases[0].gap, full.o.phases[0].gap, 0.0005) && half.o.phases[0].gap < 30 && half.o.phases[5].gap === full.o.phases[5].gap, msg: `the Hush creeps the same per game step: gap ${half.o.phases[0].gap} after 60 standing steps at 50%, ${full.o.phases[0].gap} at 100%` },
+    noErrors([...full.errors, ...half.errors]),
+  ]);
+}
+
+// 57. oneThumb is gone from the options, the options screen, the strings and the save; an old save that still holds it loads.
+async function t57(browser) {
+  const SEED = `(() => { try { if (!localStorage.getItem('${SAVE_KEY}')) localStorage.setItem('${SAVE_KEY}', JSON.stringify({ version: 1, levels: {}, options: { oneThumb: true, extraHit: true, leftHanded: true } })); } catch (e) {} })();`;
+  const { page, errors } = await newGame(browser, { start: false, init: SEED });
+  const r = await page.evaluate(() => {
+    const out = {};
+    out.loaded = BB.options();
+    out.hasKey = Object.prototype.hasOwnProperty.call(BB.options(), 'oneThumb');
+    BB.options({ oneThumb: true });
+    out.afterSet = Object.prototype.hasOwnProperty.call(BB.options(), 'oneThumb');
+    BB.options({ captions: true });                    // a real option change writes the save back
+    out.stored = JSON.parse(localStorage.getItem('bb.save.v1')).options;
+    out.strings = Object.keys(window.BB_STRINGS.en).filter((k) => /one_thumb|onethumb/i.test(k));
+    out.bodyClass = document.body.className + ' ' + document.documentElement.className;
+    BB.start(1, {});                                    // a real (not test) start with that save
+    BB.setInput({ right: true });
+    BB.advance(60);
+    out.run = { vx: BB.state().player.vx, x: BB.state().player.x, screen: BB.state().screen };
+    return out;
+  });
+  const optBtn = await page.locator('[data-testid="opt-oneThumb"]').count();
+  return checkAll([
+    { ok: r.loaded.extraHit === true && r.loaded.leftHanded === true, msg: `an old save holding oneThumb still loads its other options: extraHit ${r.loaded.extraHit}, leftHanded ${r.loaded.leftHanded}` },
+    { ok: r.hasKey === false && r.afterSet === false, msg: `BB.options() has no oneThumb key (loaded: ${r.hasKey}), and setting it is ignored (${r.afterSet})` },
+    { ok: r.stored && !('oneThumb' in r.stored) && r.stored.captions === true && r.stored.extraHit === true, msg: `the next save drops it: stored options ${JSON.stringify(r.stored)}` },
+    { ok: r.strings.length === 0 && optBtn === 0 && !/one-?thumb/i.test(r.bodyClass), msg: `no settings.one_thumb string (${r.strings.length}), no opt-oneThumb control (${optBtn}), no one-thumb class on the page` },
+    { ok: r.run.screen === 'play' && r.run.vx === 5, msg: `a real run with that save plays: ${r.run.screen}, vx ${r.run.vx} after 1 s of Right` },
+    noErrors(errors),
+  ]);
+}
+
 // Runner ----------------------------------------------------------------------------
 
 const TESTS = [
@@ -3000,10 +3542,18 @@ const TESTS = [
   { n: 43, name: 'Headbutt: repeat gap, and mashing Special never beats the 1.6x speed cap', run: t43 },
   { n: 44, name: 'Purr: a floor pounce ends the chain; only a reacting surface chains', run: t44 },
   { n: 45, name: 'Moves gate: Level 1 has no Headbutt, no Purr meter, no Purr button', run: t45 },
-  { n: 46, name: 'Level 1 finale: the pit needs the Flutter (no Headbutt, Purr, sprint, pounce or wall-kick crossing)', run: t46 },
+  { n: 46, name: 'Level 1 finale: the pit needs the Flutter (no Headbutt, Purr, pounce or wall-kick crossing, at a walk or a run)', run: t46 },
   { n: 47, name: 'Completability: a recorded route clears level 99 with Headbutt smashes and a Purr Dash', run: t47 },
   { n: 48, name: 'Purr Dash from a Swap long press ends a Headbutt Button started in the hold', run: t48 },
   { n: 49, name: 'Purr chord is Special while Swap is held; Special then Swap is a plain Swap', run: t49 },
+  { n: 50, name: 'Movement: no input stands still; the facing is kept; the left edge stops him', run: t50 },
+  { n: 51, name: 'Movement: time to top speed, stop distance, turn-around, walk and air control match tuning', run: t51 },
+  { n: 52, name: 'Movement: stick dead zone, walk under 0.5 and run from 0.5, either way; keys and booleans run', run: t52 },
+  { n: 53, name: 'Facing: Headbutt and throw go the way he faces; a thrown box is not rescooped for 0.5 s', run: t53 },
+  { n: 54, name: 'Camera: leads 60% ahead in the facing direction, mirrors after a held turn, 50/50 in a chase', run: t54 },
+  { n: 55, name: 'Hush as a slow wall: creep, leash, night-light and Purr Dash pushes, the marked chase, Pause Hush', run: t55 },
+  { n: 56, name: 'Game speed 50% leaves manual speeds, turns and the Hush creep unchanged step for step', run: t56 },
+  { n: 57, name: 'oneThumb is gone; an old save that holds it loads and drops it', run: t57 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;
@@ -3048,7 +3598,7 @@ async function main() {
     : null;
   const picked = TESTS.filter((t) => !only || only.has(t.n));
   if (!picked.length) {
-    console.error('No tests selected. Use --only with numbers from 1 to 49.');
+    console.error('No tests selected. Use --only with numbers from 1 to 57.');
     process.exitCode = 2;
     return;
   }

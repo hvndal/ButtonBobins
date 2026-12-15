@@ -19,3 +19,7 @@
 ## 2026-12-15 · Design change: manual movement (docs and tuning only)
 - The game is no longer an auto-runner: walk and run, stop, turn; Hush is a slow wall except in marked chases; touch is a floating stick plus three inked buttons. CLAUDE.md, docs/design.md, docs/variable-audit.md, docs/ARCHITECTURE.md, docs/BROWSER-TO-SWIFT.md section 12 and the `manual` blocks in tuning/tuning.json record it.
 - Left: the browser engine is still auto-run and reads none of the new keys; the Movement, Controls and Level 1 retune tasks come next. The new numbers are unplayed proposals.
+
+## 2026-12-15 · Movement: manual movement in the browser engine
+- web-playtest now steers: walk 2.5 and run 5.0 KL/s from the stick, stop, turn, facing, camera lead, Hush as a slow wall; `oneThumb` removed. Tests 1 to 57 pass (2, 10, 12, 14, 15, 43, 46 rewritten, 50 to 57 new, both routes re-recorded). Swift notes: docs/BROWSER-TO-SWIFT.md section 12.
+- Left: Level 1 not retuned (10 sections, listed in web-playtest/SPEC.md "Movement task gaps"); touch is still the old slide (Controls task); `airJumpFlutters`, `moth.followKLs`, pounce cone, hit-stop and dazed locks not built; help strings and the CLAUDE.md genre line are stale. All new numbers are unplayed.
