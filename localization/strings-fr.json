@@ -33,7 +33,7 @@
   "tutorial.new_move": "Nouveau mouvement !",
   "tutorial.touch_jump": "Touche la droite de l'écran pour sauter. Maintiens pour sauter plus haut.",
   "tutorial.touch_swap": "Touche Échange pour changer de meneur.",
-  "tutorial.touch_throw": "Balaie vers le haut pour lancer.",
+  "tutorial.touch_throw": "Touche Lancer pour tirer en continu. Pousse un peu le stick pour viser sans bouger.",
   "tutorial.touch_purr": "Quand le Ronron est plein, touche Échange et Lancer en même temps.",
   "tutorial.controller": "Manette connectée. Appuie sur n'importe quel bouton pour jouer.",
   "coop.join": "Joueur 2 : appuie sur un bouton d'une deuxième manette pour monter à bord.",
@@ -128,5 +128,13 @@
   "error.generic": "Un problème est survenu. Réessaie.",
   "extras.gallery": "Galerie d'art",
   "extras.cartoons": "Dessins animés",
-  "extras.epilogue": "Épilogue"
+  "extras.epilogue": "Épilogue",
+  "intro.controller": "À jouer de préférence avec une manette",
+  "intro.controller_sub": "Les commandes tactiles marchent aussi.",
+  "tutorial.touch_move": "Déplace-toi avec le pouce gauche. Lâche pour t'arrêter.",
+  "move.plant": "Ancrage",
+  "move.climb": "Grimper",
+  "move.breakaway": "Échappée de Bobbin",
+  "settings.auto_breakaway": "Échappée automatique",
+  "map.replay": "Rejouer"
 }

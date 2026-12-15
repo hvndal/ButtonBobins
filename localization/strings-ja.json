@@ -33,7 +33,7 @@
   "tutorial.new_move": "新しい技！",
   "tutorial.touch_jump": "画面の右側をタップでジャンプ。長押しすると高くとべるよ。",
   "tutorial.touch_swap": "「チェンジ」をタップすると、先頭が入れかわるよ。",
-  "tutorial.touch_throw": "上にスワイプで投げる。",
+  "tutorial.touch_throw": "「投げる」をタップで連続ではじく。スティックを軽く倒すと、その場でねらえるよ。",
   "tutorial.touch_purr": "ゴロゴロがたまったら、「チェンジ」と「投げる」を同時にタップ！",
   "tutorial.controller": "コントローラが接続されました。いずれかのボタンを押してプレイ。",
   "coop.join": "2P：2台目のコントローラのボタンを押すと、背中に乗っていっしょに遊べるよ。",
@@ -112,7 +112,7 @@
   "settings.speed": "ゲームスピード",
   "settings.extra_hit": "もう1回耐える",
   "settings.auto_aim": "投げのオートエイム",
-  "settings.pause_hush": "シジマを止める",
+  "settings.pause_hush": "シジマを一時停止",
   "settings.outlines": "危険物の輪郭を表示",
   "settings.reduce_flash": "点滅を減らす",
   "settings.reduce_shake": "画面の揺れを減らす",
@@ -128,5 +128,13 @@
   "error.generic": "問題が発生しました。もう一度お試しください。",
   "extras.gallery": "アートギャラリー",
   "extras.cartoons": "まんが映画",
-  "extras.epilogue": "エピローグ"
+  "extras.epilogue": "エピローグ",
+  "intro.controller": "コントローラでのプレイがおすすめ",
+  "intro.controller_sub": "タッチ操作でも遊べるよ。",
+  "tutorial.touch_move": "左の親指で移動。はなすと止まるよ。",
+  "move.plant": "踏ん張る",
+  "move.climb": "よじのぼる",
+  "move.breakaway": "ボビン・ソロアタック",
+  "settings.auto_breakaway": "ソロアタックを自動で",
+  "map.replay": "もう一度遊ぶ"
 }

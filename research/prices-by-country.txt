@@ -1,0 +1,334 @@
+
+Button &amp; Bobbin: prices by country and sales-funded ads
+Keep the 9.99 USD unlock in rich stores, cut it to about 25 to 35% of that in Brazil, Mexico, India and similar stores, and treat ads as a capped 2 to 5% booster, because at today's install costs paid ads cannot pay back on their own.
+Prices by country
+The unlock price does not limit downloads, because Act I is free in every store; it only changes how many free players buy. So rich stores keep the full price, and lower-income stores get a price that local iPhone owners pay without thinking twice.
+Every price below is a real point on Apple's ladder for that currency (Brazil ends in ,90, Japan and Korea in round hundreds, Mexico in 9, India in 99), set by hand per storefront in App Store Connect. Apple leaves hand-set storefronts alone when it re-equalizes, so check them once a year for exchange-rate drift. Prices outside the US and Canada include VAT; the USD column converts at November 2026 Federal Reserve averages.
+Tier
+Store
+Unlock
+≈ USD
+% of US
+Launch week (40% off)
+1 Full
+United States
+$9.99
+9.99
+100%
+$5.99
+1 Full
+Japan
+¥1,500
+9.44
+94%
+¥900
+1 Full
+United Kingdom
+£8.99
+11.90
+119% (incl. VAT)
+£5.49
+1 Full
+Germany, France, Netherlands, Belgium, Austria, Ireland, Finland
+€9.99
+11.04
+111% (incl. VAT)
+€5.99
+1 Full
+Canada
+CA$12.99
+9.15
+92%
+CA$7.99
+1 Full
+Australia
+A$14.99
+10.16
+102%
+A$8.99
+1 Full
+South Korea
+₩14,000
+10.44
+105%
+₩8,500
+2 Reduced
+Spain, Italy
+€7.99
+8.83
+88%
+€4.99
+2 Reduced
+Poland
+29.99 zł
+7.56
+76%
+17.99 zł
+2 Reduced
+Taiwan
+NT$250
+7.60
+76%
+NT$150
+2 Reduced
+Portugal, Greece, Baltics, Slovakia
+€5.99
+6.62
+66%
+€3.49
+2 Reduced
+Chile
+CLP 4,990
+5.09
+51%
+CLP 2,990
+3 Volume
+Mexico
+MX$59
+3.12
+31%
+MX$39
+3 Volume
+India
+₹299
+3.19
+32%
+₹179
+3 Volume
+Vietnam
+₫79,000
+3.08
+31%
+₫49,000
+3 Volume
+Colombia
+COP 9,900
+3.00
+30%
+COP 5,900
+3 Volume
+Argentina (sold in USD)
+$2.99
+2.99
+30%
+$1.99
+3 Volume
+Turkey
+₺149.99
+2.98
+30%
+₺89.99
+3 Volume
+Indonesia
+Rp 49,000
+2.70
+27%
+Rp 29,000
+3 Volume
+Brazil
+R$ 14,90
+2.63
+26%
+R$ 8,90
+3 Volume
+Philippines
+₱149
+2.35
+24%
+₱89
+Auto
+Every other store
+Apple's automatic price from 9.99 USD
+about 8 to 10
+about 80 to 100%
+Apple's automatic sale price
+None
+China mainland
+Not sold
+Tier 1 (full price). These buyers already pay 9.99 USD for Dead Cells and Balatro on mobile, which is why design v3 set the unlock there. Japan keeps Apple's own ¥1,500: the weak yen already makes it about 6% cheaper than the US, and in Japan the listing and featuring move sales far more than price (see Japan and Brazil below).
+Tier 2 (reduced). Southern and Eastern European iPhone owners earn less than in Germany but still buy premium games. Portugal at €5.99 is 60% of the German price; dropping to the 1 USD level (€0.99) would price the whole game like a single cosmetic item, and the launch sale already takes it to €3.49.
+Tier 3 (volume). Brazil at R$ 14,90 sits in the 20 to 30% band you asked for. iPhones are only about 12% of phones in Brazil, so iPhone owners there are mostly better-off buyers; that is why I did not go to R$ 5,90 (the 1 USD point), which would need 2.5 times as many buyers for the same money. Mexico, India, Indonesia and the rest follow the same rule: about 25 to 32% of the US price, on a round local point.
+China mainland is left out because Apple removes games without a government publishing licence (ISBN), which an indie can't get quickly.
+Cosmetics follow the same percentage per store, rounded to the nearest point on that currency's ladder, so a 2.99 USD outfit is about R$ 4,90 in Brazil and ¥500 in Japan.
+Path to 100,000 USD
+100,000 USD gross takes about 10,900 paying players, which means about 220,000 downloads at 5% conversion or 360,000 at 3%. After Apple's 15% small-business cut and sales taxes, that is roughly 78,000 USD paid out to you.
+How the per-buyer figure is built (all estimates, my own model):
+Blended unlock price across the buyer mix below: 8.63 USD.
+A quarter of unlocks bought during 40 to 50% sales: 7.66 USD on average.
+Cosmetics add about 20% (design v3 plans about 30% in steady months, less at launch): 9.19 USD gross, 7.19 USD net per paying player.
+Where the 100,000 USD comes from
+Paying players
+Gross USD
+Share
+United States
+3,260
+34,700
+35%
+Japan
+870
+8,700
+9%
+United Kingdom
+650
+8,300
+8%
+Germany
+650
+7,700
+8%
+France and other core euro stores
+760
+9,000
+9%
+Canada, Australia, South Korea
+1,090
+11,400
+11%
+Tier 2 stores (Spain, Italy, Portugal, Poland, Taiwan, Chile)
+870
+7,200
+7%
+Tier 3 stores (Brazil, Mexico, India and others)
+1,850
+5,600
+6%
+Every other store
+870
+7,400
+7%
+The buyer mix by country is my estimate: it starts from Sensor Tower's split of mobile game spending (US about 29%, Japan 16%, Korea 6% of the 2023 world total) and leans toward Western stores, where premium games sell best. Tier 3 stores bring about 17% of players but only 6% of the money, so pricing them low costs you very little and buys downloads, reviews and chart movement.
+Scenario
+Downloads a day
+Conversion
+Gross a day
+Time to 100,000 USD
+No Apple feature, steady organic search
+about 150
+4%
+about 55 USD
+about 5 years
+Strong listing in 7 languages, 4.5+ stars, free updates
+about 600
+5%
+about 275 USD
+about 1 year
+Apple features the launch: 150,000 downloads in 2 weeks, then 1,000 a day
+1,000 after the burst
+5%
+about 69,000 USD in month 1
+about 3 months
+How likely. Reaching 100,000 USD with no ads and no marketing in the first year depends almost entirely on an Apple feature or a viral moment; without one, the first row is the honest base case. Design v3 assumed 400,000 launch downloads with a feature; this model uses 150,000 to stay conservative. The daily download figures are my estimates for a well-rated, fully localized indie game, not measured data.
+Ads paid from sales
+At today's Apple Ads prices, a paying player bought through ads costs 20 to 90 USD while earning you 2 to 9 USD, so ads cannot pay for themselves. Keep them as a fixed 2 to 5% slice of sales that buys chart movement, and cap every bid so you only pay when an install is cheap.
+The loop. Start only after the first month of organic sales. Each month, the ad budget is 5% of the previous month's gross, or 2% if that month fell. A 9.99 USD sale in the US funds 0.50 USD of ads; an R$ 14,90 sale in Brazil funds 0.13 USD. By the time the game reaches 100,000 USD, total ad spend is at most 5,000 USD.
+Keeping each buyer from costing more than they earn. Apple Ads charges per tap, so the cap is a maximum bid per tap: what a paying player earns you, times 5% conversion, times the share of taps that install.
+Store
+You earn per paying player (USD, net)
+Break-even cost per install at 5% conversion
+Typical cost per install now
+Cost per paying player at that price
+Max bid per tap
+United States
+9.04
+0.45
+4.63 (games)
+93
+$0.28
+United Kingdom
+8.98
+0.45
+2.60
+52
+£0.20
+South Korea
+8.59
+0.43
+1.84
+37
+₩300
+Germany
+8.40
+0.42
+2.14
+43
+€0.21
+France
+8.33
+0.42
+1.78
+36
+€0.22
+Japan
+7.76
+0.39
+2.57
+51
+¥30
+Spain, Italy
+6.60
+0.33
+1.43
+29
+€0.16
+Portugal
+4.88
+0.24
+1.01
+20
+€0.13
+Mexico
+2.44
+0.12
+1.10
+22
+MX$1.20
+India
+2.45
+0.12
+0.89
+18
+₹6
+Brazil
+2.16
+0.11
+1.33 (action games)
+27
+R$ 0,35
+US games figure from AppTweak's 2025 games benchmark; Brazil from AppsFlyer's Q3 2026 iOS action games; the others are AppTweak's 2025 all-app country medians, so treat them as rough.
+Where the 2 to 5% actually helps.
+Your own name first. Bid on exact searches for "Button &amp; Bobbin" and its Japanese and Korean names in Tier 1 stores. People searching your name already want the game; brand campaigns for games install from 70% of taps, against 54% for discovery, so these buyers convert above 5% and can stay under the caps.
+Bursts, not drips. Spend each month's budget in 2 or 3 days around a free update or a sale, in stores where installs are cheapest (Portugal about 1.01 USD, Brazil 1.05 to 1.33, Mexico 1.10, India 0.89). A short spike of installs lifts the game in those stores' free game charts; spread thin, it does nothing.
+No broad US discovery. At 4.63 USD a game install, US discovery is the most expensive way to buy rank.
+Check monthly, pause fast. Add Apple's AdServices attribution to the build (one task for the Claude Code milestones) so each unlock is matched to its campaign. Pause any non-brand keyword whose cost per paying player stays above what that player earns for 30 days.
+Scale check. 5,000 USD buys about 4,500 installs at Brazil prices or 1,100 at US prices, about 2% of the 220,000 downloads needed. The ads loop helps at the edges; reviews, localization, updates and Apple featuring carry the rest.
+Organic ranking in Japan and Brazil
+In both stores the listing does more than the price: each store reads a second, hidden keyword field from another language, and both reward listings that look made for them.
+Japan
+Keywords. Fill the Japanese keyword field with both the hiragana and katakana spellings people type, separated by commas (ボス,シューティング, not ボスシューティング). Put a space or a particle between words in the title and subtitle so the listing isn't rejected as keyword stuffing.
+A second keyword field. The Japan store also reads the English (US) keywords, so spend any spare English keyword room on terms that work for both US and Japanese searchers (run and gun, boss rush, hand-drawn).
+Screenshots. Japanese players respond to busier screenshots with more text, bright colours and social proof (ratings, awards, review quotes) in the images and in the first three lines of the description. Keep blood low on the Japan screenshots.
+Seasonal refresh. Change the icon or first screenshot for cherry blossom season, Golden Week (late April to early May) and New Year. Move the Japan 50% sale from Lunar New Year, which Japan does not celebrate, to New Year or Golden Week.
+Featuring. Apple's Japan editors pick games that are fully localized. When the game is in review, send a featuring nomination from App Store Connect with a short pitch in Japanese.
+Brazil
+Who buys. iPhones are 11.5% of phones in Brazil (Statcounter, November 2026), so App Store buyers are a better-off slice. R$ 14,90 is easy for them; the free Act I already brings in everyone else.
+A second keyword field. The Brazil store also reads the English (UK) keywords. That field is hidden in the UK store too, so put leftover Portuguese terms there (jogo de tiro, chefe, desenho à mão) after the UK terms.
+Stay on Apple's checkout. Since iOS 26.5, Brazil allows outside payment providers, but Apple charges 21% on those sales, more than the 15% you pay through Apple's small-business rate, and Family Sharing stops working for them.
+Charts. Brazil is South America's most competitive store, but it needs far fewer downloads for a top free game spot than the US, and installs there cost about a quarter of US prices. That makes it the best store for the ad bursts above.
+Portugal listing. The game has Brazilian Portuguese only. Add a Portugal Portuguese listing copied from it, with local words swapped (telemóvel for celular, ecrã for tela), so Portuguese searches match. Portugal also reads the English (UK) keywords, like Brazil.
+Sources
+All pages opened on December 15, 2026.
+App Store price points per currency, October 2026: 9.99 USD equals ¥1,500, R$ 59,90, MX$199, ₹999; Brazil prices end in ,90.
+What a 4.99 USD app costs in 175 storefronts, November 12, 2026: local points and USD values; 24 of 25 euro stores share one price.
+App Store price tiers and per-storefront pricing: hand-set storefront prices, Apple's re-equalization.
+Federal Reserve G.5 exchange rates, November 2026 averages
+AppTweak Apple Ads benchmarks 2026: games cost per tap 2.03 USD and per install 4.63 USD; brand vs discovery; country costs per install.
+Adapty Apple Ads benchmarks 2026: US and Japan cost per tap and per download.
+AppsFlyer gaming benchmarks Q3 2026: iOS action game installs 5.06 USD in the US, 1.33 USD in Brazil.
+Sensor Tower mobile game market outlook 2024: 2023 spending by country.
+AppTweak cross-localization tests: second keyword languages per store.
+AppTweak Japan localization guide
+AppTweak downloads needed for top rankings
+Statcounter mobile OS share, Brazil
+Apple: payment options on the App Store in Brazil
+App Store ISBN rules in China, timeline
+Button &amp; Bobbin design v3 (unlock price, sales, cosmetics plan).

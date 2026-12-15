@@ -33,7 +33,7 @@
   "tutorial.new_move": "Novo movimento!",
   "tutorial.touch_jump": "Toque no lado direito para pular. Segure para pular mais alto.",
   "tutorial.touch_swap": "Toque em Trocar para mudar quem vai na frente.",
-  "tutorial.touch_throw": "Deslize para cima para arremessar.",
+  "tutorial.touch_throw": "Toque em Arremessar para disparar sem parar. Mova o direcional de leve para mirar sem se mexer.",
   "tutorial.touch_purr": "Com o ronrom cheio, toque em Trocar e Arremessar ao mesmo tempo.",
   "tutorial.controller": "Controle conectado. Pressione qualquer botão para jogar.",
   "coop.join": "Jogador 2: pressione qualquer botão em um segundo controle para pegar carona.",
@@ -128,5 +128,13 @@
   "error.generic": "Algo deu errado. Tente novamente.",
   "extras.gallery": "Galeria de Arte",
   "extras.cartoons": "Desenhos Animados",
-  "extras.epilogue": "Epílogo"
+  "extras.epilogue": "Epílogo",
+  "intro.controller": "Melhor jogado com controle",
+  "intro.controller_sub": "Os controles de toque também funcionam.",
+  "tutorial.touch_move": "Use o polegar esquerdo para se mover. Solte para parar.",
+  "move.plant": "Firmar",
+  "move.climb": "Escalar",
+  "move.breakaway": "Escapada do Bobbin",
+  "settings.auto_breakaway": "Escapada Automática",
+  "map.replay": "Jogar de Novo"
 }

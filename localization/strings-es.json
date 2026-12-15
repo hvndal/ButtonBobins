@@ -33,7 +33,7 @@
   "tutorial.new_move": "¡Nuevo movimiento!",
   "tutorial.touch_jump": "Toca el lado derecho para saltar. Mantén el dedo para saltar más alto.",
   "tutorial.touch_swap": "Toca Cambiar para elegir quién va delante.",
-  "tutorial.touch_throw": "Desliza hacia arriba para lanzar.",
+  "tutorial.touch_throw": "Toca Lanzar para disparar sin parar. Mueve el stick un poco para apuntar sin moverte.",
   "tutorial.touch_purr": "Cuando el ronroneo esté lleno, toca Cambiar y Lanzar a la vez.",
   "tutorial.controller": "Control de juego conectado. Presiona cualquier botón para jugar.",
   "coop.join": "Jugador 2: presiona cualquier botón en un segundo control para subirte como jinete.",
@@ -128,5 +128,13 @@
   "error.generic": "Algo salió mal. Inténtalo de nuevo.",
   "extras.gallery": "Galería de arte",
   "extras.cartoons": "Dibujos animados",
-  "extras.epilogue": "Epílogo"
+  "extras.epilogue": "Epílogo",
+  "intro.controller": "Se disfruta más con un control de juego",
+  "intro.controller_sub": "También puedes jugar con controles táctiles.",
+  "tutorial.touch_move": "Muévete con el pulgar izquierdo. Suelta para detenerte.",
+  "move.plant": "Plantarse",
+  "move.climb": "Trepar",
+  "move.breakaway": "Escapada de Bobbin",
+  "settings.auto_breakaway": "Escapada automática",
+  "map.replay": "Jugar de nuevo"
 }

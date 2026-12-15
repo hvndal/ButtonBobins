@@ -33,7 +33,7 @@
   "tutorial.new_move": "Neuer Trick!",
   "tutorial.touch_jump": "Tippe rechts, um zu springen. Halte gedrückt, um höher zu springen.",
   "tutorial.touch_swap": "Tippe auf „Wechsel“, um die Führung zu tauschen.",
-  "tutorial.touch_throw": "Wische nach oben, um zu werfen.",
+  "tutorial.touch_throw": "Tippe auf „Wurf“, um dauerhaft zu schnippen. Drück den Stick nur leicht, um im Stand zu zielen.",
   "tutorial.touch_purr": "Ist das Schnurren voll, tippe gleichzeitig auf „Wechsel“ und „Wurf“.",
   "tutorial.controller": "Controller verbunden. Drücke eine beliebige Taste, um zu spielen.",
   "coop.join": "Spieler 2: Drücke eine Taste auf einem zweiten Controller, um mitzureiten.",
@@ -128,5 +128,13 @@
   "error.generic": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
   "extras.gallery": "Galerie",
   "extras.cartoons": "Trickfilme",
-  "extras.epilogue": "Epilog"
+  "extras.epilogue": "Epilog",
+  "intro.controller": "Am besten mit Controller spielen",
+  "intro.controller_sub": "Touch-Steuerung geht aber auch.",
+  "tutorial.touch_move": "Bewege dich mit dem linken Daumen. Lass los, um anzuhalten.",
+  "move.plant": "Stand",
+  "move.climb": "Klettern",
+  "move.breakaway": "Bobbins Alleingang",
+  "settings.auto_breakaway": "Alleingang automatisch",
+  "map.replay": "Nochmal spielen"
 }

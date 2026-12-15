@@ -1,13 +1,15 @@
 # Button & Bobbin: The Midnight House
 
-iOS game (iPhone and iPad, landscape). 2D platformer with manual run, grab-and-throw and boss fights, drawn like a 1930s rubber-hose cartoon. Two thimble-sized kitten brothers: Button (ginger, runs, headbutts, throws) carries Bobbin (warm creamy white with a thick ink outline, coral scarf, thimble helmet; flutters, slips through gaps). They race the Hush, a grey fog that drains colour, up a house that wakes at midnight. 5 acts, 15 levels, 5 bosses. Free with Act I, one non-consumable 6.99 USD unlock for the rest. No ads, no subscriptions, offline.
+Browser game first, then Android and iOS (iPhone and iPad, landscape) from the same code; iOS is the flagship release. 2D run-and-gun action platformer (Bobbin picks up household-object guns) at Cuphead's level of polish, drawn like a 1930s rubber-hose cartoon. NOT a runner: free movement, big on-screen characters (18 to 23% of screen height), vertical Climb levels, a boss or mid-boss ending every level. Two thimble-sized kitten brothers: Button (ginger, carries, headbutts) carries Bobbin (warm creamy white with a thick ink outline, coral scarf, thimble helmet; rides on his back and throws, flutters, slips through gaps). They climb past the Hush, a grey fog that drains colour, up a house that wakes at midnight. 5 acts, 15 levels (Stage, Climb, Boss in every act), 5 bosses and 10 mid-bosses. Free with Act I, one non-consumable unlock (9.99 USD in design v3, Herman decides), plus fixed-price cosmetics for unlock owners for the rest. No ads, no subscriptions, offline.
 
-## Tech (decided, do not re-litigate without asking)
-- Swift 6, SpriteKit, SwiftUI for menus only. iOS 17 minimum. Xcode project, no third-party engine.
-- StoreKit 2 non-consumable `com.hermanify.buttonbobbin.unlock` (placeholder bundle prefix, ask before changing).
-- GameController framework (up to 2 controllers, co-op), Core Haptics, iCloud key-value store for saves.
-- Localization: `localization/Localizable.xcstrings` (String Catalog, 7 languages: en, ja, ko, de, fr, es, pt-BR). Never hard-code player-facing text; every string comes from the catalog by key.
-- 60 fps target on iPhone 12 and newer. Texture atlases per act.
+## Tech (decided Dec 15, 2026; see docs/studio-plan.md, do not re-litigate without asking)
+- TypeScript, Vite, PixiJS v8 for drawing. Own fixed-step 60 Hz loop and physics (values from docs/variable-audit.md). No third-party game engine.
+- Menus, settings, shop and wardrobe as an HTML layer over the canvas (screen readers must read them; text-size setting).
+- Input: keyboard, touch buttons, Gamepad API (up to 2 pads, co-op).
+- Strings: `localization/strings-<lang>.json`, 7 languages (en, ja, ko, de, fr, es, pt-BR). Never hard-code player-facing text. Follow `localization/TRANSLATION-RULES.md` for every new string.
+- Saves in IndexedDB; on iOS a small native Capacitor plugin syncs to iCloud key-value storage.
+- Android and iOS through Capacitor: haptics, Game Center, in-app purchases (cordova-plugin-purchase, App Store and Google Play), safe areas. Unlock product id `com.hermanify.buttonbobbin.unlock` (placeholder prefix, ask before changing).
+- One KTX2-compressed texture atlas per level, loaded and unloaded per level; 400 MB texture budget; 60 fps on iPhone 12 and newer.
 
 ## Where things are (read only what the task needs)
 - `docs/design.md`: the full design: story, characters, moves, look, sound, all 15 level scripts. Search it, don't read it whole.
@@ -16,12 +18,16 @@ iOS game (iPhone and iPad, landscape). 2D platformer with manual run, grab-and-t
 - `assets/MANIFEST.md`: how to pull the art and audio from ElevenLabs and Adobe into the project.
 - `appstore/`: App Store listings for each language.
 - `PROMPTS.md`: the milestone prompts Herman runs, in order.
+- `docs/studio-plan.md`: platform order, stack, build phases, languages and Japanese typography, launch plan, the Apple featuring checklist.
 
 ## Working rules (keep tokens low)
 - One milestone per session. When a milestone is done: update `docs/PROGRESS.md` in 5 lines or less, commit, then Herman runs `/clear`.
 - Plan with the `advisor` agent (Opus), build with `builder` (Sonnet), and hand mechanical jobs (renaming files, wiring strings, running builds, summarising errors) to `grunt` (Haiku).
 - Never paste whole docs into context. Grep for the section you need.
-- Small diffs. Build after each change with `xcodebuild -scheme ButtonBobbin -destination 'platform=iOS Simulator,name=iPhone 16' build` and fix before moving on.
+- Small diffs. After each change run `npm run typecheck && npm run build` (and `npm test` for physics) and fix before moving on.
 - Readability rules from the design: everything you can touch is inked and flat-coloured; backgrounds are painted and line-free; grey is only ever the Hush; water, suds and steam are pale aqua, never pure white, so white Bobbin stays visible; hazards never rely on red versus teal alone.
 - Accessibility is required, not optional: assist options (speed 75 and 50 percent, extra hit, auto-aim, pause the Hush, hazard outlines), reduce flashing, reduce shake, sound captions, left-handed layout. Assist never locks rewards.
 - App Store screenshots and the preview video must show real gameplay captured from the build.
+
+## Source of truth
+- docs/design-v3.md wins over every other design file (design-v2.md, design.md, variable-audit.md) for gameplay, guns, cosmetics, layouts, camera, size and all numbers (its "Spec v3" section). The older files are for story, characters, palette and sound only.
