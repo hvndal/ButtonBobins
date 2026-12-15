@@ -3,7 +3,7 @@
 /*
  * Acceptance tests for the browser playtest (web-playtest/SPEC.md, "Acceptance tests").
  *
- *   node web-playtest/tests/run.js            all 46 tests
+ *   node web-playtest/tests/run.js            all 48 tests
  *   node web-playtest/tests/run.js --only 3,4,17
  *
  * Writes tests/report.md and tests/screenshots/*.png. Exit code 1 if any test fails.
@@ -21,6 +21,7 @@ const TESTS_DIR = __dirname;
 const PLAYTEST_DIR = path.resolve(TESTS_DIR, '..');
 const INDEX_URL = pathToFileURL(path.resolve(PLAYTEST_DIR, 'index.html')).href;
 const ROUTE_PATH = path.resolve(TESTS_DIR, 'route1.json');
+const ROUTE99_PATH = path.resolve(TESTS_DIR, 'route99.json');
 const SHOT_DIR = path.resolve(TESTS_DIR, 'screenshots');
 const REPORT_PATH = path.resolve(TESTS_DIR, 'report.md');
 const FALLBACK_EXE = '/opt/pw-browsers/chromium';
@@ -92,19 +93,21 @@ function logFrames(log) {
 }
 const TAIL_STEPS = 120; // keep replaying 2 s after clear, for sfx and text
 
-function loadRoute() {
-  if (!fs.existsSync(ROUTE_PATH)) {
-    return { ok: false, error: `route1.json missing (${ROUTE_PATH}); it is produced by record-route.js, not written yet` };
+function loadRoute(file, label) {
+  const rpath = file || ROUTE_PATH;
+  const name = label || 'route1.json';
+  if (!fs.existsSync(rpath)) {
+    return { ok: false, error: `${name} missing (${rpath}); it is produced by ${name === 'route1.json' ? 'record-route.js' : 'record-route99.js'}, not written yet` };
   }
   let log;
   try {
-    log = JSON.parse(fs.readFileSync(ROUTE_PATH, 'utf8'));
+    log = JSON.parse(fs.readFileSync(rpath, 'utf8'));
   } catch (e) {
-    return { ok: false, error: `route1.json is not valid JSON: ${firstLine(e.message)}` };
+    return { ok: false, error: `${name} is not valid JSON: ${firstLine(e.message)}` };
   }
   const frames = logFrames(log);
   if (frames === null) {
-    return { ok: false, error: 'route1.json has no `frames` number, which the log object must carry (SPEC, Test hook)' };
+    return { ok: false, error: `${name} has no \`frames\` number, which the log object must carry (SPEC, Test hook)` };
   }
   return { ok: true, log, len: frames, frames };
 }
@@ -1644,7 +1647,7 @@ async function t32(browser) {
   return { pass: missing.length === 0 && problems.length === 0, detail: [missing.length ? `missing: ${missing.join(', ')}` : `all ${expected.length} screenshots written`, ...problems].join(' | ') };
 }
 
-// ===== Headbutt and Purr (SPEC "Headbutt and Purr"), tests 33 to 46 =====================================
+// ===== Headbutt and Purr (SPEC "Headbutt and Purr"), tests 33 to 48 =====================================
 // They run on level 99, the test-only level (level99.js, registered in BB_LEVELS and absent from the level select):
 // a flat floor with an open runway to x 55 (a springboard, the one surface that answers a pounce, so T.fill can bank steps
 // there), a crust at x 60, a plain wall at 80, a floating dish at 100, a tall wall at 120, a 6 KL crust column at 140, a
@@ -1943,22 +1946,36 @@ async function t36(browser) {
     const n0 = BB.events.length;
     T.press({ special: true });
     const xs = [dishX(BB.state())];
+    // The lunge is faster than the shoved dish, so the head catches it up. It must be held at the dish's back edge and run
+    // its full steps: a shoveable is the thing being shoved, never a wall that stops the lunge (no headbutt-bonk).
+    const phases = [BB.state().player.headbutt.phase];
+    const front = (s) => s.player.x + width / 2;
+    let maxGap = -Infinity;
     let shoveStep = -1;
     for (let i = 1; i <= 45; i++) {
       T.adv(1);
-      xs.push(dishX(BB.state()));
+      const s = BB.state();
+      xs.push(dishX(s));
+      phases.push(s.player.headbutt.phase);
+      if (dishX(s) !== null) maxGap = Math.max(maxGap, front(s) - dishX(s));
       if (shoveStep < 0 && T.ev('shove', n0).length) shoveStep = i;
     }
-    return { before, xs, shoveStep, shoves: T.ev('shove', n0).map((e) => e.data), smashes: T.ev('smash', n0).length };
+    return { before, xs, shoveStep, shoves: T.ev('shove', n0).map((e) => e.data), smashes: T.ev('smash', n0).length,
+      bonks: T.ev('headbutt-bonk', n0).length, phases, maxGap, endX: BB.state().player.x };
   });
   const moved = r.xs.slice(1).filter((x, i) => x !== r.xs[i]).length;
   const final = r.xs[r.xs.length - 1];
+  const lungeSteps = countPhase(r.phases.map((ph) => ({ phase: ph })), 'lunge');
   const want = TU.hb.shoveKLs / 60 * (TU.hb.shoveFrames + 1) / 2;
   const items = [
     { ok: r.shoves.length === 1 && r.shoves[0].id === 'dish1' && r.smashes === 0, msg: `${r.shoves.length} shove event (${r.shoves[0] ? r.shoves[0].id : 'none'}), ${r.smashes} smash` },
     { ok: near(final - r.before, want, 0.01), msg: `dish moved ${(final - r.before).toFixed(3)} KL (want shoveKLs ${TU.hb.shoveKLs} slowing to 0 over ${TU.hb.shoveFrames} steps: ${TU.hb.shoveKLs}/60 x (${TU.hb.shoveFrames}+1)/2 = ${want.toFixed(3)})` },
     { ok: moved === TU.hb.shoveFrames, msg: `it slides on ${moved} steps (want tuning shoveFrames ${TU.hb.shoveFrames})` },
     { ok: r.xs[r.xs.length - 1] === r.xs[r.xs.length - 6], msg: 'it has stopped by the end of the run' },
+    // A shoved dish is not a wall (SPEC, Headbutt): the lunge does not bonk on it and does not end early.
+    { ok: r.bonks === 0, msg: `${r.bonks} headbutt-bonk events (want 0: a shoveable never bonks the lunge)` },
+    { ok: lungeSteps === TU.hb.activeFrames, msg: `the lunge ran ${lungeSteps} steps (want tuning activeFrames ${TU.hb.activeFrames})` },
+    { ok: r.maxGap <= 0.001 && r.maxGap >= -0.05, msg: `the head caught the dish up (closest ${r.maxGap.toFixed(3)} KL, want within 0.05 of touching) and was held behind its back edge (never past 0.001)` },
     noErrors(errors),
   ];
   return checkAll(items);
@@ -2593,6 +2610,19 @@ async function t45(browser) {
     out.bobbin = { flutters: T.ev('flutter', n0).length, bounces: T.ev('bounce', n0).length, purrEvents: T.ev('purr', n0).length, ended: T.ev('purr-chain-end', n0).length, state: BB.state().purr };
     T.set({ purr: true }); T.adv(2); T.set();
     out.button = { dashes: T.ev('purr-dash', n0).length };
+    // Bobbin on the ground presses Special: with no Headbutt in the level there is nothing to refuse, so nothing happens (no
+    // ring-slash mark, no wobble, no bark). On level 99 the same press is the visible refusal (test 33), as a control.
+    const groundBobbin = (id) => {
+      BB.start(id, { testMode: true }); T.set(); T.swapTo('bobbin'); T.adv(20);
+      const g0 = BB.events.length;
+      const grounded = BB.state().player.grounded;
+      T.press({ special: true }); T.adv(4);
+      const sfx = T.ev('sfx', g0).map((e) => e.data.id);
+      return { grounded, refused: T.ev('headbutt-refused', g0).length, barks: sfx.filter((x) => x === 'bobbin-bark').length,
+        refuseFrames: BB.state().player.headbutt.refuseFrames, flutters: T.ev('flutter', g0).length, started: T.ev('headbutt', g0).length };
+    };
+    out.bobbinGround1 = groundBobbin(1);
+    out.bobbinGround99 = groundBobbin(99);
     return out;
   });
   // HUD: the Purr button and, with Button leading, the Special button are not offered where the move does not exist.
@@ -2614,6 +2644,8 @@ async function t45(browser) {
     { ok: r.air.started === 0 && r.air.action !== 'headbutt', msg: `Level 1, Button, Special in the air: ${r.air.started} headbutt (action ${r.air.action})` },
     { ok: r.bobbin.flutters === 1 && r.bobbin.bounces >= 1 && r.bobbin.purrEvents === 0 && r.bobbin.ended === 0 && r.bobbin.state.banked === 0 && r.bobbin.state.chain === 0, msg: `Level 1, Bobbin: ${r.bobbin.flutters} Flutter and ${r.bobbin.bounces} bounce still work; the Purr meter stays at ${JSON.stringify({ banked: r.bobbin.state.banked, chain: r.bobbin.state.chain })} with ${r.bobbin.purrEvents} purr events` },
     { ok: r.button.dashes === 0, msg: `the Purr input starts no dash in Level 1 (${r.button.dashes})` },
+    { ok: r.bobbinGround1.grounded && r.bobbinGround1.refused === 0 && r.bobbinGround1.barks === 0 && r.bobbinGround1.refuseFrames === 0 && r.bobbinGround1.flutters === 0 && r.bobbinGround1.started === 0, msg: `Level 1, Bobbin, Special on the ground: ${r.bobbinGround1.refused} refusal, ${r.bobbinGround1.barks} bobbin-bark, refuseFrames ${r.bobbinGround1.refuseFrames}, ${r.bobbinGround1.flutters} Flutter (nothing happens, as before the Headbutt existed)` },
+    { ok: r.bobbinGround99.grounded && r.bobbinGround99.refused === 1 && r.bobbinGround99.barks === 1 && r.bobbinGround99.refuseFrames > 0, msg: `control, level 99 (has the Headbutt): the same press is refused (${r.bobbinGround99.refused} refusal, ${r.bobbinGround99.barks} bark, refuseFrames ${r.bobbinGround99.refuseFrames})` },
     { ok: hud1.purr === false && hud1.specialButton === false, msg: `Level 1 HUD, Button leading: btn-purr visible ${hud1.purr}, btn-special visible ${hud1.specialButton} (neither move exists yet)` },
     { ok: hud1b.purr === false && hud1b.specialBobbin === true, msg: `Level 1 HUD, Bobbin leading: btn-special visible ${hud1b.specialBobbin} (Flutter), btn-purr visible ${hud1b.purr}` },
     { ok: hud99.purr === true && hud99.special === true, msg: `level 99 HUD shows both buttons (${JSON.stringify(hud99)})` },
@@ -2706,6 +2738,107 @@ async function t46(browser) {
   return checkAll(items);
 }
 
+// 47. Completability of the new moves. A recorded route (tests/route99.json, made by record-route99.js through the hook, every
+// assist off, no god mode) replays from the start of level 99 and clears it. The route uses both new moves: a Headbutt smash
+// of the 6 KL crust column that a jump and a Flutter cannot top, a Purr Dash banked on the springboard, and the 12 KL hazard
+// crossed during the dash with a Flutter, a Swap and an air Headbutt. Only BB.replayInputs and the hook are used.
+async function t47(browser) {
+  const route = loadRoute(ROUTE99_PATH, 'route99.json');
+  if (!route.ok) return fail(route.error);
+  const { page, errors } = await newGame(browser, { start: false, init: T99_INIT });
+  const o = await page.evaluate(() => BB.options());
+  const gs = o.gameSpeed;
+  const assistsOff = (gs === 100 || gs === 1) && !o.extraHit && !o.autoAim && !o.pauseHush && !o.oneThumb && !o.outlines && !o.leftHanded;
+  if (!assistsOff) return fail(`assists not all off before replay: ${JSON.stringify(o)}`);
+  // No setInput here: during a replay setInput is ignored, and the recorded log is the only input.
+  const r = await page.evaluate(({ log, len }) => {
+    BB.start(99, { testMode: true });
+    BB.replayInputs(log);
+    const res = { steps: 0, cleared: false, colTop: null, maxYBeforeColumn: -Infinity, columnSmashedAt: -1, dashStepsOverHazard: 0, airHeadbuttInDash: 0, hazardStart: null, hazardEnd: null };
+    let seen = 0;
+    for (let i = 0; i < len; i++) {
+      BB.advance(1);
+      const s = BB.state(), p = s.player;
+      res.steps = i + 1;
+      // The geometry comes from the hook: the column is the 6 KL wall-like entry near x 140, the hazard the low one near 170.
+      for (const a of s.ahead) {
+        if (a.kind === 'wall' && Math.abs(a.x - 140) < 0.05) res.colTop = a.top;
+        if (a.kind === 'hazard' && Math.abs(a.x - 170) < 0.05) { res.hazardStart = a.x; res.hazardEnd = a.x + a.width; }
+      }
+      for (; seen < BB.events.length; seen++) {
+        const e = BB.events[seen];
+        if (e.type === 'smash' && e.data.id === 'crustTall') res.columnSmashedAt = i;
+        if (e.type === 'headbutt' && e.data.air && s.purr.dashing) res.airHeadbuttInDash++;
+      }
+      if (res.columnSmashedAt < 0 && p.x < 141.5) res.maxYBeforeColumn = Math.max(res.maxYBeforeColumn, p.y);
+      if (res.hazardStart !== null && p.x >= res.hazardStart && p.x <= res.hazardEnd && s.purr.dashing) res.dashStepsOverHazard++;
+      if (s.cleared) { res.cleared = true; break; }
+    }
+    const ev = (t) => BB.events.filter((e) => e.type === t);
+    res.smashes = ev('smash').map((e) => e.data.id);
+    res.dashes = ev('purr-dash').length;
+    res.hits = ev('hit').length + ev('restart').length;
+    res.headbutts = ev('headbutt').map((e) => !!e.data.air);
+    return res;
+  }, { log: route.log, len: route.len });
+  const cardUp = await page.locator('[data-testid="screen-clear"]').isVisible();
+  const items = [
+    { ok: r.cleared && r.steps <= route.frames, msg: `the clear came at step ${r.steps} of the log's ${route.frames}` },
+    { ok: cardUp, msg: 'the level-clear card is up' },
+    { ok: r.hits === 0, msg: `${r.hits} hit or restart events in the route (want 0)` },
+    { ok: r.smashes.length === 2 && r.smashes.includes('crust1') && r.smashes.includes('crustTall'), msg: `Headbutt smashes: ${r.smashes.join(', ') || 'none'} (want crust1 and crustTall)` },
+    { ok: r.colTop !== null && r.maxYBeforeColumn < r.colTop - 0.2, msg: `the 6 KL column is passed by the smash, not over it: highest point before it ${r.maxYBeforeColumn.toFixed(2)} KL (a jump and a Flutter), the column top ${r.colTop} KL` },
+    { ok: r.dashes === 1 && r.dashStepsOverHazard > 0, msg: `${r.dashes} Purr Dash; it was running for ${r.dashStepsOverHazard} steps while the player was over the hazard (${r.hazardStart} to ${r.hazardEnd} KL)` },
+    { ok: r.airHeadbuttInDash >= 1, msg: `${r.airHeadbuttInDash} air Headbutt during the dash (the hazard crossing; Headbutts in the route, air flag: ${r.headbutts.join(', ')})` },
+    noErrors(errors),
+  ];
+  return checkAll(items);
+}
+
+// 48. Swap long press into the Purr Dash while Button's air Headbutt is running. A Swap press hands the lead over at once and
+// the dash takes it back at the 0.3 s mark. That return is a Swap like any other, so Bobbin leading means the Headbutt ends
+// (Bobbin cannot headbutt). The meter has to become full DURING the hold, by the Headbutt's own smash, or the Special press
+// would be the chord (no Headbutt would start and the test would prove nothing). Station: level 99, x 352 to 372 (springboard
+// with an overhead crust slab at 360 that only an air Headbutt reaches).
+async function t48(browser) {
+  const { page, errors } = await new99(browser);
+  const TU = await tuningOf(page);
+  const r = await page.evaluate(() => {
+    const T = __t;
+    T.start({ startX: 352 });
+    T.fill(2);   // Bobbin banks 2 steps with Flutter and pounce bounces; the second bounce leaves him in the air, chain 0
+    const pre = { purr: BB.state().purr, grounded: BB.state().player.grounded, leader: BB.state().player.leader };
+    const n0 = BB.events.length;
+    T.press({ special: true });   // Flutter: chain 1
+    const rows = [];
+    // Hold Swap (the first step is the Swap press, which makes Button the leader); press Special on the 4th step.
+    for (let i = 0; i < 40; i++) {
+      T.set(i === 3 ? { swap: true, special: true } : { swap: true });
+      T.adv(1);
+      const s = BB.state();
+      rows.push({ i, leader: s.player.leader, phase: s.player.headbutt.phase, action: s.player.action, dashing: s.purr.dashing, banked: s.purr.banked, grounded: s.player.grounded });
+    }
+    T.set();
+    return { pre, rows, smashes: T.ev('smash', n0).map((e) => e.data), dashes: T.ev('purr-dash', n0).length, full: T.ev('purr-full', n0).length,
+      headbutts: T.ev('headbutt', n0).map((e) => e.data), flutters: T.ev('flutter', n0).length };
+  });
+  const dashAt = r.rows.findIndex((x) => x.dashing);
+  const bad = r.rows.filter((x) => x.leader === 'bobbin' && (x.phase !== 'none' || x.action === 'headbutt'));
+  const before = dashAt > 0 ? r.rows[dashAt - 1] : null;
+  const at = dashAt >= 0 ? r.rows[dashAt] : null;
+  const items = [
+    { ok: r.pre.purr.banked === 2 && r.pre.purr.chain === 0 && r.pre.grounded === false && r.pre.leader === 'bobbin', msg: `set-up: Bobbin in the air with 2 banked steps and chain 0 (${JSON.stringify({ banked: r.pre.purr.banked, chain: r.pre.purr.chain })})` },
+    { ok: r.flutters === 1 && r.headbutts.length === 1 && r.headbutts[0].air === true, msg: `one Flutter, then one air Headbutt (${r.headbutts.length} headbutt events, air ${r.headbutts[0] && r.headbutts[0].air})` },
+    { ok: r.smashes.length === 1 && r.smashes[0].id === 'crustHigh' && r.smashes[0].air === true && r.full === 1, msg: `the air Headbutt smashes the overhead slab (${r.smashes.map((x) => x.id).join(',') || 'none'}) and that fills the meter (${r.full} purr-full), so the dash is not a chord` },
+    { ok: r.dashes === 1 && dashAt >= 0, msg: `the long press starts the dash (${r.dashes} purr-dash, on the ${dashAt + 1}th held step; the long press is ${longPressFrames(TU)} steps)` },
+    { ok: before !== null && before.leader === 'button' && before.phase !== 'none', msg: `the Headbutt was still running when the dash started (the step before: leader ${before && before.leader}, phase ${before && before.phase}); without this the test proves nothing` },
+    { ok: at !== null && at.leader === 'bobbin' && at.phase === 'none' && at.action !== 'headbutt', msg: `on the dash step the Swap is taken back (leader ${at && at.leader}) and the Headbutt ends with it (phase ${at && at.phase}, action ${at && at.action})` },
+    { ok: bad.length === 0, msg: `${bad.length} steps with Bobbin leading and a Headbutt phase or action (want 0 in all ${r.rows.length} steps)${bad.length ? ': first at step ' + bad[0].i + ' ' + JSON.stringify(bad[0]) : ''}` },
+    noErrors(errors),
+  ];
+  return checkAll(items);
+}
+
 // Runner ----------------------------------------------------------------------------
 
 const TESTS = [
@@ -2755,9 +2888,11 @@ const TESTS = [
   { n: 44, name: 'Purr: a floor pounce ends the chain; only a reacting surface chains', run: t44 },
   { n: 45, name: 'Moves gate: Level 1 has no Headbutt, no Purr meter, no Purr button', run: t45 },
   { n: 46, name: 'Level 1 finale: the pit needs the Flutter (no Headbutt, Purr, sprint, pounce or wall-kick crossing)', run: t46 },
+  { n: 47, name: 'Completability: a recorded route clears level 99 with Headbutt smashes and a Purr Dash', run: t47 },
+  { n: 48, name: 'Purr Dash from a Swap long press ends a Headbutt Button started in the hold', run: t48 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
-for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;
+for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;
 
 function printTable(results) {
   const rows = results.map((r) => [String(r.n), r.name, r.pass ? 'PASS' : 'FAIL', oneLine(r.detail, 200)]);
@@ -2799,7 +2934,7 @@ async function main() {
     : null;
   const picked = TESTS.filter((t) => !only || only.has(t.n));
   if (!picked.length) {
-    console.error('No tests selected. Use --only with numbers from 1 to 46.');
+    console.error('No tests selected. Use --only with numbers from 1 to 48.');
     process.exitCode = 2;
     return;
   }

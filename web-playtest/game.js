@@ -828,7 +828,10 @@
       startHeadbutt();
       return;
     }
-    if (!P.grounded) tryFlutter(); else refuseHeadbutt();
+    if (!P.grounded) tryFlutter();
+    // A level without the Headbutt (Level 1) teaches no Headbutt, so Bobbin is not refused for one either: the press on
+    // the ground does nothing there, exactly as before the move existed.
+    else if (S.moves.headbutt) refuseHeadbutt();
   }
 
   // Start of a step: moves the Headbutt through its phases. True when this is a hit-stop step (the player stands still).
@@ -955,6 +958,10 @@
     var p = S.purr;
     if (P.swapHold > 0 && P.swapAt >= S.frame - P.swapHold + 1 && P.swapAt < S.frame) {
       P.leader = P.swapFrom; P.swapCool = 0;
+      // Taking the Swap back is a Swap like any other: if Bobbin becomes the leader again, a Headbutt that Button started
+      // in between ends where it is (Bobbin cannot headbutt), exactly as in doSwap. Without this the lunge, hit-stop and
+      // recover would run on with Bobbin leading.
+      if (P.leader !== 'button') cancelHeadbutt();
     }
     var hushFrom = S.hush.x;
     // A lunge already running (Special, then the dash a step later) comes down to the dash speed at once, and so does the
@@ -1111,8 +1118,14 @@
       if (!s.solid || s.hidden || s.x0 === undefined) continue;
       if (!(P.y + BODY_H > s.y0 + EPS && P.y < s.y1 - EPS)) continue;
       if (!solidOverlapX(s)) continue;
-      if (prevX + BODY_W * 0.5 <= s.x0 + EPS) { P.x = s.x0 - BODY_W * 0.5; if (!bonked) bonked = s; }
-      else if (prevX - BODY_W * 0.5 >= s.x1 - EPS) P.x = s.x1 + BODY_W * 0.5;
+      if (prevX + BODY_W * 0.5 <= s.x0 + EPS) {
+        P.x = s.x0 - BODY_W * 0.5;
+        // A shoveable solid never bonks the lunge (SPEC "Headbutt"): it is the thing being shoved. The lunge is faster
+        // than a shoved object, so the head catches it up; the push-out above holds the player behind it and the lunge
+        // runs its full steps. Only a solid that is neither smashable nor shoveable ends the lunge.
+        var sk = K[s.k];
+        if (!bonked && !(sk && sk.shove)) bonked = s;
+      } else if (prevX - BODY_W * 0.5 >= s.x1 - EPS) P.x = s.x1 + BODY_W * 0.5;
     }
     // A lunge step is spent; a solid that stopped it ends the lunge.
     if (P.hb.ph === 1) { P.hb.left--; if (bonked) hbBonk(bonked); }

@@ -19,8 +19,13 @@
  *   168-200 plain floor                                          -
  *   200-260 floor with a CRACKBOARD: it answers the first pounce  a pounce that counts once, then stops counting
  *           only
- *   260-400 plain floor, no kind                                 hop-spamming floor pounces (they must not fill the meter),
+ *   260-352 plain floor, no kind                                 hop-spamming floor pounces (they must not fill the meter),
  *                                                                mashing Special (the Headbutt repeat gap and the 1.6x cap)
+ *   352-372 SPRINGBOARD, with an overhead CRUST SLAB at 360      banking Purr steps right under a smashable that only an
+ *           (y 2.0 to 5.0, x 360 to 361.2)                       AIR Headbutt reaches: the Swap long-press into the Purr Dash
+ *                                                                during an air Headbutt (test 48). A run on the floor passes
+ *                                                                under the slab (the body is 1.35 KL tall), so the route is not blocked.
+ *   372-400 plain floor, then the end of the level (the clear)   the recorded route (tests/route99.json, test 47) clears here
  *
  * Only a surface whose kind has onPounce (and does not return false) lets a pounce bounce chain the Purr meter on; the plain
  * floor does not, which is why the runway at 0-55 is a springboard and the rest of the floor is not.
@@ -113,7 +118,10 @@
   add({ k: 'springboard', x0: 142, x1: 168, y0: FLOOR_BOTTOM_KL, y1: 0 });   // past the crust column: the restart test banks steps here
   floor(168, 200);
   add({ k: 'crackboard', x0: 200, x1: 260, y0: FLOOR_BOTTOM_KL, y1: 0 });
-  floor(260, 400);
+  floor(260, 352);
+  add({ k: 'springboard', x0: 352, x1: 372, y0: FLOOR_BOTTOM_KL, y1: 0 });   // the air-Headbutt station (test 48)
+  floor(372, 400);
+  add({ k: 'crust', x0: 360, x1: 361.2, y0: 2.0, y1: 5.0, id: 'crustHigh' });   // overhead: a floor run passes under it
   add({ k: 'crust', x0: 60, x1: 61.2, y0: 0, y1: 1.6, id: 'crust1', revealId: 'cogCrust' });
   cog(62.6, 0.8, 'cogCrust', true);
   wall(80, 81.2, 0, 3.0, 'wallPlain');
