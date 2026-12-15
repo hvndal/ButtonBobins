@@ -3,7 +3,7 @@
 /*
  * Acceptance tests for the browser playtest (web-playtest/SPEC.md, "Acceptance tests").
  *
- *   node web-playtest/tests/run.js            all 57 tests
+ *   node web-playtest/tests/run.js            all 58 tests
  *   node web-playtest/tests/run.js --only 3,4,17
  *
  * Writes tests/report.md and tests/screenshots/*.png. Exit code 1 if any test fails.
@@ -2953,7 +2953,7 @@ async function t49(browser) {
   return checkAll(items);
 }
 
-// ===== Manual movement (SPEC "Movement"), tests 50 to 57 ================================================
+// ===== Manual movement (SPEC "Movement"), tests 50 to 58 ================================================
 // The brothers move only when the player does. Every number below is derived from BB.tuning (tuning/tuning.json) the way
 // the engine derives it, so a retune moves the test with the engine and nothing here types a speed or a time.
 // Frames are Math.max(1, Math.round(seconds * 60)); the per-step rates are constants (RUN / frames), so the stop, start
@@ -2967,7 +2967,7 @@ function moveNums(TU) {
   const R = TU.run;
   const F = (s) => Math.max(1, Math.round(s * 60));
   const accelF = F(R.groundAccelS), decelF = F(R.groundDecelS), turnF = F(R.turnS), airRelF = F(R.airReleaseDecelS);
-  return { RUN: R.runKLs, WALK: R.walkKLs, THR: R.stickThreshold, air: R.airControlRatio, accelF, decelF, turnF, airRelF,
+  return { RUN: R.runKLs, WALK: R.walkKLs, THR: R.stickThreshold, THR_REL: R.stickReleaseThreshold, air: R.airControlRatio, accelF, decelF, turnF, airRelF,
     aRate: R.runKLs / accelF, dRate: R.runKLs / decelF, tRate: (2 * R.runKLs) / turnF, rRate: R.runKLs / airRelF };
 }
 
@@ -3105,7 +3105,9 @@ async function t51(browser) {
 }
 
 // 52. The stick: dead zone, walk below the threshold, run from it, either way; Left/Right booleans are a full stick;
-// the keyboard runs.
+// the keyboard runs. Both edges (the dead zone and the walk-to-run step) are Schmitt triggers: a stick resting on an edge
+// does not flip the target speed on noise (a sweep up and down changes gait once each way, at different figures; noise
+// around either edge never changes the gait again and never moves speed by more than the accel rate in a step).
 async function t52(browser) {
   const { page, errors } = await new99(browser, { cfg: { stand: true, startX: 40 } });
   const TU = await moveTuningOf(page);
@@ -3131,6 +3133,58 @@ async function t52(browser) {
     T.set(); T.adv(20);
     return { rows, dig };
   }, vals);
+  // Hysteresis. Every run starts again at rest on the springboard runway and holds its figures for a fixed number of steps.
+  const REL = TU.input.deadzoneRelease, THR_REL = N.THR_REL;
+  const hy = await page.evaluate(({ dz, rel, thr, walk }) => {
+    const T = __t;
+    const P = () => BB.state().player;
+    const rnd = (seed) => { let q = seed >>> 0; return () => ((q = (q * 1664525 + 1013904223) >>> 0) / 4294967296); };
+    const r2 = (v) => Math.round(v * 100) / 100;
+    // One run: feed fn(i) as axisX for n steps from rest at x 30, return the per-step rows.
+    const go = (fn, n) => {
+      T.start({ stand: true, startX: 30 });
+      T.set(); T.adv(10);
+      const rows = [];
+      let prev = P().vx;
+      for (let i = 0; i < n; i++) {
+        const a = fn(i);
+        T.set({ axisX: a }); T.adv(1);
+        const p = P();
+        rows.push({ a, vx: p.vx, gait: p.gait, d: Math.abs(p.vx - prev) });
+        prev = p.vx;
+      }
+      T.set();
+      return rows;
+    };
+    const out = {};
+    // Sweep up and down in 0.01 steps, three steps each (so a figure is held long enough to be read).
+    const lo = 0.30, hi = 0.60, k = Math.round((hi - lo) / 0.01);
+    const sweep = go((i) => { const j = Math.floor(i / 3); return r2(j <= k ? lo + j * 0.01 : hi - (j - k) * 0.01); }, 3 * (2 * k + 1));
+    out.trans = [];
+    sweep.forEach((r, i) => { if (i > 0 && r.gait !== sweep[i - 1].gait) out.trans.push({ t: sweep[i - 1].gait + '>' + r.gait, a: r.a, up: r.a >= sweep[i - 1].a }); });
+    out.sweepLast = sweep[sweep.length - 1];
+    // Noise around the run step: 0.5 plus or minus 0.04, seeded.
+    const q1 = rnd(5);
+    const nz = go(() => thr + (q1() * 2 - 1) * 0.04, 150);
+    const first = nz.findIndex((r) => r.gait === 'run');
+    out.nz = { first, after: first < 0 ? [] : nz.slice(first), worst: Math.max(...nz.map((r) => r.d)), gaits: new Set(nz.slice(Math.max(0, first)).map((r) => r.gait)).size };
+    // 0.49 / 0.50 alternating, the other chatter the old threshold had.
+    const alt = go((i) => (i % 2 ? thr - 0.01 : thr), 120);
+    out.alt = { run: alt.slice(20).every((r) => r.gait === 'run' && r.vx === 5), worst: Math.max(...alt.map((r) => r.d)) };
+    // Noise around the dead zone: just over and just under it. Starts moving, never stops again.
+    const dzn = go((i) => (i % 2 ? dz - 0.01 : dz + 0.01), 120);
+    out.dzn = { gaits: Array.from(new Set(dzn.slice(5).map((r) => r.gait))), minVx: Math.min(...dzn.slice(30).map((r) => Math.abs(r.vx))), worst: Math.max(...dzn.map((r) => r.d)) };
+    // Never over the dead zone (0.09 and exactly the dead zone value): never starts.
+    const still = go((i) => (i % 2 ? rel - 0.01 : dz), 60);
+    out.still = { gaits: Array.from(new Set(still.map((r) => r.gait))), maxVx: Math.max(...still.map((r) => Math.abs(r.vx))) };
+    // Eased from a walk down into the band between the release and the dead zone: keeps walking; below the release: stops.
+    const band = go((i) => (i < 30 ? 0.3 : (i < 60 ? (rel + dz) / 2 : rel - 0.02)), 90);
+    out.band = { walk: band.slice(20, 30).every((r) => r.gait === 'walk'), inBand: band.slice(40, 60).every((r) => r.gait === 'walk' && Math.abs(r.vx - walk) <= 0.001), stopped: band.slice(80).every((r) => r.gait === 'idle' && r.vx === 0) };
+    // Stopped, then 0.12 from rest does not start (it is over the release but not over the dead zone).
+    const from0 = go(() => (rel + dz) / 2, 40);
+    out.from0 = from0.every((r) => r.gait === 'idle' && r.vx === 0);
+    return out;
+  }, { dz, rel: REL, thr: N.THR, walk: N.WALK });
   // The keyboard: ArrowRight and ArrowLeft run.
   await page.evaluate(() => { __t.set(); __t.adv(15); });
   await page.keyboard.down('ArrowRight');
@@ -3152,12 +3206,22 @@ async function t52(browser) {
   items.push({ ok: r.dig.both.vx === 0 && r.dig.both.gait === 'idle' && r.dig.both.ax === 0, msg: `Left and Right together cancel: axisX ${r.dig.both.ax}, vx ${r.dig.both.vx}, ${r.dig.both.gait}` });
   items.push({ ok: r.dig.mix.vx === N.RUN && r.dig.mix.gait === 'run', msg: `Right together with a 0.3 stick value is still a full push (the largest push wins): vx ${r.dig.mix.vx}, ${r.dig.mix.gait}` });
   items.push({ ok: kr.vx === N.RUN && kr.gait === 'run' && kl.vx === -N.RUN && kl.gait === 'run' && kl.facing === 'left', msg: `keyboard ArrowRight runs ${kr.vx}, ArrowLeft runs ${kl.vx} facing ${kl.facing}` });
+  // Hysteresis items.
+  const up = hy.trans.filter((t) => t.up), down = hy.trans.filter((t) => !t.up);
+  const eq2 = (a, b) => Math.abs(a - b) < 0.0051;
+  items.push({ ok: hy.trans.length === 2 && up.length === 1 && up[0].t === 'walk>run' && eq2(up[0].a, N.THR) && down.length === 1 && down[0].t === 'run>walk' && eq2(down[0].a, Math.round((THR_REL - 0.01) * 100) / 100), msg: `sweep 0.30 to 0.60 and back: ${hy.trans.map((t) => `${t.t} at ${t.a}`).join(', ')} (want walk>run at ${N.THR} going up and run>walk at ${(THR_REL - 0.01).toFixed(2)}, the first figure under stickReleaseThreshold ${THR_REL}, coming down: one change each way, at different figures); it ends ${hy.sweepLast.gait}` });
+  items.push({ ok: hy.nz.first >= 0 && hy.nz.gaits === 1 && hy.nz.after.every((r) => r.gait === 'run') && hy.nz.after.every((r, i, arr) => i === 0 || r.vx >= arr[i - 1].vx) && hy.nz.worst <= N.aRate + 1e-6, msg: `${N.THR} plus or minus 0.04 of seeded noise for 150 steps: runs from step ${hy.nz.first} and never leaves run (${hy.nz.gaits} gait after), speed never falls; the biggest change in speed in a step is ${hy.nz.worst.toFixed(3)} KL/s (want at most the accel rate ${N.aRate.toFixed(3)}; the old hard edge swung it by the decel rate ${N.dRate.toFixed(3)})` });
+  items.push({ ok: hy.alt.run && hy.alt.worst <= N.aRate + 1e-6, msg: `${(N.THR - 0.01).toFixed(2)} and ${N.THR} alternating: once running it stays at ${N.RUN} (worst step ${hy.alt.worst.toFixed(3)} KL/s)` });
+  items.push({ ok: hy.dzn.gaits.length === 1 && hy.dzn.gaits[0] === 'walk' && hy.dzn.minVx === N.WALK && hy.dzn.worst <= N.aRate + 1e-6, msg: `${(dz - 0.01).toFixed(2)} and ${(dz + 0.01).toFixed(2)} alternating across the dead zone ${dz}: walks without ever stopping (gaits ${hy.dzn.gaits.join(',')}, slowest ${hy.dzn.minVx} after settling, worst step ${hy.dzn.worst.toFixed(3)})` });
+  items.push({ ok: hy.still.gaits.length === 1 && hy.still.gaits[0] === 'idle' && hy.still.maxVx === 0, msg: `a stick that never goes over the dead zone (${(REL - 0.01).toFixed(2)} and ${dz}) never starts: gaits ${hy.still.gaits.join(',')}, top speed ${hy.still.maxVx}` });
+  items.push({ ok: hy.band.walk && hy.band.inBand && hy.band.stopped && hy.from0, msg: `release band: a walking stick eased to ${((REL + dz) / 2).toFixed(3)} (between deadzoneRelease ${REL} and deadzone ${dz}) keeps walking (${hy.band.inBand}); under ${REL} it stops (${hy.band.stopped}); the same figure from rest does not start (${hy.from0})` });
   items.push(noErrors(errors));
   return checkAll(items);
 }
 
-// 53. Facing decides the Headbutt and the throw: Left lunges left, a throw goes the way the brothers face, the facing
-// flips on the input frame, and a thrown box is not scooped again for rescoopLockS.
+// 53. Facing decides the Headbutt and the throw: Left lunges left, a light object is shoved the way the head goes (left
+// as well as right), a throw goes the way the brothers face, the facing flips on the input frame, and a thrown box is not
+// scooped again for rescoopLockS.
 async function t53(browser) {
   const { page, errors } = await new99(browser, { cfg: { stand: true, startX: 30 } });
   const TU = await moveTuningOf(page);
@@ -3180,6 +3244,30 @@ async function t53(browser) {
   const lastLunge = lunge[lunge.length - 1];
   const during = r.rows.filter((s) => s.phase !== 'none');
   const after = r.rows[r.rows.length - 1];
+  // A left Headbutt shoves the dish at x 100 (x 100 to 102.4) to the LEFT, away from the brothers, by the same tuned
+  // distance a right one shoves it right (test 36). They come from the right of it and the lunge holds them at its back edge.
+  const sh = await new99(browser, { cfg: { stand: true, startX: 108 } });
+  const sl = await sh.page.evaluate(() => {
+    const T = __t;
+    const w = BB.state().player.width;
+    const dish = (s) => { const a = s.ahead.find((q) => q.kind === 'ledge' && Math.abs(q.x - 100) < 4); return a ? { x: a.x, w: a.width } : null; };
+    T.adv(2);
+    T.set({ left: true });
+    for (let i = 0; i < 600 && BB.state().player.x > 102.4 + w / 2 + 0.8; i++) T.adv(1);
+    T.set(); T.adv(20);
+    const before = dish(BB.state());
+    const facing = BB.state().player.facing;
+    const n0 = BB.events.length;
+    T.press({ special: true });
+    let last = before, minGap = Infinity;
+    for (let i = 0; i < 45; i++) {
+      T.adv(1);
+      const s = BB.state(), d = dish(s);
+      if (d) { last = d; minGap = Math.min(minGap, s.player.x - w / 2 - (d.x + d.w)); }
+    }
+    return { before, last, facing, minGap, x: BB.state().player.x, w, shoves: T.ev('shove', n0).map((e) => e.data), bonks: T.ev('headbutt-bonk', n0).length, smashes: T.ev('smash', n0).length };
+  });
+  const shoveWant = (TU.hb.shoveKLs / 60) * (TU.hb.shoveFrames + 1) / 2;
   // Throws on Level 1 (matchbox mb3 at x 240; Level 1 has no Headbutt, so a plain Level 1 start is the throw rig).
   const g1 = await newGame(browser, { opts: { startX: 236 } });
   const th = await g1.page.evaluate(({ NONE }) => {
@@ -3223,11 +3311,13 @@ async function t53(browser) {
     { ok: r.facingBefore === 'left' && lunge.length === TU.hb.activeFrames && lunge.every((s) => near(s.vx, -TU.hb.speedKLs, 0.01)), msg: `facing ${r.facingBefore}: Special lunges left, ${lunge.length} lunge steps at vx -${TU.hb.speedKLs} (want activeFrames ${TU.hb.activeFrames})` },
     { ok: near(lastLunge.x - r.x0, -wantDist, 0.005), msg: `left lunge distance ${(lastLunge.x - r.x0).toFixed(4)} KL (want -speedKLs ${TU.hb.speedKLs} x ${TU.hb.activeFrames} / 60 = -${wantDist.toFixed(4)})` },
     { ok: during.every((s) => s.facing === 'left') && after.facing === 'right', msg: `Right held through the lunge and recover does not turn him round (facing left on all ${during.length} steps of the move); the facing follows the stick once it is over (${after.facing})` },
+    { ok: sl.facing === 'left' && sl.shoves.length === 1 && sl.shoves[0].id === 'dish1' && sl.bonks === 0 && sl.smashes === 0 && sl.before && sl.last && near(sl.last.x - sl.before.x, -shoveWant, 0.01), msg: `facing ${sl.facing}: the left Headbutt shoves the dish ${sl.before && sl.last ? (sl.last.x - sl.before.x).toFixed(3) : 'n/a'} KL (want -${shoveWant.toFixed(3)}: shoveKLs ${TU.hb.shoveKLs} slowing to 0 over ${TU.hb.shoveFrames} steps, away from the brothers); ${sl.shoves.length} shove, ${sl.bonks} bonk, ${sl.smashes} smash` },
+    { ok: sl.minGap >= -0.001 && sl.minGap <= 0.05, msg: `the head caught the dish up (closest gap ${sl.minGap.toFixed(3)} KL, want within 0.05 of touching) and was held at its right edge, never past it (never below -0.001); the dish keeps sliding after the lunge, so they end ${(sl.x - sl.w / 2 - (sl.last.x + sl.last.w)).toFixed(3)} KL apart` },
     { ok: th.heldR && th.heldR.id === 'mb3' && th.right.ev.length === 1 && th.right.ev[0] === V && th.right.facing === 'right', msg: `facing right: the throw goes right, vx ${th.right.ev[0]} (forwardKLs ${V}); the box in flight: ${th.right.thrown.join(',')}` },
     { ok: th.leftFacing === 'left' && th.left.ev.length === 1 && th.left.ev[0] === -V, msg: `facing left (stick let go): the throw goes left, vx ${th.left.ev[0]} (want ${-V}); the box in flight: ${th.left.thrown.join(',')}` },
     { ok: th.same.ev.length === 1 && th.same.ev[0] === -V && th.same.facing === 'left', msg: `Left and Throw on one step: the facing flips on the input frame and the throw goes left (vx ${th.same.ev[0]})` },
     { ok: th.down.air && th.down.downEv.length === 1 && th.down.downEv[0] === 0 && th.down.landedAt > 0 && th.down.landedAt < lockF - 5 && Math.abs(th.down.heldAt - lockF) <= 1, msg: `throw down in the air: the box lies under the brothers from step ${th.down.landedAt} but is not scooped until step ${th.down.heldAt} (rescoopLockS ${TU.throw.rescoopLockS} s = ${lockF} steps)` },
-    noErrors([...errors, ...g1.errors]),
+    noErrors([...errors, ...g1.errors, ...sh.errors]),
   ]);
 }
 
@@ -3494,6 +3584,70 @@ async function t57(browser) {
   ]);
 }
 
+// 58. The touch buttons never cover the action. The camera keeps the player 0.40 of the way across (facing right) or 0.60
+// (facing left) and shows leadAheadFrac of the view ahead of him, so a button in the middle of the screen sits on his feet
+// or on the floor and pits he is about to cross. For every button of the touch layer, in both hands, facing both ways, at
+// several phone and iPad landscape sizes: its box must not meet the player's box, nor the lane ahead of him (from his
+// front edge, camera.warningS x run.runKLs ahead, the warning distance a hazard needs; from the floor up to the top of a
+// full jump, so the floor strip with the pits is in it).
+async function t58(browser) {
+  const SIZES = [[844, 390], [812, 375], [896, 414], [932, 430], [667, 375], [1180, 820]];
+  const BUTTONS = ['jump', 'special', 'throw', 'swap', 'purr', 'pause'];
+  const items = [];
+  const errs = [];
+  for (const [w, h] of SIZES) {
+    const bad = [];
+    let seen = 0;
+    let band = null;
+    for (const lefty of [false, true]) {
+      const g = await newGame(browser, { start: false, init: T99_INIT, viewport: { width: w, height: h } });
+      errs.push(...g.errors);
+      const TU = await g.page.evaluate(() => JSON.parse(JSON.stringify({ cam: BB.tuning.camera, run: BB.tuning.run, body: BB.tuning.body })));
+      const lanePx = (TU.cam.warningS * TU.run.runKLs * w) / 30;
+      for (const facing of ['right', 'left']) {
+        const r = await g.page.evaluate(({ lefty, facing }) => {
+          const T = __t;
+          BB.options({ leftHanded: lefty });
+          T.start({ stand: true, startX: 40 });
+          T.adv(2);
+          if (facing === 'left') { T.set({ left: true }); T.adv(4); T.set(); }
+          T.adv(150);                                    // the lead mirrors after turnHoldS and pans over turnPanS: settled long before this
+          const s = BB.state();
+          const btn = {};
+          for (const id of ['jump', 'special', 'throw', 'swap', 'purr', 'pause']) {
+            const e = document.querySelector('[data-testid="btn-' + id + '"]');
+            const b = e ? e.getBoundingClientRect() : null;
+            btn[id] = b && b.width > 0 && b.height > 0 && getComputedStyle(e).visibility !== 'hidden' && !e.hidden ? [b.left, b.top, b.right, b.bottom] : null;
+          }
+          return { x: s.player.x, bw: s.player.width, grounded: s.player.grounded, cam: s.camera, btn, W: innerWidth, H: innerHeight, layer: document.querySelector('[data-testid="touch-layer"]').hidden === false, lefty: document.querySelector('[data-testid="touch-layer"]').classList.contains('lefty') };
+        }, { lefty, facing });
+        const kl = r.W / 30;
+        const px = (r.x - r.cam.x) * kl;
+        const feetY = r.H * (1 - TU.cam.groundFromBottomFrac);
+        const dir = facing === 'right' ? 1 : -1;
+        const front = px + dir * (r.bw / 2) * kl;
+        const player = [px - (r.bw / 2) * kl, feetY - TU.body.heightKL * kl, px + (r.bw / 2) * kl, feetY];
+        const top = feetY - (JUMP.floatOn.apex + TU.body.heightKL) * kl;
+        const lane = dir > 0 ? [front, top, front + lanePx, r.H] : [front - lanePx, top, front, r.H];
+        const wantPx = (facing === 'right' ? 1 - TU.cam.leadAheadFrac : TU.cam.leadAheadFrac) * r.W;
+        if (!r.layer || r.lefty !== lefty || r.cam.facing !== facing || !r.grounded || Math.abs(px - wantPx) > 0.01 * r.W) bad.push(`${lefty ? 'left' : 'right'}-hand facing ${facing}: rig not as intended (layer ${r.layer}, lefty ${r.lefty}, camera ${r.cam.facing}, grounded ${r.grounded}, player at ${px.toFixed(0)} px, want ${wantPx.toFixed(0)})`);
+        const meets = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+        for (const id of BUTTONS) {
+          const b = r.btn[id];
+          if (!b) { bad.push(`${id} has no box`); continue; }
+          seen++;
+          if (meets(b, player)) bad.push(`${lefty ? 'left' : 'right'}-hand facing ${facing}: ${id} [${b.map((v) => Math.round(v)).join(',')}] covers the player [${player.map((v) => Math.round(v)).join(',')}]`);
+          if (meets(b, lane)) bad.push(`${lefty ? 'left' : 'right'}-hand facing ${facing}: ${id} [${b.map((v) => Math.round(v)).join(',')}] covers the lane ahead [${lane.map((v) => Math.round(v)).join(',')}]`);
+        }
+        band = band ? [Math.min(band[0], player[0], lane[0]), Math.max(band[1], player[2], lane[2])] : [Math.min(player[0], lane[0]), Math.max(player[2], lane[2])];
+      }
+    }
+    items.push({ ok: bad.length === 0 && seen === BUTTONS.length * 4, msg: `${w}x${h}: ${seen} button boxes (6 buttons, right and left hand, facing right and left) clear of the player and the lane ahead, which together span x ${band ? Math.round(band[0]) : '?'} to ${band ? Math.round(band[1]) : '?'} px${bad.length ? ' | ' + bad.slice(0, 4).join(' | ') : ''}` });
+  }
+  items.push(noErrors(errs));
+  return checkAll(items);
+}
+
 // Runner ----------------------------------------------------------------------------
 
 const TESTS = [
@@ -3548,12 +3702,13 @@ const TESTS = [
   { n: 49, name: 'Purr chord is Special while Swap is held; Special then Swap is a plain Swap', run: t49 },
   { n: 50, name: 'Movement: no input stands still; the facing is kept; the left edge stops him', run: t50 },
   { n: 51, name: 'Movement: time to top speed, stop distance, turn-around, walk and air control match tuning', run: t51 },
-  { n: 52, name: 'Movement: stick dead zone, walk under 0.5 and run from 0.5, either way; keys and booleans run', run: t52 },
+  { n: 52, name: 'Movement: stick dead zone, walk under 0.5 and run from 0.5 (both edges sticky: no chatter), either way; keys and booleans run', run: t52 },
   { n: 53, name: 'Facing: Headbutt and throw go the way he faces; a thrown box is not rescooped for 0.5 s', run: t53 },
   { n: 54, name: 'Camera: leads 60% ahead in the facing direction, mirrors after a held turn, 50/50 in a chase', run: t54 },
   { n: 55, name: 'Hush as a slow wall: creep, leash, night-light and Purr Dash pushes, the marked chase, Pause Hush', run: t55 },
   { n: 56, name: 'Game speed 50% leaves manual speeds, turns and the Hush creep unchanged step for step', run: t56 },
   { n: 57, name: 'oneThumb is gone; an old save that holds it loads and drops it', run: t57 },
+  { n: 58, name: 'Touch buttons stay out of the player box and the lane ahead (both hands, both facings, six sizes)', run: t58 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;
@@ -3598,7 +3753,7 @@ async function main() {
     : null;
   const picked = TESTS.filter((t) => !only || only.has(t.n));
   if (!picked.length) {
-    console.error('No tests selected. Use --only with numbers from 1 to 57.');
+    console.error('No tests selected. Use --only with numbers from 1 to 58.');
     process.exitCode = 2;
     return;
   }

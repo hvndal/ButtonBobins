@@ -17,13 +17,14 @@ window.BB_TUNING = Object.freeze({
   "runKLs": 5.0,
   "walkKLs": 2.5,
   "stickThreshold": 0.5,
+  "stickReleaseThreshold": 0.4,
   "groundAccelS": 0.083,
   "groundDecelS": 0.05,
   "turnS": 0.1,
   "airControlRatio": 0.65,
   "airReleaseDecelS": 0.3,
   "skidSpeedFrac": 0.8,
-  "note": "MANUAL MOVEMENT (owner decision, docs/design.md 'How it plays'): the game is not an auto-runner; the player steers. Read by web-playtest/game.js since the Movement task (the old trotKLs, sprintKLs, groundBlendS, releaseToRunS and the 0.5 airControlRatio are deleted). runKLs 5.0 is the top speed, so every gap budgeted at run pace still holds. stickThreshold 0.5 is the walk-to-run step: stick 0.15 (input.deadzone) to 0.5 walks at walkKLs, 0.5 and up runs at runKLs; keyboard and d-pad are digital and always run. FROM the audit: groundAccelS 0.083 is 0 to top speed in 5 frames (variable-audit 07.3, Celeste); airControlRatio 0.65 is Celeste's figure inside the audit's 0.5 to 0.7 range (08.6). The air has no 'never below trot' floor, so the air can stop or reverse. NOT in the audit, so PROPOSALS to tune by feel: walkKLs (half of top speed; a walking jump is about 1.95 KL, too short for a saucer gap, so a gap reads as run and jump), groundDecelS (top speed to 0 in 3 frames, close to an instant stop so you can stand on a 2.4 KL saucer), turnS (full speed one way to full speed the other in 6 frames; facing flips on the input frame), airReleaseDecelS (letting go of the stick in the air only bleeds speed, top to 0 in 0.3 s, so a drifting touch thumb does not cut a jump short), skidSpeedFrac (a skid pose is drawn only when speed was above this fraction of top speed; render-only). The engine counts every time as whole fixed steps (round(seconds * 60): 5, 3, 6 and 18) and moves speed by a constant step per frame, so the figures above are exact. Nothing here has been played."
+  "note": "MANUAL MOVEMENT (owner decision, docs/design.md 'How it plays'): the game is not an auto-runner; the player steers. Read by web-playtest/game.js since the Movement task (the old trotKLs, sprintKLs, groundBlendS, releaseToRunS and the 0.5 airControlRatio are deleted). runKLs 5.0 is the top speed, so every gap budgeted at run pace still holds. stickThreshold 0.5 is the walk-to-run step: stick 0.15 (input.deadzone) to 0.5 walks at walkKLs, 0.5 and up runs at runKLs; keyboard and d-pad are digital and always run. FROM the audit: groundAccelS 0.083 is 0 to top speed in 5 frames (variable-audit 07.3, Celeste); airControlRatio 0.65 is Celeste's figure inside the audit's 0.5 to 0.7 range (08.6). The air has no 'never below trot' floor, so the air can stop or reverse. NOT in the audit, so PROPOSALS to tune by feel: walkKLs (half of top speed; a walking jump is about 1.95 KL, too short for a saucer gap, so a gap reads as run and jump), groundDecelS (top speed to 0 in 3 frames, close to an instant stop so you can stand on a 2.4 KL saucer), turnS (full speed one way to full speed the other in 6 frames; facing flips on the input frame), airReleaseDecelS (letting go of the stick in the air only bleeds speed, top to 0 in 0.3 s, so a drifting touch thumb does not cut a jump short), skidSpeedFrac (a skid pose is drawn only when speed was above this fraction of top speed; render-only). The engine counts every time as whole fixed steps (round(seconds * 60): 5, 3, 6 and 18) and moves speed by a constant step per frame, so the figures above are exact.  stickReleaseThreshold 0.4 is the other half of a Schmitt trigger on the walk-to-run step (NOT in the audit, a PROPOSAL): a stick that has reached run (0.5 or more) stays at run until its magnitude drops BELOW 0.4, so a thumb or a worn stick resting near mid-travel does not flip the target speed between 2.5 and 5.0 on noise alone (it would judder the camera, which is locked to the player). The step is still a step, not a blend. Digital input (1.0) is unaffected. Nothing here has been played."
  },
  "jump": {
   "v0KLs": 17.6,
@@ -219,7 +220,9 @@ window.BB_TUNING = Object.freeze({
   "slideSpanFrac": 0.25
  },
  "input": {
-  "deadzone": 0.15
+  "deadzone": 0.15,
+  "deadzoneRelease": 0.1,
+  "note": "deadzone 0.15 is the magnitude a stick must exceed to start moving; deadzoneRelease 0.1 (a PROPOSAL, not in the audit) is the magnitude it must drop BELOW to stop again, so a stick resting at the dead-zone edge does not flip between standing and walking every step. Both are applied in the engine's stick reading (readStick), which sees the raw merged axis; run.stickThreshold and run.stickReleaseThreshold do the same for walk and run."
  },
  "options": {
   "gameSpeeds": [

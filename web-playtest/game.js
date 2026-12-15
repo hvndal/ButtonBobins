@@ -25,7 +25,7 @@
   // number in tuning.json is exactly what the sim does. A_RATE: 0 to top speed in groundAccelS. D_RATE: top speed to 0 in
   // groundDecelS. T_RATE: full speed one way to full speed the other in turnS. R_RATE: letting go in the air, top to 0 in
   // airReleaseDecelS. In the air the accelerate and turn rates are scaled by airControlRatio.
-  var RUN = TU.run.runKLs, WALK = TU.run.walkKLs, STICK = TU.run.stickThreshold;
+  var RUN = TU.run.runKLs, WALK = TU.run.walkKLs, STICK = TU.run.stickThreshold, STICK_REL = TU.run.stickReleaseThreshold;
   var ACCEL_F = Math.max(1, Math.round(TU.run.groundAccelS * FPS));
   var DECEL_F = Math.max(1, Math.round(TU.run.groundDecelS * FPS));
   var TURN_F = Math.max(1, Math.round(TU.run.turnS * FPS));
@@ -108,7 +108,11 @@
   var CAPTION_FRAMES = Math.round(TU.ui.captionS * FPS);
   var SWIPE = TU.touch.swipePx;
   var SLIDE_FRAC = TU.touch.slideSpanFrac;
-  var DEADZONE = TU.input.deadzone;
+  var DEADZONE = TU.input.deadzone, DEADZONE_REL = TU.input.deadzoneRelease;
+  // Both edges of the stick (the dead zone, the walk-to-run step) are Schmitt triggers: enter at the higher figure, leave
+  // only below the lower one. A release figure above its entry figure would make the edge a no-op, so refuse to boot.
+  if (!(DEADZONE_REL > 0 && DEADZONE_REL <= DEADZONE)) throw new Error('tuning input.deadzoneRelease must be in (0, input.deadzone]');
+  if (!(STICK_REL > 0 && STICK_REL <= STICK)) throw new Error('tuning run.stickReleaseThreshold must be in (0, run.stickThreshold]');
   var LEASH = TU.hush.maxBehindKL, NL_PUSH = TU.hush.nightLightPushKL;
   var TURN_HOLD_F = Math.round(TU.camera.turnHoldS * FPS);
   var HUSH = TU.hush;
@@ -472,7 +476,7 @@
 
   function resetPlayer(x) {
     P = {
-      x: x, y: 0, vx: 0, vy: 0, facing: 1, stick: 0, stickX: 0, skid: false, skidOn: false, skidPeak: 0, phase: 0, easeF: 0, turnTo: 0, rescoopUntil: 0, grounded: true, lastGroundF: 0, jumpedSince: false,
+      x: x, y: 0, vx: 0, vy: 0, facing: 1, stick: 0, stickX: 0, moving: false, gaitRun: false, skid: false, skidOn: false, skidPeak: 0, phase: 0, easeF: 0, turnTo: 0, rescoopUntil: 0, grounded: true, lastGroundF: 0, jumpedSince: false,
       airKind: 'none', airF: 0, airtime: 0, apexY: 0, apexT: 0, bufferUntil: -1,
       wallSide: 0, wallTouchF: -999, lockUntil: 0, swapCool: 0, cutDone: false,
       leader: 'button', fluttersLeft: FL_PER_AIRTIME, hbAirLeft: HB_PER_AIR, flut: 0, hoverLeft: 0, pounce: 0, pounceF: 0,
@@ -905,6 +909,7 @@
 
   function shoveEnt(e) {
     e.shoveSer = P.hb.serial; e.shoveLeft = HB_SHOVE_F;
+    e.shoveDir = P.hb.dir;   // it slides the way the head was going: away from the player, left or right
     ev('shove', { id: e.id, kind: e.k, x: round3((e.x0 + e.x1) * 0.5), air: !P.grounded });
     playSfx('pounce-land');
     if (!P.grounded) purrAction('headbutt');
@@ -912,15 +917,20 @@
   }
 
   // A shoved object starts at HB_SHOVE_V and slows to a stop over HB_SHOVE_F steps (a straight-line ease), stopping
-  // early at a solid. It carries whatever stands on it (e.dx).
+  // early at a solid on the side it is travelling toward. It slides the way the Headbutt went (e.shoveDir, 1 right or
+  // -1 left) and carries whatever stands on it (e.dx, signed).
   function shoveStep(e) {
-    var d = HB_SHOVE_V * (e.shoveLeft / HB_SHOVE_F) * DT;
+    var dir = e.shoveDir || 1;
+    var d = HB_SHOVE_V * (e.shoveLeft / HB_SHOVE_F) * DT;   // the distance this step, never negative
     for (var j = 0; j < S.ents.length; j++) {
       var s = S.ents[j];
       if (s === e || !s.solid || s.hidden || s.x0 === undefined) continue;
       if (!(e.y1 > s.y0 + EPS && e.y0 < s.y1 - EPS)) continue;
-      if (s.x0 >= e.x1 - EPS && s.x0 < e.x1 + d) { d = Math.max(0, s.x0 - e.x1); e.shoveLeft = 1; }
+      if (dir > 0) {
+        if (s.x0 >= e.x1 - EPS && s.x0 < e.x1 + d) { d = Math.max(0, s.x0 - e.x1); e.shoveLeft = 1; }
+      } else if (s.x1 <= e.x0 + EPS && s.x1 > e.x0 - d) { d = Math.max(0, e.x0 - s.x1); e.shoveLeft = 1; }
     }
+    d *= dir;
     e.x0 += d; e.x1 += d;
     if (e.x !== undefined) e.x += d;
     e.dx = d;
@@ -1066,13 +1076,19 @@
   }
 
   // The stick, read once at the start of a step, before any press is handled (so a throw or a Headbutt on the same step
-  // goes the way the stick points). A dead zone (input.deadzone), then walk below the threshold and run from it. Keyboard
-  // and d-pad are digital (1.0), so they always run. No input stands still. The facing is the sign of the stick past the
-  // dead zone and is kept when it lets go (SPEC, Movement rules 1 and 2). It is not changed during a Headbutt (lunge,
-  // hit-stop and recover), a wall-kick lock or a Purr Dash.
+  // goes the way the stick points). A dead zone (input.deadzone), then walk below the threshold and run from it. Both
+  // edges are Schmitt triggers on the raw merged axis (P.moving, P.gaitRun are per-player state): motion starts above
+  // input.deadzone and stops only below input.deadzoneRelease; run starts at run.stickThreshold and ends only below
+  // run.stickReleaseThreshold. So a stick resting on an edge cannot flip the target speed on noise (the camera is locked
+  // to the player, so that would judder the whole picture). The step between walk and run is still a step, not a blend.
+  // Keyboard and d-pad are digital (1.0), so they always run. No input stands still. The facing is the sign of the stick
+  // while it is moving and is kept when it lets go (SPEC, Movement rules 1 and 2). It is not changed during a Headbutt
+  // (lunge, hit-stop and recover), a wall-kick lock or a Purr Dash.
   function readStick() {
-    var ax = IN.axisX;
-    P.stickX = Math.abs(ax) > DEADZONE ? ax : 0;
+    var ax = IN.axisX, m = Math.abs(ax);
+    P.moving = P.moving ? m >= DEADZONE_REL : m > DEADZONE;
+    P.gaitRun = P.moving && (P.gaitRun ? m >= STICK_REL : m >= STICK);
+    P.stickX = P.moving ? ax : 0;
     P.stick = Math.abs(P.stickX);
     if (P.stickX !== 0 && P.hb.ph === 0 && P.lockUntil <= S.frame && S.purr.dashLeft <= 0) P.facing = P.stickX > 0 ? 1 : -1;
   }
@@ -1120,7 +1136,7 @@
       vt = P.facing * PU_SPEED;
       if (sx !== 0 && (sx > 0) !== (P.facing > 0)) vt = P.facing * RUN;
     } else {
-      vt = sx === 0 ? 0 : (sx > 0 ? 1 : -1) * (Math.abs(sx) >= STICK ? RUN : WALK);
+      vt = sx === 0 ? 0 : (sx > 0 ? 1 : -1) * (P.gaitRun ? RUN : WALK);
     }
 
     // jump starts: buffer on the ground, coyote after a ledge, wall-kick against a wall
@@ -1569,7 +1585,7 @@
         airtime: round3(P.airtime), leader: P.leader, together: P.rider === 'together', fluttersLeft: P.fluttersLeft, headbuttsLeft: P.hbAirLeft,
         dazed: P.rider !== 'together', apexY: round3(P.apexY), apexT: round3(P.apexT),
         facing: P.facing < 0 ? 'left' : 'right', dir: P.facing,
-        gait: P.stick === 0 ? 'idle' : (P.stick >= STICK ? 'run' : 'walk'), stick: round3(P.stick), skid: P.skid,
+        gait: P.stick === 0 ? 'idle' : (P.gaitRun ? 'run' : 'walk'), stick: round3(P.stick), skid: P.skid,
         width: BODY_W, height: BODY_H, pounce: P.pounce, flutter: P.flut,
         action: P.pounce !== 0 ? 'pounce' : (P.hb.ph !== 0 ? 'headbutt' : (P.flut !== 0 ? 'flutter' : 'none')),
         headbutt: hbInfo()
@@ -2534,7 +2550,9 @@
       if (b[9] && b[9].pressed) m |= M_PAUSE;
       var ax = p.axes && p.axes.length > 0 ? p.axes[0] : 0;
       var ay = p.axes && p.axes.length > 1 ? p.axes[1] : 0;
-      if (Math.abs(ax) > DEADZONE && Math.abs(ax) > Math.abs(x)) x = ax;
+      // X goes through raw: the dead zone and its release (hysteresis) are applied once, in readStick, which needs to see
+      // the stick sitting between the two figures. A stateless cut here would hide exactly that band.
+      if (Math.abs(ax) > Math.abs(x)) x = ax;
       if (Math.abs(ay) > DEADZONE && Math.abs(ay) > Math.abs(y)) y = ay;
     }
     dev.gp = m; dev.gpX = x; dev.gpY = y;

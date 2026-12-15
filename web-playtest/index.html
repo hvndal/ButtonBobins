@@ -91,7 +91,10 @@
   #btn-special { right: 4%; bottom: calc(8% + 112px); width: 72px; height: 72px; }
   /* The Headbutt repeat gap is running: dimmed and dashed (a shape cue as well as a colour). */
   #btn-special.cooling { opacity: 0.55; border-style: dashed; }
-  #btn-throw { left: 42%; bottom: 8%; width: 76px; height: 76px; }
+  /* Throw sits beside Special in the thumb cluster, never in the middle of the screen: the camera keeps the player at 40 percent
+     (facing right) or 60 percent (facing left) of the width, and the lane ahead of him, floor and pits included, is
+     what has to stay in view. Test 58 holds every button out of that player box and lane, both facings, both hands. */
+  #btn-throw { right: calc(4% + 84px); bottom: calc(8% + 110px); width: 76px; height: 76px; }
   #btn-swap { left: 12px; top: 12px; width: 60px; height: 60px; }
   /* Purr Dash: left of Jump, a shape cue (a ring) as well as a colour when it is ready or running. */
   #btn-purr { right: calc(4% + 108px); bottom: 8%; width: 64px; height: 64px; font-size: 11px; line-height: 1.05;
@@ -103,7 +106,7 @@
   #touch-layer.lefty #touch-right { right: auto; left: 0; }
   #touch-layer.lefty #btn-jump { right: auto; left: 4%; }
   #touch-layer.lefty #btn-special { right: auto; left: 4%; }
-  #touch-layer.lefty #btn-throw { left: auto; right: 42%; }
+  #touch-layer.lefty #btn-throw { right: auto; left: calc(4% + 84px); }
   #touch-layer.lefty #btn-swap { left: auto; right: 12px; }
   #touch-layer.lefty #btn-purr { right: auto; left: calc(4% + 108px); }
   #touch-layer.lefty #btn-pause { right: auto; left: 12px; }
