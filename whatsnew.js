@@ -1,0 +1,37 @@
+window.BB_BUILD = {"sha": "23f20f3", "when": "Dec 15 08:40 UTC", "changes": [{"sha": "23f20f3", "when": "Dec 15 08:40", "subject": "Auto-publish the browser build on every push, with a build badge and what's new list"}, {"sha": "ed7571d", "when": "Dec 15 08:01", "subject": "Fix four verifier findings on the manual movement rework"}, {"sha": "973be51", "when": "Dec 15 07:32", "subject": "Movement: tests 50 to 57, test migration, SPEC and BROWSER-TO-SWIFT section 12"}, {"sha": "cbd83cd", "when": "Dec 15 07:17", "subject": "Engine: manual movement replaces auto-run (checkpoint)"}, {"sha": "5580086", "when": "Dec 15 06:06", "subject": "Design change: manual movement, not an auto-runner (docs and tuning only)"}, {"sha": "598af85", "when": "Dec 15 05:25", "subject": "Docs: fix two stale counts after test 49 (BROWSER-TO-SWIFT 33 to 49, SPEC 49 step count)"}, {"sha": "0429f9b", "when": "Dec 15 05:23", "subject": "Web playtest: Special then Swap is a plain Swap, not a Purr Dash chord (test 49)"}, {"sha": "2a2b3a8", "when": "Dec 15 05:02", "subject": "Docs: reword the Purr feedback gaps to match the sources"}, {"sha": "6a46a4e", "when": "Dec 15 05:00", "subject": "Web playtest: fix five verifier findings on Headbutt and Purr, add a level 99 route and tests 47, 48"}, {"sha": "f0dcbd1", "when": "Dec 15 04:25", "subject": "Web playtest: clamp a running lunge when the Purr Dash starts, widen the Level 1 pit test"}, {"sha": "7cd776d", "when": "Dec 15 04:18", "subject": "Web playtest: Headbutt repeat gap, floor pounces no longer fill Purr, Level 1 without Headbutt and Purr"}, {"sha": "3d2df52", "when": "Dec 15 03:25", "subject": "Web playtest: one air Headbutt per airtime (headbutt.perAirtime), found by a chaining probe"}, {"sha": "2e77a94", "when": "Dec 15 03:20", "subject": "Web playtest: Headbutt (Button leading) and Purr meter with Purr Dash, tests 33 to 42"}, {"sha": "4d94052", "when": "Dec 14 21:44", "subject": "Web playtest: Enter on the title with no button focused opens the menu only, not Play"}, {"sha": "7daffc1", "when": "Dec 14 21:20", "subject": "Docs: correct the new-best rule, translation note and known gaps"}, {"sha": "cf98bc7", "when": "Dec 14 21:12", "subject": "Web playtest: tests 22 to 32 for the multi-level shell, SPEC and porting log"}, {"sha": "3976911", "when": "Dec 14 21:01", "subject": "Web playtest: multi-level shell (level meta, menu, level select, results card, save, how to play)"}, {"sha": "4965031", "when": "Dec 14 18:56", "subject": "Web playtest: sprites from the reference art, render-only"}, {"sha": "d22d1f9", "when": "Dec 14 16:25", "subject": "Web playtest: page title and search description for publishing"}, {"sha": "c2933de", "when": "Dec 14 16:18", "subject": "Web playtest: record known gaps in the spec"}, {"sha": "2d94aca", "when": "Dec 14 16:14", "subject": "Web playtest: Level 1 in the browser, acceptance tests, recorded route"}, {"sha": "e90a139", "when": "Dec 14 14:08", "subject": "Web playtest: spec adds ahead field, DOM contract, audio and live hooks"}, {"sha": "cb22e2a", "when": "Dec 14 14:04", "subject": "Web playtest: spec, shared tuning file, generators and audio (WIP)"}, {"sha": "a3abe8e", "when": "Dec 14 08:09", "subject": "Add Button & Bobbin project handoff"}]};
+(function () {
+  var B = window.BB_BUILD;
+  if (!B) return;
+  var box = document.createElement('div');
+  box.id = 'bb-build-badge';
+  box.setAttribute('data-testid', 'build-badge');
+  box.style.cssText = 'position:fixed;left:50%;bottom:2px;transform:translateX(-50%);z-index:99999;' +
+    'font:10px/1.2 system-ui,sans-serif;color:#1c1a2b;background:rgba(255,248,225,.82);' +
+    'border:1px solid #1c1a2b;border-radius:8px;padding:2px 8px;opacity:.75;cursor:pointer;' +
+    'max-width:92vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+  box.textContent = 'build ' + B.sha + ' · ' + B.when + ' · what’s new';
+  var panel = document.createElement('div');
+  panel.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:99999;' +
+    'font:12px/1.35 system-ui,sans-serif;color:#1c1a2b;background:#fff8e1;border:2px solid #1c1a2b;' +
+    'border-radius:10px;padding:8px 10px;width:min(560px,94vw);max-height:60vh;overflow:auto;display:none;';
+  var h = document.createElement('div');
+  h.style.cssText = 'font-weight:700;margin-bottom:4px;';
+  h.textContent = 'Latest changes (newest first)';
+  panel.appendChild(h);
+  B.changes.forEach(function (c) {
+    var r = document.createElement('div');
+    r.style.cssText = 'padding:2px 0;border-top:1px solid rgba(28,26,43,.2);';
+    r.textContent = c.when + '  ' + c.sha + '  ' + c.subject;
+    panel.appendChild(r);
+  });
+  box.addEventListener('click', function (e) {
+    e.stopPropagation();
+    panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+  });
+  ['touchstart', 'pointerdown', 'mousedown'].forEach(function (t) {
+    box.addEventListener(t, function (e) { e.stopPropagation(); });
+    panel.addEventListener(t, function (e) { e.stopPropagation(); });
+  });
+  document.body.appendChild(box);
+  document.body.appendChild(panel);
+})();

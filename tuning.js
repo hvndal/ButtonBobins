@@ -15,12 +15,16 @@ window.BB_TUNING = Object.freeze({
  },
  "run": {
   "runKLs": 5.0,
-  "trotKLs": 3.5,
-  "sprintKLs": 6.5,
+  "walkKLs": 2.5,
   "stickThreshold": 0.5,
-  "groundBlendS": 0.15,
-  "releaseToRunS": 0.2,
-  "airControlRatio": 0.5
+  "stickReleaseThreshold": 0.4,
+  "groundAccelS": 0.083,
+  "groundDecelS": 0.05,
+  "turnS": 0.1,
+  "airControlRatio": 0.65,
+  "airReleaseDecelS": 0.3,
+  "skidSpeedFrac": 0.8,
+  "note": "MANUAL MOVEMENT (owner decision, docs/design.md 'How it plays'): the game is not an auto-runner; the player steers. Read by web-playtest/game.js since the Movement task (the old trotKLs, sprintKLs, groundBlendS, releaseToRunS and the 0.5 airControlRatio are deleted). runKLs 5.0 is the top speed, so every gap budgeted at run pace still holds. stickThreshold 0.5 is the walk-to-run step: stick 0.15 (input.deadzone) to 0.5 walks at walkKLs, 0.5 and up runs at runKLs; keyboard and d-pad are digital and always run. FROM the audit: groundAccelS 0.083 is 0 to top speed in 5 frames (variable-audit 07.3, Celeste); airControlRatio 0.65 is Celeste's figure inside the audit's 0.5 to 0.7 range (08.6). The air has no 'never below trot' floor, so the air can stop or reverse. NOT in the audit, so PROPOSALS to tune by feel: walkKLs (half of top speed; a walking jump is about 1.95 KL, too short for a saucer gap, so a gap reads as run and jump), groundDecelS (top speed to 0 in 3 frames, close to an instant stop so you can stand on a 2.4 KL saucer), turnS (full speed one way to full speed the other in 6 frames; facing flips on the input frame), airReleaseDecelS (letting go of the stick in the air only bleeds speed, top to 0 in 0.3 s, so a drifting touch thumb does not cut a jump short), skidSpeedFrac (a skid pose is drawn only when speed was above this fraction of top speed; render-only). The engine counts every time as whole fixed steps (round(seconds * 60): 5, 3, 6 and 18) and moves speed by a constant step per frame, so the figures above are exact.  stickReleaseThreshold 0.4 is the other half of a Schmitt trigger on the walk-to-run step (NOT in the audit, a PROPOSAL): a stick that has reached run (0.5 or more) stays at run until its magnitude drops BELOW 0.4, so a thumb or a worn stick resting near mid-travel does not flip the target speed between 2.5 and 5.0 on noise alone (it would judder the camera, which is locked to the player). The step is still a step, not a blend. Digital input (1.0) is unaffected. Nothing here has been played."
  },
  "jump": {
   "v0KLs": 17.6,
@@ -69,11 +73,42 @@ window.BB_TUNING = Object.freeze({
   "carryLimit": 1,
   "lobAngleDeg": 45,
   "carryGapKL": 0.1,
-  "hitstopFrames": 3
+  "hitstopFrames": 3,
+  "rescoopLockS": 0.5,
+  "note": "rescoopLockS 0.5 is variable-audit 'Input conflicts' (disable auto-scoop for 0.5 s after a Toss input), applied here to every throw: after a throw input nothing is scooped for this long, so a throw straight down in the air, or one at a wall, cannot be taken back at once by the box landing on the brothers. Under manual movement the brothers can stand still where the box lands."
  },
  "swap": {
   "bufferS": 0.1,
   "cooldownS": 0.2
+ },
+ "headbutt": {
+  "activeFrames": 10,
+  "speedKLs": 12.0,
+  "recoverFrames": 8,
+  "reachKL": 0.6,
+  "holdHeightInAir": true,
+  "perAirtime": 1,
+  "repeatFrames": 72,
+  "hitstopFrames": 3,
+  "smearFrames": 2,
+  "shoveKLs": 9.0,
+  "shoveFrames": 18,
+  "refuseFrames": 24,
+  "kickKL": 0.15,
+  "kickFrames": 6,
+  "crumbFrames": 24,
+  "note": "Button leading only; the leader decides the move (design.md Moves: 'a short charging dash that smashes sugar crusts, crates and webs'). FROM the audit: it launches on frame 1 with no wind-up (variable-audit 'Takeoff response'), hit-stop 3 frames (typical 2 to 6; same figure as pounce and throw), and 1 to 2 smear frames ('Smear frames'; smearFrames is render-only). NOT in the audit, so these are PROPOSALS to be tuned by feel: activeFrames, speedKLs (lunge distance = speedKLs * activeFrames / 60 = 2.0 KL), recoverFrames (the stumble after a lunge, and after a bonk), repeatFrames (the least steps from one Headbutt start to the next, ground or air; the engine never lets it be below activeFrames + recoverFrames. Chosen by measuring, because with only the recover in the way, pressing Special on every available step covered 9.9 KL/s on flat ground, 10.1 at the old sprint pace (6.5, since removed) and 10.7 hopping with an air Headbutt on every hop, above the Purr Dash (8.0) and the audit's 1.6x cap of 8.0 = run * purr.dashSpeedMult. At 72 the worst measured mash is 7.80 KL/s (old sprint hop); 60 gives 7.97, 48 gives 8.40. During a Purr Dash the lunge is capped at the dash speed, and a lunge already running when the dash starts is brought down to it), reachKL (how far in front of the body a hit lands), holdHeightInAir (gravity is held off for the lunge so an air Headbutt goes straight, as the Level 2 'swap mid-air at the end of a Flutter' beat needs), perAirtime (how many Headbutts one airtime allows, like Flutter's perAirtime; refreshed on landing, wall-kick, a bounce or a jump; without it an air Headbutt could be chained to cross any pit: measured 6 in a row, 20 KL from one jump apex; with repeatFrames it only matters for airtimes longer than the gap), shoveKLs and shoveFrames (a shoved light object starts at shoveKLs and slows to a stop over shoveFrames), refuseFrames (the visible refusal when Bobbin leads; render-only), kickKL and kickFrames (the camera kick on a smash; render-only and skipped under Reduce shake), crumbFrames (how long the smash crumbs show; render-only). The lunge frames do not count down during hit-stop."
+ },
+ "purr": {
+  "steps": 3,
+  "actionsPerStep": 2,
+  "longPressS": 0.3,
+  "dashDurationS": 3.0,
+  "dashSpeedMult": 1.6,
+  "dashEaseOutS": 0.4,
+  "hushPushKL": 10.0,
+  "auraFrames": 30,
+  "note": "Chaining actions in the air without touching the floor (a pounce on the plain floor is touching it) or getting hit fills the meter (design.md 'Purr meter'). FROM the audit: the glow fills in 3 visible steps ('Hidden meters': steps = 3), the only long-press anchor is 0.3 s ('Input conflicts': Toss on hold X for 0.3 s; reused for the Swap hold, longPressS), speed eases back to the state speed over 0.4 s after a Purr Dash ('Momentum conservation': dashEaseOutS) and the speed is capped at 1.6x base (dashSpeedMult times runKLs). design.md gives 'a few seconds of golden speed': dashDurationS 3.0 is the reading of that. NOT in the audit, so PROPOSALS: actionsPerStep (air actions that bank one step; wall-kick, Flutter, a pounce bounce and a Headbutt hit each count once. A pounce counts only where the surface it lands on reacts to it (the kind's onPounce, not returning false); a pounce on plain floor ends the chain instead), hushPushKL (how far the Hush front is blown back when the dash starts), auraFrames (render-only pulse period of the glow)."
  },
  "rider": {
   "dazedS": 3.0,
@@ -82,20 +117,39 @@ window.BB_TUNING = Object.freeze({
   "dazedBobPeriodFrames": 6
  },
  "camera": {
-  "leadRun": 0.6,
-  "leadSprint": 0.65,
-  "leadTrot": 0.55,
+  "leadAheadFrac": 0.6,
   "leadEaseS": 0.4,
+  "turnPanS": 0.6,
+  "turnHoldS": 0.2,
   "vertSnapS": 0.25,
   "vertFreeFrac": 0.3,
   "chaseLead": 0.5,
   "groundFromBottomFrac": 0.2,
   "kittenHeightFrac": 0.08,
   "minKittenHeightFrac": 0.04,
-  "warningS": 1.5
+  "warningS": 1.5,
+  "note": "MANUAL MOVEMENT. Read by web-playtest/game.js since the Movement task (leadRun, leadSprint and leadTrot are deleted). leadAheadFrac is the fraction of the 30 KL view that lies AHEAD of the player in the facing direction, so 0.60 is 18 KL ahead and 12 KL behind (design.md 'leads 60% ahead'): facing right the player sits 0.40 of the way from the left edge, facing left 0.60. (The old leadRun 0.60 put the player 0.60 from the LEFT edge, which was only 12 KL ahead: the same number in a different frame.) A hazard 18 KL away at 5 KL/s gives 3.6 s of sight, over warningS 1.5; at Purr Dash speed 8.0 it gives 2.25 s. turnPanS 0.6 is variable-audit 10.4: on reversal the lead mirrors with a 0.6 s pan. turnHoldS 0.2 is a PROPOSAL: the camera mirrors only after the new facing has been held that long, so quick taps back do not swing the frame. Standing still keeps the last facing's lead (no recentring). chaseLead 0.50 is the 50/50 frame in marked chases and ignores the facing, so there is no pan. leadEaseS 0.4 is the ease into and out of the chase frame. vertSnapS, vertFreeFrac, groundFromBottomFrac, kittenHeightFrac, minKittenHeightFrac and warningS are unchanged. The engine now eases the camera in the fixed step (not once per drawn frame), so the camera follows the game-speed assist and a test can read it from BB.state().camera."
  },
  "beat": {
-  "bpmLevel1": 112,
+  "bpmByLevel": {
+   "1": 112,
+   "2": 96,
+   "3": 140,
+   "4": 168,
+   "5": 150,
+   "6": 120,
+   "7": 128,
+   "8": 76,
+   "9": 130,
+   "10": 132,
+   "11": 116,
+   "12": 90,
+   "13": 104,
+   "14": 120,
+   "15": 120,
+   "99": 96
+  },
+  "bpmNote": "Starting tempo per level, from the level-script headers in docs/design.md. Levels 8 (76 rising to 100), 12 (records at 90, 120, 150) and 15 (120 pushed toward 160) change tempo mid-level; the browser build holds the starting tempo. Key \"99\" is the browser test-only level (web-playtest/level99.js, never a shipped level; Swift ignores it); it borrows Level 2's tempo.",
   "goldenWindowMs": 80,
   "goodWindowMs": 150,
   "assistWindowMs": 200
@@ -111,7 +165,9 @@ window.BB_TUNING = Object.freeze({
  },
  "hush": {
   "startBehindKL": 30,
-  "creepKLs": 4.2,
+  "creepKLs": 2.0,
+  "maxBehindKL": 30,
+  "nightLightPushKL": 30,
   "chaseKLs": 4.8,
   "chaseLastKL": 175,
   "chaseGapKL": 12,
@@ -125,7 +181,8 @@ window.BB_TUNING = Object.freeze({
    0.3,
    0.2
   ],
-  "hissWithinKL": 8
+  "hissWithinKL": 8,
+  "note": "MANUAL MOVEMENT: the Hush is a slow advancing wall that punishes dawdling gently, not a constant chase. Read by web-playtest/game.js since the Movement task (creepKLs was 4.2). creepKLs 2.0: standing still gives 15 s from the 30 KL start gap to contact, 6 s with the front in frame (12 KL behind the player), 4 s of hiss (hissWithinKL 8); at a typical manual pace of about 4 KL/s it catches up only if you stand for more than about 10 s. maxBehindKL is a leash: the front is never more than this far behind the player, so the gentle punishment holds everywhere and not only at the start. The leash gap is maxBehindKL plus any Purr Dash push still banked (a dash pushes the front back hushPushKL and the leash with it, so the push is not undone at once; a night-light respawn and a restart clear it). Pause Hush freezes the creep and the leash together. nightLightPushKL: lighting a night-light sets hush.x = min(hush.x, nightLightX - nightLightPushKL), a full reset back to the leash. startBehindKL 30 is the gap at the level start and at every night-light respawn. chaseKLs applies ONLY in a marked chase set piece (Level 1 from x 625: chaseLastKL 175 before the end, 12 KL gap, camera 50/50). 4.8 is 0.2 KL/s under top speed 5.0, so a player holding run is never caught and gains about 7 KL over the 175 KL stretch; a thumb that walks (under 0.5) is caught in about 5 s; fall back to 4.5 if Level 1 deaths per checkpoint pass 0.5. creepKLs, maxBehindKL, nightLightPushKL and chaseKLs are PROPOSALS from the advisor spec, not from the audit, and nothing here has been played."
  },
  "bunny": {
   "wheezeS": 1.5,
@@ -163,7 +220,9 @@ window.BB_TUNING = Object.freeze({
   "slideSpanFrac": 0.25
  },
  "input": {
-  "deadzone": 0.15
+  "deadzone": 0.15,
+  "deadzoneRelease": 0.1,
+  "note": "deadzone 0.15 is the magnitude a stick must exceed to start moving; deadzoneRelease 0.1 (a PROPOSAL, not in the audit) is the magnitude it must drop BELOW to stop again, so a stick resting at the dead-zone edge does not flip between standing and walking every step. Both are applied in the engine's stick reading (readStick), which sees the raw merged axis; run.stickThreshold and run.stickReleaseThreshold do the same for walk and run."
  },
  "options": {
   "gameSpeeds": [

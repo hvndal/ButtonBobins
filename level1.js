@@ -11,7 +11,6 @@
   var defineKind = EN.defineKind;
   var FPS = TU.physics.fixedHz;
   var DT = 1 / FPS;
-  var BEAT_S = 60 / TU.beat.bpmLevel1;
   var LEVEL_KL = 800;
   // Level geometry (KL)
   var FLOOR_BOTTOM_KL = -20;        // how deep a floor solid reaches, below the view
@@ -206,7 +205,7 @@
     ahead: 'ledge',
     make: function (e) { e.w = e.x1 - e.x0; e.base0 = e.x0; e.dx = 0; },
     step: function (e, E) {
-      var ph = 2 * Math.PI * E.t() / (TU.cup.swingBeats * BEAT_S);
+      var ph = 2 * Math.PI * E.t() / (TU.cup.swingBeats * E.beatS());
       var nx = e.base0 + TU.cup.swingAmpKL * Math.sin(ph);
       e.dx = nx - e.x0; e.x0 = nx; e.x1 = nx + e.w;
     },
@@ -221,8 +220,9 @@
   defineKind('bowl', {
     solid: true,
     ahead: 'ledge',
+    // Returns false once it is cracked, so a second pounce on it is a plain landing (SPEC, Engine hooks: onPounce).
     onPounce: function (e, E) {
-      if (e.cracked) return;
+      if (e.cracked) return false;
       e.cracked = 1;
       for (var i = 0; e.reveals && i < e.reveals.length; i++) E.reveal(e.reveals[i]);
     },
@@ -332,14 +332,10 @@
 
   var L = {
     id: 1,
-    name: 'level.1',
     lengthKL: LEVEL_KL,
-    music: {
-      main: 'act-i-kitchen-foxtrot',
-      chase: 'the-hush-ambient-loop',
-      clear: 'level-clear-jingle',
-      retry: 'retry-jingle'
-    },
+    // Level 1 teaches Swap and Flutter (design.md); the Headbutt and the Purr Dash arrive in Level 2. Without this a
+    // run jump plus an air Headbutt, or a Purr Dash, crosses the finale pit at 770 to 776 with no Flutter.
+    moves: { headbutt: false, purr: false },
     entities: ents
   };
   window.BB_LEVELS = window.BB_LEVELS || {};

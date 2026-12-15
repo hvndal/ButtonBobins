@@ -21,11 +21,18 @@
   var FPS = TU.physics.fixedHz;
   var DT = 1 / FPS;
   var VIEW_W = TU.physics.viewWidthKL;
-  var RUN = TU.run.runKLs, TROT = TU.run.trotKLs, SPRINT = TU.run.sprintKLs, STICK = TU.run.stickThreshold;
-  var GROUND_BLEND = Math.round(TU.run.groundBlendS * FPS);
-  var RELEASE_BLEND = Math.round(TU.run.releaseToRunS * FPS);
-  // Air control: the air rate is the ground rate times airControlRatio, so the blend is stretched by its inverse.
-  var AIR_BLEND = Math.round(TU.run.groundBlendS / TU.run.airControlRatio * FPS);
+  // Manual movement (SPEC, Movement). Every time is whole fixed steps; every speed step is a constant KL/s per step, so a
+  // number in tuning.json is exactly what the sim does. A_RATE: 0 to top speed in groundAccelS. D_RATE: top speed to 0 in
+  // groundDecelS. T_RATE: full speed one way to full speed the other in turnS. R_RATE: letting go in the air, top to 0 in
+  // airReleaseDecelS. In the air the accelerate and turn rates are scaled by airControlRatio.
+  var RUN = TU.run.runKLs, WALK = TU.run.walkKLs, STICK = TU.run.stickThreshold, STICK_REL = TU.run.stickReleaseThreshold;
+  var ACCEL_F = Math.max(1, Math.round(TU.run.groundAccelS * FPS));
+  var DECEL_F = Math.max(1, Math.round(TU.run.groundDecelS * FPS));
+  var TURN_F = Math.max(1, Math.round(TU.run.turnS * FPS));
+  var AIR_REL_F = Math.max(1, Math.round(TU.run.airReleaseDecelS * FPS));
+  var AIR_CTRL = TU.run.airControlRatio;
+  var A_RATE = RUN / ACCEL_F, D_RATE = RUN / DECEL_F, T_RATE = 2 * RUN / TURN_F, R_RATE = RUN / AIR_REL_F;
+  var SKID_FRAC = TU.run.skidSpeedFrac;
   var G_RISE = TU.jump.gRiseKLs2;
   var G_FALL = TU.jump.gRiseKLs2 * TU.jump.fallGravityMult;
   var MAX_FALL = TU.jump.maxFallKLs;
@@ -57,12 +64,39 @@
   var PICK_MULT = TU.throw.pickupBoxMult;
   var LOB_RAD = TU.throw.lobAngleDeg * Math.PI / 180;
   var SWAP_COOL = Math.round(TU.swap.cooldownS * FPS);
+  // Headbutt and Purr (tuning.json headbutt, purr). Every number is in frames, KL or KL/s of the fixed step,
+  // so the game-speed and extra-hit assists cannot change them.
+  var HB = TU.headbutt, PU = TU.purr;
+  var HB_ACTIVE = HB.activeFrames;
+  var HB_SPEED = HB.speedKLs;
+  var HB_REC = HB.recoverFrames;
+  var HB_REACH = HB.reachKL;
+  var HB_PER_AIR = HB.perAirtime;   // Headbutts per airtime, like Flutter's perAirtime
+  var HB_STOP = HB.hitstopFrames;
+  var HB_SMEAR = HB.smearFrames;
+  var HB_SHOVE_V = HB.shoveKLs;
+  var HB_SHOVE_F = HB.shoveFrames;
+  var HB_REFUSE = HB.refuseFrames;
+  var HB_KICK = HB.kickKL;
+  var HB_KICK_F = HB.kickFrames;
+  var HB_CRUMB_F = HB.crumbFrames;
+  // The least number of steps from one Headbutt start to the next. It is never shorter than the lunge plus the recover,
+  // so a retune that makes repeatFrames small cannot let a Headbutt start inside the last one.
+  var HB_GAP = Math.max(HB.repeatFrames, HB_ACTIVE + HB_REC);
+  var PU_STEPS = PU.steps;
+  var PU_PER_STEP = PU.actionsPerStep;
+  var PU_HOLD = Math.round(PU.longPressS * FPS);
+  var PU_DASH_F = Math.round(PU.dashDurationS * FPS);
+  var PU_SPEED = RUN * PU.dashSpeedMult;
+  var PU_EASE = Math.round(PU.dashEaseOutS * FPS);
+  var PU_PUSH = PU.hushPushKL;
+  var PU_AURA = PU.auraFrames;
   var DAZED = Math.round(TU.rider.dazedS * FPS);
   var HIT_GRACE = Math.round(TU.rider.hitGraceS * FPS);
   var BODY_H = TU.body.heightKL;
   var BODY_W = TU.body.widthKL;
   var CAM = TU.camera;
-  var BEAT_S = 60 / TU.beat.bpmLevel1;
+  var META = window.BB_LEVEL_META;
   var COG_RING = Math.round(TU.collect.cogRingS * FPS);
   var DAZED_BOB = TU.rider.dazedBobKL, DAZED_BOB_FRAMES = TU.rider.dazedBobPeriodFrames;
   var MAX_FRAME_S = TU.physics.maxFrameS;
@@ -74,18 +108,25 @@
   var CAPTION_FRAMES = Math.round(TU.ui.captionS * FPS);
   var SWIPE = TU.touch.swipePx;
   var SLIDE_FRAC = TU.touch.slideSpanFrac;
-  var DEADZONE = TU.input.deadzone;
+  var DEADZONE = TU.input.deadzone, DEADZONE_REL = TU.input.deadzoneRelease;
+  // Both edges of the stick (the dead zone, the walk-to-run step) are Schmitt triggers: enter at the higher figure, leave
+  // only below the lower one. A release figure above its entry figure would make the edge a no-op, so refuse to boot.
+  if (!(DEADZONE_REL > 0 && DEADZONE_REL <= DEADZONE)) throw new Error('tuning input.deadzoneRelease must be in (0, input.deadzone]');
+  if (!(STICK_REL > 0 && STICK_REL <= STICK)) throw new Error('tuning run.stickReleaseThreshold must be in (0, run.stickThreshold]');
+  var LEASH = TU.hush.maxBehindKL, NL_PUSH = TU.hush.nightLightPushKL;
+  var TURN_HOLD_F = Math.round(TU.camera.turnHoldS * FPS);
   var HUSH = TU.hush;
   var SPEEDS = TU.options.gameSpeeds;
   var EPS = 1e-6;
   var WK_CONTACT = TU.jump.wallKick.contactInsetKL;
   var CARRY_GAP = TU.throw.carryGapKL;
+  var RESCOOP_F = Math.round(TU.throw.rescoopLockS * FPS);
   var GROUND_FRAC = CAM.groundFromBottomFrac;
   // A first-order ease with time constant tau reaches 95 percent after tau * ln(20).
   var EASE_LOG = Math.log(20);
 
   var M_LEFT = 1, M_RIGHT = 2, M_UP = 4, M_DOWN = 8, M_JUMP = 16, M_SPECIAL = 32;
-  var M_THROW = 64, M_SWAP = 128, M_PAUSE = 256;
+  var M_THROW = 64, M_SWAP = 128, M_PAUSE = 256, M_PURR = 512;
 
   var SFX_CAPTION = {
     'kitten-jump': 'caption.sfx.jump', 'throw': 'caption.sfx.throw', 'pounce-land': 'caption.sfx.land',
@@ -96,26 +137,36 @@
     'old-tock-chime': 'caption.clock', 'hush-wave-loop': 'caption.hush', 'ui-tap': 'caption.sfx.ui_tap',
     'menu-open': 'caption.sfx.menu_open', 'menu-back': 'caption.sfx.menu_back', 'bobbin-happy-chirp': 'caption.sfx.chirp',
     'button-triumph': 'caption.sfx.triumph', 'unlock-door': 'caption.sfx.door',
-    'level-clear-jingle': 'caption.sfx.clear'
+    'level-clear-jingle': 'caption.sfx.clear',
+    'headbutt-dash': 'caption.sfx.headbutt', 'scissor-crunch': 'caption.sfx.smash', 'purr-meter-full': 'caption.sfx.purr_full',
+    'purr-dash': 'caption.sfx.purr_dash', 'bobbin-bark': 'caption.sfx.refuse'
   };
 
   var OPT_KEYS = ['gameSpeed', 'extraHit', 'autoAim', 'pauseHush', 'outlines', 'reduceFlashing', 'reduceShake',
-    'captions', 'leftHanded', 'oneThumb'];
+    'captions', 'leftHanded'];
   var OPT_LABEL = { gameSpeed: 'settings.speed', extraHit: 'settings.extra_hit', autoAim: 'settings.auto_aim',
     pauseHush: 'settings.pause_hush', outlines: 'settings.outlines', reduceFlashing: 'settings.reduce_flash',
-    reduceShake: 'settings.reduce_shake', captions: 'settings.sound_captions', leftHanded: 'settings.left_handed',
-    oneThumb: 'settings.one_thumb' };
+    reduceShake: 'settings.reduce_shake', captions: 'settings.sound_captions', leftHanded: 'settings.left_handed' };
 
-  var O = { gameSpeed: SPEEDS[0], extraHit: false, autoAim: false, pauseHush: false, outlines: false,
-    reduceFlashing: false, reduceShake: false, captions: false, leftHanded: false, oneThumb: false };
+  function defaultOptions() {
+    return { gameSpeed: SPEEDS[0], extraHit: false, autoAim: false, pauseHush: false, outlines: false,
+      reduceFlashing: false, reduceShake: false, captions: false, leftHanded: false };
+  }
+  var O = defaultOptions();
 
   var testMode = false;
   var live = true;
   var EVTS = [];       // BB.events: one array for the page's lifetime, cleared on start
   var TEXTLOG = [];    // BB.textLog: one array for the page's lifetime, cleared on test start
   var textSeen = {};
-  var optOpen = false;       // options screen opened from the title
-  var optFromPause = false;  // options screen opened from the pause overlay
+  var optOpen = false;       // the options overlay is up
+  var optReturn = 'title';   // where its Back button returns: 'title', 'menu' or 'pause'
+  var ui = 'title';          // the screen while no run exists (S is null): 'title', 'menu', 'levels' or 'help'
+  var SV = null;             // the save store (save.js open()): localStorage in a real session, memory in test mode
+  var urlUnlockAll = false;  // ?unlock=all: a session override that is never written to the save
+  var unlockAll = false;     // the override in force now (test mode takes it from start() opts)
+  var optsFromSave = false;  // O holds options read from the real save; a plain test-mode start puts the defaults back
+  var shownScreen = null;    // the screen last shown, so focus moves only when the screen changes
   var lastOpts = {};
   var audioState = { track: null, el: null, unlocked: false, sfxCount: 0, pool: {}, resume: null };
   var K = {};          // kind definitions
@@ -128,6 +179,8 @@
   var pendingMask = 0, pendingDir = -1;
   var dev = { kb: 0, touch: 0, touchAxis: 0, touchDown: 0, gp: 0, gpX: 0, gpY: 0 };
   var script = { mask: 0, axisX: null, axisY: null, dir: -1 };
+  var HB_LISTEN = [];     // level kinds' Headbutt listeners (E.onHeadbutt), registered once when a level file loads
+  var PURR_LISTEN = [];   // and their Purr Dash listeners (E.onPurrDash)
   var touchPtr = {};   // pointerId -> {btn, x0, y0}
   var kbDown = {};
   var rec = null;      // recorded inputs (one entry per fixed step)
@@ -261,7 +314,7 @@
   defineKind('box', {
     ahead: function (e) { return (e.state === 'loose' || e.state === 'falling') ? 'pickup' : null; },
     make: function (e) { e.state = e.hidden ? 'hidden' : 'loose'; e.vx = 0; e.vy = 0; e.travel = 0; },
-    touch: function (e, E) { if (e.state === 'loose' && P.carry < 0 && pickupReach(e)) carry(e); },
+    touch: function (e, E) { if (e.state === 'loose' && P.carry < 0 && S.frame >= P.rescoopUntil && pickupReach(e)) carry(e); },
     style: 'box'
   });
   defineKind('target', {
@@ -301,8 +354,9 @@
     if (P.carry < 0) return;
     var e = S.ents[P.carry];
     P.carry = -1;
-    var vx = THROW_V, vy = 0;
-    if (dir === 1) { vx = THROW_V * Math.cos(LOB_RAD); vy = THROW_V * Math.sin(LOB_RAD); }
+    // A throw goes the way the brothers face (SPEC, Movement rule 2: the facing flips on the input frame).
+    var fc = P.facing, vx = fc * THROW_V, vy = 0;
+    if (dir === 1) { vx = fc * THROW_V * Math.cos(LOB_RAD); vy = THROW_V * Math.sin(LOB_RAD); }
     else if (dir === 2 && !P.grounded) { vx = 0; vy = -THROW_V; }
     if (O.autoAim) {
       var best = null, bd = 1e9;
@@ -311,11 +365,12 @@
         if (!isTarget(t) || t.done || t.hidden) continue;
         var dx = (t.x0 + t.x1) * 0.5 - e.x0, dy = (t.y0 + t.y1) * 0.5 - e.y0;
         var d = Math.sqrt(dx * dx + dy * dy);
-        if (dx > 0 && d < THROW_RANGE && d < bd) { bd = d; best = { dx: dx, dy: dy, d: d }; }
+        if (dx * fc > 0 && d < THROW_RANGE && d < bd) { bd = d; best = { dx: dx, dy: dy, d: d }; }
       }
       if (best) { vx = THROW_V * best.dx / best.d; vy = THROW_V * best.dy / best.d; }
     }
     e.state = 'flying'; e.vx = vx; e.vy = vy; e.travel = 0;
+    P.rescoopUntil = S.frame + RESCOOP_F;   // no auto-scoop for a moment after a throw (variable-audit, Input conflicts)
     ev('throw', { id: e.id, vx: round3(vx), range: THROW_RANGE });
     playSfx('throw');
   }
@@ -377,7 +432,9 @@
     }
   }
 
-  function onTargetHit(t) {
+  // What a hit on a target does to the level: set its flag, reveal or pop what it names, hide itself. A thrown
+  // object (onTargetHit) and a Headbutt smash (smashEnt) share it, so a level file writes the effect once.
+  function applyTargetEffects(t) {
     if (t.setFlag) S.flags[t.setFlag] = true;
     if (t.revealId) { var r = byId(t.revealId); if (r) r.hidden = false; }
     if (t.popId) {
@@ -389,6 +446,10 @@
       }
     }
     if (t.hideSelf) t.hidden = true;
+  }
+
+  function onTargetHit(t) {
+    applyTargetEffects(t);
     var td = K[t.k];
     if (td && td.onHit) td.onHit(t, E);
     playSfx('ui-tap');
@@ -415,12 +476,18 @@
 
   function resetPlayer(x) {
     P = {
-      x: x, y: 0, vx: RUN, vy: 0, grounded: true, lastGroundF: 0, jumpedSince: false,
+      x: x, y: 0, vx: 0, vy: 0, facing: 1, stick: 0, stickX: 0, moving: false, gaitRun: false, skid: false, skidOn: false, skidPeak: 0, phase: 0, easeF: 0, turnTo: 0, rescoopUntil: 0, grounded: true, lastGroundF: 0, jumpedSince: false,
       airKind: 'none', airF: 0, airtime: 0, apexY: 0, apexT: 0, bufferUntil: -1,
       wallSide: 0, wallTouchF: -999, lockUntil: 0, swapCool: 0, cutDone: false,
-      leader: 'button', fluttersLeft: FL_PER_AIRTIME, flut: 0, hoverLeft: 0, pounce: 0, pounceF: 0,
-      speedFrom: RUN, speedTo: RUN, blendStart: 0, blendLen: 1,
-      rider: 'together', dazedUntil: 0, rideEnt: -1, graceUntil: 0, carry: -1
+      leader: 'button', fluttersLeft: FL_PER_AIRTIME, hbAirLeft: HB_PER_AIR, flut: 0, hoverLeft: 0, pounce: 0, pounceF: 0,
+      rider: 'together', dazedUntil: 0, rideEnt: -1, graceUntil: 0, carry: -1,
+      // Headbutt: ph 0 none, 1 lunge, 2 hit-stop, 3 recover. See hbTick.
+      hb: { ph: 0, left: 0, rec: 0, stop: 0, stopNext: 0, age: 0, hits: 0, serial: 0, hold: false, speed: HB_SPEED, dir: 1 },
+      refuseF: 0, swapAt: -999, swapFrom: 'button', swapHold: 0,
+      // First step a new Headbutt may start (HB_GAP after the last start), in S.frame steps.
+      hbNext: 0,
+      // True while a pounce's impact was on a surface that reacted to it, until the bounce counts (or not).
+      pounceReact: false
     };
   }
 
@@ -428,11 +495,15 @@
     var ents = [];
     for (var i = 0; i < S.ents.length; i++) ents.push(cloneObj(S.ents[i]));
     return { idx: idx, x: x, ents: ents, cogs: S.cogs, ribbons: S.ribbons, flags: cloneObj(S.flags),
-      hushX: S.hush.x, hushChase: S.hush.chase, carry: P.carry, leader: P.leader };
+      hushX: S.hush.x, hushChase: S.hush.chase, carry: P.carry, leader: P.leader, purr: S.purr.banked };
   }
 
   function checkpoint(e) {
     S.cpIdx = e.idx;
+    // A night-light blows the Hush back to the leash: its front is never nearer than nightLightPushKL behind the light
+    // (a front already farther back stays where it is), and the Purr Dash pushes banked so far are spent.
+    if (!O.pauseHush) S.hush.x = Math.min(S.hush.x, e.x - NL_PUSH);   // Pause Hush freezes the front where it is
+    S.hush.slack = 0;
     S.cp = snapshot(e.idx, e.x);
     S.spare = O.extraHit ? EXTRA_HITS : 0;
     ev('checkpoint', { x: round3(e.x) });
@@ -448,47 +519,191 @@
       for (var k2 in src) dst[k2] = src[k2];
     }
     S.cogs = cp.cogs; S.ribbons = cp.ribbons; S.flags = cloneObj(cp.flags);
-    S.hush.x = cp.hushX; S.hush.chase = cp.hushChase;
+    S.hush.x = cp.hushX; S.hush.chase = cp.hushChase; S.hush.slack = 0;
     S.hissed = false;   // the Hush hiss may sound again after a restart
+    // Purr: the banked steps come back as they were at the night-light; a chain in progress and a dash end.
+    S.purr.banked = cp.purr; S.purr.chain = 0; S.purr.dashLeft = 0;
+    S.kickUntil = 0; S.fx = [];
     // The hit grace window survives the restart, so a Hush or hazard contact cannot repeat on the spot.
     var keepGrace = P ? P.graceUntil : 0;
     resetPlayer(cp.x);
     P.graceUntil = keepGrace;
+    resetCamera();
     P.carry = cp.carry;
     P.leader = cp.leader;
     S.spare = O.extraHit ? EXTRA_HITS : 0;
     S.restarts++;
     ev('restart', { reason: reason });
     playSfx('respawn-night-light');
-    audioState.resume = S.L.music.main;
-    playTrack(S.L.music.retry, false);
+    audioState.resume = S.music.main;
+    playTrack(S.music.retry, false);
   }
+
+  // Level lookups. Everything that differs from one level to the next comes from here (levels-meta.js,
+  // tuning.json beat.bpmByLevel, the level file), never from a Level 1 constant.
+  function metaRow(id) { return META.levels[id - 1] || null; }
+  function beatSeconds(id) {
+    var bpm = TU.beat.bpmByLevel[String(id)];
+    if (!(bpm > 0)) throw new Error('no tempo for level ' + id + ' in tuning.json beat.bpmByLevel');
+    return 60 / bpm;
+  }
+  // Music for one run: the act loop from the meta row, the shared cues from META.shared. A level file may
+  // override any of the four with its own `music` object.
+  function runMusic(id, L) {
+    var row = metaRow(id), sh = META.shared, o = L.music || {};
+    return { main: o.main || row.music, chase: o.chase || sh.hush, clear: o.clear || sh.clear, retry: o.retry || sh.retry };
+  }
+  function levelRegistered(id) { return !!(window.BB_LEVELS && window.BB_LEVELS[id]); }
 
   function buildRun(levelId, opts) {
     var L = window.BB_LEVELS && window.BB_LEVELS[levelId];
     if (!L) throw new Error('no level ' + levelId);
+    // A level file can ask for no chase (hush: {chase: false}); the Hush then only creeps.
+    var chases = !(L.hush && L.hush.chase === false);
     S = {
       L: L, screen: 'play', frame: 0, simT: 0, flags: {}, ents: [], cogs: 0, ribbons: 0,
       cogTotal: 0, ribbonTotal: 0, cp: null, cpIdx: -1, spare: 0, restarts: 0, hits: 0,
-      hush: { x: -HUSH.startBehindKL, chase: false },
-      chaseX: L.lengthKL - HUSH.chaseLastKL, lengthKL: L.lengthKL, prevMask: 0, prevDown: false,
+      hush: { x: -HUSH.startBehindKL, chase: false, slack: 0 },
+      chaseX: chases ? L.lengthKL - HUSH.chaseLastKL : Infinity, lengthKL: L.lengthKL, prevMask: 0, prevDown: false,
       beatIdx: 0, apexFloat: (opts && opts.apexFloat !== undefined) ? !!opts.apexFloat : TU.jump.apexFloat.enabled,
-      cleared: false, hissed: false
+      cleared: false, hissed: false, beatS: beatSeconds(levelId), music: runMusic(levelId, L),
+      purr: { banked: 0, chain: 0, dashLeft: 0 }, hbSerial: 0, kickUntil: 0, fx: [],
+      // Which of the moves this level has (level file `moves`, each defaults to on). Level 1 teaches Swap and Flutter only.
+      moves: { headbutt: !(L.moves && L.moves.headbutt === false), purr: !(L.moves && L.moves.purr === false) }
     };
     S.ents = makeEntities(L.entities);
     S.ents.forEach(function (e) {
       if (e.k === 'cog') S.cogTotal++;
       if (e.k === 'ribbon') S.ribbonTotal++;
     });
-    resetPlayer(0);
+    // Test mode only: opts.startX begins the run part-way along the level (clamped to the level), so a test can stand
+    // in front of what it wants to try without running the whole way. The Hush starts its usual distance behind.
+    var sx = (testMode && opts && isFinite(opts.startX)) ? Math.max(0, Math.min(Number(opts.startX), L.lengthKL - 1)) : 0;
+    resetPlayer(sx);
+    S.hush.x = sx - HUSH.startBehindKL;
     if (L.onStart) L.onStart(E);
     // Start lamp: no night-light is lit yet, so the restart point is the level start.
-    S.cp = snapshot(-1, 0);
+    S.cp = snapshot(-1, sx);
     S.cpIdx = -1;
+    resetCamera();
     dom.captionUntil = 0;
     dom.captionText = null;
     acc = 0;
-    playTrack(L.music.main, true);
+    playTrack(S.music.main, true);
+  }
+
+  // The clear: ribbon ids come from the ribbons that are done in the entity list right now, so a ribbon lost to a
+  // checkpoint rewind does not count. Time is sim time (S.simT), so it follows the game-speed assist. The merge into
+  // the save is in save.js recordClear.
+  function commitClear() {
+    var ids = [];
+    for (var i = 0; i < S.ents.length; i++) {
+      var e = S.ents[i];
+      if (e.k === 'ribbon' && e.done) ids.push(e.id !== undefined ? String(e.id) : '#' + i);
+    }
+    var res = BB_SAVE.recordClear(SV.data, S.L.id, { cogs: S.cogs, ribbons: ids, timeS: S.simT, hits: S.hits });
+    SV.commit();
+    return {
+      level: S.L.id, cogs: S.cogs, cogTotal: S.cogTotal, ribbons: S.ribbons, ribbonTotal: S.ribbonTotal,
+      ribbonIds: ids, timeS: round3(S.simT), hits: S.hits, restarts: S.restarts,
+      firstClear: res.firstClear, newBestCogs: res.newBestCogs, newBestTime: res.newBestTime, newRibbons: res.newRibbons,
+      nextLevel: nextLevelAfter(S.L.id)
+    };
+  }
+
+  function resultCopy(r) {
+    var c = cloneObj(r);
+    c.ribbonIds = r.ribbonIds.slice();
+    return c;
+  }
+
+  // ---------- moving between screens ----------
+  function resetInputs() {
+    rec = null; replay = null; replayIdx = 0;
+    script = { mask: 0, axisX: null, axisY: null, dir: -1 };
+    pendingMask = 0; pendingDir = -1;
+    dev.kb = 0; dev.touch = 0; dev.touchAxis = 0; dev.touchDown = 0; dev.gp = 0;
+    optOpen = false;
+    view.airWas = false; view.landF = -999;
+  }
+
+  function stopMusic() {
+    audioState.resume = null;
+    audioState.track = null;
+    if (audioState.el) { try { audioState.el.pause(); } catch (e) { /* ignore */ } }
+  }
+
+  // A fresh run of one level from a menu: the same steps as start(), without touching mode or save.
+  function beginRun(levelId, keepEvents) {
+    if (!keepEvents) EVTS.length = 0;
+    resetInputs();
+    buildRun(levelId, lastOpts);
+    showScreen();
+  }
+
+  // Leaves the run for a screen with no run: the level select or the main menu. The music stops.
+  function leaveRun(target) {
+    S = null; P = null;
+    acc = 0;
+    stopMusic();
+    view.camX = 0;
+    dom.captionText = null; dom.captionUntil = 0;
+    optOpen = false;
+    ui = target;
+    showScreen();
+  }
+
+  function goUi(target) { ui = target; showScreen(); }
+
+  function tap(id) { playSfx(id || 'ui-tap'); }
+
+  function openOptions() {
+    var under = currentScreen();
+    optReturn = under === 'pause' ? 'pause' : (under === 'menu' ? 'menu' : 'title');
+    if (under === 'pause' && S) S.screen = 'options';
+    optOpen = true;
+    showScreen();
+  }
+
+  function closeOptions() {
+    if (!optOpen) return;
+    optOpen = false;
+    if (optReturn === 'pause' && S && S.screen === 'options') S.screen = 'pause';
+    showScreen();
+  }
+
+  // Escape steps back out of the screens that have a Back button. In a run it stays the pause key.
+  function escapeBack() {
+    if (optOpen) { closeOptions(); return true; }
+    if (!S && (ui === 'levels' || ui === 'help')) { tap('menu-back'); goUi('menu'); return true; }
+    return false;
+  }
+
+  // ---------- options and the save ----------
+  function applyOptionEffects() {
+    if (audioState.el) { audioState.el.defaultPlaybackRate = O.gameSpeed; audioState.el.playbackRate = O.gameSpeed; }
+    if (dom.ready) applyLeftHanded();
+  }
+
+  // Takes the saved options that are valid (a known key, a boolean, or a speed from tuning). True if any applied.
+  function applySavedOptions(src) {
+    var any = false;
+    for (var i = 0; i < OPT_KEYS.length; i++) {
+      var k = OPT_KEYS[i];
+      if (!src || !(k in src)) continue;
+      if (k === 'gameSpeed') { if (SPEEDS.indexOf(src[k]) >= 0) { O[k] = src[k]; any = true; } }
+      else if (typeof src[k] === 'boolean') { O[k] = src[k]; any = true; }
+    }
+    return any;
+  }
+
+  function resetOptionsToDefaults() {
+    var d = defaultOptions();
+    for (var k in d) O[k] = d[k];
+  }
+
+  function persistOptions() {
+    if (SV && SV.persistent) { SV.data.options = optsCopy(); SV.commit(); }
   }
 
   // Sim-side API for kinds in level1.js.
@@ -496,6 +711,7 @@
     player: function () { return P; },
     frame: function () { return S.frame; },
     t: function () { return S.simT; },
+    beatS: function () { return S.beatS; },   // seconds per beat of this level's tempo (tuning beat.bpmByLevel)
     ents: function () { return S.ents; },
     byId: byId,
     reveal: function (id) { var e = byId(id); if (e) e.hidden = false; return e; },
@@ -513,6 +729,14 @@
       b.hidden = true; b.state = 'gone';
       P.carry = -1;
     },
+    // Headbutt and Purr (SPEC "Headbutt and Purr"). A kind marks itself smashable (def.smashable, optional
+    // def.onSmash and def.smashSfx) or shoveable (def.shove) and the engine does the rest; these two are for a
+    // level that wants to hear about every Headbutt or Purr Dash. Register once, when the level file loads.
+    // fn({type: 'start' | 'smash' | 'shove' | 'bonk', ent, x, air}, E) and fn({x, durationS}, E).
+    onHeadbutt: function (fn) { if (typeof fn === 'function') HB_LISTEN.push(fn); },
+    onPurrDash: function (fn) { if (typeof fn === 'function') PURR_LISTEN.push(fn); },
+    purr: function () { return purrInfo(); },
+    headbutt: function () { return hbInfo(); },
     // Render-only: level kinds draw their sprite through these (false means draw the placeholder).
     sprite: function (name, box) { return drawSprite(name, box); },
     spriteOk: artOk
@@ -535,6 +759,7 @@
     var together = P.rider === 'together';
     if (scripted && !together) return;
     S.hits++;
+    purrBreak('hit');   // an absorbed hit (extra hit assist) breaks the chain exactly like any other
     P.graceUntil = S.frame + HIT_GRACE;
     if (together) { ev('hit', { together: true, action: 'tumble' }); tumble(); return; }
     ev('hit', { together: false, action: 'restart' });
@@ -552,14 +777,248 @@
     P.vy = Math.sqrt(2 * G_RISE * FL_RISE);
     ev('flutter', {});
     playSfx('flutter-hover');
+    purrAction('flutter');
     return true;
   }
 
   function doSwap() {
     if (S.frame < P.swapCool) return;
+    P.swapFrom = P.leader;
     P.leader = P.leader === 'button' ? 'bobbin' : 'button';
+    P.swapAt = S.frame;
     P.swapCool = S.frame + SWAP_COOL;
+    if (P.leader !== 'button') cancelHeadbutt();   // Bobbin cannot headbutt: a lunge in progress ends where it is
     playSfx('swap-brothers');
+  }
+
+  // ---------- Headbutt (Button leading only) ----------
+  // Phases (P.hb.ph): 1 lunge, 2 hit-stop, 3 recover, 0 none. It launches on its first frame with no wind-up
+  // (audit "Takeoff response"). The lunge runs HB_ACTIVE moving steps at HB_SPEED, so its distance is
+  // HB_SPEED * HB_ACTIVE / 60. A smash adds HB_STOP frozen steps (the player stands still, the lunge frames do not
+  // count down); the recover is HB_REC steps, during which no new Headbutt can start. All of it is counted in fixed
+  // steps, so the game-speed and extra-hit assists leave every number as it is.
+  function hbNotify(type, ent) {
+    for (var i = 0; i < HB_LISTEN.length; i++) HB_LISTEN[i]({ type: type, ent: ent || null, x: P.x, air: !P.grounded }, E);
+  }
+
+  function cancelHeadbutt() {
+    var h = P.hb;
+    h.ph = 0; h.left = 0; h.rec = 0; h.stop = 0; h.stopNext = 0; h.hold = false;
+  }
+
+  function startHeadbutt() {
+    var h = P.hb;
+    S.hbSerial++;
+    h.ph = 1; h.left = HB_ACTIVE; h.rec = 0; h.stop = 0; h.stopNext = 0; h.age = 0; h.hits = 0; h.serial = S.hbSerial;
+    h.hold = !P.grounded && !!HB.holdHeightInAir;
+    // The next Headbutt may start HB_GAP steps from this one. Nothing that ends this Headbutt early (a Swap, a pounce,
+    // a wall-kick, a bonk) gives the time back.
+    P.hbNext = S.frame + HB_GAP;
+    // During a Purr Dash the lunge is no faster than the dash: the pair never beats the audit's 1.6x speed cap.
+    h.speed = S.purr.dashLeft > 0 ? Math.min(HB_SPEED, PU_SPEED) : HB_SPEED;
+    P.flut = 0;
+    if (h.hold) P.vy = 0;
+    // Full lunge speed on the first step: no ramp, so the distance is exactly speed times frames.
+    // The lunge goes the way the brothers face and ignores the stick until it ends (SPEC, Movement rule 8).
+    P.lockUntil = 0; P.easeF = 0;
+    h.dir = P.facing;
+    P.vx = h.dir * h.speed;
+    ev('headbutt', { x: round3(P.x), air: !P.grounded });
+    playSfx('headbutt-dash');
+    hbNotify('start', null);
+  }
+
+  // Bobbin leads and the special is pressed on the ground: there is nothing for him to do, so say so, visibly.
+  function refuseHeadbutt() {
+    P.refuseF = HB_REFUSE;
+    ev('headbutt-refused', { reason: 'bobbin' });
+    playSfx('bobbin-bark');
+  }
+
+  // The special button: the leader decides the move.
+  function special() {
+    if (P.pounce !== 0) return;
+    if (P.leader === 'button') {
+      // A level without the Headbutt (Level 1) gives Button nothing to do here, and says nothing about it.
+      if (!S.moves.headbutt) return;
+      if (P.hb.ph !== 0) return;
+      // Too soon after the last Headbutt: nothing happens, and the air allowance below is not spent.
+      if (S.frame < P.hbNext) return;
+      // Airborne, a Headbutt is spent like a Flutter: HB_PER_AIR per airtime, refreshed where Flutter is (landing,
+      // a jump, wall-kick, bounce). Otherwise it could be chained across any pit. A press while spent does nothing.
+      if (!P.grounded) { if (P.hbAirLeft <= 0) return; P.hbAirLeft--; }
+      startHeadbutt();
+      return;
+    }
+    if (!P.grounded) tryFlutter();
+    // A level without the Headbutt (Level 1) teaches no Headbutt, so Bobbin is not refused for one either: the press on
+    // the ground does nothing there, exactly as before the move existed.
+    else if (S.moves.headbutt) refuseHeadbutt();
+  }
+
+  // Start of a step: moves the Headbutt through its phases. True when this is a hit-stop step (the player stands still).
+  function hbTick(jumpP) {
+    var h = P.hb;
+    if (h.ph === 0) return false;
+    h.age++;
+    if (h.stopNext > 0) { h.ph = 2; h.stop = h.stopNext; h.stopNext = 0; }
+    if (h.ph === 2) {
+      if (h.stop > 0) {
+        h.stop--;
+        if (jumpP) P.bufferUntil = S.frame + BUFFER;   // a jump pressed in the freeze still counts
+        return true;
+      }
+      h.ph = 1;
+    }
+    if (h.ph === 1 && h.left <= 0) { h.ph = 3; h.rec = HB_REC; }
+    if (h.ph === 3) { if (h.rec <= 0) h.ph = 0; else h.rec--; }
+    return false;
+  }
+
+  // Before this step's move: what is in front of the head breaks (a smashable) or slides away (a shoveable). A
+  // smashed solid is hidden first, so it no longer blocks the lunge.
+  function hbZone() {
+    var h = P.hb, front = P.x + h.dir * BODY_W * 0.5, reach = Math.max(HB_REACH, h.speed * DT);
+    for (var i = 0; i < S.ents.length; i++) {
+      var e = S.ents[i];
+      if (e.hidden || e.x0 === undefined) continue;
+      var def = K[e.k];
+      if (!def || (!def.smashable && !def.shove)) continue;
+      if (!(P.y + BODY_H > e.y0 + EPS && P.y < e.y1 - EPS)) continue;
+      // What is in front of the head, the way the lunge goes: to the right, or mirrored to the left.
+      if (h.dir > 0 ? !(e.x1 > front - EPS && e.x0 < front + reach) : !(e.x0 < front + EPS && e.x1 > front - reach)) continue;
+      if (def.smashable && (typeof def.smashable !== 'function' || def.smashable(e))) smashEnt(e, def);
+      else if (def.shove && e.shoveSer !== h.serial) shoveEnt(e);
+    }
+  }
+
+  function smashEnt(e, def) {
+    var h = P.hb, cx = (e.x0 + e.x1) * 0.5, cy = (e.y0 + e.y1) * 0.5;
+    e.smashed = 1; e.hidden = true;
+    applyTargetEffects(e);
+    h.hits++;
+    h.stopNext = HB_STOP;
+    ev('smash', { id: e.id, kind: e.k, x: round3(cx), air: !P.grounded });
+    if (def.onSmash) def.onSmash(e, E);
+    playSfx(def.smashSfx || 'scissor-crunch');
+    if (!O.reduceShake) S.kickUntil = S.frame + HB_KICK_F;
+    S.fx.push({ k: 'crumb', x: cx, y: cy, w: e.x1 - e.x0, h: e.y1 - e.y0, f0: S.frame });
+    if (!P.grounded) purrAction('headbutt');
+    hbNotify('smash', e);
+  }
+
+  function shoveEnt(e) {
+    e.shoveSer = P.hb.serial; e.shoveLeft = HB_SHOVE_F;
+    e.shoveDir = P.hb.dir;   // it slides the way the head was going: away from the player, left or right
+    ev('shove', { id: e.id, kind: e.k, x: round3((e.x0 + e.x1) * 0.5), air: !P.grounded });
+    playSfx('pounce-land');
+    if (!P.grounded) purrAction('headbutt');
+    hbNotify('shove', e);
+  }
+
+  // A shoved object starts at HB_SHOVE_V and slows to a stop over HB_SHOVE_F steps (a straight-line ease), stopping
+  // early at a solid on the side it is travelling toward. It slides the way the Headbutt went (e.shoveDir, 1 right or
+  // -1 left) and carries whatever stands on it (e.dx, signed).
+  function shoveStep(e) {
+    var dir = e.shoveDir || 1;
+    var d = HB_SHOVE_V * (e.shoveLeft / HB_SHOVE_F) * DT;   // the distance this step, never negative
+    for (var j = 0; j < S.ents.length; j++) {
+      var s = S.ents[j];
+      if (s === e || !s.solid || s.hidden || s.x0 === undefined) continue;
+      if (!(e.y1 > s.y0 + EPS && e.y0 < s.y1 - EPS)) continue;
+      if (dir > 0) {
+        if (s.x0 >= e.x1 - EPS && s.x0 < e.x1 + d) { d = Math.max(0, s.x0 - e.x1); e.shoveLeft = 1; }
+      } else if (s.x1 <= e.x0 + EPS && s.x1 > e.x0 - d) { d = Math.max(0, e.x0 - s.x1); e.shoveLeft = 1; }
+    }
+    d *= dir;
+    e.x0 += d; e.x1 += d;
+    if (e.x !== undefined) e.x += d;
+    e.dx = d;
+    e.shoveLeft--;
+  }
+
+  // A solid that cannot be smashed stops the lunge: a short stumble (the recover) and no hit-stop.
+  function hbBonk(s) {
+    var h = P.hb;
+    h.ph = 3; h.rec = Math.max(0, HB_REC - 1); h.hold = false; h.stopNext = 0;
+    P.vx = 0;
+    ev('headbutt-bonk', { id: s.id, kind: s.k, x: round3(P.x) });
+    playSfx('pounce-land');
+    hbNotify('bonk', s);
+  }
+
+  // Steps still to wait: 0 means the next press starts a Headbutt (the step counter is that of the step just run).
+  function hbCooldown() { return Math.max(0, P.hbNext - S.frame - 1); }
+
+  function hbInfo() {
+    var h = P.hb;
+    return { phase: ['none', 'lunge', 'hitstop', 'recover'][h.ph], frame: h.ph === 0 ? 0 : h.age, hits: h.hits,
+      lungeLeft: h.ph === 0 ? 0 : Math.max(0, h.left), refuseFrames: P.refuseF,
+      cooldownFrames: hbCooldown() };
+  }
+
+  // ---------- Purr ----------
+  // Air actions in a chain (wall-kick, Flutter, a pounce bounce, a Headbutt hit) each count; every PU_PER_STEP of them
+  // bank one of PU_STEPS steps. Touching the floor or taking a hit ends the chain: the banked steps stay, the
+  // part-way count is lost. A full meter is spent by the Purr Dash.
+  function purrAction(why) {
+    var p = S.purr;
+    if (!S.moves.purr || p.dashLeft > 0 || p.banked >= PU_STEPS) return;
+    p.chain++;
+    var banked = false;
+    if (p.chain >= PU_PER_STEP) { p.chain -= PU_PER_STEP; p.banked++; banked = true; }
+    ev('purr', { why: why, chain: p.chain, banked: p.banked, value: round3(p.banked / PU_STEPS), step: banked });
+    if (banked && p.banked >= PU_STEPS) {
+      p.chain = 0;
+      ev('purr-full', {});
+      playSfx('purr-meter-full');
+    }
+  }
+
+  function purrBreak(why) {
+    var p = S.purr;
+    if (p.chain > 0) { ev('purr-chain-end', { why: why, lost: p.chain, banked: p.banked }); p.chain = 0; }
+  }
+
+  // The dash blows the Hush front back, takes the pair to PU_SPEED for PU_DASH_F steps, then eases back over PU_EASE.
+  // If a Swap was pressed as part of the same gesture (a long press, or Swap then Special), it is taken back so the
+  // leader is the one it was before.
+  function startPurrDash() {
+    var p = S.purr;
+    if (P.swapHold > 0 && P.swapAt >= S.frame - P.swapHold + 1 && P.swapAt < S.frame) {
+      P.leader = P.swapFrom; P.swapCool = 0;
+      // Taking the Swap back is a Swap like any other: if Bobbin becomes the leader again, a Headbutt that Button started
+      // in between ends where it is (Bobbin cannot headbutt), exactly as in doSwap. Without this the lunge, hit-stop and
+      // recover would run on with Bobbin leading.
+      if (P.leader !== 'button') cancelHeadbutt();
+    }
+    var hushFrom = S.hush.x;
+    // A lunge already running (Special, then the dash a step later) comes down to the dash speed at once, and so does the
+    // speed still easing off a lunge: the pair never goes faster than the dash while it lasts.
+    if (P.hb.speed > PU_SPEED) P.hb.speed = PU_SPEED;
+    if (Math.abs(P.vx) > PU_SPEED) P.vx = (P.vx < 0 ? -1 : 1) * PU_SPEED;
+    // The dash goes the way the brothers face when it starts and cannot be turned (SPEC, Movement rule 11).
+    P.easeF = 0;
+    p.banked = 0; p.chain = 0; p.dashLeft = PU_DASH_F;
+    S.hush.x -= PU_PUSH;
+    S.hush.slack += PU_PUSH;   // the leash gives way by as much, or it would pull the front straight back
+    ev('purr-dash', { x: round3(P.x), pushKL: PU_PUSH, hushFrom: round3(hushFrom), hushX: round3(S.hush.x), durationS: PU.dashDurationS });
+    playSfx('purr-dash');
+    for (var i = 0; i < PURR_LISTEN.length; i++) PURR_LISTEN[i]({ x: P.x, durationS: PU.dashDurationS }, E);
+  }
+
+  function purrTick() {
+    var p = S.purr;
+    if (p.dashLeft <= 0) return;
+    p.dashLeft--;
+    if (p.dashLeft <= 0) { P.easeF = PU_EASE; ev('purr-dash-end', {}); }   // speed eases back over 0.4 s (audit)
+  }
+
+  function purrInfo() {
+    var p = S.purr, dashing = p.dashLeft > 0;
+    return { value: round3(dashing ? p.dashLeft / PU_DASH_F : p.banked / PU_STEPS), steps: PU_STEPS, banked: p.banked,
+      chain: p.chain, full: p.banked >= PU_STEPS, dashing: dashing, dashLeftS: round3(p.dashLeft * DT),
+      dashFramesLeft: p.dashLeft };
   }
 
   function takeoff(v, kind) {
@@ -574,6 +1033,7 @@
     P.bufferUntil = -1;
     P.flut = 0;
     P.fluttersLeft = FL_PER_AIRTIME;
+    P.hbAirLeft = HB_PER_AIR;
   }
 
   function landed() {
@@ -581,30 +1041,59 @@
     P.vy = 0;
     P.airKind = 'none';
     P.fluttersLeft = FL_PER_AIRTIME;
+    P.hbAirLeft = HB_PER_AIR;
     P.flut = 0;
     P.jumpedSince = false;
     P.lastGroundF = S.frame;
+    purrBreak('land');
   }
 
   function solidOverlapX(s) { return P.x + BODY_W * 0.5 > s.x0 + EPS && P.x - BODY_W * 0.5 < s.x1 - EPS; }
 
-  function updateSpeed(target) {
-    var f = S.frame;
-    if (f >= P.lockUntil && target !== P.speedTo) {
-      P.speedFrom = P.vx;
-      P.speedTo = target;
-      P.blendStart = f;
-      P.blendLen = P.grounded ? (target === RUN && P.speedFrom > RUN + EPS ? RELEASE_BLEND : GROUND_BLEND) : AIR_BLEND;
-    }
-    if (f >= P.lockUntil) {
-      // The input step is the first blend step, so full speed lands on the blendLen-th step (0.15 s for ground).
-      var p = (f - P.blendStart + 1) / P.blendLen;
-      if (p >= 1) P.vx = P.speedTo;
-      else { var q = 1 - (1 - p) * (1 - p); P.vx = P.speedFrom + (P.speedTo - P.speedFrom) * q; }
-    }
+  // One step of horizontal speed toward vt (signed KL/s). The size of the step depends on what the move is: speeding up,
+  // slowing down, turning round, or the Purr Dash easing out. All are constants per step (see the top of this file), so
+  // time to top speed, stop distance and turn-around are exact. In the air only speeding up and turning are scaled by
+  // airControlRatio; slowing down (letting go, or going from a run to a walk) bleeds at the air-release rate.
+  function moveToward(vx, vt) {
+    var grounded = P.grounded, rate;
+    var st = vt === 0 ? 0 : (vt < 0 ? -1 : 1);
+    var sameWay = st === 0 || vx === 0 || (vx < 0) === (vt < 0);
+    // A turn is one move at the turn rate from the old way to the new top speed, straight through zero: turnTo remembers
+    // that it is under way, so the step that lands exactly on zero does not fall back to the (slower) start-up rate.
+    if (!sameWay) P.turnTo = st;
+    else if (P.turnTo !== st) P.turnTo = 0;
+    if (P.easeF > 0 && sameWay && Math.abs(vx) > Math.abs(vt) + EPS) rate = (Math.abs(vx) - Math.abs(vt)) / P.easeF;
+    else if (vt === 0) rate = grounded ? D_RATE : R_RATE;
+    else if (P.turnTo !== 0) rate = grounded ? T_RATE : T_RATE * AIR_CTRL;
+    else if (Math.abs(vt) > Math.abs(vx)) rate = grounded ? A_RATE : A_RATE * AIR_CTRL;
+    else rate = grounded ? D_RATE : R_RATE;
+    if (P.easeF > 0) P.easeF--;
+    var d = vt - vx, out;
+    if (d > rate) out = vx + rate;
+    else if (d < -rate) out = vx - rate;
+    else { out = vt; P.turnTo = 0; }
+    return out;
   }
 
-  function stepPlayer(jumpP, jumpH, specP, throwHeld, swapP, downP) {
+  // The stick, read once at the start of a step, before any press is handled (so a throw or a Headbutt on the same step
+  // goes the way the stick points). A dead zone (input.deadzone), then walk below the threshold and run from it. Both
+  // edges are Schmitt triggers on the raw merged axis (P.moving, P.gaitRun are per-player state): motion starts above
+  // input.deadzone and stops only below input.deadzoneRelease; run starts at run.stickThreshold and ends only below
+  // run.stickReleaseThreshold. So a stick resting on an edge cannot flip the target speed on noise (the camera is locked
+  // to the player, so that would judder the whole picture). The step between walk and run is still a step, not a blend.
+  // Keyboard and d-pad are digital (1.0), so they always run. No input stands still. The facing is the sign of the stick
+  // while it is moving and is kept when it lets go (SPEC, Movement rules 1 and 2). It is not changed during a Headbutt
+  // (lunge, hit-stop and recover), a wall-kick lock or a Purr Dash.
+  function readStick() {
+    var ax = IN.axisX, m = Math.abs(ax);
+    P.moving = P.moving ? m >= DEADZONE_REL : m > DEADZONE;
+    P.gaitRun = P.moving && (P.gaitRun ? m >= STICK_REL : m >= STICK);
+    P.stickX = P.moving ? ax : 0;
+    P.stick = Math.abs(P.stickX);
+    if (P.stickX !== 0 && P.hb.ph === 0 && P.lockUntil <= S.frame && S.purr.dashLeft <= 0) P.facing = P.stickX > 0 ? 1 : -1;
+  }
+
+  function stepPlayer(jumpP, jumpH, specP, throwHeld, swapP, downP, swapH, purrP) {
     var f = S.frame;
     var solids = S.ents;
 
@@ -614,16 +1103,41 @@
       if (rd && rd.dx) P.x += rd.dx;
     }
 
-    if (swapP) doSwap();
-    if (specP && !P.grounded) tryFlutter();
+    if (P.refuseF > 0) P.refuseF--;
 
-    // target speed from input
-    var target;
-    if (O.oneThumb) target = S.hush.chase ? SPRINT : RUN;
-    else if (IN.axisX > STICK) target = SPRINT;
-    else if (IN.axisX < -STICK) target = TROT;
-    else target = RUN;
-    if (!P.grounded && target < TROT) target = TROT;
+    // Purr Dash, once the meter is full: the Purr button, Swap and Special together (on the same step, or Special
+    // pressed while Swap is already held), or Swap held for the long-press time. It comes before Swap and Special so
+    // that the chord is the dash and nothing else. The chord is Special PRESSED while Swap is HELD: a Swap pressed on
+    // the same step is held on that step, so both-on-one-step is covered. Special pressed a step or more before Swap
+    // has already done its move by then (nothing can take a Flutter back), so that order is not a chord and the Swap
+    // is a plain Swap; the Purr button and the long press are the sure ways.
+    P.swapHold = swapH ? P.swapHold + 1 : 0;
+    if (S.moves.purr && S.purr.banked >= PU_STEPS && S.purr.dashLeft <= 0) {
+      var chord = specP && swapH;
+      if (purrP || chord || (swapH && P.swapHold === PU_HOLD)) {
+        startPurrDash();
+        if (chord) { swapP = false; specP = false; }
+      }
+    }
+
+    if (swapP) doSwap();
+    if (specP) special();
+
+    // Headbutt phases. A hit-stop step is spent standing still: only a buffered jump is kept.
+    if (hbTick(jumpP)) return;
+
+    var sx = P.stickX;
+    var vt;
+    if (P.hb.ph === 1) {
+      vt = P.hb.dir * P.hb.speed;
+    } else if (S.purr.dashLeft > 0) {
+      // The dash runs at 1.6 times top speed the way the brothers face. Holding back brakes to top speed, never below it,
+      // and never reverses.
+      vt = P.facing * PU_SPEED;
+      if (sx !== 0 && (sx > 0) !== (P.facing > 0)) vt = P.facing * RUN;
+    } else {
+      vt = sx === 0 ? 0 : (sx > 0 ? 1 : -1) * (P.gaitRun ? RUN : WALK);
+    }
 
     // jump starts: buffer on the ground, coyote after a ledge, wall-kick against a wall
     if (jumpP) P.bufferUntil = f + BUFFER;
@@ -635,40 +1149,73 @@
       var away = -P.wallSide * WK_AWAY;
       takeoff(V0, 'jump');
       P.vx = away;
-      P.speedFrom = away; P.speedTo = away; P.blendStart = f; P.blendLen = 1;
+      P.facing = away > 0 ? 1 : -1;   // the facing flips away on the kick frame (SPEC, Movement rule 5)
       P.lockUntil = f + WK_LOCK;
       P.fluttersLeft = FL_PER_AIRTIME;
+      P.hbAirLeft = HB_PER_AIR;
+      cancelHeadbutt();
       playSfx('kitten-jump');
+      purrAction('wallkick');
     }
 
     // pounce: airborne Down past the stick threshold, with no throw held
     if (downP && !P.grounded && P.pounce === 0 && !throwHeld) {
       P.pounce = 1; P.pounceF = POUNCE_HANG; P.flut = 0;
+      cancelHeadbutt();
     }
+
+    // Headbutt: smash or shove what is in front of the head, before the move so a smashed solid cannot block it.
+    if (P.hb.ph === 1) hbZone();
 
     // horizontal speed and move
     var vxOld = P.vx;
-    updateSpeed(target);
+    if (P.hb.ph === 1) P.vx = vt;                   // the lunge is at full speed from its first step
+    else if (P.lockUntil <= f) P.vx = moveToward(P.vx, vt);   // the wall-kick lock holds the speed it started with
     var dxStep = (vxOld + P.vx) * 0.5 * DT;
     P.x += dxStep;
+    // Render-only memo: the stride phase for the run frames, and a skid (slowing or turning on the ground from at least
+    // skidSpeedFrac of top speed).
+    var av = Math.abs(P.vx), avOld = Math.abs(vxOld);
+    P.phase += av * DT * 12 / RUN;
+    if (av < avOld - EPS || vxOld * P.vx < 0) { if (!P.skidOn) { P.skidOn = true; P.skidPeak = avOld; } }
+    else { P.skidOn = false; P.skidPeak = av; }
+    P.skid = P.grounded && P.skidOn && P.hb.ph === 0 && S.purr.dashLeft <= 0 && P.skidPeak >= SKID_FRAC * RUN - EPS;
 
     // horizontal push-out against solids the body overlaps
-    var prevX = P.x - dxStep;
+    var prevX = P.x - dxStep, bonked = null;
     for (var i = 0; i < solids.length; i++) {
       var s = solids[i];
       if (!s.solid || s.hidden || s.x0 === undefined) continue;
       if (!(P.y + BODY_H > s.y0 + EPS && P.y < s.y1 - EPS)) continue;
       if (!solidOverlapX(s)) continue;
-      if (prevX + BODY_W * 0.5 <= s.x0 + EPS) P.x = s.x0 - BODY_W * 0.5;
-      else if (prevX - BODY_W * 0.5 >= s.x1 - EPS) P.x = s.x1 + BODY_W * 0.5;
+      // Pushed out of a solid's near side: the speed into it is gone (so a wall reads as standing, not as running on the spot).
+      var sk = K[s.k];
+      if (prevX + BODY_W * 0.5 <= s.x0 + EPS) {
+        P.x = s.x0 - BODY_W * 0.5;
+        if (P.vx > 0) P.vx = 0;
+        // A shoveable solid never bonks the lunge (SPEC "Headbutt"): it is the thing being shoved. The lunge is faster
+        // than a shoved object, so the head catches it up; the push-out above holds the player behind it and the lunge
+        // runs its full steps. Only a solid that is neither smashable nor shoveable ends the lunge.
+        if (!bonked && !(sk && sk.shove) && P.hb.ph === 1 && P.hb.dir > 0) bonked = s;
+      } else if (prevX - BODY_W * 0.5 >= s.x1 - EPS) {
+        P.x = s.x1 + BODY_W * 0.5;
+        if (P.vx < 0) P.vx = 0;
+        if (!bonked && !(sk && sk.shove) && P.hb.ph === 1 && P.hb.dir < 0) bonked = s;
+      }
     }
+    // The level starts at x 0: there is nothing to walk back into.
+    if (P.x < BODY_W * 0.5) { P.x = BODY_W * 0.5; if (P.vx < 0) P.vx = 0; }
+    // A lunge step is spent; a solid that stopped it ends the lunge.
+    if (P.hb.ph === 1) { P.hb.left--; if (bonked) hbBonk(bonked); }
 
     // air frame count: the takeoff step is air frame 1
     if (!P.grounded) P.airF++;
 
     // vertical
     var vy0 = P.vy, vy1 = 0, dy = 0;
-    if (P.pounce === 1) {                       // hang
+    if (P.hb.ph === 1 && P.hb.hold) {           // an air Headbutt goes straight: no gravity for the lunge
+      vy0 = 0; vy1 = 0; dy = 0;
+    } else if (P.pounce === 1) {                // hang
       P.pounceF--;
       vy0 = 0; vy1 = 0;
       if (P.pounceF <= 0) P.pounce = 2;
@@ -683,7 +1230,13 @@
         var h = jumpH ? BOUNCE_HELD : BOUNCE;
         takeoff(Math.sqrt(2 * G_RISE * h), 'bounce');
         ev('bounce', { height: h });
-        vy1 = P.vy;
+        if (P.pounceReact) purrAction('pounce');
+        P.pounceReact = false;
+        // Lift off on this very step, like a jump takeoff: gravity acts from the takeoff speed. (With dy left at 0 the
+        // ground check below landed the player again at once, so a floor pounce never actually bounced.)
+        vy0 = P.vy;
+        vy1 = Math.max(vy0 - G_RISE * DT, -MAX_FALL);
+        dy = (vy0 + vy1) * 0.5 * DT;
       }
     } else if (P.flut === 2) {                  // flutter hover, falling at FL_FALL
       vy1 = -FL_FALL;
@@ -731,7 +1284,11 @@
         // pounce impact: feet on the surface, hitstop, then the bounce (still airborne)
         P.pounce = 3; P.pounceF = POUNCE_STOP; P.vy = 0;
         var ls = solids[landIdx];
-        if (ls.k && K[ls.k] && K[ls.k].onPounce) K[ls.k].onPounce(ls, E);
+        // Only a surface that answers the pounce (its kind has onPounce, and it did not return false) lets the bounce carry
+        // the Purr chain on. Any other surface, the floor first of all, is touching down: the chain ends here, and the bounce
+        // that follows does not count.
+        P.pounceReact = !!(ls.k && K[ls.k] && K[ls.k].onPounce && K[ls.k].onPounce(ls, E) !== false);
+        if (!P.pounceReact) purrBreak('land');
         playSfx('pounce-land');
       } else if (P.pounce === 0) {
         if (!P.grounded) {
@@ -783,6 +1340,8 @@
         else if (e.state === 'falling') fallStep(e);
       }
       if (e.k === 'cog' || e.k === 'ribbon') { if (e.ringF > 0) e.ringF--; }
+      if (e.shoveLeft > 0) shoveStep(e);
+      else if (e.dx && e.shoveSer !== undefined) e.dx = 0;
     }
   }
 
@@ -797,14 +1356,21 @@
     }
   }
 
-  // Hush: creeps from the left, faster in the last 35 s, freezes with pauseHush.
+  // Hush: creeps from the left at hush.creepKLs, on a leash of hush.maxBehindKL, faster (chaseKLs) in a marked chase, frozen by pauseHush.
   function updateHush() {
     if (!S.hush.chase && P.x >= S.chaseX) {
       S.hush.chase = true;
       S.hush.x = Math.max(S.hush.x, P.x - HUSH.chaseGapKL);
-      playTrack(S.L.music.chase || S.L.music.main, true);
+      playTrack(S.music.chase || S.music.main, true);
     }
-    if (!O.pauseHush) S.hush.x += (S.hush.chase ? HUSH.chaseKLs : HUSH.creepKLs) * DT;
+    if (!O.pauseHush) {
+      S.hush.x += (S.hush.chase ? HUSH.chaseKLs : HUSH.creepKLs) * DT;
+      // The leash: the front is never more than maxBehindKL behind the player (plus the Purr Dash pushes banked since
+      // the last night-light), so standing still is punished the same way anywhere in the level. Pause Hush freezes the
+      // creep and the leash together.
+      var near = P.x - (LEASH + S.hush.slack);
+      if (S.hush.x < near) S.hush.x = near;
+    }
     // Hiss: a sound cue only. It sounds once when the chase starts and once when the Hush gets close.
     if (!S.hissed && (S.hush.chase || P.x - S.hush.x <= HUSH.hissWithinKL)) {
       S.hissed = true;
@@ -816,7 +1382,7 @@
   function updateRider() {
     if (P.rider !== 'dazed') return;
     if (S.frame < P.dazedUntil) return;
-    var beat = Math.floor(S.simT / BEAT_S);
+    var beat = Math.floor(S.simT / S.beatS);
     if (beat !== S.beatIdx) {
       S.beatIdx = beat;
       P.rider = 'together';
@@ -852,7 +1418,8 @@
     var scriptDigY = (script.mask & M_DOWN) ? 1 : 0;
     var cy = [dev.gpY, dev.touchDown, script.axisY !== null ? script.axisY : 0, scriptDigY, (dev.kb & M_DOWN) ? 1 : 0];
     for (c = 0; c < cy.length; c++) if (Math.abs(cy[c]) > Math.abs(axY)) axY = cy[c];
-    if (axX > STICK) mask |= M_RIGHT; else if (axX < -STICK) mask |= M_LEFT;
+    // Left and Right are set by any push past the dead zone; walk and run is decided from the stick value itself.
+    if (axX > DEADZONE) mask |= M_RIGHT; else if (axX < -DEADZONE) mask |= M_LEFT;
     if (axY >= POUNCE_MIN) mask |= M_DOWN;
     // ArrowUp is Up; it jumps too unless X is held (X + Up is the lob).
     if ((mask & M_UP) && !(mask & M_THROW)) mask |= M_JUMP;
@@ -866,7 +1433,7 @@
   function setScriptMask(obj) {
     if (replay) return;   // a replay equals its log: script input is ignored while it runs
     var bits = [['left', M_LEFT], ['right', M_RIGHT], ['up', M_UP], ['down', M_DOWN], ['jump', M_JUMP],
-      ['special', M_SPECIAL], ['throwBtn', M_THROW], ['swap', M_SWAP], ['pause', M_PAUSE]];
+      ['special', M_SPECIAL], ['throwBtn', M_THROW], ['swap', M_SWAP], ['pause', M_PAUSE], ['purr', M_PURR]];
     for (var i = 0; i < bits.length; i++) {
       if (obj[bits[i][0]] !== undefined) {
         if (obj[bits[i][0]]) script.mask |= bits[i][1]; else script.mask &= ~bits[i][1];
@@ -911,18 +1478,24 @@
     var throwP = (pressed & M_THROW) !== 0;
     var throwHeld = (mask & M_THROW) !== 0;
     var swapP = (pressed & M_SWAP) !== 0;
+    var swapH = (mask & M_SWAP) !== 0;
+    var purrP = (pressed & M_PURR) !== 0;
     var downNow = (mask & M_DOWN) !== 0;
     var downP = downNow && !S.prevDown;
     S.prevDown = downNow;
 
+    readStick();
     if (throwP && P.carry >= 0) throwCarried(IN.throwDir);
 
     updateEntities();
-    stepPlayer(jumpP, jumpH, specP, throwHeld, swapP, downP);
+    if (S.fx.length) S.fx = S.fx.filter(function (c) { return S.frame - c.f0 < HB_CRUMB_F; });
+    purrTick();
+    stepPlayer(jumpP, jumpH, specP, throwHeld, swapP, downP, swapH, purrP);
     if (P.carry >= 0) carriedPlace(S.ents[P.carry]);
     updateHush();
     touchEntities();
     updateRider();
+    updateCamera();
 
     if (P.pounce === 3 && P.pounceF <= 0) P.pounce = 0;
 
@@ -930,9 +1503,10 @@
       restoreCheckpoint('fall');
     } else if (!S.cleared && P.x >= S.lengthKL) {
       S.cleared = true;
+      S.result = commitClear();
       S.screen = 'clear';
       ev('clear', {});
-      playTrack(S.L.music.clear, false);
+      playTrack(S.music.clear, false);
       noteSfx('level-clear-jingle');   // J1 plays as the music track above; this is its sound event
       showScreen();
     }
@@ -956,10 +1530,13 @@
   }
 
   // ---------- state for tests ----------
+  // What lies ahead of the player: the way the brothers face, within ahead.rangeKL. Facing right it is everything from
+  // the player's x to the right, nearest first (the order of the level); facing left it is everything to the left,
+  // nearest first. Each row's x is its left edge either way.
   function aheadList() {
     var out = [];
-    var px = P.x;
-    var lim = px + AHEAD_RANGE;
+    var px = P.x, dir = P.facing;
+    var lim = dir > 0 ? px + AHEAD_RANGE : px - AHEAD_RANGE;
     var floors = [];
     for (var i = 0; i < S.ents.length; i++) {
       var e = S.ents[i];
@@ -968,25 +1545,27 @@
       var def = K[e.k];
       var kind = def && def.ahead ? (typeof def.ahead === 'function' ? def.ahead(e) : def.ahead) : null;
       if (!kind) continue;
-      if (e.x0 > lim || e.x1 < px) continue;
+      if (dir > 0 ? (e.x0 > lim || e.x1 < px) : (e.x1 < lim || e.x0 > px)) continue;
       out.push({ x: round3(e.x0), kind: kind, width: round3(e.x1 - e.x0), top: round3(e.y1) });
     }
     floors.sort(function (a, b) { return a.x0 - b.x0; });
     for (var j = 0; j + 1 < floors.length; j++) {
       var gx0 = floors[j].x1, gx1 = floors[j + 1].x0;
-      if (gx1 - gx0 > EPS && gx0 <= lim && gx1 >= px) out.push({ x: round3(gx0), kind: 'gap', width: round3(gx1 - gx0), top: 0 });
+      if (!(gx1 - gx0 > EPS)) continue;
+      if (dir > 0 ? (gx0 <= lim && gx1 >= px) : (gx1 >= lim && gx0 <= px)) out.push({ x: round3(gx0), kind: 'gap', width: round3(gx1 - gx0), top: 0 });
     }
-    out.sort(function (a, b) { return a.x - b.x; });
+    if (dir > 0) out.sort(function (a, b) { return a.x - b.x; });
+    else out.sort(function (a, b) { return (b.x + b.width) - (a.x + a.width); });
     return out;
   }
 
   function stateObj() {
     var inp = { left: !!(IN.mask & M_LEFT), right: !!(IN.mask & M_RIGHT), up: !!(IN.mask & M_UP), down: !!(IN.mask & M_DOWN),
       jump: !!(IN.mask & M_JUMP), special: !!(IN.mask & M_SPECIAL), throwBtn: !!(IN.mask & M_THROW), swap: !!(IN.mask & M_SWAP),
-      pause: !!(IN.mask & M_PAUSE), axisX: IN.axisX, axisY: IN.axisY };
-    if (!S) return { t: 0, screen: optOpen ? 'options' : 'title', level: { id: 1, length: 0 }, player: null, hush: null,
+      pause: !!(IN.mask & M_PAUSE), purr: !!(IN.mask & M_PURR), axisX: IN.axisX, axisY: IN.axisY };
+    if (!S) return { t: 0, screen: optOpen ? 'options' : ui, level: { id: null, length: 0 }, player: null, hush: null,
       cogs: 0, ribbons: 0, checkpoint: null, hits: 0, held: null, thrown: [], options: optsCopy(), events: EVTS,
-      ahead: [], input: inp, cleared: false };
+      ahead: [], input: inp, cleared: false, results: null, purr: null, camera: null };
     var held = null;
     if (P.carry >= 0) { var hb = S.ents[P.carry]; held = { id: hb.id, kind: hb.k }; }
     var thrown = [];
@@ -1000,14 +1579,21 @@
     return {
       t: round3(S.simT),
       screen: optOpen ? 'options' : S.screen,
-      level: { id: S.L.id, length: S.lengthKL },
+      level: { id: S.L.id, length: S.lengthKL, moves: { headbutt: S.moves.headbutt, purr: S.moves.purr } },
       player: {
         x: round3(P.x), y: round3(P.y), vx: round3(P.vx), vy: round3(P.vy), grounded: P.grounded,
-        airtime: round3(P.airtime), leader: P.leader, together: P.rider === 'together', fluttersLeft: P.fluttersLeft,
+        airtime: round3(P.airtime), leader: P.leader, together: P.rider === 'together', fluttersLeft: P.fluttersLeft, headbuttsLeft: P.hbAirLeft,
         dazed: P.rider !== 'together', apexY: round3(P.apexY), apexT: round3(P.apexT),
-        width: BODY_W, height: BODY_H, pounce: P.pounce, flutter: P.flut
+        facing: P.facing < 0 ? 'left' : 'right', dir: P.facing,
+        gait: P.stick === 0 ? 'idle' : (P.gaitRun ? 'run' : 'walk'), stick: round3(P.stick), skid: P.skid,
+        width: BODY_W, height: BODY_H, pounce: P.pounce, flutter: P.flut,
+        action: P.pounce !== 0 ? 'pounce' : (P.hb.ph !== 0 ? 'headbutt' : (P.flut !== 0 ? 'flutter' : 'none')),
+        headbutt: hbInfo()
       },
-      hush: { x: round3(S.hush.x), active: S.hush.chase },
+      purr: purrInfo(),
+      hush: { x: round3(S.hush.x), active: S.hush.chase, gap: round3(P.x - S.hush.x), slack: round3(S.hush.slack) },
+      camera: { x: round3(view.camX), lead: round3(view.lead), facing: view.camFacing > 0 ? 'right' : 'left',
+        aheadKL: round3((view.camFacing > 0 ? 1 - view.lead : view.lead) * VIEW_W) },
       cogs: S.cogs,
       ribbons: S.ribbons,
       cogTotal: S.cogTotal,
@@ -1021,7 +1607,8 @@
       events: EVTS,
       ahead: aheadList(),
       input: inp,
-      cleared: S.cleared
+      cleared: S.cleared,
+      results: (S.screen === 'clear' && S.result) ? resultCopy(S.result) : null
     };
   }
 
@@ -1029,7 +1616,10 @@
 
   // ---------- rendering ----------
   var cv = null, g = null;
-  var view = { sc: 1, camX: 0, camBottom: 0, w: 1, h: 1, dpr: 1, lead: CAM.leadRun, vh: VIEW_W,
+  // lead: where the player stands across the view, as a fraction of its width from the LEFT edge. camFacing is the
+  // facing the camera is framed for (it follows the player's facing after turnHoldS); leadS is the time the current ease takes.
+  var view = { sc: 1, camX: 0, camBottom: 0, w: 1, h: 1, dpr: 1, lead: 1 - CAM.leadAheadFrac, vh: VIEW_W,
+    camFacing: 1, faceHold: 0, leadS: CAM.leadEaseS, chaseWas: false,
     airWas: false, landF: -999 };   // render-only memo: the last landing frame, for the rider_land pose
 
   // ---------- art: sliced sprites (art.js manifest) ----------
@@ -1155,11 +1745,16 @@
     for (var i = EVTS.length - 1; i >= 0 && EVTS[i].t >= S.simT - THROW_POSE_S; i--) {
       if (EVTS[i].type === 'throw') return 'button_throw';
     }
+    if (P.hb.ph === 1 || P.hb.ph === 2) return 'pair_dash';   // the lunge: head first, speed lines (no dedicated Headbutt art yet)
     if (P.pounce) return 'pair_headbutt';
     if (!P.grounded) return 'button_glide';
     if (f - view.landF < LAND_FRAMES) return 'rider_land';
-    if (P.vx >= SPRINT - EPS) return 'pair_dash';
-    return RUN_POSES[Math.floor(f * 12 / FPS) % 4];   // 12 frames a second of sim time
+    if (S.purr.dashLeft > 0) return 'pair_dash';
+    // No walk, idle or skid art yet: a skid shows the landing squash, standing shows the first run frame, and a walk
+    // and a run cycle the run frames at a rate that follows the speed (12 frames a second at top speed).
+    if (P.skid) return 'rider_land';
+    if (Math.abs(P.vx) < EPS) return RUN_POSES[0];
+    return RUN_POSES[Math.floor(P.phase) % 4];
   }
 
   // Landing memo: runs once per rendered frame, after the camera. Touchdown is an air-to-ground edge.
@@ -1181,13 +1776,32 @@
     view.vh = cv.height / view.sc;
   }
 
+  // The camera leads in the facing direction: leadAheadFrac of the view lies ahead of the player (SPEC, Camera). Facing
+  // right the player stands 1 - leadAheadFrac from the left edge, facing left leadAheadFrac from it. A marked chase holds
+  // the 50/50 frame and ignores the facing.
+  function camTargetLead() {
+    if (S.hush.chase) return CAM.chaseLead;
+    return view.camFacing > 0 ? 1 - CAM.leadAheadFrac : CAM.leadAheadFrac;
+  }
+
+  // A new run or a restart puts the frame where it belongs at once: no pan from the old position.
+  function resetCamera() {
+    view.camFacing = P.facing; view.faceHold = 0; view.chaseWas = !!S.hush.chase; view.leadS = CAM.leadEaseS;
+    view.lead = camTargetLead();
+    view.camX = P.x - view.lead * VIEW_W;
+  }
+
+  // Runs in the fixed step, so the frame follows the game-speed assist and a test reads the same camera every time.
   function updateCamera() {
     if (!S || !P) return;
-    var target = CAM.leadRun;
-    if (P.vx >= SPRINT - EPS) target = CAM.leadSprint;
-    else if (P.vx <= TROT + EPS) target = CAM.leadTrot;
-    if (S.hush.chase) target = CAM.chaseLead;
-    var k = 1 - Math.exp(-DT * EASE_LOG / Math.max(EPS, CAM.leadEaseS));
+    // The lead mirrors only once the new facing has been held turnHoldS (so quick taps back do not swing the frame), then
+    // pans over turnPanS. Standing still keeps the last facing's lead.
+    if (P.facing === view.camFacing) view.faceHold = 0;
+    else if (++view.faceHold >= TURN_HOLD_F) { view.camFacing = P.facing; view.faceHold = 0; view.leadS = CAM.turnPanS; }
+    var chase = !!S.hush.chase;
+    if (chase !== view.chaseWas) { view.chaseWas = chase; view.leadS = CAM.leadEaseS; }
+    var target = camTargetLead();
+    var k = 1 - Math.exp(-DT * EASE_LOG / Math.max(EPS, view.leadS));
     view.lead += (target - view.lead) * k;
     view.camX = P.x - view.lead * VIEW_W;
     var base = -GROUND_FRAC * view.vh;
@@ -1217,7 +1831,10 @@
     if (!S) return;
     g.save();
     var sc = view.sc;
-    g.setTransform(sc, 0, 0, -sc, -view.camX * sc, view.h + view.camBottom * sc);
+    // Smash kick: the picture jolts sideways for a few steps, shrinking. Not drawn under Reduce shake (never set then).
+    var kick = 0;
+    if (S.kickUntil > S.frame) { var kl = S.kickUntil - S.frame; kick = (kl % 2 ? 1 : -1) * HB_KICK * kl / HB_KICK_F; }
+    g.setTransform(sc, 0, 0, -sc, -(view.camX + kick) * sc, view.h + view.camBottom * sc);
     for (var i = 0; i < S.ents.length; i++) {
       var e = S.ents[i];
       if (e.hidden || e.x0 === undefined) continue;
@@ -1227,7 +1844,14 @@
       drawKindDefault(e);
     }
     if (P.carry >= 0) drawKindDefault(S.ents[P.carry]);
+    drawCrumbs();
+    drawPurrAura();
+    // Refusal: Bobbin wobbles (not under Reduce shake) and an ink "no" mark shows over him.
+    var wobbled = P.refuseF > 0 && !O.reduceShake;
+    if (wobbled) { g.save(); g.translate(Math.sin(P.refuseF * 1.7) * 0.08 * (P.refuseF / HB_REFUSE), 0); }
     drawPlayer();
+    if (wobbled) g.restore();
+    drawRefuseMark();
     g.restore();
     drawHush();
   }
@@ -1300,6 +1924,62 @@
     g.beginPath(); g.arc(x, y, 0.09, 0, Math.PI * 2); g.fill();
   }
 
+  // Smash crumbs: flat-coloured chunks with an ink edge that fly out and fall. Render-only; the colour is the
+  // crust's gold, never grey or pure white. Their list is pruned each step.
+  function drawCrumbs() {
+    for (var i = 0; i < S.fx.length; i++) {
+      var c = S.fx[i], age = S.frame - c.f0;
+      if (age < 0 || age >= HB_CRUMB_F) continue;
+      var u = age / HB_CRUMB_F;
+      g.fillStyle = '#e9b949'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.05);
+      for (var k = 0; k < 7; k++) {
+        var a = (k + 0.5) * Math.PI / 7;                         // fan upward and sideways
+        var sp = 1.2 + (k % 3) * 0.5;
+        var px = c.x + Math.cos(a) * sp * u * 1.6 + (k % 2 ? 1 : -1) * 0.2;
+        var py = c.y + Math.sin(a) * sp * u * 1.6 - 2.2 * u * u * 3;
+        var sz = 0.16 + 0.04 * (k % 3);
+        g.beginPath(); g.moveTo(px - sz, py - sz * 0.6); g.lineTo(px + sz, py - sz); g.lineTo(px + sz * 0.7, py + sz); g.lineTo(px - sz * 0.8, py + sz * 0.6);
+        g.closePath(); g.fill(); g.stroke();
+      }
+    }
+  }
+
+  // Purr glow on the pair: it grows in the meter's steps and is a warm gold disc with a ring; a dash adds speed
+  // streaks. The pulse is held still under Reduce flashing.
+  function drawPurrAura() {
+    var p = S.purr, dashing = p.dashLeft > 0;
+    if (!S.moves.purr || (!dashing && p.banked <= 0)) return;
+    var lvl = dashing ? PU_STEPS : p.banked;
+    var pulse = O.reduceFlashing ? 0.5 : 0.5 + 0.5 * Math.sin(S.frame * Math.PI * 2 / PU_AURA);
+    var cx = P.x - 0.1, cy = P.y + BODY_H * 0.5;
+    var r = 0.8 + 0.3 * lvl + (dashing ? 0.3 : 0.1 * pulse);
+    var a = 0.16 + 0.1 * lvl + (dashing ? 0.1 : 0.06 * pulse);
+    var gr = g.createRadialGradient(cx, cy, 0.1, cx, cy, r);
+    gr.addColorStop(0, 'rgba(255,210,122,' + a + ')'); gr.addColorStop(1, 'rgba(255,210,122,0)');
+    g.fillStyle = gr;
+    g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+    if (!dashing) return;
+    // Streaks behind, ink-edged gold bars; their length is fixed so a dash reads the same every frame.
+    g.lineCap = 'round';
+    for (var i = 0; i < 4; i++) {
+      var yy = P.y + 0.25 + i * 0.32, len = (1.6 + (i % 2) * 0.8) * P.facing, x1 = P.x - P.facing * (0.6 + (i % 2) * 0.3);
+      g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.14);
+      g.beginPath(); g.moveTo(x1, yy); g.lineTo(x1 - len, yy); g.stroke();
+      g.strokeStyle = '#ffd27a'; g.lineWidth = inkW(view.sc * 0.07);
+      g.beginPath(); g.moveTo(x1, yy); g.lineTo(x1 - len, yy); g.stroke();
+    }
+    g.lineCap = 'butt';
+  }
+
+  // The refusal mark: a ring with a slash through it, cream with a heavy ink line, so it reads by shape alone.
+  function drawRefuseMark() {
+    if (P.refuseF <= 0) return;
+    var x = P.x - 0.3, y = P.y + BODY_H + 0.55, r = 0.34;
+    g.fillStyle = '#fff0d6'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.1);
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(x - r * 0.7, y + r * 0.7); g.lineTo(x + r * 0.7, y - r * 0.7); g.stroke();
+  }
+
   // Solo poses show one kitten's sprite. While the pair is together, the kitten a pose leaves out is drawn
   // first, behind the pose, each from its own box, so both stay on screen (review V-2). A dazed pair is not
   // together, so the tumble poses are not listed here.
@@ -1311,11 +1991,26 @@
   };
   var BOBBIN_BOX_H = 1.0;   // Bobbin's own box, in KL: his placeholder reaches 1.0 (the thimble top)
 
+  // The sprites and placeholders are drawn facing right; facing left mirrors them about the player's x.
   function drawPlayer() {
+    if (P.facing >= 0) { drawPlayerBody(); return; }
+    g.save();
+    g.translate(P.x, 0); g.scale(-1, 1); g.translate(-P.x, 0);
+    drawPlayerBody();
+    g.restore();
+  }
+
+  function drawPlayerBody() {
     var lw = inkW(view.sc * 0.09);
     var x = P.x, y = P.y;
     var bobbinX = P.rider === 'together' ? x - 0.32 : x - 1.3;
     var bobbinY = y;
+    // Headbutt smear: for the first HB_SMEAR steps of a lunge, ink speed lines trail the pair.
+    if (P.hb.ph === 1 && P.hb.age <= HB_SMEAR) {
+      g.lineCap = 'round'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.08);
+      for (var sm = 0; sm < 3; sm++) { g.beginPath(); g.moveTo(x - 0.7, y + 0.35 + sm * 0.4); g.lineTo(x - 1.9 - sm * 0.2, y + 0.35 + sm * 0.4); g.stroke(); }
+      g.lineCap = 'butt';
+    }
     // Reduce flashing: the dazed bob (a flicker) is not drawn.
     if (P.rider === 'dazed' && !O.reduceFlashing) bobbinY = y + (S.frame % DAZED_BOB_FRAMES < DAZED_BOB_FRAMES / 2 ? DAZED_BOB : 0);
     // Each kitten's own box, used by the solo sprites: Bobbin's placeholder extent, and Button's (centre bx).
@@ -1402,7 +2097,7 @@
     g.save();
     g.setTransform(k, 0, 0, k, 0, 0);
     g.fillStyle = 'rgba(31,42,77,0.9)';
-    g.fillRect(bx - 8, by - 6, bw + 16, 68);
+    g.fillRect(bx - 8, by - 6, bw + 16, S.moves.purr ? 92 : 68);   // the Purr meter row is left out where the level has no Purr Dash
     g.fillStyle = '#fff6e0';
     g.font = 'bold 18px Trebuchet MS, sans-serif';
     g.textBaseline = 'top';
@@ -1423,12 +2118,13 @@
     }
     g.fillStyle = '#fff6e0';   // the slot loop leaves the unlit colour set; the count is cream
     drawCount(S.ribbons, S.ribbonTotal, bx + bw, by + 40);
+    if (S.moves.purr) drawPurrMeter(bx, by + 74, bw);
     // sound captions (captions option): text from the catalog key, under the HUD
     if (O.captions && dom.captionText && S.frame < dom.captionUntil) {
       var txt = T(dom.captionText);
       g.font = 'bold 20px Trebuchet MS, sans-serif';
       g.textAlign = 'center';
-      var cw = g.measureText(txt).width + 24, cy = by + 70;
+      var cw = g.measureText(txt).width + 24, cy = by + 94;
       g.fillStyle = 'rgba(20,32,74,0.85)';
       g.fillRect(W * 0.5 - cw / 2, cy, cw, 30);
       g.fillStyle = '#fff6e0';
@@ -1448,15 +2144,52 @@
     }
   }
 
+  // Purr meter: one pip per step (gold when banked, with an inner dot for a chain part-way to the next step), and during
+  // a dash a bar that drains. No text: the pips and the bar are shapes. A full meter pulses (still under Reduce flashing).
+  function drawPurrMeter(x, y, w) {
+    var p = S.purr, dashing = p.dashLeft > 0, full = p.banked >= PU_STEPS;
+    g.strokeStyle = '#1c1a2b'; g.lineWidth = 2;
+    for (var i = 0; i < PU_STEPS; i++) {
+      var cx = x + 12 + i * 26, on = dashing || i < p.banked;
+      var pr = 8 + ((full && !dashing && !O.reduceFlashing && Math.floor(S.frame / (PU_AURA / 2)) % 2) ? 1.5 : 0);
+      g.fillStyle = on ? '#ffd27a' : '#2c3e6b';
+      g.beginPath(); g.arc(cx, y, pr, 0, Math.PI * 2); g.fill(); g.stroke();
+      if (!on && i === p.banked && p.chain > 0) {
+        g.fillStyle = '#ffd27a';
+        g.beginPath(); g.arc(cx, y, 4, 0, Math.PI * 2); g.fill();
+      }
+    }
+    if (dashing) {
+      var bx0 = x + 12 + PU_STEPS * 26, bw0 = w - (bx0 - x);
+      g.fillStyle = '#2c3e6b'; g.fillRect(bx0, y - 5, bw0, 10);
+      g.fillStyle = '#ffd27a'; g.fillRect(bx0, y - 5, bw0 * clamp(p.dashLeft / PU_DASH_F, 0, 1), 10);
+      g.strokeRect(bx0, y - 5, bw0, 10);
+    }
+  }
+
   function drawTxt(key, x, y) {
     var s = T(key);
     g.fillText(s, x, y);
   }
 
+  // The special button names the move the leader would make now; the Purr button glows when the meter is full.
+  var specialKey = null;
+  function refreshTouchLabels() {
+    if (!dom.ready || !P) return;
+    var k = P.leader === 'button' ? 'move.headbutt' : 'move.flutter';
+    if (k !== specialKey) { specialKey = k; setLabel(dom.btnSpecial, k); }
+    // A move the level does not have is not offered: no Headbutt button while Button leads in Level 1, no Purr button.
+    dom.btnSpecial.hidden = P.leader === 'button' && !S.moves.headbutt;
+    dom.btnPurr.hidden = !S.moves.purr;
+    dom.btnSpecial.classList.toggle('cooling', P.leader === 'button' && S.moves.headbutt && hbCooldown() > 0);
+    dom.btnPurr.classList.toggle('ready', S.purr.banked >= PU_STEPS);
+    dom.btnPurr.classList.toggle('on', S.purr.dashLeft > 0);
+  }
+
   function renderFrame() {
     if (!cv) return;
     g.setTransform(1, 0, 0, 1, 0, 0);
-    if (S) updateCamera();
+    if (S) refreshTouchLabels();
     drawBackground();
     if (S) {
       noteLanding();
@@ -1466,29 +2199,203 @@
   }
 
   // ---------- screens and DOM ----------
+  // The screen the player sees: the options overlay, a run screen (play, pause, clear) or, with no run, ui.
+  function currentScreen() {
+    if (optOpen) return 'options';
+    return S ? S.screen : ui;
+  }
+
+  function focusEl(el) { try { if (el && !el.hidden) el.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+
+  // The primary button of a screen takes focus when the screen changes, so Enter works from the keyboard.
+  function focusPrimary(cur) {
+    if (cur === 'title') focusEl(dom.btnStart);
+    else if (cur === 'menu') focusEl(dom.btnPlay);
+    else if (cur === 'levels') focusEl(dom.nextCard || dom.btnLevelsBack);
+    else if (cur === 'help') focusEl(dom.btnHelpBack);
+    else if (cur === 'clear') focusEl(dom.btnNext.hidden ? dom.btnContinue : dom.btnNext);
+  }
+
+  // btn-options and btn-levels are each one element, moved to the panel of the screen that shows them.
+  function placeShared(under) {
+    if (under === 'title' && dom.optsBtn.parentNode !== dom.titlePanel) dom.titlePanel.appendChild(dom.optsBtn);
+    if (under === 'menu' && dom.optsBtn.parentNode !== dom.menuPanel) dom.menuPanel.appendChild(dom.optsBtn);
+    if (under === 'pause') {
+      if (dom.optsBtn.parentNode !== dom.pausePanel || dom.btnLevels.parentNode !== dom.pausePanel) {
+        dom.pausePanel.appendChild(dom.optsBtn);
+        dom.pausePanel.appendChild(dom.btnLevels);
+      }
+      setLabel(dom.btnLevels, 'pause.map');
+    }
+    if (under === 'clear') {
+      if (dom.btnLevels.parentNode !== dom.clearActions) dom.clearActions.insertBefore(dom.btnLevels, dom.btnRetry);
+      setLabel(dom.btnLevels, 'menu.level_select');
+    }
+  }
+
   function showScreen() {
     if (!dom.ready) return;
-    var title = optOpen ? 'options' : (S ? S.screen : 'title');
-    dom.title.hidden = !(title === 'title');
-    dom.options.hidden = !(title === 'options');
-    dom.pause.hidden = !(title === 'pause');
-    dom.clear.hidden = !(title === 'clear');
+    var cur = currentScreen();
+    var under = cur === 'options' ? optReturn : cur;
+    dom.title.hidden = cur !== 'title';
+    dom.menu.hidden = cur !== 'menu';
+    dom.levels.hidden = cur !== 'levels';
+    dom.help.hidden = cur !== 'help';
+    dom.options.hidden = cur !== 'options';
+    dom.pause.hidden = cur !== 'pause';
+    dom.clear.hidden = cur !== 'clear';
     var touchOn = navigator.maxTouchPoints > 0 || /[?&]touch=1/.test(location.search);
-    dom.touch.hidden = !(touchOn && (title === 'play' || title === 'pause'));
-    if ((title === 'title' || title === 'options') && dom.optsBtn.parentNode !== dom.titlePanel) dom.titlePanel.appendChild(dom.optsBtn);
-    if (title === 'pause' && dom.optsBtn.parentNode !== dom.pausePanel) dom.pausePanel.appendChild(dom.optsBtn);
-    if (title === 'clear') refreshClear();
-    if (title === 'options') refreshOptions();
+    dom.touch.hidden = !(touchOn && (cur === 'play' || cur === 'pause'));
+    placeShared(under);
+    if (cur === 'clear') refreshClear();
+    if (cur === 'options') refreshOptions();
+    if (cur === 'levels') refreshLevels();
+    if (cur !== shownScreen) { shownScreen = cur; focusPrimary(cur); }
   }
 
   function refreshClear() {
+    var r = S.result;
+    if (!r) return;
+    var mrow = metaRow(S.L.id);   // a test-only level (id 99) has no row and no title
+    if (mrow) setLabel(dom.clearLevel, mrow.titleKey);
     dom.clearBar.style.width = (S.cogTotal ? (100 * S.cogs / S.cogTotal) : 0) + '%';
     dom.clearCogsNum.textContent = S.cogs;
     dom.clearCogsTotal.textContent = S.cogTotal;
     dom.clearRibbonsNum.textContent = S.ribbons;
     dom.clearRibbonsTotal.textContent = S.ribbonTotal;
     for (var i = 0; i < dom.clearSlots.length; i++) dom.clearSlots[i].className = 'slot' + (i < S.ribbons ? ' on' : '');
+    // Time is shown as digits with a drawn colon, so no character of it is text that skips the catalog.
+    var secs = Math.floor(r.timeS);
+    dom.clearMin.textContent = String(Math.floor(secs / 60));
+    dom.clearSec.textContent = (secs % 60 < 10 ? '0' : '') + (secs % 60);
+    dom.clearHits.textContent = r.hits;
+    dom.clearBest.hidden = !(r.newBestCogs || r.newBestTime);
     dom.goldReel.hidden = !(S.cogs >= S.cogTotal && S.restarts === 0);
+    // The next level (when one is built and open) replaces Continue; Continue then goes back to the menu.
+    dom.btnNext.hidden = !r.nextLevel;
+    dom.btnContinue.hidden = !!r.nextLevel;
+  }
+
+  // ---------- level rows, unlock, Play ----------
+  function isBuilt(id) { var m = metaRow(id); return !!(m && m.built && levelRegistered(id)); }
+
+  // One row per level for the select screen and for BB.levels(). state: 'soon' (not built), 'locked' (built,
+  // the level before it is not cleared) or 'open'.
+  function levelRows() {
+    var data = SV ? SV.data : BB_SAVE.defaults();
+    return META.levels.map(function (m) {
+      var r = BB_SAVE.row(data, m.id);
+      var built = isBuilt(m.id);
+      var unlocked = BB_SAVE.isUnlocked(data, m.id, unlockAll);
+      return {
+        id: m.id, act: m.act, titleKey: m.titleKey, music: m.music, boss: m.boss, bpm: m.bpm, lengthKL: m.lengthKL,
+        built: built, unlocked: unlocked, playable: built && unlocked,
+        state: !built ? 'soon' : (unlocked ? 'open' : 'locked'),
+        cleared: !!(r && r.cleared), bestCogs: r ? r.bestCogs : 0, ribbons: r ? r.ribbons.slice() : [],
+        bestTimeS: r ? r.bestTimeS : null, hits: r ? r.hits : null
+      };
+    });
+  }
+
+  function isPlayable(id) {
+    return !!(id >= 1 && id <= META.levels.length && isBuilt(id) && BB_SAVE.isUnlocked(SV.data, id, unlockAll));
+  }
+
+  // The first built, open level that is not cleared yet; 0 when there is none.
+  function firstPlayLevel() {
+    var rows = levelRows();
+    for (var i = 0; i < rows.length; i++) if (rows[i].state === 'open' && !rows[i].cleared) return rows[i].id;
+    return 0;
+  }
+
+  // The level after id, when it is built and open (a clear has just been saved, so it is open if built).
+  function nextLevelAfter(id) { return isPlayable(id + 1) ? id + 1 : 0; }
+
+  function mk(tag, cls, text) {
+    var el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text !== undefined && text !== null) el.textContent = text;
+    return el;
+  }
+
+  function levelCard(r) {
+    var b = mk('button', 'lv');
+    b.setAttribute('data-testid', 'btn-level-' + r.id);
+    b.setAttribute('data-level', r.id);
+    b.setAttribute('data-state', r.state);
+    b.setAttribute('data-cleared', r.cleared ? '1' : '0');
+    b.setAttribute('data-best-cogs', r.bestCogs);
+    b.setAttribute('data-ribbons', r.ribbons.length);
+    b.disabled = r.state !== 'open';
+    var top = mk('span', 'lv-top');
+    top.appendChild(mk('span', 'lv-num', String(r.id)));
+    top.appendChild(mk('span', 'lv-title', T(r.titleKey)));
+    b.appendChild(top);
+    var meta = mk('span', 'lv-meta');
+    var note = '';
+    if (r.state === 'soon') {
+      meta.appendChild(mk('span', 'lv-note', T('levels.soon')));
+      note = T('levels.soon');
+    } else if (r.state === 'locked') {
+      meta.appendChild(mk('span', 'lock'));
+      meta.appendChild(mk('span', 'lv-note', T('levels.locked')));
+      note = T('levels.locked');
+    } else {
+      if (r.cleared) {
+        meta.appendChild(mk('span', 'tick'));
+        var cog = mk('span', 'cogico'); cog.setAttribute('title', T('results.cogs'));
+        meta.appendChild(cog);
+        meta.appendChild(mk('span', 'lv-cogs', String(r.bestCogs)));
+        note = T('levels.cleared');
+      }
+      for (var i = 0; i < RIBBONS; i++) meta.appendChild(mk('span', 'slot mini' + (i < r.ribbons.length ? ' on' : '')));
+    }
+    b.appendChild(meta);
+    b.setAttribute('aria-label', T(r.titleKey) + (note ? ' ' + note : ''));
+    return b;
+  }
+
+  // Centres the list on a card (the next level to play) without scrolling the page.
+  function scrollListTo(card) {
+    var list = dom.levelsList;
+    if (!card || !list) return;
+    var cr = card.getBoundingClientRect(), lr = list.getBoundingClientRect();
+    list.scrollTop += (cr.top - lr.top) - (lr.height - cr.height) / 2;
+  }
+
+  function refreshLevels() {
+    var list = dom.levelsList;
+    list.innerHTML = '';
+    dom.nextCard = null;
+    var rows = levelRows();
+    var nextId = firstPlayLevel();
+    list.appendChild(mk('div', 'roof'));
+    for (var a = META.acts.length; a >= 1; a--) {
+      var act = META.acts[a - 1];
+      var sec = mk('section', 'act-row');
+      sec.setAttribute('data-act', a);
+      var head = mk('div', 'act-head');
+      head.appendChild(mk('span', 'act-label', T(act.labelKey)));
+      head.appendChild(mk('span', 'act-name', T(act.titleKey)));
+      sec.appendChild(head);
+      var rooms = mk('div', 'act-rooms');
+      for (var i = 0; i < rows.length; i++) {
+        if (rows[i].act !== a) continue;
+        var card = levelCard(rows[i]);
+        if (rows[i].id === nextId) dom.nextCard = card;
+        rooms.appendChild(card);
+      }
+      sec.appendChild(rooms);
+      list.appendChild(sec);
+    }
+    list.appendChild(mk('div', 'foundation'));
+    if (!dom.nextCard) {
+      // Nothing left to play: centre on the highest open level.
+      for (var j = rows.length - 1; j >= 0; j--) {
+        if (rows[j].state === 'open') { dom.nextCard = list.querySelector('[data-level="' + rows[j].id + '"]'); break; }
+      }
+    }
+    scrollListTo(dom.nextCard);
   }
 
   function optionLabelValue(k) {
@@ -1527,13 +2434,12 @@
     } else if (k === 'leftHanded') {
       O.leftHanded = !O.leftHanded;
       applyLeftHanded();
-    } else if (k === 'oneThumb') {
-      O.oneThumb = !O.oneThumb;
-      dom.touch.classList.toggle('onethumb', O.oneThumb);
     } else {
       O[k] = !O[k];
     }
     playSfx('ui-tap');
+    optsFromSave = false;
+    persistOptions();
     if (dom.options && !dom.options.hidden) refreshOptions();
   }
 
@@ -1567,7 +2473,8 @@
       touchPtr[ev2.pointerId] = { btn: btn, x0: ev2.clientX, y0: ev2.clientY };
       if (btn === 'jump') { dev.touch |= M_JUMP; pendingMask |= M_JUMP; }
       if (btn === 'special') { dev.touch |= M_SPECIAL; pendingMask |= M_SPECIAL; }
-      if (btn === 'swap') pendingMask |= M_SWAP;
+      if (btn === 'swap') { dev.touch |= M_SWAP; pendingMask |= M_SWAP; }   // held too: a long press on Swap is the Purr Dash
+      if (btn === 'purr') pendingMask |= M_PURR;
       if (btn === 'pause') pendingMask |= M_PAUSE;
     }; }
     function btnUp(ev2) {
@@ -1576,6 +2483,7 @@
       delete touchPtr[ev2.pointerId];
       if (t.btn === 'jump' && !anyHeld('jump')) dev.touch &= ~M_JUMP;
       if (t.btn === 'special' && !anyHeld('special')) dev.touch &= ~M_SPECIAL;
+      if (t.btn === 'swap' && !anyHeld('swap')) dev.touch &= ~M_SWAP;
       if (t.btn === 'throw') {
         var dy = ev2.clientY - t.y0;
         var dir = 0;
@@ -1587,8 +2495,9 @@
     dom.btnSpecial.addEventListener('pointerdown', btnDown('special'));
     dom.btnThrow.addEventListener('pointerdown', btnDown('throw'));
     dom.btnSwap.addEventListener('pointerdown', btnDown('swap'));
+    dom.btnPurr.addEventListener('pointerdown', btnDown('purr'));
     dom.btnPause.addEventListener('pointerdown', btnDown('pause'));
-    [dom.btnJump, dom.btnSpecial, dom.btnThrow, dom.btnSwap, dom.btnPause].forEach(function (el) {
+    [dom.btnJump, dom.btnSpecial, dom.btnThrow, dom.btnSwap, dom.btnPurr, dom.btnPause].forEach(function (el) {
       el.addEventListener('pointerup', btnUp);
       el.addEventListener('pointercancel', btnUp);
     });
@@ -1611,6 +2520,8 @@
       delete touchPtr[e2.pointerId];
       var dx = e2.clientX - t.x0, dy = e2.clientY - t.y0;
       if (dy > SWIPE && Math.abs(dx) <= POUNCE_ANGLE * dy) dev.touchDown = 1;
+      // A swipe forward is the special (design.md Controls: "swipe forward (Button's Headbutt)"); the leader decides the move.
+      else if (dx > SWIPE && Math.abs(dy) <= POUNCE_ANGLE * dx) pendingMask |= M_SPECIAL;
     };
     rt.addEventListener('pointerup', endSwipe); rt.addEventListener('pointercancel', endSwipe);
   }
@@ -1620,7 +2531,8 @@
   var KEYMAP = {
     ArrowLeft: M_LEFT, ArrowRight: M_RIGHT, ArrowUp: M_UP, ArrowDown: M_DOWN,
     Space: M_JUMP, KeyW: M_JUMP, KeyZ: M_SPECIAL, KeyE: M_SPECIAL, KeyX: M_THROW, KeyJ: M_THROW,
-    KeyQ: M_SWAP, ShiftLeft: M_SWAP, ShiftRight: M_SWAP, Escape: M_PAUSE, KeyP: M_PAUSE
+    KeyQ: M_SWAP, ShiftLeft: M_SWAP, ShiftRight: M_SWAP, Escape: M_PAUSE, KeyP: M_PAUSE,
+    KeyC: M_PURR, KeyK: M_PURR
   };
 
   function pollGamepad() {
@@ -1633,11 +2545,14 @@
       if (b[0] && b[0].pressed) m |= M_JUMP;
       if (b[1] && b[1].pressed) m |= M_SPECIAL;
       if (b[2] && b[2].pressed) m |= M_THROW;
+      if (b[4] && b[4].pressed) m |= M_PURR;     // left shoulder: Purr Dash on a single button (audit: allow it beside the chord)
       if (b[5] && b[5].pressed) m |= M_SWAP;
       if (b[9] && b[9].pressed) m |= M_PAUSE;
       var ax = p.axes && p.axes.length > 0 ? p.axes[0] : 0;
       var ay = p.axes && p.axes.length > 1 ? p.axes[1] : 0;
-      if (Math.abs(ax) > DEADZONE && Math.abs(ax) > Math.abs(x)) x = ax;
+      // X goes through raw: the dead zone and its release (hysteresis) are applied once, in readStick, which needs to see
+      // the stick sitting between the two figures. A stateless cut here would hide exactly that band.
+      if (Math.abs(ax) > Math.abs(x)) x = ax;
       if (Math.abs(ay) > DEADZONE && Math.abs(ay) > Math.abs(y)) y = ay;
     }
     dev.gp = m; dev.gpX = x; dev.gpY = y;
@@ -1647,9 +2562,15 @@
     window.addEventListener('keydown', function (e) {
       if (!cv) return;
       if (!audioState.unlocked) unlockAudio();
+      if (e.code === 'Escape' && escapeBack()) { e.preventDefault(); return; }
       var m = KEYMAP[e.code];
       if (m === undefined) {
-        if (S && S.screen === 'title' && e.code === 'Enter') start(1, null);
+        // Enter on the title goes on to the menu (a focused button handles Enter itself).
+        if (e.code === 'Enter' && !S && ui === 'title' && !optOpen && !(document.activeElement && document.activeElement.tagName === 'BUTTON')) {
+          // preventDefault: goUi moves focus to btn-play, and without it the same Enter would click that button.
+          e.preventDefault();
+          goUi('menu');
+        }
         return;
       }
       e.preventDefault();
@@ -1684,12 +2605,19 @@
     EVTS.length = 0;
     lastOpts = opts || {};
     audioState.sfxCount = 0;
-    rec = null; replay = null; replayIdx = 0;
-    script = { mask: 0, axisX: null, axisY: null, dir: -1 };
-    pendingMask = 0; pendingDir = -1;
-    dev.kb = 0; dev.touch = 0; dev.touchAxis = 0; dev.touchDown = 0; dev.gp = 0;
-    optOpen = false; optFromPause = false;
-    view.airWas = false; view.landF = -999;
+    // Save: a real session reads and writes localStorage. Test mode keeps a fresh save in memory and never
+    // touches the real one, unless the test passes save:true.
+    var persistent = testMode ? !!(opts && opts.save) : true;
+    SV = BB_SAVE.open(persistent);
+    unlockAll = testMode ? !!(opts && opts.unlockAll) : urlUnlockAll;
+    if (persistent) {
+      if (applySavedOptions(SV.data.options)) { optsFromSave = true; applyOptionEffects(); }
+    } else if (optsFromSave) {
+      // Options that came from the real save do not leak into a test; options a test set itself stay.
+      resetOptionsToDefaults(); optsFromSave = false; applyOptionEffects();
+    }
+    resetInputs();
+    optReturn = 'title';
     if (testMode) T('app.name');
     buildRun(levelId || 1, lastOpts);
     dom.captionUntil = 0;
@@ -1709,13 +2637,35 @@
     setLabel(dom.pauseTitle, 'pause.title');
     setLabel(dom.optsBtn, 'pause.settings');
     setLabel(dom.clearTitle, 'results.title');
-    setLabel(dom.clearLevel, 'level.1');
+    setLabel(dom.menuName, 'app.name');
+    setLabel(dom.btnPlay, 'menu.play');
+    setLabel(dom.btnLevelsMenu, 'menu.level_select');
+    setLabel(dom.btnHelp, 'menu.help');
+    setLabel(dom.levelsTitle, 'menu.level_select');
+    setLabel(dom.btnLevelsBack, 'menu.back');
+    setLabel(dom.helpTitle, 'menu.help');
+    setLabel(dom.helpGoal, 'help.goal');
+    setLabel(dom.helpKbH, 'help.keyboard');
+    setLabel(dom.helpTouchH, 'help.touch');
+    setLabel(dom.helpPadH, 'help.gamepad');
+    // The control lists are one catalog value each, set whole (the lines break by CSS pre-line).
+    setLabel(dom.helpKb, 'help.keyboard.body');
+    setLabel(dom.helpTouch, 'help.touch.body');
+    setLabel(dom.helpPad, 'help.gamepad.body');
+    setLabel(dom.btnHelpBack, 'menu.back');
     setLabel(dom.clearCogsLabel, 'results.cogs');
+    setLabel(dom.clearTimeLabel, 'results.time');
+    setLabel(dom.clearHitsLabel, 'results.hits');
+    setLabel(dom.clearBest, 'results.new_best');
+    setLabel(dom.btnNext, 'results.next');
+    setLabel(dom.btnRetry, 'results.retry');
     setLabel(dom.clearRibbonsLabel, 'results.ribbons');
     setLabel(dom.goldReel, 'results.gold_reel');
     setLabel(dom.btnContinue, 'menu.continue');
     setLabel(dom.btnJump, 'move.jump');
-    setLabel(dom.btnSpecial, 'move.flutter');
+    specialKey = null;
+    setLabel(dom.btnSpecial, 'move.headbutt');
+    setLabel(dom.btnPurr, 'move.purr_dash');
     setLabel(dom.btnThrow, 'move.throw');
     setLabel(dom.btnSwap, 'move.swap');
     setLabel(dom.btnPause, 'touch.pause');
@@ -1744,10 +2694,22 @@
           if (OPT_KEYS.indexOf(k) < 0) continue;
           O[k] = (k === 'gameSpeed') ? obj[k] : !!obj[k];
         }
-        if (audioState.el) { audioState.el.defaultPlaybackRate = O.gameSpeed; audioState.el.playbackRate = O.gameSpeed; }
-        if (dom.ready) { applyLeftHanded(); dom.touch.classList.toggle('onethumb', !!O.oneThumb); }
+        applyOptionEffects();
+        optsFromSave = false;   // the test owns these options now
+        persistOptions();
       }
       return optsCopy();
+    },
+    // One row per level, 1 to 15: its metadata, whether it is built, open or locked, and its saved record.
+    levels: function () { return levelRows(); },
+    // The save (SPEC, Save). get() is a copy of the JSON object; reset() clears levels and stored options.
+    save: {
+      get: function () { return BB_SAVE.copy(SV ? SV.data : BB_SAVE.defaults()); },
+      reset: function () {
+        if (SV) SV.reset();
+        if (dom.ready && currentScreen() === 'levels') showScreen();
+        return BB_SAVE.copy(SV ? SV.data : BB_SAVE.defaults());
+      }
     },
     tuningFrozen: true,
     // Resolves when every sprite in art.js has loaded or failed (a failed one keeps its placeholder).
@@ -1778,6 +2740,9 @@
     cv = document.getElementById('game');
     g = cv.getContext('2d');
     dom.title = document.getElementById('screen-title');
+    dom.menu = document.getElementById('screen-menu');
+    dom.levels = document.getElementById('screen-levels');
+    dom.help = document.getElementById('screen-help');
     dom.options = document.getElementById('screen-options');
     dom.pause = document.getElementById('screen-pause');
     dom.clear = document.getElementById('screen-clear');
@@ -1788,11 +2753,40 @@
     dom.btnSpecial = document.getElementById('btn-special');
     dom.btnThrow = document.getElementById('btn-throw');
     dom.btnSwap = document.getElementById('btn-swap');
+    dom.btnPurr = document.getElementById('btn-purr');
     dom.btnPause = document.getElementById('btn-pause');
     dom.btnStart = document.getElementById('btn-start');
     dom.btnResume = document.getElementById('btn-resume');
     dom.btnRestart = document.getElementById('btn-restart');
     dom.btnContinue = document.getElementById('btn-continue');
+    dom.btnNext = document.getElementById('btn-next');
+    dom.btnRetry = document.getElementById('btn-retry');
+    dom.btnLevels = document.getElementById('btn-levels');
+    dom.btnPlay = document.getElementById('btn-play');
+    dom.btnLevelsMenu = document.getElementById('btn-levels-menu');
+    dom.btnHelp = document.getElementById('btn-help');
+    dom.btnLevelsBack = document.getElementById('btn-levels-back');
+    dom.btnHelpBack = document.getElementById('btn-help-back');
+    dom.levelsList = document.getElementById('levels-list');
+    dom.menuName = document.getElementById('menu-name');
+    dom.menuPanel = document.getElementById('menu-panel');
+    dom.levelsTitle = document.getElementById('levels-title');
+    dom.helpTitle = document.getElementById('help-title');
+    dom.helpGoal = document.getElementById('help-goal');
+    dom.helpKbH = document.getElementById('help-kb-h');
+    dom.helpTouchH = document.getElementById('help-touch-h');
+    dom.helpPadH = document.getElementById('help-pad-h');
+    dom.helpKb = document.getElementById('help-kb');
+    dom.helpTouch = document.getElementById('help-touch');
+    dom.helpPad = document.getElementById('help-pad');
+    dom.clearActions = document.getElementById('clear-actions');
+    dom.clearTimeLabel = document.getElementById('clear-time-label');
+    dom.clearHitsLabel = document.getElementById('clear-hits-label');
+    dom.clearMin = document.getElementById('clear-min');
+    dom.clearSec = document.getElementById('clear-sec');
+    dom.clearHits = document.getElementById('clear-hits');
+    dom.clearBest = document.getElementById('clear-best');
+    dom.nextCard = null;
     dom.optsBtn = document.getElementById('btn-options');
     dom.optBack = document.getElementById('btn-options-back');
     dom.optList = document.getElementById('opt-list');
@@ -1822,42 +2816,78 @@
     applyStaticText();
     bindTouch();
     bindKeys();
-    dom.btnStart.addEventListener('click', function () { unlockAudio(); start(1, null); });
+    // Title, main menu, level select, how to play.
+    dom.btnStart.addEventListener('click', function () { unlockAudio(); tap(); goUi('menu'); });
+    dom.btnPlay.addEventListener('click', function () {
+      tap();
+      var id = firstPlayLevel();
+      if (id) beginRun(id); else goUi('levels');
+    });
+    dom.btnLevelsMenu.addEventListener('click', function () { tap(); goUi('levels'); });
+    dom.btnHelp.addEventListener('click', function () { tap(); goUi('help'); });
+    dom.btnLevelsBack.addEventListener('click', function () { tap('menu-back'); goUi('menu'); });
+    dom.btnHelpBack.addEventListener('click', function () { tap('menu-back'); goUi('menu'); });
+    dom.levelsList.addEventListener('click', function (e) {
+      var t = e.target;
+      while (t && t !== dom.levelsList && !(t.getAttribute && t.getAttribute('data-level'))) t = t.parentNode;
+      if (!t || t === dom.levelsList || t.disabled) return;
+      var id = parseInt(t.getAttribute('data-level'), 10);
+      if (!isPlayable(id)) return;
+      tap();
+      beginRun(id);
+    });
+    // Pause.
     dom.btnResume.addEventListener('click', function () { if (S && S.screen === 'pause') screenPauseToggle(); });
     dom.btnRestart.addEventListener('click', function () {
       if (!S) return;
       ev('restart', { reason: 'menu' });
-      buildRun(1, lastOpts);
+      buildRun(S.L.id, lastOpts);
       showScreen();
     });
-    dom.btnContinue.addEventListener('click', function () { if (S) { S.screen = 'title'; showScreen(); } });
-    dom.optsBtn.addEventListener('click', function () {
-      if (S && S.screen === 'pause') { S.screen = 'options'; optFromPause = true; }
-      else optOpen = true;
-      showScreen();
+    // The level card: Next level, Continue (no next level: back to the main menu), Level select, Retry.
+    dom.btnNext.addEventListener('click', function () {
+      if (!S || !S.result || !S.result.nextLevel) return;
+      tap(); beginRun(S.result.nextLevel);
     });
-    dom.optBack.addEventListener('click', function () {
-      if (optFromPause && S) S.screen = 'pause';
-      optFromPause = false;
-      optOpen = false;
-      showScreen();
-    });
+    dom.btnContinue.addEventListener('click', function () { if (S) { tap(); leaveRun('menu'); } });
+    dom.btnLevels.addEventListener('click', function () { if (S) { tap(); leaveRun('levels'); } });
+    dom.btnRetry.addEventListener('click', function () { if (S) { tap(); beginRun(S.L.id); } });
+    dom.optsBtn.addEventListener('click', openOptions);
+    dom.optBack.addEventListener('click', closeOptions);
     dom.optList.addEventListener('click', function (e) {
       var t = e.target;
       while (t && t !== dom.optList && !t.getAttribute('data-opt')) t = t.parentNode;
       if (t && t.getAttribute && t.getAttribute('data-opt')) cycleOption(t.getAttribute('data-opt'));
     });
 
+    // The real save, and the URL parameters (SPEC, Save). ?reset=1 clears the save; ?unlock=all opens every built
+    // level for this visit only; ?level=N goes straight into level N when it is built and open, otherwise the
+    // title shows as usual.
+    var qp = new URLSearchParams(location.search);
+    SV = BB_SAVE.open(true);
+    if (qp.get('reset') === '1') {
+      SV.reset();
+      // So a reload does not clear the save a second time. Not every file:// page may rewrite its URL.
+      try { qp.delete('reset'); var qs = qp.toString(); history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash); } catch (e) { /* ignore */ }
+    }
+    urlUnlockAll = qp.get('unlock') === 'all';
+    unlockAll = urlUnlockAll;
+    if (applySavedOptions(SV.data.options)) optsFromSave = true;
+
     resize();
     window.addEventListener('resize', function () { resize(); });
     dom.touch.classList.toggle('lefty', !!O.leftHanded);
-    dom.touch.classList.toggle('onethumb', !!O.oneThumb);
-    showScreen();
+    var rawLevel = qp.get('level');
+    var wantLevel = /^\d{1,2}$/.test(rawLevel || '') ? parseInt(rawLevel, 10) : 0;
+    if (wantLevel >= 1 && isPlayable(wantLevel)) beginRun(wantLevel);
+    else showScreen();
     lastNow = performance.now();
     function frame(now) {
       var dtReal = Math.min(MAX_FRAME_S, Math.max(0, (now - lastNow) / 1000));
       lastNow = now;
       if (live && S && S.screen === 'play') { acc += dtReal * FPS * O.gameSpeed; runAccumulator(); }
+      // A paused run still steps once per frame, so P or Esc (read in mergeInputs) can end the pause.
+      else if (live && S && S.screen === 'pause') step();
       try { renderFrame(); } catch (e) { console.error(e); }
       requestAnimationFrame(frame);
     }

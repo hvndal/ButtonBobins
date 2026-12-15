@@ -33,6 +33,53 @@
   .slot { display: inline-block; width: 26px; height: 22px; background: #2c3e6b; border: 2px solid #1c1a2b; }
   .slot.on { background: #ff7a6b; }
   #gold-reel { font-size: 22px; color: #ffd27a; }
+  button:focus-visible { outline: 3px solid #fff6e0; outline-offset: 2px; }
+  button:disabled { cursor: default; }
+  .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+  .colon { display: inline-block; width: 6px; height: 20px; margin: 0 4px; vertical-align: middle;
+    background: radial-gradient(circle at 50% 28%, #fff6e0 0 2px, transparent 2.5px), radial-gradient(circle at 50% 74%, #fff6e0 0 2px, transparent 2.5px); }
+  /* Results card: two columns of figures, then the buttons. */
+  .stats { display: grid; grid-template-columns: auto auto; gap: 8px 36px; align-items: start; }
+  .stat { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+  #clear-best { font-size: 22px; color: #ffd27a; }
+  /* Level select: the house cut away, Act V in the attic down to Act I in the kitchen. */
+  #screen-levels { justify-content: flex-start; gap: 8px; padding-top: max(10px, env(safe-area-inset-top)); }
+  #levels-list { flex: 1 1 0; min-height: 0; width: min(780px, 94vw); overflow-y: auto; overflow-x: hidden;
+    touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 0 2px 6px; }
+  .roof { height: 26px; margin: 0 6%; background: #7a3b55; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+  .act-row { display: grid; grid-template-columns: 116px 1fr; gap: 8px; padding: 8px; margin-bottom: 6px;
+    background: #3a3466; border-radius: 8px; }
+  .act-head { display: flex; flex-direction: column; justify-content: center; gap: 2px; text-align: left; }
+  .act-label { font-size: 18px; font-weight: bold; color: #ffd27a; }
+  .act-name { font-size: 14px; line-height: 1.2; }
+  .act-rooms { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .foundation { height: 12px; margin: 0 2px; background: #6b4a3a; border-radius: 0 0 8px 8px; }
+  button.lv { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 6px;
+    min-width: 0; min-height: 66px; padding: 6px 8px; font-size: 15px; text-align: left; }
+  .lv-top { display: flex; gap: 6px; align-items: baseline; }
+  .lv-num { font-weight: bold; font-size: 18px; }
+  .lv-title { line-height: 1.15; }
+  .lv-meta { display: flex; gap: 8px; align-items: center; font-size: 13px; min-height: 18px; }
+  .lv[data-state="locked"], .lv[data-state="soon"] { background: #2c3e6b; color: #d6dcf5; box-shadow: none; }
+  .lv[data-state="soon"] { border-style: dashed; border-color: #8fa0d6; }
+  .lv[data-state="locked"]:active, .lv[data-state="soon"]:active { transform: none; }
+  .tick { display: inline-block; width: 14px; height: 7px; margin: 0 2px 4px; border-left: 4px solid #1c1a2b;
+    border-bottom: 4px solid #1c1a2b; transform: rotate(-45deg); }
+  .lock { position: relative; display: inline-block; width: 14px; height: 10px; margin-top: 8px; background: #f3d27a;
+    border: 2px solid #1c1a2b; border-radius: 2px; }
+  .lock::before { content: ""; position: absolute; left: 1px; top: -10px; width: 6px; height: 8px; border: 3px solid #fff6e0;
+    border-bottom: none; border-radius: 6px 6px 0 0; }
+  .cogico { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #1c1a2b;
+    background: radial-gradient(circle, #1c1a2b 0 2px, #d9a441 3px); }
+  .slot.mini { width: 14px; height: 12px; }
+  /* How to play. */
+  #screen-help { gap: 10px; }
+  #help-goal { max-width: min(720px, 92vw); text-align: center; font-size: 16px; }
+  #help-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; width: min(840px, 96vw);
+    max-height: 60vh; overflow-y: auto; touch-action: pan-y; }
+  .help-col { background: #2c3e6b; border-radius: 8px; padding: 8px 12px; text-align: left; }
+  .help-col h3 { margin: 0 0 4px; color: #ffd27a; }
+  .help-body { white-space: pre-line; font-size: 14px; line-height: 1.35; }
   /* Touch layer: zones are inked and at least 44 px. */
   #touch-layer { position: fixed; inset: 0; pointer-events: none; }
   #touch-left { position: absolute; left: 0; bottom: 0; width: 35%; height: 100%; pointer-events: auto; }
@@ -42,20 +89,44 @@
     box-shadow: 0 3px 0 #1c1a2b; padding: 0; }
   #btn-jump { right: 4%; bottom: 8%; width: 96px; height: 96px; }
   #btn-special { right: 4%; bottom: calc(8% + 112px); width: 72px; height: 72px; }
-  #btn-throw { left: 42%; bottom: 8%; width: 76px; height: 76px; }
+  /* The Headbutt repeat gap is running: dimmed and dashed (a shape cue as well as a colour). */
+  #btn-special.cooling { opacity: 0.55; border-style: dashed; }
+  /* Throw sits beside Special in the thumb cluster, never in the middle of the screen: the camera keeps the player at 40 percent
+     (facing right) or 60 percent (facing left) of the width, and the lane ahead of him, floor and pits included, is
+     what has to stay in view. Test 58 holds every button out of that player box and lane, both facings, both hands. */
+  #btn-throw { right: calc(4% + 84px); bottom: calc(8% + 110px); width: 76px; height: 76px; }
   #btn-swap { left: 12px; top: 12px; width: 60px; height: 60px; }
+  /* Purr Dash: left of Jump, a shape cue (a ring) as well as a colour when it is ready or running. */
+  #btn-purr { right: calc(4% + 108px); bottom: 8%; width: 64px; height: 64px; font-size: 11px; line-height: 1.05;
+    overflow: hidden; background: rgba(140, 112, 60, 0.55); }
+  #btn-purr.ready { background: rgba(255, 210, 122, 0.95); outline: 4px double #1c1a2b; outline-offset: 3px; }
+  #btn-purr.on { background: rgba(255, 210, 122, 0.95); box-shadow: 0 3px 0 #1c1a2b, 0 0 0 5px #ffd27a; }
   #btn-pause { right: 12px; top: 12px; width: 60px; height: 60px; }
   #touch-layer.lefty #touch-left { left: auto; right: 0; }
   #touch-layer.lefty #touch-right { right: auto; left: 0; }
   #touch-layer.lefty #btn-jump { right: auto; left: 4%; }
   #touch-layer.lefty #btn-special { right: auto; left: 4%; }
-  #touch-layer.lefty #btn-throw { left: auto; right: 42%; }
+  #touch-layer.lefty #btn-throw { right: auto; left: calc(4% + 84px); }
   #touch-layer.lefty #btn-swap { left: auto; right: 12px; }
+  #touch-layer.lefty #btn-purr { right: auto; left: calc(4% + 108px); }
   #touch-layer.lefty #btn-pause { right: auto; left: 12px; }
   /* Short landscape (phone): the options fit without scrolling, two to a row, with a margin top and bottom. */
   @media (orientation: landscape) and (max-height: 500px) {
     .screen { gap: 6px; padding-top: 10px; padding-bottom: 10px; }
     h2 { font-size: 24px; }
+    h1 { font-size: 34px; }
+    button { padding: 6px 18px; font-size: 18px; }
+    .stats { gap: 4px 28px; }
+    .stat { gap: 4px; }
+    .row { font-size: 18px; }
+    #clear-best, #gold-reel { font-size: 18px; }
+    #screen-clear p { font-size: 16px; }
+    .help-body { font-size: 12.5px; line-height: 1.3; }
+    #help-goal { font-size: 14px; }
+    #help-cols { max-height: none; overflow: visible; gap: 10px; }
+    .help-col { padding: 6px 10px; }
+    .help-col h3 { font-size: 17px; }
+    button.lv { min-height: 58px; padding: 4px 8px; }
     #opt-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; max-height: none; overflow: visible; }
     .opt { min-width: 0; padding: 6px 14px; }
   }
@@ -77,6 +148,32 @@
   </div>
 </div>
 
+<div id="screen-menu" class="screen" data-testid="screen-menu" hidden>
+  <h1 id="menu-name"></h1>
+  <div id="menu-panel" class="panel">
+    <button id="btn-play" data-testid="btn-play"></button>
+    <button id="btn-levels-menu" data-testid="btn-levels-menu"></button>
+    <button id="btn-help" data-testid="btn-help"></button>
+  </div>
+</div>
+
+<div id="screen-levels" class="screen" data-testid="screen-levels" hidden>
+  <h2 id="levels-title"></h2>
+  <div id="levels-list" data-testid="levels-list"></div>
+  <button id="btn-levels-back" data-testid="btn-levels-back"></button>
+</div>
+
+<div id="screen-help" class="screen" data-testid="screen-help" hidden>
+  <h2 id="help-title"></h2>
+  <p id="help-goal"></p>
+  <div id="help-cols">
+    <section class="help-col"><h3 id="help-kb-h"></h3><p id="help-kb" class="help-body"></p></section>
+    <section class="help-col"><h3 id="help-touch-h"></h3><p id="help-touch" class="help-body"></p></section>
+    <section class="help-col"><h3 id="help-pad-h"></h3><p id="help-pad" class="help-body"></p></section>
+  </div>
+  <button id="btn-help-back" data-testid="btn-help-back"></button>
+</div>
+
 <div id="screen-options" class="screen" data-testid="screen-options" hidden>
   <h2 id="opts-title"></h2>
   <h3 id="assist-title"></h3>
@@ -95,12 +192,26 @@
 <div id="screen-clear" class="screen" data-testid="screen-clear" hidden>
   <h2 id="clear-title"></h2>
   <p id="clear-level"></p>
-  <div class="row"><span id="clear-cogs-label"></span><span id="clear-cogs-num"></span><span class="sep"></span><span id="clear-cogs-total"></span></div>
-  <div id="clear-bar-wrap"><div id="clear-bar"></div></div>
-  <div class="row"><span id="clear-ribbons-label"></span><span id="clear-ribbons-num"></span><span class="sep"></span><span id="clear-ribbons-total"></span>
-    <span class="slot" id="slot-0"></span><span class="slot" id="slot-1"></span><span class="slot" id="slot-2"></span></div>
+  <div class="stats">
+    <div class="stat">
+      <div class="row" data-testid="results-cogs"><span id="clear-cogs-label"></span><span id="clear-cogs-num"></span><span class="sep"></span><span id="clear-cogs-total"></span></div>
+      <div id="clear-bar-wrap"><div id="clear-bar"></div></div>
+    </div>
+    <div class="stat">
+      <div class="row" data-testid="results-ribbons"><span id="clear-ribbons-label"></span><span id="clear-ribbons-num"></span><span class="sep"></span><span id="clear-ribbons-total"></span>
+        <span class="slot" id="slot-0"></span><span class="slot" id="slot-1"></span><span class="slot" id="slot-2"></span></div>
+    </div>
+    <div class="stat"><div class="row" data-testid="results-time"><span id="clear-time-label"></span><span id="clear-min"></span><span class="colon"></span><span id="clear-sec"></span></div></div>
+    <div class="stat"><div class="row" data-testid="results-hits"><span id="clear-hits-label"></span><span id="clear-hits"></span></div></div>
+  </div>
+  <p id="clear-best" hidden></p>
   <p id="gold-reel" hidden></p>
-  <button id="btn-continue" data-testid="btn-continue"></button>
+  <div id="clear-actions" class="actions">
+    <button id="btn-next" data-testid="btn-next" hidden></button>
+    <button id="btn-continue" data-testid="btn-continue"></button>
+    <button id="btn-levels" data-testid="btn-levels"></button>
+    <button id="btn-retry" data-testid="btn-retry"></button>
+  </div>
 </div>
 
 <div id="touch-layer" data-testid="touch-layer" hidden>
@@ -110,6 +221,7 @@
   <button id="btn-special" class="vbtn" data-testid="btn-special"></button>
   <button id="btn-throw" class="vbtn" data-testid="btn-throw"></button>
   <button id="btn-swap" class="vbtn" data-testid="btn-swap"></button>
+  <button id="btn-purr" class="vbtn" data-testid="btn-purr"></button>
   <button id="btn-pause" class="vbtn" data-testid="btn-pause"></button>
 </div>
 
@@ -117,8 +229,14 @@
 
 <script src="tuning.js"></script>
 <script src="strings.js"></script>
+<script src="levels-meta.js"></script>
+<script src="save.js"></script>
 <script src="art.js"></script>
 <script src="game.js"></script>
 <script src="level1.js"></script>
+<script src="level2.js"></script>
+<script src="level3.js"></script>
+<script src="level99.js"></script>
+<script src="whatsnew.js"></script>
 </body>
 </html>
