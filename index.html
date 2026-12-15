@@ -87,17 +87,20 @@
   #touch-layer .vbtn { position: absolute; pointer-events: auto; border-radius: 50%; border: 3px solid #1c1a2b;
     background: rgba(243, 210, 122, 0.78); color: #1c1a2b; font-size: 16px; min-width: 64px; min-height: 64px;
     box-shadow: 0 3px 0 #1c1a2b; padding: 0; }
+  /* The thumb cluster is a column hugging the right edge (Jump at the bottom, Special above it, Throw above that) with Purr Dash
+     beside Throw. The camera keeps the player at 40 percent (facing right) or 60 percent (facing left) of the width, and 50
+     percent in the marked chase; the lane ahead of him, floor and pits included, is what has to stay in view. In the chase
+     frame only 24 percent of the width is left to the right of that lane, about 158 px on a 667 px phone, so nothing wider
+     than the column may sit at lane height: Throw and Purr sit above the top of a full jump. Test 58 holds every button out
+     of that player box and lane, both facings, both hands, lead and chase frames, and out of each other. */
   #btn-jump { right: 4%; bottom: 8%; width: 96px; height: 96px; }
-  #btn-special { right: 4%; bottom: calc(8% + 112px); width: 72px; height: 72px; }
+  #btn-special { right: 4%; bottom: calc(8% + 104px); width: 72px; height: 72px; }
   /* The Headbutt repeat gap is running: dimmed and dashed (a shape cue as well as a colour). */
   #btn-special.cooling { opacity: 0.55; border-style: dashed; }
-  /* Throw sits beside Special in the thumb cluster, never in the middle of the screen: the camera keeps the player at 40 percent
-     (facing right) or 60 percent (facing left) of the width, and the lane ahead of him, floor and pits included, is
-     what has to stay in view. Test 58 holds every button out of that player box and lane, both facings, both hands. */
-  #btn-throw { right: calc(4% + 84px); bottom: calc(8% + 110px); width: 76px; height: 76px; }
+  #btn-throw { right: 4%; bottom: calc(8% + 184px); width: 76px; height: 76px; }
   #btn-swap { left: 12px; top: 12px; width: 60px; height: 60px; }
-  /* Purr Dash: left of Jump, a shape cue (a ring) as well as a colour when it is ready or running. */
-  #btn-purr { right: calc(4% + 108px); bottom: 8%; width: 64px; height: 64px; font-size: 11px; line-height: 1.05;
+  /* Purr Dash: beside Throw, a shape cue (a ring) as well as a colour when it is ready or running. */
+  #btn-purr { right: calc(4% + 84px); bottom: calc(8% + 184px); width: 64px; height: 64px; font-size: 11px; line-height: 1.05;
     overflow: hidden; background: rgba(140, 112, 60, 0.55); }
   #btn-purr.ready { background: rgba(255, 210, 122, 0.95); outline: 4px double #1c1a2b; outline-offset: 3px; }
   #btn-purr.on { background: rgba(255, 210, 122, 0.95); box-shadow: 0 3px 0 #1c1a2b, 0 0 0 5px #ffd27a; }
@@ -106,9 +109,9 @@
   #touch-layer.lefty #touch-right { right: auto; left: 0; }
   #touch-layer.lefty #btn-jump { right: auto; left: 4%; }
   #touch-layer.lefty #btn-special { right: auto; left: 4%; }
-  #touch-layer.lefty #btn-throw { right: auto; left: calc(4% + 84px); }
+  #touch-layer.lefty #btn-throw { right: auto; left: 4%; }
   #touch-layer.lefty #btn-swap { left: auto; right: 12px; }
-  #touch-layer.lefty #btn-purr { right: auto; left: calc(4% + 108px); }
+  #touch-layer.lefty #btn-purr { right: auto; left: calc(4% + 84px); }
   #touch-layer.lefty #btn-pause { right: auto; left: 12px; }
   /* Short landscape (phone): the options fit without scrolling, two to a row, with a margin top and bottom. */
   @media (orientation: landscape) and (max-height: 500px) {
