@@ -15,3 +15,7 @@
 ## 2026-12-14 · Browser playtest: multi-level shell (off the milestone path)
 - web-playtest has a main menu, level select (15 levels, Acts I to V), results card, how-to-play card, a local save (`bb.save.v1`), and `?level`, `?unlock=all`, `?reset=1`. Only Level 1 is built. Tests 1 to 32 pass.
 - Porting notes for Swift are in docs/BROWSER-TO-SWIFT.md. Left: the non-English strings for the new keys are first drafts; no menu music; gamepad cannot drive the menus.
+
+## 2026-12-15 · Design change: manual movement (docs and tuning only)
+- The game is no longer an auto-runner: walk and run, stop, turn; Hush is a slow wall except in marked chases; touch is a floating stick plus three inked buttons. CLAUDE.md, docs/design.md, docs/variable-audit.md, docs/ARCHITECTURE.md, docs/BROWSER-TO-SWIFT.md section 12 and the `manual` blocks in tuning/tuning.json record it.
+- Left: the browser engine is still auto-run and reads none of the new keys; the Movement, Controls and Level 1 retune tasks come next. The new numbers are unplayed proposals.

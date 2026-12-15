@@ -2,6 +2,8 @@
 
 A throwaway test harness so Level 1 "Shelf Life" can be played in a browser before the iOS build exists. It is **not** the shipping game. The shipping game stays Swift 6 + SpriteKit (CLAUDE.md). Nothing in this folder ships in the app. It stays off the milestone path: no changes to `ButtonBobbin/` or `project.yml`.
 
+> **Design change pending (manual movement).** The game is no longer an auto-runner: the player steers (walk and run, stop, turn), the Hush is a slow wall except in marked chase set pieces, and touch is a floating stick plus three inked buttons. The numbers are recorded in `tuning/tuning.json` (the `manual` sub-objects of `run`, `camera` and `hush`) and the behaviour in `docs/BROWSER-TO-SWIFT.md` section 12. The engine does not read them yet, so everything below that mentions speed states (trot, sprint), one-thumb mode, swipes or the camera lead still describes the engine the tests pin; the Movement and Controls tasks rewrite those parts and say so here.
+
 Scope: the multi-level shell and Level 1, played from the title through the main menu and level select to the results card. Level 1 is the only built level. Levels 2 to 15 are placeholders: they appear on the level select as "coming soon" and have no gameplay. Adding a level means adding a `levelN.js` file and flipping its `built` flag in `levels-meta.js`; the shell does not change. The porting notes for the Swift build are in `docs/BROWSER-TO-SWIFT.md`.
 
 ## Run it

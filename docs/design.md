@@ -2,13 +2,13 @@
 
 Dec 14, 2026 · @Herman
 
-Two kitten brothers, shrunk to the height of a thimble at the stroke of midnight, run through a living house of giant everyday objects to win back the key that brings the morning. It is an original 2D auto-runner platformer in the look of late-1930s Technicolor cartoons: 15 levels across five rooms of one house, five bosses, one brother running while the other rides on his back and throws.
+Two kitten brothers, shrunk to the height of a thimble at the stroke of midnight, run through a living house of giant everyday objects to win back the key that brings the morning. It is an original 2D platformer with manual run, grab-and-throw and boss fights, in the look of late-1930s Technicolor cartoons: 15 levels across five rooms of one house, five bosses, one brother running while the other rides on his back and throws.
 
 The full check of 170 variables across 17 parts, the fix for each one, and the improvement loop are in Variable audit. Where its shared spec gives a number or a change (speeds, jump, kitten size, Bobbin's colour, Brother Toss in Level 11), it overrides this tab.
 
 ## At a glance
 
-- **Genre:** 2D auto-runner platformer with grab-and-throw. Single player on iPhone and iPad, landscape, with 2-player co-op when two controllers are connected. Free with Act I, one 6.99 USD unlock for the rest.
+- **Genre:** 2D platformer with manual run, grab-and-throw and boss fights. You steer the brothers: walk and run left and right, stop, turn around. Single player on iPhone and iPad, landscape, with 2-player co-op when two controllers are connected. Free with Act I, one 6.99 USD unlock for the rest.
 - **Length:** 15 levels of 3 to 7 minutes. About 70 minutes for a first run, 5 to 6 hours to find everything.
 - **The hook:** Button runs, Bobbin rides on his back and throws. One button swaps them, even mid-air. Get hit and the rider tumbles off.
 - **The world:** Larkspur House at midnight. Teacups are three-storey buildings, a spool of thread is a wheel you ride, and every object is awake and moving to the music.
@@ -19,7 +19,7 @@ The full check of 170 variables across 17 parts, the fix for each one, and the i
 
 Three games set the feel. They are inspiration only: the characters, levels and art are original.
 
-- **Cuphead, for the ink and the bosses.** Hand-inked 1930s-style characters with a light line boil (each outline redrawn 2 or 3 times and cycled, so even still characters feel alive), and bosses with huge personalities: a title card before the fight, a taunt pose, a "Freed!" card at the end. Bosses stay short and intense, 2 to 3 minutes. We keep our softer storybook palette and the runner core.
+- **Cuphead, for the ink and the bosses.** Hand-inked 1930s-style characters with a light line boil (each outline redrawn 2 or 3 times and cycled, so even still characters feel alive), and bosses with huge personalities: a title card before the fight, a taunt pose, a "Freed!" card at the end. Bosses stay short and intense, 2 to 3 minutes. We keep our softer storybook palette. Like Cuphead, you decide where the brothers go with tight, readable controls, and a boss fight is a set piece, not a chase.
 - **Nintendo's Switch-era platformers, for the polish.** Every idea teaches itself without text, one new idea per level, used in fresh ways until it is spent. Every jump, landing and pickup feels good on its own, before any level is built.
 - **The Chip 'n Dale box-throwing classic, for doing a lot with little.** One verb, pick up and throw, and a whole world built around it. Every room has its own "box": a matchbox in the kitchen, a thimble in the sewing room, a soap bar in the bathroom, a block in the nursery. It is always there to grab, it is what you throw at things, and carried overhead it blocks one hit from above (a drip, a cork pellet, a falling crumb).
 
@@ -34,7 +34,7 @@ This is the bar, built from the bottom up from what well-regarded indie platform
 | # | Pillar | What the best do | The bar for this game |
 | --- | --- | --- | --- |
 | 1 | Feel | Celeste forgives a late jump (coyote time), remembers an early press (jump buffer) and lets you control jump height. Super Meat Boy restarts in under a second. | Coyote time 0.1 s, jump buffer 0.12 s, variable jump, restart under 1 s, no lives system. |
-| 2 | Fair auto-run | Bit.Trip Runner shows every hazard before it arrives and lets the music teach timing. | Camera leads 60% of the screen ahead. Every hazard is seen and heard 1.5 s before contact at base speed. |
+| 2 | Fair hazards | Bit.Trip Runner shows every hazard before it arrives and lets the music teach timing. Celeste and Cuphead keep the controls tight and readable, so a death is always the player's own. | You steer: walk 2.5 and run 5 kitten-lengths a second, stop in 3 frames, turn in 6. Camera leads 60% of the screen (18 of 30 kitten-lengths) ahead in the facing direction. Every hazard is seen and heard 1.5 s before contact at top speed (3.6 s of sight at run speed). |
 | 3 | Few verbs, many uses | Celeste builds whole chapters from its dash plus one new object. | 6 core verbs. Each level adds one idea, and every idea comes back later with a twist. |
 | 4 | Level structure | The four-step pattern Nintendo designers describe: introduce safely, develop, twist, final test. | Every level script follows introduce, develop, twist, finale. |
 | 5 | Depth for all players | Celeste: a main path most people finish, strawberries and B-sides for experts, an Assist Mode. | Main path for casual players. Ribbons, Gold Reels and Shorts for experts. Assist options. |
@@ -60,7 +60,7 @@ This is the bar, built from the bottom up from what well-regarded indie platform
 
 **What the Hush is.** With Old Tock unwound, the night never ends, and the Hush is what an endless night does to a house. Objects are meant to dance until six and then rest. Kept awake past their hour, they grow tired, then grey, then still: a drift of dust and web that rolls through the rooms and drains the colour out of everything it touches. The Count steers it with his threads, and the ones he wraps in web become his servants. Those are the bosses. Freeing a boss lets that room rest in colour again, which is why every room the brothers clear stays bright behind them.
 
-**The journey.** The key is in the attic, at the top of the house. The brothers must climb there room by room, always running, because the Hush is always rolling in behind them. Each room's boss is a cursed object. Beating it tears off the web, the colour floods back, and the freed object helps them up to the next room.
+**The journey.** The key is in the attic, at the top of the house. The brothers must climb there room by room, never lingering, because the Hush is always creeping in behind them. Each room's boss is a cursed object. Beating it tears off the web, the colour floods back, and the freed object helps them up to the next room.
 
 1. **Act I, the Kitchen.** The brothers learn to run as a team. They meet Mrs. Brewster the teapot, see the Count steal the key and free Ol' Crackle the toaster, who pops them up the dumbwaiter.
 2. **Act II, the Sewing Room.** Threads, pins and a waking sewing machine. They free Snip and Snap, twin shears who quarrel the way brothers do, except they never learned to work together.
@@ -78,7 +78,7 @@ This is the bar, built from the bottom up from what well-regarded indie platform
 
 **Bobbin (the rider).** The younger brother. A small kitten in warm creamy snow-white with a thick ink outline, pink ears and big sky-blue eyes; the outline and coral scarf keep him from reading as grey against the Hush, with enormous ears, a coral-red thread scarf and a sewing thimble he wears as a helmet that slides over his eyes when he is scared. He thinks first and throws well. When he leads, he can **Flutter**: a spinning-tail hover that works as a short double jump. He is light enough to run along a thread or skitter across water for a moment, and small enough to slip through gaps Button cannot.
 
-**Why two brothers instead of one cat.** "Cat bros" won, because a runner needs a reason to do more than jump. Two brothers give three things at once: a swap mechanic (heavy and light) that becomes the core skill, a health system you can see on the character (the rider), and a co-op mode that costs almost nothing to build. They also give the story its heart: Act V separates them, and the Act II boss is a pair of siblings who fail exactly where Button and Bobbin succeed.
+**Why two brothers instead of one cat.** "Cat bros" won, because a platformer needs a reason to do more than jump. Two brothers give three things at once: a swap mechanic (heavy and light) that becomes the core skill, a health system you can see on the character (the rider), and a co-op mode that costs almost nothing to build. They also give the story its heart: Act V separates them, and the Act II boss is a pair of siblings who fail exactly where Button and Bobbin succeed.
 
 **Mrs. Brewster (mentor).** The red teapot with the teal lid, a direct nod to the inspiration video. Round, rubber-hose arms on her hips, a whistle for a laugh. She talks only in steam: puffs that form pictures (a key, a clock, an arrow, a heart). Her lid pops up when she is surprised and closes with a clink when she is pleased. She appears at the start of each act through spouts, pipes and kettles all over the house, as if she can travel through hot water.
 
@@ -86,7 +86,7 @@ This is the bar, built from the bottom up from what well-regarded indie platform
 
 **Count Cobweb (antagonist).** A long-legged house spider in a moth-eaten opera cape and a cork top hat, with a monocle made from a drop of dew. Theatrical, vain, oddly polite: he bows before he attacks. He appears briefly in each act watching from above, retreating up a thread. He keeps the key on a ribbon around his hat.
 
-**The Hush.** Not a character with a face but a presence: a rolling grey bank of dust and web, soft-edged, silent except for a low hiss that ducks the music. Where it passes, colour drains to grey, objects close their eyes and stop moving, and painted backgrounds lose their warmth. It moves at a set speed, and staying ahead of it is why the brothers never stop running.
+**The Hush.** Not a character with a face but a presence: a rolling grey bank of dust and web, soft-edged, silent except for a low hiss that ducks the music. Where it passes, colour drains to grey, objects close their eyes and stop moving, and painted backgrounds lose their warmth. It is a slow advancing wall: it creeps at 2 kitten-lengths a second and never falls more than 30 behind, so only dawdling lets it catch up, and a night-light or a Purr Dash pushes it back. Only in marked chase set pieces does it move at a fixed, faster pace (4.8), with the camera holding a 50/50 frame. Staying ahead of it is why the brothers keep moving.
 
 **The five bosses (cursed objects).** Ol' Crackle the toaster, Snip and Snap the shears, the Mangle (a hand-cranked wringer washer), Maestro Vox the gramophone, and Count Cobweb himself. Each is wrapped in grey web with one coloured spot showing, which is always the weak point.
 
@@ -105,21 +105,20 @@ This is the bar, built from the bottom up from what well-regarded indie platform
 
 ## How it plays
 
-The kittens always run to the right. You never stop, but you choose how fast, where, and what to do with what you grab. Most levels move left to right; some turn into climbs, drops or loops.
+You steer the brothers. Walk or run left and right, stop, and turn around; nothing moves unless you move it. Most levels still read left to right, and some turn into climbs, drops or loops. The Hush is a slow advancing wall that punishes dawdling gently and is pushed back by night-lights and the Purr Dash. A fixed-pace chase exists only in a marked set piece, and a boss fight is a set piece too. The controls are meant to feel like Cuphead's: tight, readable, and always your own doing.
 
 | Verb | Touch (landscape) | Controller | What it does |
 | --- | --- | --- | --- |
-| Run | automatic | automatic | Base speed of 5 kitten-lengths a second. |
-| Sprint / Trot | left thumb: slide right / slide left, let go to run | stick right / left | Sprint is 1.3x faster, jumps go further, bonus cogs. Trot slows you to 0.7x. You never fully stop. |
-| Jump | right thumb: tap, hold for height | A | Wall-kick off any upright object. Handles and loops are grabbed automatically. |
-| Pounce | right thumb: swipe down in the air | down in the air | A stomp. Breaks crumbly sugar, bounces off enemies, presses switches. |
-| Special | right thumb: swipe forward (Button's Headbutt), tap again in the air (Bobbin's Flutter) | B | The leader decides the move. |
-| Scoop and Throw | run into an object to scoop it; left thumb: tap to throw, swipe up to lob, swipe down in the air to throw down | X | Bobbin holds the object overhead, where it also blocks one hit from above. |
-| Swap | big swap button at the left edge | R | The brothers change places in a blink, even mid-air. |
-| Brother Toss | left thumb tap with empty hands, from Level 11 | X with no object | Button throws Bobbin to hit far switches or grab high ledges; Bobbin flutters back. |
-| Purr Dash | tap the glowing purr icon when full | R and B together | A few seconds of golden speed that blows the Hush back. |
+| Move | left thumb: a floating stick. A visible ring appears where the thumb lands, and a faint resting ring shows where it will | left stick or d-pad | Push gently to walk (2.5 kitten-lengths a second), past halfway to run (5, the top speed). Stopping takes 3 frames and turning 6, so you can stand on a narrow saucer and the facing flips the moment you push the other way. The keyboard and the d-pad always run. |
+| Jump | right thumb: the big Jump button (the largest), tap, hold for height | A | Wall-kick off any upright object. Handles and loops are grabbed automatically. |
+| Pounce | stick down while in the air | stick or d-pad down in the air | A stomp. Fires when the stick moves into the down zone, so holding down as you walk off a ledge does not pounce. Breaks crumbly sugar, bounces off enemies, presses switches. |
+| Special | right thumb: the Special button, left of Jump. Its icon shows the move: Headbutt (Button leads), Flutter (Bobbin leads) or Throw (an object is held) | B or X | The leader decides the move; with an object held it throws. Jump pressed again in the air also Flutters when Bobbin leads. |
+| Scoop and Throw | touch an object to scoop it, moving or standing; then Special throws | B or X | Bobbin holds the object overhead, where it also blocks one hit from above. Stick neutral or forward throws forward, stick up lobs, stick down in the air throws straight down. |
+| Swap | right thumb: the Swap button, above Jump, with three pips for the Purr meter | R1 | The brothers change places in a blink, even mid-air. It acts on the press; when the Purr meter is full, a tap swaps on release and a hold of 0.3 s starts the Purr Dash instead. |
+| Brother Toss | OPEN: from Level 11 | OPEN | Button throws Bobbin to hit far switches or grab high ledges; Bobbin flutters back. The old input (throw with empty hands) now collides with Special, so the mapping is still to be decided before Level 11. |
+| Purr Dash | hold Swap for 0.3 s when the meter is full, or hold Swap and press Special | L1, or hold R1 | A few seconds of golden speed (1.6x, 8 kitten-lengths a second, for 3 s) that blows the Hush back. |
 
-One-thumb mode (in assist options) handles sprint and trot for you, so you only jump, throw and swap. All tap zones sit inside the screen's safe area.
+**Controls.** Touch has no arrows and no invisible zones. The stick is a ring you can see; Jump, Special and Swap are three big buttons in the 1930s ink style (a thick outline, a flat cream fill, a picture and no words) anchored in the bottom right corner, Jump the largest. A touch stays on the control it started on, and the stick and two buttons work at once. Everything sits inside the safe area, the left-handed layout mirrors it, and a button size option scales the ring and the buttons. On a keyboard, the arrows or A and D move, Space or W jumps, Z or E is Special, Q or Shift swaps, and C or K is the Purr Dash. Easy run, in the assist options, replaces the old one-thumb mode: flick the stick once and the brothers keep running that way until you flick the other way or tap the stick zone to stop.
 
 **Health you can see.** There is no heart bar. If the brothers are hit while together, the rider tumbles off and runs along behind, dazed, for 3 seconds before hopping back on. Get hit again in those 3 seconds, or while running alone, and you restart at the last checkpoint, instantly. Two hits, readable on the character, forgiving but tense.
 
@@ -178,7 +177,7 @@ One-thumb mode (in assist options) handles sprint and trot for you, so you only 
 | IV | Parlour and nursery | Burgundy and sage green | Brass gold | Candles and the fire grate |
 | V | Attic and clock | Midnight blue and amber | Lightning white, then sunrise gold | Storm flashes, then dawn |
 
-**How it differs from Cuphead.** Cuphead draws on the earlier, harder-edged rubber-hose era and is mostly boss fights. This game leans toward the softer, painted storybook look of the late 1930s, with airbrushed glow and multiplane depth. It is a runner first. Its signature image is colour draining and returning. And its scale is macro: a tiny hero in a huge real house, not a cartoon world at human scale.
+**How it differs from Cuphead.** Cuphead draws on the earlier, harder-edged rubber-hose era and is mostly boss fights. This game leans toward the softer, painted storybook look of the late 1930s, with airbrushed glow and multiplane depth. It is a platformer first, with boss fights as set pieces. Its signature image is colour draining and returning. And its scale is macro: a tiny hero in a huge real house, not a cartoon world at human scale.
 
 **UI.** Almost none on screen. The cog count sits on Bobbin's thimble during pickups, then fades. Health is the rider. The pause menu is a 1930s cinema programme; the level select is the house drawn as a cutaway, rooms lighting up in colour as you free them.
 
@@ -214,6 +213,8 @@ One-thumb mode (in assist options) handles sprint and trot for you, so you only 
 ## Level scripts
 
 Each script gives the story beat, the one new idea, the callback (what returns from earlier and where this idea comes back), the run of play in four steps with a high road and a low road, the objects and threats, the set piece, the three Lost Ribbons with their tells, a score map, and the look. The italic line under each title gives the room, length, tempo and the target median deaths per checkpoint.
+
+**Superseded wording.** The scripts below were written for an auto-runner. Where they say auto-run, sprint, trot, one-thumb, swipe, or left or right thumb, manual movement now applies (see How it plays and the variable audit's manual movement block). The Hush is a slow advancing wall except in marked chase set pieces. The beats, geometry and ideas of each level stand, and each level is retuned as it is built. Scripts that say hold throw with empty hands (Brother Toss, Levels 11, 14 and 15) wait on its open input, see the Brother Toss row.
 
 ### Act I · The Kitchen
 
@@ -728,9 +729,9 @@ Each part of the design was held against the benchmark. Where the first pass fel
 
 | Pillar | First pass | Where it fell short | Rework that now meets the bar |
 | --- | --- | --- | --- |
-| 1 Feel | Auto-run with jump and throw. | No forgiveness numbers; a runner without them feels cheap. | Set coyote time, jump buffer, variable jump, and an instant restart with no lives. |
-| 2 Fair auto-run | Constant run at one speed. | Little control, and the camera showed hazards too late. | Added sprint and trot (never a stop), a 60% lead camera, and a 1.5 s sight-and-sound warning for every hazard. |
-| 3 Few verbs | One cat, six verbs, many objects. | Throwing in a runner had no strong reason, and objects were one-offs. | Two brothers: one runs, one throws. Each object behaves differently, and each idea returns later (thread in 4 and 15, light in 8 and 15, tempo in 10, 12 and 15). |
+| 1 Feel | Auto-run with jump and throw. | No forgiveness numbers; a platformer without them feels cheap. | Set coyote time, jump buffer, variable jump, and an instant restart with no lives. |
+| 2 Fair hazards | Constant run at one speed. | Little control, and the camera showed hazards too late. | Manual movement: walk and run, an instant stop, a quick turn, a 60% lead camera in the facing direction, and a 1.5 s sight-and-sound warning for every hazard. (Superseded: a constant auto-run with sprint and trot, never a stop.) |
+| 3 Few verbs | One cat, six verbs, many objects. | Throwing had no strong reason, and objects were one-offs. | Two brothers: one leads, one throws. Each object behaves differently, and each idea returns later (thread in 4 and 15, light in 8 and 15, tempo in 10, 12 and 15). |
 | 4 Structure | Levels written as lists of set pieces. | No clear teaching order. | Every level rewritten as introduce, develop, twist, finale. |
 | 5 Depth | A single path. | Nothing for expert players. | Ribbons on brother-specific side routes, Gold Reels, unlockable Shorts, assist options. |
 | 6 Pacing | Long levels with one finish line. | Too long between rests. | A checkpoint every 20 to 40 s, a breather after each set piece, and the dollhouse as a full rest beat. |
@@ -747,7 +748,7 @@ Each part of the design was held against the benchmark. Where the first pass fel
 
 **What works well.**
 
-- **The rider as health.** Readable at a glance, built for a runner, and every hit tells a small story: Bobbin tumbling off and scrambling to catch up.
+- **The rider as health.** Readable at a glance, built for a platformer, and every hit tells a small story: Bobbin tumbling off and scrambling to catch up.
 - **Colour as the stakes.** Grey behind you, colour where you run. Progress, danger and reward are one image, and it comes straight out of the inspiration video's Technicolor look.
 - **Tiny in a living house.** The scale gives every ordinary object a second life as a level: a teacup is a boat, a spool is a wheel, a piano is a road that sings.
 - **Taking a brother away.** Losing Bobbin in Level 13 strips your moves as well as your company, so the reunion in Level 14 is felt in the hands, not just watched.

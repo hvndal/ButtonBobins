@@ -1,6 +1,6 @@
 # Button & Bobbin: The Midnight House
 
-iOS game (iPhone and iPad, landscape). 2D auto-runner platformer with grab-and-throw, drawn like a 1930s rubber-hose cartoon. Two thimble-sized kitten brothers: Button (ginger, runs, headbutts, throws) carries Bobbin (warm creamy white with a thick ink outline, coral scarf, thimble helmet; flutters, slips through gaps). They race the Hush, a grey fog that drains colour, up a house that wakes at midnight. 5 acts, 15 levels, 5 bosses. Free with Act I, one non-consumable 6.99 USD unlock for the rest. No ads, no subscriptions, offline.
+iOS game (iPhone and iPad, landscape). 2D platformer with manual run, grab-and-throw and boss fights, drawn like a 1930s rubber-hose cartoon. Two thimble-sized kitten brothers: Button (ginger, runs, headbutts, throws) carries Bobbin (warm creamy white with a thick ink outline, coral scarf, thimble helmet; flutters, slips through gaps). They race the Hush, a grey fog that drains colour, up a house that wakes at midnight. 5 acts, 15 levels, 5 bosses. Free with Act I, one non-consumable 6.99 USD unlock for the rest. No ads, no subscriptions, offline.
 
 ## Tech (decided, do not re-litigate without asking)
 - Swift 6, SpriteKit, SwiftUI for menus only. iOS 17 minimum. Xcode project, no third-party engine.
