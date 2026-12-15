@@ -3,7 +3,7 @@
 /*
  * Acceptance tests for the browser playtest (web-playtest/SPEC.md, "Acceptance tests").
  *
- *   node web-playtest/tests/run.js            all 48 tests
+ *   node web-playtest/tests/run.js            all 49 tests
  *   node web-playtest/tests/run.js --only 3,4,17
  *
  * Writes tests/report.md and tests/screenshots/*.png. Exit code 1 if any test fails.
@@ -1647,7 +1647,7 @@ async function t32(browser) {
   return { pass: missing.length === 0 && problems.length === 0, detail: [missing.length ? `missing: ${missing.join(', ')}` : `all ${expected.length} screenshots written`, ...problems].join(' | ') };
 }
 
-// ===== Headbutt and Purr (SPEC "Headbutt and Purr"), tests 33 to 48 =====================================
+// ===== Headbutt and Purr (SPEC "Headbutt and Purr"), tests 33 to 49 =====================================
 // They run on level 99, the test-only level (level99.js, registered in BB_LEVELS and absent from the level select):
 // a flat floor with an open runway to x 55 (a springboard, the one surface that answers a pounce, so T.fill can bank steps
 // there), a crust at x 60, a plain wall at 80, a floating dish at 100, a tall wall at 120, a 6 KL crust column at 140, a
@@ -2839,6 +2839,97 @@ async function t48(browser) {
   return checkAll(items);
 }
 
+// 49. The chord is Special pressed while Swap is held (or both on one step), never Swap pressed while Special is held.
+// Special has already fired its move by the time the Swap comes (a Flutter cannot be taken back), so a Swap pressed
+// on top of a held Special is a plain Swap. A full meter must not turn it into a dash, or the dash eats the Swap and
+// spends the whole meter. T.set replaces the whole input, so every step below names both keys it means to hold.
+async function t49(browser) {
+  const { page, errors } = await new99(browser);
+  const TU = await tuningOf(page);
+  const LP = longPressFrames(TU);
+  const run = (gap) => page.evaluate(({ gap, LP }) => {
+    const T = __t;
+    T.start();
+    T.fill(3);
+    // Bobbin leading, in the air (a Flutter is possible), meter full. Land and jump again if the fill left him on the ground.
+    if (BB.state().player.grounded) { T.press({ jump: true }); T.adv(6); }
+    const pre = { leader: BB.state().player.leader, grounded: BB.state().player.grounded, banked: BB.state().purr.banked, full: BB.state().purr.full, dashing: BB.state().purr.dashing };
+    const n0 = BB.events.length;
+    // Special, held for `gap` more steps, then Swap pressed on top of it (Special still held).
+    T.set({ special: true }); T.adv(1);
+    const afterSpecial = { flutter: T.ev('flutter', n0).length, dashing: BB.state().purr.dashing, leader: BB.state().player.leader };
+    T.set({ special: true }); T.adv(gap);
+    T.set({ special: true, swap: true }); T.adv(1);
+    const afterSwap = BB.state();
+    const swapStep = { leader: afterSwap.player.leader, dashing: afterSwap.purr.dashing, banked: afterSwap.purr.banked, dashes: T.ev('purr-dash', n0).length, swaps: T.ev('sfx', n0).filter((e) => e.data.id === 'swap-brothers').length };
+    // Let go of Swap at once (a long press is a different, documented route to the dash) and keep going well past the long-press time.
+    T.set({ special: true }); T.adv(2);
+    T.set(); T.adv(LP + 6);
+    const later = BB.state();
+    const end = { dashes: T.ev('purr-dash', n0).length, banked: later.purr.banked, dashing: later.purr.dashing, leader: later.player.leader, flutters: T.ev('flutter', n0).length };
+    return { pre, afterSpecial, swapStep, end };
+  }, { gap, LP });
+  // The mirror image: Swap first, then Special while Swap is held, IS the chord at any gap (the Swap is taken back).
+  const mirror = (gap) => page.evaluate((gap) => {
+    const T = __t;
+    T.start();
+    T.fill(3);
+    if (BB.state().player.grounded) { T.press({ jump: true }); T.adv(6); }
+    const leader0 = BB.state().player.leader;
+    const n0 = BB.events.length;
+    T.set({ swap: true }); T.adv(1);
+    const afterSwap = BB.state().player.leader;
+    T.set({ swap: true }); T.adv(gap);
+    T.set({ swap: true, special: true }); T.adv(1);
+    const s = BB.state();
+    const out = { leader0, afterSwap, leader: s.player.leader, dashing: s.purr.dashing, dashes: T.ev('purr-dash', n0).length, flutters: T.ev('flutter', n0).length, headbutts: T.ev('headbutt', n0).length };
+    T.set();
+    return out;
+  }, gap);
+  // Flutter, then Swap to Button, then a Headbutt: the three moves compose in the air with a full meter.
+  const compose = await page.evaluate(() => {
+    const T = __t;
+    T.start();
+    T.fill(3);
+    if (BB.state().player.grounded) { T.press({ jump: true }); T.adv(6); }
+    const n0 = BB.events.length;
+    T.set({ special: true }); T.adv(1);
+    T.set({ special: true }); T.adv(2);
+    T.set({ special: true, swap: true }); T.adv(1);
+    T.set(); T.adv(2);
+    const mid = { leader: BB.state().player.leader, grounded: BB.state().player.grounded, dashing: BB.state().purr.dashing };
+    T.press({ special: true });
+    const s = BB.state();
+    return { mid, action: s.player.action, phase: s.player.headbutt.phase, headbutts: T.ev('headbutt', n0).map((e) => e.data), dashes: T.ev('purr-dash', n0).length, flutters: T.ev('flutter', n0).length, banked: s.purr.banked };
+  });
+  const gaps = [1, 3];
+  const rs = {};
+  for (const g of gaps) rs[g] = await run(g);
+  const ms = {};
+  for (const g of gaps) ms[g] = await mirror(g);
+  const items = [
+    ...gaps.map((g) => {
+      const r = rs[g];
+      return { ok: r.pre.leader === 'bobbin' && r.pre.grounded === false && r.pre.full === true && r.pre.banked === TU.pu.steps && !r.pre.dashing && r.afterSpecial.flutter === 1 && r.afterSpecial.dashing === false, msg: `set-up, gap ${g}: Bobbin in the air with a full meter (${r.pre.banked} of ${TU.pu.steps}); the Special press is a Flutter (${r.afterSpecial.flutter}) and not a dash (${r.afterSpecial.dashing})` };
+    }),
+    ...gaps.map((g) => {
+      const r = rs[g];
+      return { ok: r.swapStep.leader === 'button' && r.swapStep.dashing === false && r.swapStep.dashes === 0 && r.swapStep.swaps === 1 && r.swapStep.banked === TU.pu.steps, msg: `Special held ${g} step(s), then Swap pressed on top: the leader changes to ${r.swapStep.leader}, ${r.swapStep.swaps} swap sound, ${r.swapStep.dashes} purr-dash, dashing ${r.swapStep.dashing}, banked stays ${r.swapStep.banked}` };
+    }),
+    ...gaps.map((g) => {
+      const r = rs[g];
+      return { ok: r.end.dashes === 0 && r.end.dashing === false && r.end.banked === TU.pu.steps && r.end.leader === 'button' && r.end.flutters === 1, msg: `gap ${g}: still no dash ${LP + 8} steps later (${r.end.dashes} purr-dash), meter still ${r.end.banked}, leader ${r.end.leader}, ${r.end.flutters} Flutter in all` };
+    }),
+    ...gaps.map((g) => {
+      const m = ms[g];
+      return { ok: m.leader0 === 'bobbin' && m.afterSwap === 'button' && m.dashes === 1 && m.dashing === true && m.leader === 'bobbin' && m.flutters === 0 && m.headbutts === 0, msg: `the mirror order, Swap then Special ${g} step(s) later while Swap is held, is the chord: ${m.dashes} purr-dash, the Swap taken back (leader ${m.leader}), ${m.flutters} Flutter, ${m.headbutts} Headbutt` };
+    }),
+    { ok: compose.mid.leader === 'button' && compose.mid.grounded === false && compose.mid.dashing === false && compose.flutters === 1 && compose.dashes === 0 && compose.headbutts.length === 1 && compose.headbutts[0].air === true && compose.banked === TU.pu.steps, msg: `Flutter, Swap to Button, then Special in the air with a full meter: ${compose.flutters} Flutter, ${compose.headbutts.length} air Headbutt (air ${compose.headbutts[0] && compose.headbutts[0].air}), ${compose.dashes} purr-dash, meter ${compose.banked} of ${TU.pu.steps}` },
+    noErrors(errors),
+  ];
+  return checkAll(items);
+}
+
 // Runner ----------------------------------------------------------------------------
 
 const TESTS = [
@@ -2890,6 +2981,7 @@ const TESTS = [
   { n: 46, name: 'Level 1 finale: the pit needs the Flutter (no Headbutt, Purr, sprint, pounce or wall-kick crossing)', run: t46 },
   { n: 47, name: 'Completability: a recorded route clears level 99 with Headbutt smashes and a Purr Dash', run: t47 },
   { n: 48, name: 'Purr Dash from a Swap long press ends a Headbutt Button started in the hold', run: t48 },
+  { n: 49, name: 'Purr chord is Special while Swap is held; Special then Swap is a plain Swap', run: t49 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;
@@ -2934,7 +3026,7 @@ async function main() {
     : null;
   const picked = TESTS.filter((t) => !only || only.has(t.n));
   if (!picked.length) {
-    console.error('No tests selected. Use --only with numbers from 1 to 48.');
+    console.error('No tests selected. Use --only with numbers from 1 to 49.');
     process.exitCode = 2;
     return;
   }

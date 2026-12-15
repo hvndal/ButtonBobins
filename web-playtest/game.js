@@ -1035,7 +1035,7 @@
     }
   }
 
-  function stepPlayer(jumpP, jumpH, specP, throwHeld, swapP, downP, swapH, specH, purrP) {
+  function stepPlayer(jumpP, jumpH, specP, throwHeld, swapP, downP, swapH, purrP) {
     var f = S.frame;
     var solids = S.ents;
 
@@ -1049,12 +1049,13 @@
 
     // Purr Dash, once the meter is full: the Purr button, Swap and Special together (on the same step, or Special
     // pressed while Swap is already held), or Swap held for the long-press time. It comes before Swap and Special so
-    // that the chord is the dash and nothing else. Special pressed a step or more before Swap has already done its move
-    // by then (nothing can take a Flutter back), so that order is not a chord; the Purr button and the long press are
-    // the sure ways.
+    // that the chord is the dash and nothing else. The chord is Special PRESSED while Swap is HELD: a Swap pressed on
+    // the same step is held on that step, so both-on-one-step is covered. Special pressed a step or more before Swap
+    // has already done its move by then (nothing can take a Flutter back), so that order is not a chord and the Swap
+    // is a plain Swap; the Purr button and the long press are the sure ways.
     P.swapHold = swapH ? P.swapHold + 1 : 0;
     if (S.moves.purr && S.purr.banked >= PU_STEPS && S.purr.dashLeft <= 0) {
-      var chord = (swapP && specH) || (specP && swapH);
+      var chord = specP && swapH;
       if (purrP || chord || (swapH && P.swapHold === PU_HOLD)) {
         startPurrDash();
         if (chord) { swapP = false; specP = false; }
@@ -1393,7 +1394,6 @@
     var throwHeld = (mask & M_THROW) !== 0;
     var swapP = (pressed & M_SWAP) !== 0;
     var swapH = (mask & M_SWAP) !== 0;
-    var specH = (mask & M_SPECIAL) !== 0;
     var purrP = (pressed & M_PURR) !== 0;
     var downNow = (mask & M_DOWN) !== 0;
     var downP = downNow && !S.prevDown;
@@ -1404,7 +1404,7 @@
     updateEntities();
     if (S.fx.length) S.fx = S.fx.filter(function (c) { return S.frame - c.f0 < HB_CRUMB_F; });
     purrTick();
-    stepPlayer(jumpP, jumpH, specP, throwHeld, swapP, downP, swapH, specH, purrP);
+    stepPlayer(jumpP, jumpH, specP, throwHeld, swapP, downP, swapH, purrP);
     if (P.carry >= 0) carriedPlace(S.ents[P.carry]);
     updateHush();
     touchEntities();
