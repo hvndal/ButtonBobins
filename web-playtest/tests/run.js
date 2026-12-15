@@ -3135,7 +3135,7 @@ async function t52(browser) {
   }, vals);
   // Hysteresis. Every run starts again at rest on the springboard runway and holds its figures for a fixed number of steps.
   const REL = TU.input.deadzoneRelease, THR_REL = N.THR_REL;
-  const hy = await page.evaluate(({ dz, rel, thr, walk }) => {
+  const hy = await page.evaluate(({ dz, rel, thr, thrRel, walk }) => {
     const T = __t;
     const P = () => BB.state().player;
     const rnd = (seed) => { let q = seed >>> 0; return () => ((q = (q * 1664525 + 1013904223) >>> 0) / 4294967296); };
@@ -3183,8 +3183,28 @@ async function t52(browser) {
     // Stopped, then 0.12 from rest does not start (it is over the release but not over the dead zone).
     const from0 = go(() => (rel + dz) / 2, 40);
     out.from0 = from0.every((r) => r.gait === 'idle' && r.vx === 0);
+    // The sticky state is per player and starts clean. A run held at the middle of the band between the release and the entry
+    // figure (0.45) stays a run. After a checkpoint restart (two hits on the wide hazard at x 170 to 182) and after a new start, the
+    // same 0.45 from rest is a walk: the walk/run state is not carried over.
+    const mid = (thr + thrRel) / 2;
+    const reachRun = () => { T.set({ axisX: thr + 0.05 }); T.adv(40); T.set({ axisX: mid }); T.adv(5); return P().gait; };
+    T.start({ stand: true, startX: 150 });
+    T.set(); T.adv(10);
+    const stays = reachRun();
+    const vxBefore = P().vx;
+    const n0 = BB.events.length;
+    for (let i = 0; i < 600 && !T.ev('restart', n0).length; i++) T.adv(1);
+    const restarts = T.ev('restart', n0).length;
+    T.adv(1);                                   // the held 0.45 from the checkpoint: the first step of a fresh player
+    const afterRestart = { gait: P().gait, vx: P().vx, x: P().x };
+    const stays2 = reachRun();
+    T.start({ stand: true, startX: 30 });       // a new start with the stick still held
+    T.set({ axisX: mid }); T.adv(1);
+    const afterStart = { gait: P().gait, vx: P().vx };
+    T.set();
+    out.rs = { mid, stays, vxBefore, restarts, afterRestart, stays2, afterStart };
     return out;
-  }, { dz, rel: REL, thr: N.THR, walk: N.WALK });
+  }, { dz, rel: REL, thr: N.THR, thrRel: THR_REL, walk: N.WALK });
   // The keyboard: ArrowRight and ArrowLeft run.
   await page.evaluate(() => { __t.set(); __t.adv(15); });
   await page.keyboard.down('ArrowRight');
@@ -3209,12 +3229,13 @@ async function t52(browser) {
   // Hysteresis items.
   const up = hy.trans.filter((t) => t.up), down = hy.trans.filter((t) => !t.up);
   const eq2 = (a, b) => Math.abs(a - b) < 0.0051;
-  items.push({ ok: hy.trans.length === 2 && up.length === 1 && up[0].t === 'walk>run' && eq2(up[0].a, N.THR) && down.length === 1 && down[0].t === 'run>walk' && eq2(down[0].a, Math.round((THR_REL - 0.01) * 100) / 100), msg: `sweep 0.30 to 0.60 and back: ${hy.trans.map((t) => `${t.t} at ${t.a}`).join(', ')} (want walk>run at ${N.THR} going up and run>walk at ${(THR_REL - 0.01).toFixed(2)}, the first figure under stickReleaseThreshold ${THR_REL}, coming down: one change each way, at different figures); it ends ${hy.sweepLast.gait}` });
+  items.push({ ok: THR_REL < N.THR && hy.trans.length === 2 && up.length === 1 && up[0].t === 'walk>run' && eq2(up[0].a, N.THR) && down.length === 1 && down[0].t === 'run>walk' && eq2(down[0].a, Math.round((THR_REL - 0.01) * 100) / 100), msg: `sweep 0.30 to 0.60 and back: ${hy.trans.map((t) => `${t.t} at ${t.a}`).join(', ')} (want walk>run at ${N.THR} going up and run>walk at ${(THR_REL - 0.01).toFixed(2)}, the first figure under stickReleaseThreshold ${THR_REL}, coming down: one change each way, at different figures, and the release figure is under the entry figure so there is a real band); it ends ${hy.sweepLast.gait}` });
   items.push({ ok: hy.nz.first >= 0 && hy.nz.gaits === 1 && hy.nz.after.every((r) => r.gait === 'run') && hy.nz.after.every((r, i, arr) => i === 0 || r.vx >= arr[i - 1].vx) && hy.nz.worst <= N.aRate + 1e-6, msg: `${N.THR} plus or minus 0.04 of seeded noise for 150 steps: runs from step ${hy.nz.first} and never leaves run (${hy.nz.gaits} gait after), speed never falls; the biggest change in speed in a step is ${hy.nz.worst.toFixed(3)} KL/s (want at most the accel rate ${N.aRate.toFixed(3)}; the old hard edge swung it by the decel rate ${N.dRate.toFixed(3)})` });
   items.push({ ok: hy.alt.run && hy.alt.worst <= N.aRate + 1e-6, msg: `${(N.THR - 0.01).toFixed(2)} and ${N.THR} alternating: once running it stays at ${N.RUN} (worst step ${hy.alt.worst.toFixed(3)} KL/s)` });
   items.push({ ok: hy.dzn.gaits.length === 1 && hy.dzn.gaits[0] === 'walk' && hy.dzn.minVx === N.WALK && hy.dzn.worst <= N.aRate + 1e-6, msg: `${(dz - 0.01).toFixed(2)} and ${(dz + 0.01).toFixed(2)} alternating across the dead zone ${dz}: walks without ever stopping (gaits ${hy.dzn.gaits.join(',')}, slowest ${hy.dzn.minVx} after settling, worst step ${hy.dzn.worst.toFixed(3)})` });
   items.push({ ok: hy.still.gaits.length === 1 && hy.still.gaits[0] === 'idle' && hy.still.maxVx === 0, msg: `a stick that never goes over the dead zone (${(REL - 0.01).toFixed(2)} and ${dz}) never starts: gaits ${hy.still.gaits.join(',')}, top speed ${hy.still.maxVx}` });
-  items.push({ ok: hy.band.walk && hy.band.inBand && hy.band.stopped && hy.from0, msg: `release band: a walking stick eased to ${((REL + dz) / 2).toFixed(3)} (between deadzoneRelease ${REL} and deadzone ${dz}) keeps walking (${hy.band.inBand}); under ${REL} it stops (${hy.band.stopped}); the same figure from rest does not start (${hy.from0})` });
+  items.push({ ok: REL < dz && hy.band.walk && hy.band.inBand && hy.band.stopped && hy.from0, msg: `release band: a walking stick eased to ${((REL + dz) / 2).toFixed(3)} (between deadzoneRelease ${REL} and deadzone ${dz}) keeps walking (${hy.band.inBand}); under ${REL} it stops (${hy.band.stopped}); the same figure from rest does not start (${hy.from0}); the band is real: ${REL} < ${dz}` });
+  items.push({ ok: hy.rs.stays === 'run' && hy.rs.vxBefore === N.RUN && hy.rs.restarts === 1 && hy.rs.afterRestart.gait === 'walk' && hy.rs.afterRestart.vx > 0 && hy.rs.afterRestart.vx < N.RUN && hy.rs.stays2 === 'run' && hy.rs.afterStart.gait === 'walk' && hy.rs.afterStart.vx < N.RUN, msg: `reset: a run held at ${hy.rs.mid.toFixed(2)} (between stickReleaseThreshold ${THR_REL} and stickThreshold ${N.THR}) stays ${hy.rs.stays} at ${hy.rs.vxBefore}; after a checkpoint restart (${hy.rs.restarts} restart event) the same stick is a ${hy.rs.afterRestart.gait} at vx ${hy.rs.afterRestart.vx.toFixed(2)}, and after a new start ${hy.rs.afterStart.gait} at vx ${hy.rs.afterStart.vx.toFixed(2)} (want walk both times, so the run state is not carried over)` });
   items.push(noErrors(errors));
   return checkAll(items);
 }
@@ -3585,14 +3606,15 @@ async function t57(browser) {
 }
 
 // 58. The touch buttons never cover the action. The camera keeps the player 0.40 of the way across (facing right) or 0.60
-// (facing left) and shows leadAheadFrac of the view ahead of him, so a button in the middle of the screen sits on his feet
-// or on the floor and pits he is about to cross. For every button of the touch layer, in both hands, facing both ways, at
-// several phone and iPad landscape sizes: its box must not meet the player's box, nor the lane ahead of him (from his
-// front edge, camera.warningS x run.runKLs ahead, the warning distance a hazard needs; from the floor up to the top of a
-// full jump, so the floor strip with the pits is in it).
+// (facing left) and shows leadAheadFrac of the view ahead of him, and 0.50 in a marked chase (camera.chaseLead), so a button
+// in the middle of the screen sits on his feet or on the floor and pits he is about to cross. For every button of the touch
+// layer, in both hands, facing both ways, in the lead frame AND the chase frame, at several phone and iPad landscape sizes:
+// its box must not meet the player's box, nor the lane ahead of him (from his front edge, camera.warningS x run.runKLs ahead,
+// the warning distance a hazard needs; from the floor up to the top of a full jump, so the floor strip with the pits is in it).
 async function t58(browser) {
   const SIZES = [[844, 390], [812, 375], [896, 414], [932, 430], [667, 375], [1180, 820]];
   const BUTTONS = ['jump', 'special', 'throw', 'swap', 'purr', 'pause'];
+  const FRAMES = ['lead', 'chase'];
   const items = [];
   const errs = [];
   for (const [w, h] of SIZES) {
@@ -3600,49 +3622,58 @@ async function t58(browser) {
     let seen = 0;
     let band = null;
     for (const lefty of [false, true]) {
-      const g = await newGame(browser, { start: false, init: T99_INIT, viewport: { width: w, height: h } });
-      errs.push(...g.errors);
-      const TU = await g.page.evaluate(() => JSON.parse(JSON.stringify({ cam: BB.tuning.camera, run: BB.tuning.run, body: BB.tuning.body })));
-      const lanePx = (TU.cam.warningS * TU.run.runKLs * w) / 30;
-      for (const facing of ['right', 'left']) {
-        const r = await g.page.evaluate(({ lefty, facing }) => {
-          const T = __t;
-          BB.options({ leftHanded: lefty });
-          T.start({ stand: true, startX: 40 });
-          T.adv(2);
-          if (facing === 'left') { T.set({ left: true }); T.adv(4); T.set(); }
-          T.adv(150);                                    // the lead mirrors after turnHoldS and pans over turnPanS: settled long before this
-          const s = BB.state();
-          const btn = {};
-          for (const id of ['jump', 'special', 'throw', 'swap', 'purr', 'pause']) {
-            const e = document.querySelector('[data-testid="btn-' + id + '"]');
-            const b = e ? e.getBoundingClientRect() : null;
-            btn[id] = b && b.width > 0 && b.height > 0 && getComputedStyle(e).visibility !== 'hidden' && !e.hidden ? [b.left, b.top, b.right, b.bottom] : null;
+      for (const frame of FRAMES) {
+        // The chase frame needs the marked chase (length - hush.chaseLastKL): the one-off 300 KL copy of level 99 from CHASE_INIT.
+        const g = await newGame(browser, { start: false, init: frame === 'chase' ? T99_INIT + CHASE_INIT : T99_INIT, viewport: { width: w, height: h } });
+        errs.push(...g.errors);
+        const TU = await g.page.evaluate(() => JSON.parse(JSON.stringify({ cam: BB.tuning.camera, run: BB.tuning.run, body: BB.tuning.body })));
+        const lanePx = (TU.cam.warningS * TU.run.runKLs * w) / 30;
+        for (const facing of ['right', 'left']) {
+          const r = await g.page.evaluate(({ lefty, facing, frame }) => {
+            const T = __t;
+            BB.options({ leftHanded: lefty, pauseHush: frame === 'chase' });   // Pause Hush: the front stays put while the camera settles
+            T.start({ stand: true, startX: frame === 'chase' ? 130 : 40 });
+            T.adv(2);
+            if (facing === 'left') { T.set({ left: true }); T.adv(4); T.set(); }
+            T.adv(150);                                    // the lead mirrors after turnHoldS and pans over turnPanS: settled long before this
+            const s = BB.state();
+            const btn = {};
+            for (const id of ['jump', 'special', 'throw', 'swap', 'purr', 'pause']) {
+              const e = document.querySelector('[data-testid="btn-' + id + '"]');
+              const b = e ? e.getBoundingClientRect() : null;
+              btn[id] = b && b.width > 0 && b.height > 0 && getComputedStyle(e).visibility !== 'hidden' && !e.hidden ? [b.left, b.top, b.right, b.bottom] : null;
+            }
+            return { x: s.player.x, bw: s.player.width, grounded: s.player.grounded, cam: s.camera, hush: s.hush, btn, W: innerWidth, H: innerHeight, layer: document.querySelector('[data-testid="touch-layer"]').hidden === false, lefty: document.querySelector('[data-testid="touch-layer"]').classList.contains('lefty') };
+          }, { lefty, facing, frame });
+          const kl = r.W / 30;
+          const px = (r.x - r.cam.x) * kl;
+          const feetY = r.H * (1 - TU.cam.groundFromBottomFrac);
+          const dir = facing === 'right' ? 1 : -1;
+          const front = px + dir * (r.bw / 2) * kl;
+          const player = [px - (r.bw / 2) * kl, feetY - TU.body.heightKL * kl, px + (r.bw / 2) * kl, feetY];
+          const top = feetY - (JUMP.floatOn.apex + TU.body.heightKL) * kl;
+          const lane = dir > 0 ? [front, top, front + lanePx, r.H] : [front - lanePx, top, front, r.H];
+          const wantPx = (frame === 'chase' ? TU.cam.chaseLead : (facing === 'right' ? 1 - TU.cam.leadAheadFrac : TU.cam.leadAheadFrac)) * r.W;
+          const tag = `${lefty ? 'left' : 'right'}-hand facing ${facing} ${frame} frame`;
+          if (!r.layer || r.lefty !== lefty || r.cam.facing !== facing || !r.grounded || Math.abs(px - wantPx) > 0.01 * r.W || (frame === 'chase') !== (r.hush.active === true)) bad.push(`${tag}: rig not as intended (layer ${r.layer}, lefty ${r.lefty}, camera ${r.cam.facing}, grounded ${r.grounded}, chase ${r.hush.active}, player at ${px.toFixed(0)} px, want ${wantPx.toFixed(0)})`);
+          const meets = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+          for (const id of BUTTONS) {
+            const b = r.btn[id];
+            if (!b) { bad.push(`${tag}: ${id} has no box`); continue; }
+            seen++;
+            if (meets(b, player)) bad.push(`${tag}: ${id} [${b.map((v) => Math.round(v)).join(',')}] covers the player [${player.map((v) => Math.round(v)).join(',')}]`);
+            if (meets(b, lane)) bad.push(`${tag}: ${id} [${b.map((v) => Math.round(v)).join(',')}] covers the lane ahead [${lane.map((v) => Math.round(v)).join(',')}]`);
           }
-          return { x: s.player.x, bw: s.player.width, grounded: s.player.grounded, cam: s.camera, btn, W: innerWidth, H: innerHeight, layer: document.querySelector('[data-testid="touch-layer"]').hidden === false, lefty: document.querySelector('[data-testid="touch-layer"]').classList.contains('lefty') };
-        }, { lefty, facing });
-        const kl = r.W / 30;
-        const px = (r.x - r.cam.x) * kl;
-        const feetY = r.H * (1 - TU.cam.groundFromBottomFrac);
-        const dir = facing === 'right' ? 1 : -1;
-        const front = px + dir * (r.bw / 2) * kl;
-        const player = [px - (r.bw / 2) * kl, feetY - TU.body.heightKL * kl, px + (r.bw / 2) * kl, feetY];
-        const top = feetY - (JUMP.floatOn.apex + TU.body.heightKL) * kl;
-        const lane = dir > 0 ? [front, top, front + lanePx, r.H] : [front - lanePx, top, front, r.H];
-        const wantPx = (facing === 'right' ? 1 - TU.cam.leadAheadFrac : TU.cam.leadAheadFrac) * r.W;
-        if (!r.layer || r.lefty !== lefty || r.cam.facing !== facing || !r.grounded || Math.abs(px - wantPx) > 0.01 * r.W) bad.push(`${lefty ? 'left' : 'right'}-hand facing ${facing}: rig not as intended (layer ${r.layer}, lefty ${r.lefty}, camera ${r.cam.facing}, grounded ${r.grounded}, player at ${px.toFixed(0)} px, want ${wantPx.toFixed(0)})`);
-        const meets = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
-        for (const id of BUTTONS) {
-          const b = r.btn[id];
-          if (!b) { bad.push(`${id} has no box`); continue; }
-          seen++;
-          if (meets(b, player)) bad.push(`${lefty ? 'left' : 'right'}-hand facing ${facing}: ${id} [${b.map((v) => Math.round(v)).join(',')}] covers the player [${player.map((v) => Math.round(v)).join(',')}]`);
-          if (meets(b, lane)) bad.push(`${lefty ? 'left' : 'right'}-hand facing ${facing}: ${id} [${b.map((v) => Math.round(v)).join(',')}] covers the lane ahead [${lane.map((v) => Math.round(v)).join(',')}]`);
+          // The buttons do not sit on each other either (a moved button must not land on a neighbour).
+          for (let i = 0; i < BUTTONS.length; i++) for (let j = i + 1; j < BUTTONS.length; j++) {
+            const a = r.btn[BUTTONS[i]], b = r.btn[BUTTONS[j]];
+            if (a && b && meets(a, b)) bad.push(`${tag}: ${BUTTONS[i]} [${a.map((v) => Math.round(v)).join(',')}] overlaps ${BUTTONS[j]} [${b.map((v) => Math.round(v)).join(',')}]`);
+          }
+          band = band ? [Math.min(band[0], player[0], lane[0]), Math.max(band[1], player[2], lane[2])] : [Math.min(player[0], lane[0]), Math.max(player[2], lane[2])];
         }
-        band = band ? [Math.min(band[0], player[0], lane[0]), Math.max(band[1], player[2], lane[2])] : [Math.min(player[0], lane[0]), Math.max(player[2], lane[2])];
       }
     }
-    items.push({ ok: bad.length === 0 && seen === BUTTONS.length * 4, msg: `${w}x${h}: ${seen} button boxes (6 buttons, right and left hand, facing right and left) clear of the player and the lane ahead, which together span x ${band ? Math.round(band[0]) : '?'} to ${band ? Math.round(band[1]) : '?'} px${bad.length ? ' | ' + bad.slice(0, 4).join(' | ') : ''}` });
+    items.push({ ok: bad.length === 0 && seen === BUTTONS.length * 8, msg: `${w}x${h}: ${seen} button boxes (6 buttons, right and left hand, facing right and left, lead frame and chase frame) clear of the player and the lane ahead, which together span x ${band ? Math.round(band[0]) : '?'} to ${band ? Math.round(band[1]) : '?'} px${bad.length ? ' | ' + bad.slice(0, 6).join(' | ') : ''}` });
   }
   items.push(noErrors(errs));
   return checkAll(items);
@@ -3708,7 +3739,7 @@ const TESTS = [
   { n: 55, name: 'Hush as a slow wall: creep, leash, night-light and Purr Dash pushes, the marked chase, Pause Hush', run: t55 },
   { n: 56, name: 'Game speed 50% leaves manual speeds, turns and the Hush creep unchanged step for step', run: t56 },
   { n: 57, name: 'oneThumb is gone; an old save that holds it loads and drops it', run: t57 },
-  { n: 58, name: 'Touch buttons stay out of the player box and the lane ahead (both hands, both facings, six sizes)', run: t58 },
+  { n: 58, name: 'Touch buttons stay out of the player box and the lane ahead (both hands, both facings, lead and chase frames, six sizes)', run: t58 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;
