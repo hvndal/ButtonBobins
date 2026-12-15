@@ -957,6 +957,10 @@
       P.leader = P.swapFrom; P.swapCool = 0;
     }
     var hushFrom = S.hush.x;
+    // A lunge already running (Special, then the dash a step later) comes down to the dash speed at once, and so does the
+    // speed still easing off a lunge: the pair never goes faster than the dash while it lasts.
+    if (P.hb.speed > PU_SPEED) P.hb.speed = PU_SPEED;
+    if (P.vx > PU_SPEED) { P.vx = PU_SPEED; P.speedFrom = PU_SPEED; P.speedTo = PU_SPEED; P.blendStart = S.frame; P.blendLen = 1; }
     p.banked = 0; p.chain = 0; p.dashLeft = PU_DASH_F;
     S.hush.x -= PU_PUSH;
     ev('purr-dash', { x: round3(P.x), pushKL: PU_PUSH, hushFrom: round3(hushFrom), hushX: round3(S.hush.x), durationS: PU.dashDurationS });

@@ -2430,6 +2430,18 @@ async function t43(browser) {
     while (!T.ev('purr-dash-end', n1).length && k < 400) { T.set({ special: k % 2 === 0 }); T.adv(1); maxVx = Math.max(maxVx, BB.state().player.vx); k++; }
     T.set();
     out.dash = { kls: (BB.state().player.x - x1) / (k / 60), steps: k, starts: T.ev('headbutt', n1).length, maxVx };
+    // The other order: Special, then the dash on the next step (on the ground, and in the air). The lunge already running
+    // comes down to the dash speed when the dash starts, so the dash never goes faster than the cap.
+    out.rev = {};
+    for (const mode of ['ground', 'air']) {
+      T.start(); T.fill(3); T.swapTo('button'); T.adv(BB.tuning.headbutt.repeatFrames + 8);
+      if (mode === 'air') { T.press({ jump: true }); T.adv(3); }
+      const nr = BB.events.length;
+      T.press({ special: true }); T.press({ purr: true });
+      let top = 0;
+      for (let i = 0; i < 200; i++) { const st = BB.state(); if (st.purr.dashing) top = Math.max(top, st.player.vx); T.adv(1); }
+      out.rev[mode] = { top, lunges: T.ev('headbutt', nr).length, dashes: T.ev('purr-dash', nr).length };
+    }
     // The repeat gap itself: first press, then a press every other step. The second Headbutt starts no sooner than repeatFrames.
     T.start({ startX: 270 }); T.adv(10);
     const n2 = BB.events.length;
@@ -2486,6 +2498,7 @@ async function t43(browser) {
     { ok: r.sprint.starts >= 8 && r.sprint.kls <= cap + 0.005, msg: `mashing Special at sprint (${r.sprint.starts} Headbutts) averages ${r.sprint.kls.toFixed(2)} KL/s, at most ${cap}` },
     { ok: r.hop.starts >= 5 && r.hop.kls <= cap + 0.005, msg: `hopping with an air Headbutt on every hop at sprint (${r.hop.starts} Headbutts) averages ${r.hop.kls.toFixed(2)} KL/s, at most ${cap}` },
     { ok: r.dash.starts >= 2 && r.dash.kls <= cap + 0.005 && r.dash.maxVx <= cap + 1e-6, msg: `mashing Special through a whole Purr Dash (${r.dash.steps} steps, ${r.dash.starts} Headbutts) averages ${r.dash.kls.toFixed(2)} KL/s and never goes faster than ${r.dash.maxVx.toFixed(2)} KL/s, at most ${cap}` },
+    { ok: ['ground', 'air'].every((m) => r.rev[m].lunges === 1 && r.rev[m].dashes === 1 && r.rev[m].top <= cap + 1e-6 && r.rev[m].top > 0), msg: `Special and then the dash on the next step (a lunge already running): the fastest the pair goes while dashing is ${r.rev.ground.top.toFixed(2)} KL/s on the ground and ${r.rev.air.top.toFixed(2)} in the air, at most ${cap}` },
     { ok: r.gap === TU.hb.repeatFrames, msg: `the second Headbutt starts ${r.gap} steps after the first (want headbutt.repeatFrames ${TU.hb.repeatFrames}; the lunge and recover alone take ${TU.hb.activeFrames + TU.hb.recoverFrames})` },
     { ok: r.cool0 === TU.hb.repeatFrames - 1 && r.blocked.left === 1 && r.blocked.started === 0 && r.ready.left === 0 && r.ready.started === 1, msg: `player.headbutt.cooldownFrames is ${r.cool0} on the step the Headbutt starts (want repeatFrames - 1 = ${TU.hb.repeatFrames - 1}); with ${r.blocked.left} left a press starts ${r.blocked.started}, with ${r.ready.left} left it starts ${r.ready.started}` },
     { ok: r.airBlocked.airborne && r.airBlocked.left >= 1 && r.airBlocked.started === 0 && r.airBlocked.before === TU.hb.perAirtime && r.airBlocked.after === r.airBlocked.before, msg: `a press while cooling in the air starts nothing and keeps the air allowance (${r.airBlocked.before} before, ${r.airBlocked.after} after, ${r.airBlocked.left} steps left to wait)` },
@@ -2609,61 +2622,89 @@ async function t45(browser) {
   return checkAll(items);
 }
 
-// 46. The Level 1 finale pit (770 to 776) needs the Flutter. With Button leading, a run jump from the coyote window
-// plus an air Headbutt used to cross it (x 777 reached), and so did a Purr Dash. Replays the recorded route to x 745
-// and then tries every jump and Headbutt timing in a grid.
+// 46. The Level 1 finale pit (770 to 776) needs the Flutter. With Button leading, a run jump from the coyote window plus an
+// air Headbutt used to cross it (x 777 reached), and so did a Purr Dash. Replays the recorded route to x 745, then tries,
+// with no Flutter: 20 jump and Headbutt timings, sprint jumps, pounce bounces off the near lip (tap and held Jump, run and
+// sprint, many jump and pounce timings) and a wall-kick try against the far face (a floor side is not a wall to kick).
 async function t46(browser) {
   const route = loadRoute();
   if (!route.ok) return fail(route.error);
   const { page, errors } = await newGame(browser, { start: false, init: T99_INIT });
   const r = await page.evaluate(({ steps }) => {
     const T = __t;
-    const res = { combos: [], sprint: [] };
+    const res = { combos: [], sprint: [], pounce: [], kick: [] };
     BB.start(1, { testMode: true }); BB.replayInputs({ steps });
     let n = 0;
     while (BB.state().player.x < 745 && n < steps.length) { BB.advance(1); n++; }
     const toEdge = () => {
       BB.start(1, { testMode: true }); BB.replayInputs({ steps: steps.slice(0, n) }); BB.advance(n); BB.advance(1); T.set();
     };
-    const attempt = (jstep, hbAt, sprint) => {
+    // One try: walk to x0, jump, then do `kind` ('headbutt' at hbAt steps, 'pounce' at hbAt steps, 'kick' near the face).
+    const attempt = (kind, x0, hbAt, opt) => {
       toEdge();
-      const sp = sprint ? { right: true, axisX: 1 } : {};
+      const sp = opt.sprint ? { right: true, axisX: 1 } : {};
+      const held = opt.hold ? { jump: true } : {};
       T.set(sp);
-      let g = 0; while (BB.state().player.x < 770.0 && g++ < 600) T.adv(1);
-      T.adv(jstep);
-      const x0 = BB.state().player.x;
+      let g = 0; while (BB.state().player.x < x0 && g++ < 900) T.adv(1);
       const fl0 = BB.events.filter((e) => e.type === 'flutter').length;
-      T.set(Object.assign({ jump: true }, sp)); T.adv(1); T.set(sp);
-      if (hbAt >= 0) { T.adv(hbAt); T.set(Object.assign({ special: true }, sp)); T.adv(1); T.set(sp); }
-      let mx = 0, g2 = 0, crossed = false;
       const n0 = BB.events.length;
-      while (g2++ < 120) {
-        T.adv(1);
+      T.set(Object.assign({ jump: true }, sp)); T.adv(1); T.set(Object.assign({}, held, sp));
+      let mx = 0, crossed = false, pounced = false;
+      for (let k = 0; k < (kind === 'kick' ? 200 : 140); k++) {
         const p = BB.state().player;
-        mx = Math.max(mx, p.x);
-        if (p.grounded && p.x > 776) { crossed = true; break; }
+        if (kind === 'headbutt' && k === hbAt) T.set(Object.assign({ special: true }, sp));
+        else if (kind === 'headbutt') T.set(sp);
+        else if (kind === 'pounce') {
+          if (!pounced && k === hbAt) { T.set(Object.assign({ down: true }, held, sp)); pounced = true; }
+          else if (pounced && p.pounce === 0) T.set(Object.assign({}, held, sp));
+        } else if (kind === 'kick') {
+          T.set(Object.assign(p.y < -0.3 && k % 2 === 0 ? { jump: true } : {}, sp));
+        }
+        T.adv(1);
+        const q = BB.state().player;
+        mx = Math.max(mx, q.x);
+        if (q.grounded && q.x > 776) { crossed = true; break; }
         if (T.ev('restart', n0).length) break;
       }
-      return { jstep, hbAt, x0: Math.round(x0 * 100) / 100, maxX: Math.round(mx * 100) / 100, crossed, flutters: BB.events.filter((e) => e.type === 'flutter').length - fl0,
-        headbutts: T.ev('headbutt', n0).length };
+      return { kind, x0, hbAt, mx: Math.round(mx * 100) / 100, crossed, flutters: BB.events.filter((e) => e.type === 'flutter').length - fl0 };
     };
-    for (const jstep of [5, 6, 7, 8, 9]) for (const hbAt of [12, 16, 20, 24]) res.combos.push(attempt(jstep, hbAt, false));
-    for (const jstep of [4, 6, 8]) res.sprint.push(attempt(jstep, -1, true));
-    // With the finale input of the recorded route the pit is crossed with a Flutter (test 17 clears the level).
+    // 1. Jump and air Headbutt: jump 5 to 9 steps into the coyote window past 770, Headbutt 12 to 24 steps after take-off.
+    for (const jd of [5, 6, 7, 8, 9]) for (const hbAt of [12, 16, 20, 24]) {
+      toEdge();
+      T.set(); let g = 0; while (BB.state().player.x < 770.0 && g++ < 600) T.adv(1);
+      T.adv(jd);
+      const fl0 = BB.events.filter((e) => e.type === 'flutter').length;
+      const n0 = BB.events.length;
+      T.set({ jump: true }); T.adv(1); T.set();
+      let mx = 0, crossed = false;
+      for (let k = 0; k < 120; k++) {
+        if (k === hbAt) T.set({ special: true }); else T.set();
+        T.adv(1);
+        const q = BB.state().player; mx = Math.max(mx, q.x);
+        if (q.grounded && q.x > 776) { crossed = true; break; }
+        if (T.ev('restart', n0).length) break;
+      }
+      res.combos.push({ jd, hbAt, mx: Math.round(mx * 100) / 100, crossed, flutters: BB.events.filter((e) => e.type === 'flutter').length - fl0 });
+    }
+    // 2. Sprint jumps with nothing else.
+    for (const x0 of [764, 767, 769, 769.6, 770.3]) res.sprint.push(attempt('none', x0, -1, { sprint: true }));
+    // 3. Pounce bounces: run and sprint, tap and held Jump, from the run-up, pounce 2 to 14 steps after take-off.
+    for (const sprint of [false, true]) for (const hold of [false, true]) for (const x0 of [764, 768, 769.6]) for (const d of [2, 6, 10, 14]) res.pounce.push(attempt('pounce', x0, d, { sprint, hold }));
+    // 4. Wall-kick off the far face: fall short, then press Jump below the lip.
+    for (const sprint of [false, true]) for (const x0 of [768, 769.6, 770.3]) res.kick.push(attempt('kick', x0, 0, { sprint }));
     return res;
   }, { steps: route.log.steps });
-  const crossed = r.combos.filter((c) => c.crossed);
-  const sprintCrossed = r.sprint.filter((c) => c.crossed);
-  const best = r.combos.reduce((m, c) => Math.max(m, c.maxX), 0);
+  const all = [].concat(r.combos, r.sprint, r.pounce, r.kick);
+  const crossed = all.filter((c) => c.crossed);
+  const best = all.reduce((m, c) => Math.max(m, c.mx), 0);
   const items = [
-    { ok: r.combos.length === 20 && crossed.length === 0, msg: `${r.combos.length} Button jump-and-Special timings at the pit: ${crossed.length} cross it without a Flutter (best reach x ${best}; the far edge is 776)` },
-    { ok: r.sprint.length === 3 && sprintCrossed.length === 0, msg: `a sprint jump with no Special never crosses it either (${r.sprint.map((c) => c.maxX).join(', ')})` },
-    { ok: r.combos.every((c) => c.flutters === 0), msg: 'no Flutter was used in any attempt' },
+    { ok: r.combos.length === 20 && r.sprint.length === 5 && r.pounce.length === 48 && r.kick.length === 6, msg: `${all.length} tries made (jump and Headbutt ${r.combos.length}, sprint jumps ${r.sprint.length}, pounce bounces ${r.pounce.length}, wall-kick tries ${r.kick.length})` },
+    { ok: crossed.length === 0, msg: `none of them lands past the pit without a Flutter (${crossed.length} did; best reach x ${best}, the far edge is 776; the jump and Headbutt tries used to cross in 8 of 20)` },
+    { ok: all.every((c) => c.flutters === 0), msg: 'no Flutter was used in any try' },
     noErrors(errors),
   ];
   return checkAll(items);
 }
-
 
 // Runner ----------------------------------------------------------------------------
 
@@ -2713,7 +2754,7 @@ const TESTS = [
   { n: 43, name: 'Headbutt: repeat gap, and mashing Special never beats the 1.6x speed cap', run: t43 },
   { n: 44, name: 'Purr: a floor pounce ends the chain; only a reacting surface chains', run: t44 },
   { n: 45, name: 'Moves gate: Level 1 has no Headbutt, no Purr meter, no Purr button', run: t45 },
-  { n: 46, name: 'Level 1 finale: the pit needs the Flutter (no Headbutt, Purr or sprint crossing)', run: t46 },
+  { n: 46, name: 'Level 1 finale: the pit needs the Flutter (no Headbutt, Purr, sprint, pounce or wall-kick crossing)', run: t46 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;
