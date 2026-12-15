@@ -3,7 +3,7 @@
 /*
  * Acceptance tests for the browser playtest (web-playtest/SPEC.md, "Acceptance tests").
  *
- *   node web-playtest/tests/run.js            all 32 tests
+ *   node web-playtest/tests/run.js            all 42 tests
  *   node web-playtest/tests/run.js --only 3,4,17
  *
  * Writes tests/report.md and tests/screenshots/*.png. Exit code 1 if any test fails.
@@ -252,7 +252,7 @@ const PAD_INIT = `(() => {
   const mk = (o) => ({
     id: 'Test Pad (standard)', index: 0, connected: true, mapping: 'standard', timestamp: performance.now(),
     axes: [o.x || 0, o.y || 0, 0, 0],
-    buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: i === 0 && !!o.a, touched: i === 0 && !!o.a, value: (i === 0 && o.a) ? 1 : 0 })),
+    buttons: Array.from({ length: 17 }, (_, i) => { const on = (i === 0 && !!o.a) || (Array.isArray(o.btn) && o.btn.includes(i)); return { pressed: on, touched: on, value: on ? 1 : 0 }; }),
   });
   window.__pads = [mk({})];
   window.__padSet = (o) => { window.__pads = [mk(o)]; };
@@ -1644,6 +1644,719 @@ async function t32(browser) {
   return { pass: missing.length === 0 && problems.length === 0, detail: [missing.length ? `missing: ${missing.join(', ')}` : `all ${expected.length} screenshots written`, ...problems].join(' | ') };
 }
 
+// ===== Headbutt and Purr (SPEC "Headbutt and Purr"), tests 33 to 42 =====================================
+// They run on level 99, the test-only level (level99.js, registered in BB_LEVELS and absent from the level select):
+// a flat floor with an open runway to x 55, a crust at x 60, a plain wall at 80, a floating dish at 100, a tall wall
+// at 120, a 6 KL crust column at 140 and a wide low hazard at 170 to 182. Every station blocks the way, so a test starts
+// in front of the one it wants with BB.start(99, {testMode: true, startX}). Nothing here depends on Level 2. Every number is read from
+// BB.tuning (tuning/tuning.json), never typed in, so a retune moves the test with the engine.
+
+// Helpers that live in the page. They use only the test hook (window.BB). `slow` drives every step through
+// tickSeconds at game speed 50% (one step per call), which is how the assist-invariance test slows the game down.
+const T99_INIT = `(() => {
+  const NONE = { left: false, right: false, down: false, up: false, jump: false, special: false, throwBtn: false, swap: false, pause: false, purr: false, axisX: 0 };
+  const T = { NONE, slow: false };
+  T.set = (o) => BB.setInput(Object.assign({}, NONE, o || {}));
+  T.adv = (n) => { if (!T.slow) BB.advance(n); else for (let i = 0; i < n; i++) BB.tickSeconds(2 / 60); };
+  T.hold = (o, n) => { T.set(o); T.adv(n); T.set(); };
+  T.press = (o) => T.hold(o, 1);
+  T.start = (cfg) => {
+    cfg = cfg || {};
+    BB.start(99, cfg.startX === undefined ? { testMode: true } : { testMode: true, startX: cfg.startX });
+    T.slow = !!cfg.slow;
+    const o = {};
+    if (cfg.slow) o.gameSpeed = 0.5;
+    if (cfg.extraHit) o.extraHit = true;
+    if (cfg.captions) o.captions = true;
+    if (Object.keys(o).length) BB.options(o);
+    T.set();
+    return BB.state();
+  };
+  T.runTo = (x, max) => { for (let i = 0; i < (max || 6000); i++) { if (BB.state().player.x >= x) return i; T.adv(1); } return -1; };
+  T.until = (fn, max) => { for (let i = 0; i < (max || 600); i++) { if (fn(BB.state())) return i; T.adv(1); } return -1; };
+  T.ev = (type, from) => BB.events.slice(from || 0).filter((e) => e.type === type);
+  T.swapTo = (who) => { if (BB.state().player.leader !== who) { T.press({ swap: true }); T.adv(14); } return BB.state().player.leader; };
+  T.snap = () => {
+    const s = BB.state(), p = s.player;
+    return { x: p.x, y: p.y, vx: p.vx, vy: p.vy, grounded: p.grounded, action: p.action, phase: p.headbutt.phase, frame: p.headbutt.frame, lunge: p.headbutt.lungeLeft, refuse: p.headbutt.refuseFrames, hits: p.headbutt.hits, purr: s.purr };
+  };
+  T.sample = (n) => { const out = []; for (let i = 0; i < n; i++) { T.adv(1); out.push(T.snap()); } return out; };
+  // Banks Purr steps with Bobbin leading: a jump, then Flutter and a pounce bounce over and over (each pair is two
+  // chain actions). Stops once the meter holds k banked steps.
+  T.fill = (k) => {
+    T.swapTo('bobbin');
+    T.press({ jump: true }); T.adv(12);
+    for (let c = 0; c < 20 && BB.state().purr.banked < k; c++) {
+      T.press({ special: true }); T.adv(6);
+      const nb = T.ev('bounce').length;
+      T.set({ down: true });
+      let g = 0;
+      while (T.ev('bounce').length === nb && g++ < 300) T.adv(1);
+      T.set(); T.adv(3);
+    }
+    return BB.state();
+  };
+  window.__t = T;
+})();`;
+
+async function new99(browser, o = {}) {
+  const g = await newGame(browser, { start: false, init: T99_INIT + (o.pad ? PAD_INIT : ''), dsf: o.dsf, viewport: o.viewport });
+  await g.page.evaluate((cfg) => { __t.start(cfg); }, o.cfg || {});
+  return g;
+}
+const tuningOf = (page) => page.evaluate(() => JSON.parse(JSON.stringify({ hb: BB.tuning.headbutt, pu: BB.tuning.purr, run: BB.tuning.run, jump: BB.tuning.jump, pounce: BB.tuning.pounce, swap: BB.tuning.swap, body: BB.tuning.body })));
+const near = (a, b, tol) => Math.abs(a - b) <= tol;
+const noErrors = (errors) => ({ ok: errors.length === 0, msg: errors.length ? `${errors.length} console errors: ${errors.slice(0, 2).join(' | ')}` : 'no console errors' });
+const countPhase = (samples, ph) => samples.filter((s) => s.phase === ph).length;
+const longPressFrames = (TU) => Math.round(TU.pu.longPressS * 60);
+const dashFrames = (TU) => Math.round(TU.pu.dashDurationS * 60);
+const easeFrames = (TU) => Math.round(TU.pu.dashEaseOutS * 60);
+
+// 33. Headbutt works for Button only; Bobbin leading gets a visible refusal; the hook shows it all.
+async function t33(browser) {
+  const { page, errors } = await new99(browser);
+  const TU = await tuningOf(page);
+  const r = await page.evaluate((refuseFrames) => {
+    const T = __t;
+    const out = {};
+    const snap = (n0) => {
+      const s = BB.state();
+      return { leader: s.player.leader, action: s.player.action, phase: s.player.headbutt.phase, frame: s.player.headbutt.frame, refuse: s.player.headbutt.refuseFrames,
+        started: T.ev('headbutt', n0).length, refused: T.ev('headbutt-refused', n0).map((e) => e.data.reason), sfx: T.ev('sfx', n0).map((e) => e.data.id), vx: s.player.vx,
+        purrKeys: Object.keys(s.purr).sort(), inputPurr: typeof s.input.purr };
+    };
+    // Button on the ground: the Headbutt launches on the very first step.
+    T.runTo(8);
+    let n0 = BB.events.length;
+    T.press({ special: true });
+    out.button = snap(n0);
+    // Bobbin on the ground: refused, with the refusal showing in the hook.
+    T.start(); T.swapTo('bobbin'); T.runTo(8);
+    n0 = BB.events.length;
+    T.press({ special: true });
+    out.bobbin = snap(n0);
+    const after = T.sample(refuseFrames + 2);
+    out.bobbinRefuse = after.map((s) => s.refuse);
+    out.bobbinActions = after.map((s) => s.action);
+    // Bobbin in the air: the special is the Flutter, never a Headbutt.
+    T.start(); T.swapTo('bobbin'); T.press({ jump: true }); T.adv(10);
+    n0 = BB.events.length;
+    T.press({ special: true });
+    out.bobbinAir = { flutter: T.ev('flutter', n0).length, started: T.ev('headbutt', n0).length, action: BB.state().player.action };
+    // Button in the air: an air Headbutt, straight ahead (gravity held for the lunge).
+    T.start(); T.runTo(8); T.press({ jump: true }); T.adv(10);
+    const y0 = BB.state().player.y;
+    n0 = BB.events.length;
+    T.press({ special: true });
+    const air = T.sample(8);
+    out.buttonAir = { started: T.ev('headbutt', n0).map((e) => e.data.air), ys: air.map((s) => s.y), y0, actions: air.map((s) => s.action) };
+    // A swap in mid-lunge hands over to Bobbin, who cannot Headbutt: the lunge ends there.
+    T.start(); T.runTo(8);
+    T.press({ special: true }); T.adv(3);
+    const mid = BB.state().player.headbutt.phase;
+    T.press({ swap: true });
+    const sw = BB.state().player;
+    out.swapCancel = { mid, leader: sw.leader, phase: sw.headbutt.phase, action: sw.action };
+    // And back to Button: it works again.
+    T.adv(14); T.swapTo('bobbin'); T.swapTo('button'); T.adv(20);
+    n0 = BB.events.length;
+    T.press({ special: true });
+    out.backToButton = { leader: BB.state().player.leader, started: T.ev('headbutt', n0).length };
+    return out;
+  }, TU.hb.refuseFrames);
+  const b = r.button, o = r.bobbin;
+  const items = [
+    { ok: b.leader === 'button' && b.started === 1 && b.action === 'headbutt' && b.phase === 'lunge' && b.frame === 1, msg: `Button on the ground: ${b.started} headbutt event, player.action ${b.action}, phase ${b.phase} at frame ${b.frame} on the press step (launches on frame 1)` },
+    { ok: b.sfx.includes('headbutt-dash') && near(b.vx, TU.hb.speedKLs, 0.01), msg: `sfx ${b.sfx.join(',')}; vx ${b.vx} (want ${TU.hb.speedKLs})` },
+    { ok: JSON.stringify(b.purrKeys) === JSON.stringify(['banked', 'chain', 'dashFramesLeft', 'dashLeftS', 'dashing', 'full', 'steps', 'value']) && b.inputPurr === 'boolean', msg: `hook: state.purr fields ${b.purrKeys.join(',')}, input.purr is ${b.inputPurr}` },
+    { ok: o.leader === 'bobbin' && o.started === 0 && o.refused.length === 1 && o.refused[0] === 'bobbin' && o.action === 'none' && o.phase === 'none', msg: `Bobbin on the ground: ${o.started} headbutt events, refusal ${JSON.stringify(o.refused)}, action ${o.action}, phase ${o.phase}` },
+    { ok: o.sfx.includes('bobbin-bark') && !o.sfx.includes('headbutt-dash') && near(o.vx, TU.run.runKLs, 0.05), msg: `refusal sound ${o.sfx.join(',')}; his speed is untouched (vx ${o.vx})` },
+    { ok: o.refuse === TU.hb.refuseFrames && r.bobbinRefuse[TU.hb.refuseFrames - 2] === 1 && r.bobbinRefuse[TU.hb.refuseFrames - 1] === 0 && r.bobbinActions.every((a) => a === 'none'), msg: `refusal shows for ${o.refuse} steps (want tuning refuseFrames ${TU.hb.refuseFrames}), then 0` },
+    { ok: r.bobbinAir.flutter === 1 && r.bobbinAir.started === 0 && r.bobbinAir.action === 'flutter', msg: `Bobbin in the air: special is the Flutter (${r.bobbinAir.flutter} flutter, ${r.bobbinAir.started} headbutt, action ${r.bobbinAir.action})` },
+    { ok: r.buttonAir.started.length === 1 && r.buttonAir.started[0] === true && r.buttonAir.actions.slice(0, TU.hb.activeFrames).every((a) => a === 'headbutt'), msg: `Button in the air: ${r.buttonAir.started.length} headbutt event, air ${r.buttonAir.started[0]}, action headbutt for the lunge steps` },
+    { ok: TU.hb.holdHeightInAir ? r.buttonAir.ys.slice(0, TU.hb.activeFrames).every((y) => near(y, r.buttonAir.ys[0], 1e-6)) : true, msg: `air lunge holds its height (tuning holdHeightInAir ${TU.hb.holdHeightInAir}): y ${r.buttonAir.ys.slice(0, 3).join(', ')} ...` },
+    { ok: r.swapCancel.mid === 'lunge' && r.swapCancel.leader === 'bobbin' && r.swapCancel.phase === 'none' && r.swapCancel.action === 'none', msg: `swap in mid-lunge: was ${r.swapCancel.mid}, then leader ${r.swapCancel.leader}, phase ${r.swapCancel.phase}` },
+    { ok: r.backToButton.leader === 'button' && r.backToButton.started === 1, msg: `back to Button: ${r.backToButton.started} headbutt event` },
+    noErrors(errors),
+  ];
+  return checkAll(items);
+}
+
+// 34. Lunge distance, speed and the frame counts of each phase come from tuning, and a second press during the recover is ignored.
+async function t34(browser) {
+  const { page, errors } = await new99(browser);
+  const TU = await tuningOf(page);
+  const r = await page.evaluate(() => {
+    const T = __t;
+    T.runTo(12);
+    const x0 = BB.state().player.x;
+    let n0 = BB.events.length;
+    T.press({ special: true });
+    const samples = [T.snap()].concat(T.sample(40));
+    const out = { x0, samples };
+    // A second press in the recover does nothing; one after it does.
+    T.start(); T.runTo(12);
+    n0 = BB.events.length;
+    T.press({ special: true });
+    T.adv(12);                               // 1 + 12 = step 13: inside the recover
+    const phaseAt = BB.state().player.headbutt.phase;
+    T.press({ special: true });
+    const during = T.ev('headbutt', n0).length;
+    T.adv(20);
+    T.press({ special: true });
+    out.recover = { phaseAt, during, after: T.ev('headbutt', n0).length };
+    return out;
+  });
+  const sm = r.samples;
+  const lungeN = countPhase(sm, 'lunge'), recN = countPhase(sm, 'recover'), stopN = countPhase(sm, 'hitstop');
+  const lastLunge = sm.filter((s) => s.phase === 'lunge').pop();
+  const dist = lastLunge.x - r.x0;
+  const wantDist = TU.hb.speedKLs * TU.hb.activeFrames / 60;
+  const firstRec = sm.findIndex((s) => s.phase === 'recover');
+  const endNone = sm.findIndex((s, i) => i > firstRec && s.phase === 'none');
+  const order = sm.map((s) => s.phase).filter((p, i, a) => i === 0 || p !== a[i - 1]).join('>');
+  const items = [
+    { ok: lungeN === TU.hb.activeFrames, msg: `lunge phase ${lungeN} steps (want tuning activeFrames ${TU.hb.activeFrames})` },
+    { ok: recN === TU.hb.recoverFrames, msg: `recover phase ${recN} steps (want recoverFrames ${TU.hb.recoverFrames})` },
+    { ok: stopN === 0 && order === 'lunge>recover>none', msg: `no hit, so no hit-stop; phase order ${order}` },
+    { ok: near(dist, wantDist, 0.005), msg: `lunge distance ${dist.toFixed(4)} KL (want speedKLs ${TU.hb.speedKLs} x ${TU.hb.activeFrames} / 60 = ${wantDist.toFixed(4)})` },
+    { ok: sm.filter((s) => s.phase === 'lunge').every((s) => near(s.vx, TU.hb.speedKLs, 0.01)), msg: `speed through the lunge ${TU.hb.speedKLs} KL/s on every step` },
+    { ok: sm[0].frame === 1 && sm[TU.hb.activeFrames - 1].frame === TU.hb.activeFrames && sm[0].lunge === TU.hb.activeFrames - 1, msg: `frame counter 1 on the press step, ${sm[TU.hb.activeFrames - 1].frame} on the last lunge step` },
+    { ok: endNone - firstRec === TU.hb.recoverFrames, msg: `back to none ${endNone - firstRec} steps after the recover begins` },
+    { ok: r.recover.phaseAt === 'recover' && r.recover.during === 1 && r.recover.after === 2, msg: `a press during the recover is ignored (${r.recover.during} event); one after it starts the next (${r.recover.after})` },
+    noErrors(errors),
+  ];
+  return checkAll(items);
+}
+
+// 35. A Headbutt smashes a smashable target (hit-stop, crumbs, a hidden cog appears) and does not smash a plain wall.
+async function t35(browser) {
+  const { page, errors } = await new99(browser);
+  const TU = await tuningOf(page);
+  const r = await page.evaluate(() => {
+    const T = __t;
+    const out = {};
+    const width = BB.state().player.width;
+    const wallAt = (s, x) => s.ahead.some((a) => a.kind === 'wall' && Math.abs(a.x - x) < 0.01);
+    const phases = (a, p) => a.filter((s) => s.phase === p).length;
+    // 1. the crust at 60, Headbutt from 1 KL away
+    T.start({ startX: 50 });
+    T.runTo(60 - width / 2 - 1.0);
+    out.crustBefore = wallAt(BB.state(), 60);
+    const x0 = BB.state().player.x;
+    let n0 = BB.events.length;
+    T.press({ special: true });
+    const samples = [T.snap()].concat(T.sample(60));
+    const st = BB.state();
+    out.smash = { x0, samples, smashes: T.ev('smash', n0).map((e) => e.data), bonks: T.ev('headbutt-bonk', n0).length, crustAfter: wallAt(st, 60), sfx: T.ev('sfx', n0).map((e) => e.data.id), cogs: T.ev('cog', n0).length, cogsState: st.cogs };
+    // 2. the plain wall at 80
+    T.start({ startX: 70 }); T.runTo(80 - width / 2 - 1.0);
+    n0 = BB.events.length;
+    const wallBefore = wallAt(BB.state(), 80);
+    T.press({ special: true });
+    const ws = [T.snap()].concat(T.sample(40));
+    const wst = BB.state();
+    out.wall = { wallBefore, wallAfter: wallAt(wst, 80), smashes: T.ev('smash', n0).length, bonks: T.ev('headbutt-bonk', n0).map((e) => e.data), maxX: Math.max(...ws.map((s) => s.x)), phases: ws.map((s) => s.phase), width, stops: phases(ws, 'hitstop') };
+    // 3. walking into the crust without a Headbutt breaks nothing
+    T.start({ startX: 50 }); T.runTo(58.5);
+    n0 = BB.events.length;
+    T.adv(90);
+    const wk = BB.state();
+    out.walk = { smashes: T.ev('smash', n0).length, crust: wallAt(wk, 60), x: wk.player.x };
+    // 4. in the air: a jump, then a Headbutt at the apex into the 6 KL crust column at 140
+    T.start({ startX: 125 }); T.runTo(135.5); T.set({ jump: true }); T.adv(3); T.until((s) => s.player.vy <= 0, 80); T.set();   // a held jump, up to its apex
+    n0 = BB.events.length;
+    T.press({ special: true });
+    const as = [T.snap()].concat(T.sample(30));
+    out.air = { smashes: T.ev('smash', n0).map((e) => e.data), started: T.ev('headbutt', n0).map((e) => e.data.air), purr: T.ev('purr', n0).map((e) => e.data.why), hitstop: phases(as, 'hitstop') };
+    return out;
+  });
+  const sm = r.smash, ss = sm.samples;
+  const lungeN = countPhase(ss, 'lunge'), stopN = countPhase(ss, 'hitstop'), recN = countPhase(ss, 'recover');
+  const stopSamples = ss.filter((s) => s.phase === 'hitstop');
+  const firstStop = ss.find((s) => s.phase === 'hitstop');
+  const w = r.wall;
+  const items = [
+    { ok: r.crustBefore, msg: 'the crust is in the ahead list before (kind wall at x 60)' },
+    { ok: sm.smashes.length === 1 && sm.smashes[0].id === 'crust1' && !sm.crustAfter && sm.bonks === 0, msg: `crust: ${sm.smashes.length} smash event (${sm.smashes[0] ? sm.smashes[0].id : 'none'}), gone from ahead ${!sm.crustAfter}, ${sm.bonks} bonk` },
+    { ok: sm.sfx.includes('scissor-crunch') && sm.sfx.includes('headbutt-dash'), msg: `sounds ${sm.sfx.join(',')}` },
+    { ok: stopN === TU.hb.hitstopFrames, msg: `hit-stop ${stopN} steps (want tuning hitstopFrames ${TU.hb.hitstopFrames})` },
+    { ok: lungeN === TU.hb.activeFrames && recN === TU.hb.recoverFrames, msg: `lunge ${lungeN} steps and recover ${recN} steps as in tuning (hit-stop steps are not lunge steps)` },
+    { ok: stopSamples.length > 0 && stopSamples.every((s) => s.x === stopSamples[0].x && s.vx === stopSamples[0].vx) && firstStop && sm.x0 < firstStop.x, msg: `the player stands still through the hit-stop (x ${stopSamples.length ? stopSamples[0].x : 'n/a'} on all ${stopSamples.length})` },
+    { ok: sm.cogs === 1 && sm.cogsState >= 1, msg: `the cog behind the crust appears and is collected (${sm.cogs} cog event)` },
+    { ok: w.wallBefore && w.wallAfter && w.smashes === 0 && w.bonks.length === 1 && w.bonks[0].id === 'wallPlain', msg: `plain wall: ${w.smashes} smash, ${w.bonks.length} bonk (${w.bonks[0] ? w.bonks[0].id : 'none'}), wall still there ${w.wallAfter}` },
+    { ok: w.maxX <= 80 - w.width / 2 + 1e-6 && w.stops === 0, msg: `the player never passes the wall (max x ${w.maxX.toFixed(3)}, wall face at ${(80 - w.width / 2).toFixed(3)}), ${w.stops} hit-stop steps` },
+    { ok: countPhase(w.phases.map((p) => ({ phase: p })), 'recover') >= 1 && w.phases[w.phases.length - 1] === 'none', msg: 'after the bonk: a recover, then none' },
+    { ok: r.walk.smashes === 0 && r.walk.crust && r.walk.x <= 60 - 0.4 + 1e-6, msg: `walking into the crust for 1.5 s breaks nothing (x ${r.walk.x.toFixed(3)})` },
+    { ok: r.air.smashes.length === 1 && r.air.smashes[0].id === 'crustTall' && r.air.smashes[0].air === true && r.air.hitstop === TU.hb.hitstopFrames, msg: `air Headbutt smashes the 6 KL column (${r.air.smashes.length} smash, air ${r.air.smashes[0] ? r.air.smashes[0].air : 'n/a'}), hit-stop ${r.air.hitstop} steps` },
+    { ok: r.air.purr.includes('headbutt'), msg: `an air smash counts as a Purr chain action (purr events: ${r.air.purr.join(',') || 'none'})` },
+    noErrors(errors),
+  ];
+  return checkAll(items);
+}
+
+// 36. A Headbutt shoves a light floating object: the distance and the frame count follow tuning.
+async function t36(browser) {
+  const { page, errors } = await new99(browser);
+  const TU = await tuningOf(page);
+  const r = await page.evaluate(() => {
+    const T = __t;
+    const width = BB.state().player.width;
+    const dishX = (s) => { const a = s.ahead.find((q) => q.kind === 'ledge' && Math.abs(q.x - 100) < 4); return a ? a.x : null; };
+    T.start({ startX: 90 });
+    T.runTo(100 - width / 2 - 0.8);
+    const before = dishX(BB.state());
+    const n0 = BB.events.length;
+    T.press({ special: true });
+    const xs = [dishX(BB.state())];
+    let shoveStep = -1;
+    for (let i = 1; i <= 45; i++) {
+      T.adv(1);
+      xs.push(dishX(BB.state()));
+      if (shoveStep < 0 && T.ev('shove', n0).length) shoveStep = i;
+    }
+    return { before, xs, shoveStep, shoves: T.ev('shove', n0).map((e) => e.data), smashes: T.ev('smash', n0).length };
+  });
+  const moved = r.xs.slice(1).filter((x, i) => x !== r.xs[i]).length;
+  const final = r.xs[r.xs.length - 1];
+  const want = TU.hb.shoveKLs / 60 * (TU.hb.shoveFrames + 1) / 2;
+  const items = [
+    { ok: r.shoves.length === 1 && r.shoves[0].id === 'dish1' && r.smashes === 0, msg: `${r.shoves.length} shove event (${r.shoves[0] ? r.shoves[0].id : 'none'}), ${r.smashes} smash` },
+    { ok: near(final - r.before, want, 0.01), msg: `dish moved ${(final - r.before).toFixed(3)} KL (want shoveKLs ${TU.hb.shoveKLs} slowing to 0 over ${TU.hb.shoveFrames} steps: ${TU.hb.shoveKLs}/60 x (${TU.hb.shoveFrames}+1)/2 = ${want.toFixed(3)})` },
+    { ok: moved === TU.hb.shoveFrames, msg: `it slides on ${moved} steps (want tuning shoveFrames ${TU.hb.shoveFrames})` },
+    { ok: r.xs[r.xs.length - 1] === r.xs[r.xs.length - 6], msg: 'it has stopped by the end of the run' },
+    noErrors(errors),
+  ];
+  return checkAll(items);
+}
+
+// Fills the meter with the flutter-and-bounce chain. Returns what the hook showed along the way.
+const FILL_PROBE = () => {
+  const T = __t;
+  const n0 = BB.events.length;
+  T.fill(3);
+  const purr = T.ev('purr', n0).map((e) => ({ why: e.data.why, chain: e.data.chain, banked: e.data.banked, value: e.data.value, step: e.data.step }));
+  return { purr, full: T.ev('purr-full', n0).length, sfx: T.ev('sfx', n0).map((e) => e.data.id), state: BB.state().purr };
+};
+
+// 37. The Purr meter fills from chained air actions, a landing or a hit ends the chain, and the banked steps stay.
+async function t37(browser) {
+  const { page, errors } = await new99(browser);
+  const TU = await tuningOf(page);
+  const a = await page.evaluate(FILL_PROBE);
+  const apexProbe = await page.evaluate(() => {
+    // A pounce bounce really lifts the pair (the bounce event's height).
+    const T = __t; T.start(); T.runTo(8); T.press({ jump: true }); T.adv(8);
+    T.set({ down: true });
+    const nb = T.ev('bounce').length;
+    let g = 0; while (T.ev('bounce').length === nb && g++ < 300) T.adv(1);
+    T.set();
+    let apex = BB.state().player.y;
+    for (let i = 0; i < 60; i++) { T.adv(1); apex = Math.max(apex, BB.state().player.y); }
+    return { apex, height: T.ev('bounce')[0].data.height };
+  });
+  const b = await page.evaluate(() => {
+    const T = __t;
+    // (a) a half chain is lost on landing
+    T.start(); T.swapTo('bobbin'); T.press({ jump: true }); T.adv(12);
+    let n0 = BB.events.length;
+    T.press({ special: true });
+    const mid = BB.state().purr;
+    T.until((s) => s.player.grounded, 200);
+    const end = BB.state().purr;
+    const half = { mid, end, ended: T.ev('purr-chain-end', n0).map((e) => ({ why: e.data.why, lost: e.data.lost, banked: e.data.banked })) };
+    // (b) banked steps stay across a landing, the part-way count does not
+    T.start(); T.fill(1);
+    const banked1 = BB.state().purr;
+    T.press({ special: true });
+    const chain1 = BB.state().purr;
+    n0 = BB.events.length;
+    T.until((s) => s.player.grounded, 300);
+    const kept = BB.state().purr;
+    const keptEnded = T.ev('purr-chain-end', n0).map((e) => e.data.why);
+    // (c) a wall-kick counts
+    T.start({ startX: 110 }); T.runTo(120 - 0.4 - 2.4); T.press({ jump: true });
+    n0 = BB.events.length;
+    for (let i = 0; i < 70 && !T.ev('purr', n0).some((e) => e.data.why === 'wallkick'); i++) {
+      T.adv(1);
+      if (i > 8 && !BB.state().player.grounded) T.press({ jump: true });
+    }
+    const wk = T.ev('purr', n0).map((e) => ({ why: e.data.why, chain: e.data.chain }));
+    return { half, banked1, chain1, kept, keptEnded, wk };
+  });
+  const c = await page.evaluate(() => {
+    const T = __t;
+    // (d) a hit ends the chain (the banked step stays); a second hit restarts, and the meter returns to the checkpoint
+    T.start({ startX: 150 }); T.swapTo('bobbin');
+    T.runTo(166.6);
+    T.press({ jump: true }); T.adv(12);
+    const n0 = BB.events.length;
+    T.press({ special: true });
+    const afterFlutter = BB.state().purr;
+    T.until((s) => BB.events.slice(n0).some((e) => e.type === 'hit'), 200);
+    const hitState = BB.state();
+    const order = BB.events.slice(n0).filter((e) => e.type === 'hit' || e.type === 'purr-chain-end').map((e) => e.type + ':' + (e.data.why || (e.data.action || '')));
+    return { afterFlutter, hit: { chain: hitState.purr.chain, banked: hitState.purr.banked }, order, hits: hitState.hits };
+  });
+  const d = await page.evaluate(() => {
+    const T = __t;
+    // restart: a full meter is spent on nothing, but banked steps return to the checkpoint's value
+    T.start({ startX: 143 }); T.fill(2);
+    const before = BB.state().purr.banked;
+    T.runTo(168);
+    const n0 = BB.events.length;
+    for (let i = 0; i < 600 && !T.ev('restart', n0).length; i++) T.adv(1);
+    const after = BB.state();
+    return { before, restarted: T.ev('restart', n0).length, banked: after.purr.banked, chain: after.purr.chain, dashing: after.purr.dashing, x: after.player.x };
+  });
+  const per = TU.pu.actionsPerStep;
+  const fillOk = a.purr.length === TU.pu.steps * per && a.purr.filter((e) => e.step).length === TU.pu.steps && a.purr.every((e, i) => e.banked === Math.floor((i + 1) / per));
+  const items = [
+    { ok: fillOk, msg: `${a.purr.length} chain actions (${a.purr.map((e) => e.why).join(', ')}) bank ${TU.pu.steps} steps at ${per} actions each (tuning steps ${TU.pu.steps}, actionsPerStep ${per})` },
+    { ok: a.full === 1 && a.sfx.includes('purr-meter-full') && a.state.full === true && a.state.banked === TU.pu.steps && near(a.state.value, 1, 1e-6), msg: `${a.full} purr-full event, sfx purr-meter-full ${a.sfx.includes('purr-meter-full')}, state.purr ${JSON.stringify(a.state)}` },
+    { ok: a.purr.filter((e) => e.step).every((e) => near(e.value, e.banked / TU.pu.steps, 0.001)), msg: `value is banked / steps at each step (${a.purr.filter((e) => e.step).map((e) => e.value).join(', ')})` },
+    { ok: a.state.chain === 0, msg: `the chain count is 0 once the meter is full (chain ${a.state.chain})` },
+    { ok: near(apexProbe.apex, apexProbe.height, 0.05), msg: `a floor pounce's bounce rises ${apexProbe.apex.toFixed(3)} KL above the floor (the bounce event says ${apexProbe.height}); it used to land again on the spot, never rising` },
+    { ok: b.half.mid.chain === 1 && b.half.mid.banked === 0 && b.half.end.chain === 0 && b.half.end.banked === 0 && b.half.ended.length === 1 && b.half.ended[0].why === 'land' && b.half.ended[0].lost === 1, msg: `a half chain: chain ${b.half.mid.chain} in the air, lost on landing (${JSON.stringify(b.half.ended)}), nothing banked` },
+    { ok: b.banked1.banked === 1 && b.chain1.chain === 1 && b.kept.banked === 1 && b.kept.chain === 0 && b.keptEnded.includes('land'), msg: `banked ${b.banked1.banked}, then chain ${b.chain1.chain}; after the landing banked ${b.kept.banked} and chain ${b.kept.chain}` },
+    { ok: b.wk.length >= 1 && b.wk[0].why === 'wallkick' && b.wk[0].chain === 1, msg: `a wall-kick is a chain action (${JSON.stringify(b.wk[0])})` },
+    { ok: c.afterFlutter.chain === 1 && c.hit.chain === 0 && c.hit.banked === 0 && c.order.includes('hit:tumble') && c.order.includes('purr-chain-end:hit'), msg: `a hit ends the chain: chain ${c.afterFlutter.chain} before, ${c.hit.chain} after, events ${c.order.join(' > ')}` },
+    { ok: d.before === 2 && d.restarted === 1 && d.banked === 0 && d.chain === 0 && !d.dashing, msg: `a restart returns the meter to the checkpoint's value (banked ${d.before} before, ${d.banked} after, ${d.restarted} restart)` },
+    noErrors(errors),
+  ];
+  return checkAll(items);
+}
+
+// 38. Purr Dash: three ways to start it, only with a full meter, with the designed speed, length, Hush push and ease-out.
+async function t38(browser) {
+  const { page, errors } = await new99(browser);
+  const TU = await tuningOf(page);
+  const LP = longPressFrames(TU), DF = dashFrames(TU), EF = easeFrames(TU);
+  const run = (kind) => page.evaluate(({ kind, DF }) => {
+    const T = __t;
+    T.start();
+    T.fill(3);
+    const full = BB.state().purr;
+    const leaderBefore = BB.state().player.leader;
+    const n0 = BB.events.length;
+    const hush0 = BB.state().hush.x;
+    let holdSteps = 0;
+    if (kind === 'long') {
+      T.set({ swap: true });
+      for (let i = 1; i <= 60 && !T.ev('purr-dash', n0).length; i++) { T.adv(1); holdSteps = i; }
+      T.set();
+    } else if (kind === 'chord') {
+      T.press({ swap: true, special: true }); holdSteps = 1;
+    } else if (kind === 'chord2') {          // Swap first (it swaps at once), then Special while Swap is still held: the swap is taken back
+      T.set({ swap: true }); T.adv(1); T.set({ special: true, swap: true }); T.adv(1); T.set(); holdSteps = 2;
+    } else {
+      T.press({ purr: true }); holdSteps = 1;
+    }
+    const evs = T.ev('purr-dash', n0);
+    const startState = BB.state();
+    const dashX0 = startState.player.x;
+    // the whole dash, one sample per step, then the ease-out
+    const samples = [{ dashing: startState.purr.dashing, value: startState.purr.value, frames: startState.purr.dashFramesLeft, vx: startState.player.vx, x: startState.player.x }];
+    for (let i = 0; i < DF + 60; i++) {
+      T.adv(1);
+      const s = BB.state();
+      samples.push({ dashing: s.purr.dashing, value: s.purr.value, frames: s.purr.dashFramesLeft, vx: s.player.vx, x: s.player.x, g: s.player.grounded });
+    }
+    const end = T.ev('purr-dash-end', n0);
+    const fin = BB.state();
+    return { full, leaderBefore, leaderAfter: fin.player.leader, evs: evs.map((e) => e.data), holdSteps, samples, ends: end.length, flutter: T.ev('flutter', n0).length, headbutt: T.ev('headbutt', n0).length + T.ev('headbutt-refused', n0).length, hush0, sfx: T.ev('sfx', n0).map((e) => e.data.id), final: fin.purr, dashX0, hitEvents: T.ev('hit', n0).length };
+  }, { kind, DF });
+  const lg = await run('long');
+  const ch = await run('chord');
+  const ch2 = await run('chord2');
+  const bt = await run('button');
+  const idle = await page.evaluate(() => {
+    const T = __t;
+    // Not full: none of the three does anything (a long press on Swap still swaps, once).
+    T.start(); T.fill(1);
+    const n0 = BB.events.length;
+    const l0 = BB.state().player.leader;
+    T.set({ swap: true }); T.adv(40); T.set();
+    const l1 = BB.state().player.leader;
+    T.adv(20);
+    T.press({ swap: true, special: true });
+    T.adv(20);
+    T.press({ purr: true });
+    T.adv(5);
+    return { dashes: T.ev('purr-dash', n0).length, swapped: l0 !== l1, banked: BB.state().purr.banked };
+  });
+  const sm = lg.samples;
+  const dashingN = sm.filter((s) => s.dashing).length;
+  const plateau = sm[70];
+  const endIdx = sm.findIndex((s, i) => i > 0 && !s.dashing);
+  const easeIdx = sm.slice(endIdx).findIndex((s) => near(s.vx, TU.run.runKLs, 0.001));
+  const eased = sm.slice(endIdx, endIdx + EF);
+  const monotone = eased.every((s, i) => i === 0 || s.vx <= eased[i - 1].vx + 1e-9);
+  const ev0 = lg.evs[0] || {};
+  const dashSpeed = TU.run.runKLs * TU.pu.dashSpeedMult;
+  const variants = [['long press on Swap', lg], ['Swap + Special chord', ch], ['Swap, then Special while holding it', ch2], ['Purr button', bt]];
+  const items = [
+    { ok: lg.full.full && lg.full.banked === TU.pu.steps, msg: `meter full before the dash (banked ${lg.full.banked} of ${lg.full.steps})` },
+    ...variants.map(([name, v]) => ({ ok: v.evs.length === 1 && v.ends === 1 && v.leaderAfter === v.leaderBefore && v.flutter === 0 && v.headbutt === 0, msg: `${name}: ${v.evs.length} purr-dash event, leader ${v.leaderBefore} before and ${v.leaderAfter} after, ${v.flutter} flutter, ${v.headbutt} headbutt/refusal` })),
+    { ok: lg.holdSteps === LP, msg: `a long press starts the dash on hold step ${lg.holdSteps} (want longPressS ${TU.pu.longPressS} s = ${LP} steps)` },
+    { ok: dashingN === DF && lg.ends === 1, msg: `dashing on ${dashingN} steps (want dashDurationS ${TU.pu.dashDurationS} s = ${DF} steps), ${lg.ends} purr-dash-end event` },
+    { ok: near(plateau.vx, dashSpeed, 0.05), msg: `dash speed ${plateau.vx.toFixed(3)} KL/s (want runKLs ${TU.run.runKLs} x dashSpeedMult ${TU.pu.dashSpeedMult} = ${dashSpeed.toFixed(3)})` },
+    { ok: near(ev0.hushFrom - ev0.hushX, TU.pu.hushPushKL, 0.002) && ev0.pushKL === TU.pu.hushPushKL && ev0.durationS === TU.pu.dashDurationS, msg: `the Hush is blown back ${(ev0.hushFrom - ev0.hushX).toFixed(3)} KL (want hushPushKL ${TU.pu.hushPushKL}); event durationS ${ev0.durationS}` },
+    { ok: lg.sfx.includes('purr-dash'), msg: `sfx ${lg.sfx.join(',')}` },
+    { ok: sm[0].frames === DF && near(sm[0].value, 1, 1e-6) && sm[Math.floor(DF / 2)].value < 0.55 && sm[Math.floor(DF / 2)].value > 0.45, msg: `the meter drains over the dash (value ${sm[0].value} at the start, ${sm[Math.floor(DF / 2)].value} half-way)` },
+    { ok: monotone && eased[0].vx < dashSpeed && eased[0].vx > TU.run.runKLs && easeIdx >= EF - 1 && easeIdx <= EF + 1, msg: `ease-out: back to ${TU.run.runKLs} KL/s after ${easeIdx + 1} steps (want dashEaseOutS ${TU.pu.dashEaseOutS} s = ${EF} steps), speed falls every step` },
+    { ok: lg.final.banked === 0 && lg.final.full === false && lg.final.value === 0 && !lg.final.dashing, msg: `afterwards the meter is empty (${JSON.stringify(lg.final)})` },
+    { ok: lg.hitEvents === 0, msg: 'no hit during the dash' },
+    { ok: idle.dashes === 0 && idle.swapped === true && idle.banked === 1, msg: `meter not full: ${idle.dashes} dashes from a long press, a chord and the button; the long press still swapped (${idle.swapped}); banked stays ${idle.banked}` },
+    noErrors(errors),
+  ];
+  return checkAll(items);
+}
+
+// 39. Assists change nothing in these numbers: game speed 50% (driven with tickSeconds) and Extra hit give the same
+// lunge, hit-stop, Purr and Dash results as the plain run, step for step.
+async function t39(browser) {
+  const { page, errors } = await new99(browser);
+  const TU = await tuningOf(page);
+  const scenario = (cfg) => page.evaluate((cfg) => {
+    const T = __t;
+    const out = {};
+    // A. a Headbutt through a crust
+    T.start(Object.assign({ startX: 50 }, cfg));
+    const w = BB.state().player.width;
+    T.runTo(60 - w / 2 - 1.0);
+    const x0 = BB.state().player.x;
+    let n0 = BB.events.length;
+    T.press({ special: true });
+    const hs = T.sample(34);
+    out.headbutt = { x0, xs: hs.map((s) => s.x), phases: hs.map((s) => s.phase).join(','), events: BB.events.slice(n0).map((e) => e.type + '@' + e.t + (e.data.id ? ':' + e.data.id : '')) };
+    // B. the meter and the dash
+    T.start(cfg);
+    n0 = BB.events.length;
+    T.fill(3);
+    out.fill = { events: BB.events.slice(n0).filter((e) => e.type === 'purr' || e.type === 'purr-full').map((e) => e.type + '@' + e.t + ':' + (e.data.why || '') + ':' + (e.data.banked === undefined ? '' : e.data.banked)), state: BB.state().purr };
+    const hush0 = BB.state().hush.x;
+    T.set({ swap: true });
+    let holdSteps = 0;
+    for (let i = 1; i <= 60 && !T.ev('purr-dash', n0).length; i++) { T.adv(1); holdSteps = i; }
+    T.set();
+    const de = T.ev('purr-dash', n0)[0].data;
+    const dsm = [T.snap()].concat(T.sample(259)).map((s) => [s.purr.dashing ? 1 : 0, Math.round(s.vx * 1000)]);
+    out.dash = { holdSteps, hushPush: Math.round((de.hushFrom - de.hushX) * 1000), dashing: dsm.filter((q) => q[0]).length, vxs: dsm.map((q) => q[1]).join(','), t: de.hushX };
+    // C. a half chain, then a hit
+    T.start(Object.assign({ startX: 150 }, cfg)); T.swapTo('bobbin');
+    T.runTo(166.6); T.press({ jump: true }); T.adv(12);
+    n0 = BB.events.length;
+    T.press({ special: true });
+    T.until((s) => BB.events.slice(n0).some((e) => e.type === 'hit'), 200);
+    out.hit = BB.events.slice(n0).filter((e) => e.type === 'hit' || e.type === 'purr-chain-end' || e.type === 'purr').map((e) => e.type + '@' + e.t + ':' + (e.data.why || e.data.action || ''));
+    return out;
+  }, cfg);
+  const base = await scenario({});
+  const slow = await scenario({ slow: true });
+  const extra = await scenario({ extraHit: true });
+  const both = await scenario({ slow: true, extraHit: true });
+  const diff = (a, b) => ['headbutt', 'fill', 'dash', 'hit'].filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
+  const dSlow = diff(base, slow), dExtra = diff(base, extra), dBoth = diff(base, both);
+  const wantDist = TU.hb.speedKLs * TU.hb.activeFrames / 60;
+  const items = [
+    { ok: dSlow.length === 0, msg: `game speed 50%: ${dSlow.length ? 'differs in ' + dSlow.join(', ') : 'headbutt, meter, dash and hit results identical to 100%'}` },
+    { ok: dExtra.length === 0, msg: `Extra hit: ${dExtra.length ? 'differs in ' + dExtra.join(', ') : 'identical'}` },
+    { ok: dBoth.length === 0, msg: `both together: ${dBoth.length ? 'differs in ' + dBoth.join(', ') : 'identical'}` },
+    { ok: base.headbutt.phases.split(',').filter((p) => p === 'hitstop').length === TU.hb.hitstopFrames && base.dash.dashing === dashFrames(TU) && base.dash.holdSteps === longPressFrames(TU) && base.dash.hushPush === Math.round(TU.pu.hushPushKL * 1000), msg: `the shared numbers are the tuning ones (hit-stop ${TU.hb.hitstopFrames}, dash ${dashFrames(TU)} steps, long press ${longPressFrames(TU)} steps, push ${TU.pu.hushPushKL} KL; lunge ${wantDist.toFixed(2)} KL)` },
+    { ok: base.hit.length >= 2 && base.hit.some((h) => h.indexOf('purr-chain-end') === 0 && h.endsWith(':hit')), msg: `the hit breaks the chain at 100% and with every assist: ${base.hit.join(' > ')}` },
+    noErrors(errors),
+  ];
+  return checkAll(items);
+}
+
+// 40. Input: keyboard, gamepad and touch all reach Headbutt and Purr Dash, and the touch layout follows the leader and the left-handed option.
+async function t40(browser) {
+  const items = [];
+  const rec = (ok, msg) => items.push({ ok, msg });
+  // keyboard
+  {
+    const { page, errors } = await new99(browser);
+    const TU = await tuningOf(page);
+    const key = async (code, steps = 1) => { await page.keyboard.down(code); await page.evaluate((n) => __t.adv(n), steps); await page.keyboard.up(code); };
+    const count = (type, n0) => page.evaluate(({ type, n0 }) => __t.ev(type, n0).length, { type, n0 });
+    const len = () => page.evaluate(() => BB.events.length);
+    await page.evaluate(() => __t.runTo(8));
+    let n0 = await len();
+    await key('KeyZ');
+    rec((await count('headbutt', n0)) === 1, 'keyboard Z starts a Headbutt (Button leading)');
+    await page.evaluate(() => { __t.start(); __t.runTo(8); });
+    n0 = await len();
+    await key('KeyE');
+    rec((await count('headbutt', n0)) === 1, 'keyboard E starts a Headbutt');
+    await page.evaluate(() => { __t.start(); __t.swapTo('bobbin'); __t.runTo(8); });
+    n0 = await len();
+    await key('KeyZ');
+    rec((await count('headbutt-refused', n0)) === 1 && (await count('headbutt', n0)) === 0, 'keyboard Z with Bobbin leading is refused');
+    for (const code of ['KeyC', 'KeyK']) {
+      await page.evaluate(() => { __t.start(); __t.fill(3); });
+      n0 = await len();
+      await key(code);
+      rec((await count('purr-dash', n0)) === 1, `keyboard ${code.slice(3)} starts the Purr Dash with a full meter`);
+    }
+    for (const code of ['KeyQ', 'ShiftLeft']) {
+      await page.evaluate(() => { __t.start(); __t.fill(3); });
+      n0 = await len();
+      await page.keyboard.down(code);
+      const held = await page.evaluate(({ n0, lp }) => { let i = 0; for (; i < 60 && !__t.ev('purr-dash', n0).length; i++) __t.adv(1); return i; }, { n0 });
+      await page.keyboard.up(code);
+      rec((await count('purr-dash', n0)) === 1 && held === longPressFrames(TU), `holding ${code === 'KeyQ' ? 'Q' : 'Shift'} for ${held} steps starts the Purr Dash (want ${longPressFrames(TU)})`);
+    }
+    rec(errors.length === 0, `keyboard: ${errors.length} console errors`);
+  }
+  // gamepad
+  {
+    const { page, errors } = await new99(browser, { pad: true });
+    await connectPad(page);
+    const len = () => page.evaluate(() => BB.events.length);
+    const count = (type, n0) => page.evaluate(({ type, n0 }) => __t.ev(type, n0).length, { type, n0 });
+    const padStep = async (o, n = 1) => { await setPad(page, o); await page.evaluate((n) => __t.adv(n), n); await setPad(page, {}); };
+    await page.evaluate(() => __t.runTo(8));
+    let n0 = await len();
+    await padStep({ btn: [1] });
+    rec((await count('headbutt', n0)) === 1, 'gamepad B starts a Headbutt');
+    await page.evaluate(() => { __t.start(); __t.fill(3); });
+    n0 = await len();
+    await padStep({ btn: [4] });
+    rec((await count('purr-dash', n0)) === 1, 'gamepad left shoulder starts the Purr Dash (a single button)');
+    await page.evaluate(() => { __t.start(); __t.fill(3); });
+    n0 = await len();
+    await padStep({ btn: [5, 1] });
+    rec((await count('purr-dash', n0)) === 1 && (await count('flutter', n0)) === 0, 'gamepad right shoulder and B together (the chord) start the Purr Dash, not a Flutter');
+    rec(errors.length === 0, `gamepad: ${errors.length} console errors`);
+  }
+  // touch
+  {
+    const { page, ctx, errors } = await new99(browser);
+    const TU = await tuningOf(page);
+    const len = () => page.evaluate(() => BB.events.length);
+    const count = (type, n0) => page.evaluate(({ type, n0 }) => __t.ev(type, n0).length, { type, n0 });
+    const label = (id) => page.evaluate((id) => document.querySelector(`[data-testid="${id}"]`).textContent, id);
+    const raf = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+    const t = await page.evaluate(() => ({ purr: BB_t('move.purr_dash'), hb: BB_t('move.headbutt'), fl: BB_t('move.flutter') }));
+    await raf();
+    rec((await label('btn-purr')) === t.purr && t.purr.length > 0, `btn-purr is labelled from the catalog (${JSON.stringify(t.purr)})`);
+    rec((await label('btn-special')) === t.hb, `with Button leading the move button reads ${JSON.stringify(t.hb)}`);
+    await page.evaluate(() => __t.swapTo('bobbin'));
+    await raf();
+    rec((await label('btn-special')) === t.fl, `with Bobbin leading it reads ${JSON.stringify(t.fl)}`);
+    const box = await page.locator('[data-testid="btn-purr"]').boundingBox();
+    const sbox = await page.locator('[data-testid="btn-special"]').boundingBox();
+    rec(!!box && box.x > LANDSCAPE.width / 2 && box.width >= 44 && box.height >= 44, `btn-purr sits on the right half, at least 44 px (${box ? Math.round(box.x) + ',' + Math.round(box.y) + ' ' + Math.round(box.width) + 'x' + Math.round(box.height) : 'no box'})`);
+    rec(!!box && !!sbox && (box.x + box.width <= sbox.x + 1 || sbox.x + sbox.width <= box.x + 1 || box.y + box.height <= sbox.y + 1 || sbox.y + sbox.height <= box.y + 1), 'btn-purr does not overlap the move button');
+    const readyBefore = await page.evaluate(() => document.querySelector('[data-testid="btn-purr"]').classList.contains('ready'));
+    // fill the meter, then tap the Purr button
+    await page.evaluate(() => { __t.start(); __t.fill(3); });
+    await raf();
+    const readyFull = await page.evaluate(() => document.querySelector('[data-testid="btn-purr"]').classList.contains('ready'));
+    rec(readyBefore === false && readyFull === true, `btn-purr shows ready only with a full meter (empty ${readyBefore}, full ${readyFull})`);
+    let n0 = await len();
+    await page.locator('[data-testid="btn-purr"]').tap();
+    await page.evaluate(() => __t.adv(1));
+    rec((await count('purr-dash', n0)) === 1, 'tapping btn-purr with a full meter starts the Purr Dash');
+    // long press on the Swap button (a touch held)
+    await page.evaluate(() => { __t.start(); __t.fill(3); });
+    const cdp = await ctx.newCDPSession(page);
+    const sw = await page.locator('[data-testid="btn-swap"]').boundingBox();
+    n0 = await len();
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: sw.x + sw.width / 2, y: sw.y + sw.height / 2, id: 5 }] });
+    const heldSteps = await page.evaluate(({ n0 }) => { let i = 0; for (; i < 60 && !__t.ev('purr-dash', n0).length; i++) __t.adv(1); return i; }, { n0 });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    rec((await count('purr-dash', n0)) === 1 && heldSteps === longPressFrames(TU), `holding the Swap button for ${heldSteps} steps starts the Purr Dash (want ${longPressFrames(TU)})`);
+    // swipe forward on the right half is the move (the Headbutt for Button)
+    await page.evaluate(() => { __t.start(); __t.runTo(8); });
+    const rb = await page.locator('[data-testid="touch-right"]').boundingBox();
+    n0 = await len();
+    const sx = rb.x + rb.width * 0.3, sy = rb.y + rb.height * 0.4;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: sx, y: sy, id: 7 }] });
+    for (let i = 1; i <= 6; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: sx + i * 14, y: sy, id: 7 }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.evaluate(() => __t.adv(1));
+    rec((await count('headbutt', n0)) === 1, 'a forward swipe on the right half starts a Headbutt');
+    // left-handed layout mirrors the Purr button
+    await page.evaluate(() => BB.options({ leftHanded: true }));
+    await raf(); await raf();
+    const lbox = await page.locator('[data-testid="btn-purr"]').boundingBox();
+    rec(!!lbox && lbox.x + lbox.width < LANDSCAPE.width / 2, `left-handed: btn-purr moves to the left half (x ${lbox ? Math.round(lbox.x) : 'n/a'})`);
+    rec(errors.length === 0, `touch: ${errors.length} console errors ${errors.slice(0, 1).join('')}`);
+  }
+  return checkAll(items);
+}
+
+// 41. Captions: the new sounds have captions in all 7 languages and show them when captions are on.
+async function t41(browser) {
+  const { page, errors } = await new99(browser, { cfg: { captions: true, startX: 50 } });
+  const KEYS = ['caption.sfx.headbutt', 'caption.sfx.smash', 'caption.sfx.purr_full', 'caption.sfx.purr_dash', 'caption.sfx.refuse'];
+  const raf = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+  const r = await page.evaluate(() => {
+    const T = __t;
+    const out = {};
+    const caps = (n0) => T.ev('caption', n0).map((e) => e.data.key);
+    const w = BB.state().player.width;
+    T.runTo(60 - w / 2 - 1.0);
+    let n0 = BB.events.length;
+    T.press({ special: true }); T.adv(12);
+    out.smash = caps(n0);
+    T.start({ captions: true }); T.swapTo('bobbin'); T.runTo(8);
+    n0 = BB.events.length;
+    T.press({ special: true }); T.adv(2);
+    out.refuse = caps(n0);
+    T.start({ captions: true }); n0 = BB.events.length;
+    T.fill(3);
+    out.full = caps(n0);
+    n0 = BB.events.length;
+    T.press({ purr: true }); T.adv(2);
+    out.dash = caps(n0);
+    return out;
+  });
+  await raf();
+  const langs = await page.evaluate((keys) => {
+    const out = {};
+    for (const l of Object.keys(window.BB_STRINGS)) for (const k of keys) { const v = window.BB_STRINGS[l][k]; if (typeof v !== 'string' || !v.trim()) out[l + ':' + k] = false; }
+    return { missing: Object.keys(out), langs: Object.keys(window.BB_STRINGS).sort(), en: keys.map((k) => window.BB_STRINGS.en[k]) };
+  }, KEYS);
+  const log = await page.evaluate(() => { const ok = new Set(Object.values(window.BB_STRINGS.en)); return { bad: [...new Set(BB.textLog.filter((e) => !ok.has(e) && !/^\d+$/.test(e)))], caption: BB.textLog.includes(window.BB_STRINGS.en['caption.sfx.purr_dash']) }; });
+  const items = [
+    { ok: r.smash.includes('caption.sfx.headbutt') && r.smash.includes('caption.sfx.smash'), msg: `Headbutt and smash caption keys: ${r.smash.join(', ')}` },
+    { ok: r.refuse.includes('caption.sfx.refuse'), msg: `refusal caption key: ${r.refuse.join(', ')}` },
+    { ok: r.full.includes('caption.sfx.purr_full'), msg: `meter-full caption key: ${r.full.join(', ')}` },
+    { ok: r.dash.includes('caption.sfx.purr_dash'), msg: `dash caption key: ${r.dash.join(', ')}` },
+    { ok: langs.langs.length === 7 && langs.missing.length === 0 && langs.en.every((v) => /^\[.+\]$/.test(v)), msg: `all 5 caption keys exist in ${langs.langs.length} languages (${langs.missing.length} missing), en: ${langs.en.join(' ')}` },
+    { ok: log.caption, msg: 'the dash caption was drawn on screen' },
+    { ok: log.bad.length === 0, msg: log.bad.length ? `text guard: ${log.bad.slice(0, 3).join(', ')}` : 'text guard: every drawn string is a catalog value or digits' },
+    noErrors(errors),
+  ];
+  return checkAll(items);
+}
+
+// 42. Screenshots: the lunge pose and smear, the crust smash, Bobbin's refusal, the full purr glow and the dash, at dsf 2.
+async function t42(browser) {
+  const shots = [];
+  const problems = [];
+  const names = ['headbutt-lunge', 'headbutt-smash', 'bobbin-refuse', 'purr-full', 'purr-dash'];
+  const { page, errors } = await new99(browser, { dsf: 2 });
+  const grab = async (name, fn) => {
+    try { await page.evaluate(fn); await shotTo(page, name, shots); } catch (e) { problems.push(`${name}: ${firstLine(e.message)}`); }
+  };
+  await grab('headbutt-lunge', () => { const T = __t; T.start(); T.runTo(20); T.press({ special: true }); T.adv(2); });
+  await grab('headbutt-smash', () => { const T = __t; T.start({ startX: 50 }); T.runTo(60 - BB.state().player.width / 2 - 1.0); T.press({ special: true }); T.until((s) => s.player.headbutt.phase === 'hitstop', 30); });
+  await grab('bobbin-refuse', () => { const T = __t; T.start(); T.swapTo('bobbin'); T.runTo(8); T.press({ special: true }); T.adv(4); });
+  await grab('purr-full', () => { const T = __t; T.start(); T.fill(3); T.until((s) => s.player.grounded, 200); T.adv(6); });
+  await grab('purr-dash', () => { const T = __t; T.press({ purr: true }); T.adv(40); });
+  const missing = names.filter((n) => !fs.existsSync(path.join(SHOT_DIR, `${n}.png`)));
+  const bad = await page.evaluate(() => { const ok = new Set(Object.values(window.BB_STRINGS.en)); return [...new Set(BB.textLog.filter((e) => !ok.has(e) && !/^\d+$/.test(e)))]; });
+  return {
+    pass: missing.length === 0 && problems.length === 0 && bad.length === 0 && errors.length === 0,
+    detail: [missing.length ? `missing: ${missing.join(', ')}` : `all ${names.length} screenshots written`, ...problems, bad.length ? `text guard: ${bad.slice(0, 3).join(', ')}` : 'text guard clean', errors.length ? `${errors.length} console errors` : 'no console errors'].join(' | '),
+  };
+}
+
+
 // Runner ----------------------------------------------------------------------------
 
 const TESTS = [
@@ -1679,6 +2392,16 @@ const TESTS = [
   { n: 30, name: 'Text: new screens show only catalog values or digits', run: t30 },
   { n: 31, name: 'Catalog: new keys in 7 languages, strings.js matches', run: t31 },
   { n: 32, name: 'Screenshots: menu, help, results, levels at dsf 2', run: t32 },
+  { n: 33, name: 'Headbutt: Button only; Bobbin is refused, visibly', run: t33 },
+  { n: 34, name: 'Headbutt: lunge distance, speed and phase frames match tuning', run: t34 },
+  { n: 35, name: 'Headbutt: smashes a crust (hit-stop, cog), not a plain wall', run: t35 },
+  { n: 36, name: 'Headbutt: shoves a light object by the tuned distance', run: t36 },
+  { n: 37, name: 'Purr: meter fills from chained air actions; landing or a hit ends the chain', run: t37 },
+  { n: 38, name: 'Purr Dash: long press, chord, button; speed, length, Hush push, ease-out', run: t38 },
+  { n: 39, name: 'Assists: game speed 50% and Extra hit leave these numbers alone', run: t39 },
+  { n: 40, name: 'Input: keyboard, gamepad and touch reach Headbutt and Purr Dash', run: t40 },
+  { n: 41, name: 'Captions: the new sounds in 7 languages, shown when captions are on', run: t41 },
+  { n: 42, name: 'Screenshots: lunge, smash, refusal, purr glow, dash at dsf 2', run: t42 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;
@@ -1710,7 +2433,7 @@ function writeReport(results, startedAt) {
   for (const r of results) {
     lines.push(`| ${r.n} | ${esc(r.name)} | ${r.pass ? 'PASS' : 'FAIL'} | ${esc(r.detail)} |`);
   }
-  lines.push('', 'Screenshots: `tests/screenshots/` (title, options, gameplay-start, hush-chase, finale, pause, touch-overlay, portrait-prompt, menu, help, results, levels).', '');
+  lines.push('', 'Screenshots: `tests/screenshots/` (title, options, gameplay-start, hush-chase, finale, pause, touch-overlay, portrait-prompt, menu, help, results, levels, headbutt-lunge, headbutt-smash, bobbin-refuse, purr-full, purr-dash).', '');
   fs.writeFileSync(REPORT_PATH, lines.join('\n'));
 }
 function oneLineMd(s) { return String(s).replace(/\s+/g, ' ').replace(/\|/g, '\\|'); }
@@ -1723,7 +2446,7 @@ async function main() {
     : null;
   const picked = TESTS.filter((t) => !only || only.has(t.n));
   if (!picked.length) {
-    console.error('No tests selected. Use --only with numbers from 1 to 32.');
+    console.error('No tests selected. Use --only with numbers from 1 to 42.');
     process.exitCode = 2;
     return;
   }

@@ -50,6 +50,33 @@
     "hitstopFrames": 3
   },
   "swap": { "bufferS": 0.1, "cooldownS": 0.2 },
+  "headbutt": {
+    "activeFrames": 10,
+    "speedKLs": 12.0,
+    "recoverFrames": 8,
+    "reachKL": 0.6,
+    "holdHeightInAir": true,
+    "hitstopFrames": 3,
+    "smearFrames": 2,
+    "shoveKLs": 9.0,
+    "shoveFrames": 18,
+    "refuseFrames": 24,
+    "kickKL": 0.15,
+    "kickFrames": 6,
+    "crumbFrames": 24,
+    "note": "Button leading only; the leader decides the move (design.md Moves: 'a short charging dash that smashes sugar crusts, crates and webs'). FROM the audit: it launches on frame 1 with no wind-up (variable-audit 'Takeoff response'), hit-stop 3 frames (typical 2 to 6; same figure as pounce and throw), and 1 to 2 smear frames ('Smear frames'; smearFrames is render-only). NOT in the audit, so these are PROPOSALS to be tuned by feel: activeFrames, speedKLs (lunge distance = speedKLs * activeFrames / 60 = 2.0 KL), recoverFrames (the cooldown before the next one), reachKL (how far in front of the body a hit lands), holdHeightInAir (gravity is held off for the lunge so an air Headbutt goes straight, as the Level 2 'swap mid-air at the end of a Flutter' beat needs), shoveKLs and shoveFrames (a shoved light object starts at shoveKLs and slows to a stop over shoveFrames), refuseFrames (the visible refusal when Bobbin leads; render-only), kickKL and kickFrames (the camera kick on a smash; render-only and skipped under Reduce shake), crumbFrames (how long the smash crumbs show; render-only). The lunge frames do not count down during hit-stop."
+  },
+  "purr": {
+    "steps": 3,
+    "actionsPerStep": 2,
+    "longPressS": 0.3,
+    "dashDurationS": 3.0,
+    "dashSpeedMult": 1.6,
+    "dashEaseOutS": 0.4,
+    "hushPushKL": 10.0,
+    "auraFrames": 30,
+    "note": "Chaining actions in the air without touching the floor or getting hit fills the meter (design.md 'Purr meter'). FROM the audit: the glow fills in 3 visible steps ('Hidden meters': steps = 3), the only long-press anchor is 0.3 s ('Input conflicts': Toss on hold X for 0.3 s; reused for the Swap hold, longPressS), speed eases back to the state speed over 0.4 s after a Purr Dash ('Momentum conservation': dashEaseOutS) and the speed is capped at 1.6x base (dashSpeedMult times runKLs). design.md gives 'a few seconds of golden speed': dashDurationS 3.0 is the reading of that. NOT in the audit, so PROPOSALS: actionsPerStep (air actions that bank one step; wall-kick, Flutter, a pounce bounce and a Headbutt hit each count once), hushPushKL (how far the Hush front is blown back when the dash starts), auraFrames (render-only pulse period of the glow)."
+  },
   "rider": { "dazedS": 3.0, "hitGraceS": 0.5, "dazedBobKL": 0.04, "dazedBobPeriodFrames": 6 },
   "camera": {
     "leadRun": 0.60,
@@ -65,8 +92,8 @@
     "warningS": 1.5
   },
   "beat": {
-    "bpmByLevel": { "1": 112, "2": 96, "3": 140, "4": 168, "5": 150, "6": 120, "7": 128, "8": 76, "9": 130, "10": 132, "11": 116, "12": 90, "13": 104, "14": 120, "15": 120 },
-    "bpmNote": "Starting tempo per level, from the level-script headers in docs/design.md. Levels 8 (76 rising to 100), 12 (records at 90, 120, 150) and 15 (120 pushed toward 160) change tempo mid-level; the browser build holds the starting tempo.",
+    "bpmByLevel": { "1": 112, "2": 96, "3": 140, "4": 168, "5": 150, "6": 120, "7": 128, "8": 76, "9": 130, "10": 132, "11": 116, "12": 90, "13": 104, "14": 120, "15": 120, "99": 96 },
+    "bpmNote": "Starting tempo per level, from the level-script headers in docs/design.md. Levels 8 (76 rising to 100), 12 (records at 90, 120, 150) and 15 (120 pushed toward 160) change tempo mid-level; the browser build holds the starting tempo. Key \"99\" is the browser test-only level (web-playtest/level99.js, never a shipped level; Swift ignores it); it borrows Level 2's tempo.",
     "goldenWindowMs": 80, "goodWindowMs": 150, "assistWindowMs": 200
   },
   "collect": { "cogsPerLevelFull": 200, "cogsPerLevelPlaytest": 40, "ribbonsPerLevel": 3, "nightLightMinS": 20, "nightLightMaxS": 40, "cogRingS": 0.6, "itemHalfKL": 0.4 },

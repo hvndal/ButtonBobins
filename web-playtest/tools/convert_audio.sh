@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Convert the Level 1 audio to MP3 for the browser playtest.
+# Convert the audio the playtest uses to MP3 (Level 1 plus the Headbutt and Purr sounds) for the browser playtest.
 # MP3 plays in every Chromium build and in Safari, and loads over file://.
 # usage: bash web-playtest/tools/convert_audio.sh   (needs ffmpeg)
 set -euo pipefail
@@ -12,7 +12,8 @@ SFX=(kitten-jump throw pounce-land swap-brothers flutter-hover rider-hit tumble-
      cog-pickup night-light-checkpoint respawn-night-light dust-bunny-wheeze moth-whirr-loop
      colour-returns lost-ribbon-found old-tock-chime hush-wave-loop steps-wood-loop
      steps-fabric-loop ui-tap menu-open menu-back bobbin-happy-chirp button-triumph
-     bobbin-bark button-bark boss-telegraph unlock-door)
+     bobbin-bark button-bark boss-telegraph unlock-door
+     headbutt-dash purr-dash purr-meter-full scissor-crunch)
 for n in "${SFX[@]}"; do
   src="$ROOT/Audio/SFX/$n.caf"
   ffmpeg -y -loglevel error -i "$src" -codec:a libmp3lame -q:a 4 "$OUT/sfx/$n.mp3"

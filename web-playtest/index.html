@@ -91,6 +91,11 @@
   #btn-special { right: 4%; bottom: calc(8% + 112px); width: 72px; height: 72px; }
   #btn-throw { left: 42%; bottom: 8%; width: 76px; height: 76px; }
   #btn-swap { left: 12px; top: 12px; width: 60px; height: 60px; }
+  /* Purr Dash: left of Jump, a shape cue (a ring) as well as a colour when it is ready or running. */
+  #btn-purr { right: calc(4% + 108px); bottom: 8%; width: 64px; height: 64px; font-size: 11px; line-height: 1.05;
+    overflow: hidden; background: rgba(140, 112, 60, 0.55); }
+  #btn-purr.ready { background: rgba(255, 210, 122, 0.95); outline: 4px double #1c1a2b; outline-offset: 3px; }
+  #btn-purr.on { background: rgba(255, 210, 122, 0.95); box-shadow: 0 3px 0 #1c1a2b, 0 0 0 5px #ffd27a; }
   #btn-pause { right: 12px; top: 12px; width: 60px; height: 60px; }
   #touch-layer.lefty #touch-left { left: auto; right: 0; }
   #touch-layer.lefty #touch-right { right: auto; left: 0; }
@@ -98,6 +103,7 @@
   #touch-layer.lefty #btn-special { right: auto; left: 4%; }
   #touch-layer.lefty #btn-throw { left: auto; right: 42%; }
   #touch-layer.lefty #btn-swap { left: auto; right: 12px; }
+  #touch-layer.lefty #btn-purr { right: auto; left: calc(4% + 108px); }
   #touch-layer.lefty #btn-pause { right: auto; left: 12px; }
   /* Short landscape (phone): the options fit without scrolling, two to a row, with a margin top and bottom. */
   @media (orientation: landscape) and (max-height: 500px) {
@@ -210,6 +216,7 @@
   <button id="btn-special" class="vbtn" data-testid="btn-special"></button>
   <button id="btn-throw" class="vbtn" data-testid="btn-throw"></button>
   <button id="btn-swap" class="vbtn" data-testid="btn-swap"></button>
+  <button id="btn-purr" class="vbtn" data-testid="btn-purr"></button>
   <button id="btn-pause" class="vbtn" data-testid="btn-pause"></button>
 </div>
 
@@ -224,5 +231,6 @@
 <script src="level1.js"></script>
 <script src="level2.js"></script>
 <script src="level3.js"></script>
+<script src="level99.js"></script>
 </body>
 </html>

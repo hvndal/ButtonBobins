@@ -57,6 +57,29 @@
   var PICK_MULT = TU.throw.pickupBoxMult;
   var LOB_RAD = TU.throw.lobAngleDeg * Math.PI / 180;
   var SWAP_COOL = Math.round(TU.swap.cooldownS * FPS);
+  // Headbutt and Purr (tuning.json headbutt, purr). Every number is in frames, KL or KL/s of the fixed step,
+  // so the game-speed and extra-hit assists cannot change them.
+  var HB = TU.headbutt, PU = TU.purr;
+  var HB_ACTIVE = HB.activeFrames;
+  var HB_SPEED = HB.speedKLs;
+  var HB_REC = HB.recoverFrames;
+  var HB_REACH = HB.reachKL;
+  var HB_STOP = HB.hitstopFrames;
+  var HB_SMEAR = HB.smearFrames;
+  var HB_SHOVE_V = HB.shoveKLs;
+  var HB_SHOVE_F = HB.shoveFrames;
+  var HB_REFUSE = HB.refuseFrames;
+  var HB_KICK = HB.kickKL;
+  var HB_KICK_F = HB.kickFrames;
+  var HB_CRUMB_F = HB.crumbFrames;
+  var PU_STEPS = PU.steps;
+  var PU_PER_STEP = PU.actionsPerStep;
+  var PU_HOLD = Math.round(PU.longPressS * FPS);
+  var PU_DASH_F = Math.round(PU.dashDurationS * FPS);
+  var PU_SPEED = TU.run.runKLs * PU.dashSpeedMult;
+  var PU_EASE = Math.round(PU.dashEaseOutS * FPS);
+  var PU_PUSH = PU.hushPushKL;
+  var PU_AURA = PU.auraFrames;
   var DAZED = Math.round(TU.rider.dazedS * FPS);
   var HIT_GRACE = Math.round(TU.rider.hitGraceS * FPS);
   var BODY_H = TU.body.heightKL;
@@ -85,7 +108,7 @@
   var EASE_LOG = Math.log(20);
 
   var M_LEFT = 1, M_RIGHT = 2, M_UP = 4, M_DOWN = 8, M_JUMP = 16, M_SPECIAL = 32;
-  var M_THROW = 64, M_SWAP = 128, M_PAUSE = 256;
+  var M_THROW = 64, M_SWAP = 128, M_PAUSE = 256, M_PURR = 512;
 
   var SFX_CAPTION = {
     'kitten-jump': 'caption.sfx.jump', 'throw': 'caption.sfx.throw', 'pounce-land': 'caption.sfx.land',
@@ -96,7 +119,9 @@
     'old-tock-chime': 'caption.clock', 'hush-wave-loop': 'caption.hush', 'ui-tap': 'caption.sfx.ui_tap',
     'menu-open': 'caption.sfx.menu_open', 'menu-back': 'caption.sfx.menu_back', 'bobbin-happy-chirp': 'caption.sfx.chirp',
     'button-triumph': 'caption.sfx.triumph', 'unlock-door': 'caption.sfx.door',
-    'level-clear-jingle': 'caption.sfx.clear'
+    'level-clear-jingle': 'caption.sfx.clear',
+    'headbutt-dash': 'caption.sfx.headbutt', 'scissor-crunch': 'caption.sfx.smash', 'purr-meter-full': 'caption.sfx.purr_full',
+    'purr-dash': 'caption.sfx.purr_dash', 'bobbin-bark': 'caption.sfx.refuse'
   };
 
   var OPT_KEYS = ['gameSpeed', 'extraHit', 'autoAim', 'pauseHush', 'outlines', 'reduceFlashing', 'reduceShake',
@@ -137,6 +162,8 @@
   var pendingMask = 0, pendingDir = -1;
   var dev = { kb: 0, touch: 0, touchAxis: 0, touchDown: 0, gp: 0, gpX: 0, gpY: 0 };
   var script = { mask: 0, axisX: null, axisY: null, dir: -1 };
+  var HB_LISTEN = [];     // level kinds' Headbutt listeners (E.onHeadbutt), registered once when a level file loads
+  var PURR_LISTEN = [];   // and their Purr Dash listeners (E.onPurrDash)
   var touchPtr = {};   // pointerId -> {btn, x0, y0}
   var kbDown = {};
   var rec = null;      // recorded inputs (one entry per fixed step)
@@ -386,7 +413,9 @@
     }
   }
 
-  function onTargetHit(t) {
+  // What a hit on a target does to the level: set its flag, reveal or pop what it names, hide itself. A thrown
+  // object (onTargetHit) and a Headbutt smash (smashEnt) share it, so a level file writes the effect once.
+  function applyTargetEffects(t) {
     if (t.setFlag) S.flags[t.setFlag] = true;
     if (t.revealId) { var r = byId(t.revealId); if (r) r.hidden = false; }
     if (t.popId) {
@@ -398,6 +427,10 @@
       }
     }
     if (t.hideSelf) t.hidden = true;
+  }
+
+  function onTargetHit(t) {
+    applyTargetEffects(t);
     var td = K[t.k];
     if (td && td.onHit) td.onHit(t, E);
     playSfx('ui-tap');
@@ -429,7 +462,10 @@
       wallSide: 0, wallTouchF: -999, lockUntil: 0, swapCool: 0, cutDone: false,
       leader: 'button', fluttersLeft: FL_PER_AIRTIME, flut: 0, hoverLeft: 0, pounce: 0, pounceF: 0,
       speedFrom: RUN, speedTo: RUN, blendStart: 0, blendLen: 1,
-      rider: 'together', dazedUntil: 0, rideEnt: -1, graceUntil: 0, carry: -1
+      rider: 'together', dazedUntil: 0, rideEnt: -1, graceUntil: 0, carry: -1,
+      // Headbutt: ph 0 none, 1 lunge, 2 hit-stop, 3 recover. See hbTick.
+      hb: { ph: 0, left: 0, rec: 0, stop: 0, stopNext: 0, age: 0, hits: 0, serial: 0, hold: false },
+      refuseF: 0, swapAt: -999, swapFrom: 'button', swapHold: 0, nextBlend: 0
     };
   }
 
@@ -437,7 +473,7 @@
     var ents = [];
     for (var i = 0; i < S.ents.length; i++) ents.push(cloneObj(S.ents[i]));
     return { idx: idx, x: x, ents: ents, cogs: S.cogs, ribbons: S.ribbons, flags: cloneObj(S.flags),
-      hushX: S.hush.x, hushChase: S.hush.chase, carry: P.carry, leader: P.leader };
+      hushX: S.hush.x, hushChase: S.hush.chase, carry: P.carry, leader: P.leader, purr: S.purr.banked };
   }
 
   function checkpoint(e) {
@@ -459,6 +495,9 @@
     S.cogs = cp.cogs; S.ribbons = cp.ribbons; S.flags = cloneObj(cp.flags);
     S.hush.x = cp.hushX; S.hush.chase = cp.hushChase;
     S.hissed = false;   // the Hush hiss may sound again after a restart
+    // Purr: the banked steps come back as they were at the night-light; a chain in progress and a dash end.
+    S.purr.banked = cp.purr; S.purr.chain = 0; S.purr.dashLeft = 0;
+    S.kickUntil = 0; S.fx = [];
     // The hit grace window survives the restart, so a Hush or hazard contact cannot repeat on the spot.
     var keepGrace = P ? P.graceUntil : 0;
     resetPlayer(cp.x);
@@ -500,17 +539,22 @@
       hush: { x: -HUSH.startBehindKL, chase: false },
       chaseX: chases ? L.lengthKL - HUSH.chaseLastKL : Infinity, lengthKL: L.lengthKL, prevMask: 0, prevDown: false,
       beatIdx: 0, apexFloat: (opts && opts.apexFloat !== undefined) ? !!opts.apexFloat : TU.jump.apexFloat.enabled,
-      cleared: false, hissed: false, beatS: beatSeconds(levelId), music: runMusic(levelId, L)
+      cleared: false, hissed: false, beatS: beatSeconds(levelId), music: runMusic(levelId, L),
+      purr: { banked: 0, chain: 0, dashLeft: 0 }, hbSerial: 0, kickUntil: 0, fx: []
     };
     S.ents = makeEntities(L.entities);
     S.ents.forEach(function (e) {
       if (e.k === 'cog') S.cogTotal++;
       if (e.k === 'ribbon') S.ribbonTotal++;
     });
-    resetPlayer(0);
+    // Test mode only: opts.startX begins the run part-way along the level (clamped to the level), so a test can stand
+    // in front of what it wants to try without running the whole way. The Hush starts its usual distance behind.
+    var sx = (testMode && opts && isFinite(opts.startX)) ? Math.max(0, Math.min(Number(opts.startX), L.lengthKL - 1)) : 0;
+    resetPlayer(sx);
+    S.hush.x = sx - HUSH.startBehindKL;
     if (L.onStart) L.onStart(E);
     // Start lamp: no night-light is lit yet, so the restart point is the level start.
-    S.cp = snapshot(-1, 0);
+    S.cp = snapshot(-1, sx);
     S.cpIdx = -1;
     dom.captionUntil = 0;
     dom.captionText = null;
@@ -655,6 +699,14 @@
       b.hidden = true; b.state = 'gone';
       P.carry = -1;
     },
+    // Headbutt and Purr (SPEC "Headbutt and Purr"). A kind marks itself smashable (def.smashable, optional
+    // def.onSmash and def.smashSfx) or shoveable (def.shove) and the engine does the rest; these two are for a
+    // level that wants to hear about every Headbutt or Purr Dash. Register once, when the level file loads.
+    // fn({type: 'start' | 'smash' | 'shove' | 'bonk', ent, x, air}, E) and fn({x, durationS}, E).
+    onHeadbutt: function (fn) { if (typeof fn === 'function') HB_LISTEN.push(fn); },
+    onPurrDash: function (fn) { if (typeof fn === 'function') PURR_LISTEN.push(fn); },
+    purr: function () { return purrInfo(); },
+    headbutt: function () { return hbInfo(); },
     // Render-only: level kinds draw their sprite through these (false means draw the placeholder).
     sprite: function (name, box) { return drawSprite(name, box); },
     spriteOk: artOk
@@ -677,6 +729,7 @@
     var together = P.rider === 'together';
     if (scripted && !together) return;
     S.hits++;
+    purrBreak('hit');   // an absorbed hit (extra hit assist) breaks the chain exactly like any other
     P.graceUntil = S.frame + HIT_GRACE;
     if (together) { ev('hit', { together: true, action: 'tumble' }); tumble(); return; }
     ev('hit', { together: false, action: 'restart' });
@@ -694,14 +747,205 @@
     P.vy = Math.sqrt(2 * G_RISE * FL_RISE);
     ev('flutter', {});
     playSfx('flutter-hover');
+    purrAction('flutter');
     return true;
   }
 
   function doSwap() {
     if (S.frame < P.swapCool) return;
+    P.swapFrom = P.leader;
     P.leader = P.leader === 'button' ? 'bobbin' : 'button';
+    P.swapAt = S.frame;
     P.swapCool = S.frame + SWAP_COOL;
+    if (P.leader !== 'button') cancelHeadbutt();   // Bobbin cannot headbutt: a lunge in progress ends where it is
     playSfx('swap-brothers');
+  }
+
+  // ---------- Headbutt (Button leading only) ----------
+  // Phases (P.hb.ph): 1 lunge, 2 hit-stop, 3 recover, 0 none. It launches on its first frame with no wind-up
+  // (audit "Takeoff response"). The lunge runs HB_ACTIVE moving steps at HB_SPEED, so its distance is
+  // HB_SPEED * HB_ACTIVE / 60. A smash adds HB_STOP frozen steps (the player stands still, the lunge frames do not
+  // count down); the recover is HB_REC steps, during which no new Headbutt can start. All of it is counted in fixed
+  // steps, so the game-speed and extra-hit assists leave every number as it is.
+  function hbNotify(type, ent) {
+    for (var i = 0; i < HB_LISTEN.length; i++) HB_LISTEN[i]({ type: type, ent: ent || null, x: P.x, air: !P.grounded }, E);
+  }
+
+  function cancelHeadbutt() {
+    var h = P.hb;
+    h.ph = 0; h.left = 0; h.rec = 0; h.stop = 0; h.stopNext = 0; h.hold = false;
+  }
+
+  function startHeadbutt() {
+    var h = P.hb;
+    S.hbSerial++;
+    h.ph = 1; h.left = HB_ACTIVE; h.rec = 0; h.stop = 0; h.stopNext = 0; h.age = 0; h.hits = 0; h.serial = S.hbSerial;
+    h.hold = !P.grounded && !!HB.holdHeightInAir;
+    P.flut = 0;
+    if (h.hold) P.vy = 0;
+    // Full lunge speed on the first step: no ramp, so the distance is exactly speed times frames.
+    P.lockUntil = 0; P.nextBlend = 0;
+    P.vx = HB_SPEED; P.speedFrom = HB_SPEED; P.speedTo = HB_SPEED; P.blendStart = S.frame; P.blendLen = 1;
+    ev('headbutt', { x: round3(P.x), air: !P.grounded });
+    playSfx('headbutt-dash');
+    hbNotify('start', null);
+  }
+
+  // Bobbin leads and the special is pressed on the ground: there is nothing for him to do, so say so, visibly.
+  function refuseHeadbutt() {
+    P.refuseF = HB_REFUSE;
+    ev('headbutt-refused', { reason: 'bobbin' });
+    playSfx('bobbin-bark');
+  }
+
+  // The special button: the leader decides the move.
+  function special() {
+    if (P.pounce !== 0) return;
+    if (P.leader === 'button') { if (P.hb.ph === 0) startHeadbutt(); return; }
+    if (!P.grounded) tryFlutter(); else refuseHeadbutt();
+  }
+
+  // Start of a step: moves the Headbutt through its phases. True when this is a hit-stop step (the player stands still).
+  function hbTick(jumpP) {
+    var h = P.hb;
+    if (h.ph === 0) return false;
+    h.age++;
+    if (h.stopNext > 0) { h.ph = 2; h.stop = h.stopNext; h.stopNext = 0; }
+    if (h.ph === 2) {
+      if (h.stop > 0) {
+        h.stop--;
+        if (jumpP) P.bufferUntil = S.frame + BUFFER;   // a jump pressed in the freeze still counts
+        return true;
+      }
+      h.ph = 1;
+    }
+    if (h.ph === 1 && h.left <= 0) { h.ph = 3; h.rec = HB_REC; }
+    if (h.ph === 3) { if (h.rec <= 0) h.ph = 0; else h.rec--; }
+    return false;
+  }
+
+  // Before this step's move: what is in front of the head breaks (a smashable) or slides away (a shoveable). A
+  // smashed solid is hidden first, so it no longer blocks the lunge.
+  function hbZone() {
+    var h = P.hb, front = P.x + BODY_W * 0.5, reach = Math.max(HB_REACH, HB_SPEED * DT);
+    for (var i = 0; i < S.ents.length; i++) {
+      var e = S.ents[i];
+      if (e.hidden || e.x0 === undefined) continue;
+      var def = K[e.k];
+      if (!def || (!def.smashable && !def.shove)) continue;
+      if (!(P.y + BODY_H > e.y0 + EPS && P.y < e.y1 - EPS)) continue;
+      if (!(e.x1 > front - EPS && e.x0 < front + reach)) continue;
+      if (def.smashable && (typeof def.smashable !== 'function' || def.smashable(e))) smashEnt(e, def);
+      else if (def.shove && e.shoveSer !== h.serial) shoveEnt(e);
+    }
+  }
+
+  function smashEnt(e, def) {
+    var h = P.hb, cx = (e.x0 + e.x1) * 0.5, cy = (e.y0 + e.y1) * 0.5;
+    e.smashed = 1; e.hidden = true;
+    applyTargetEffects(e);
+    h.hits++;
+    h.stopNext = HB_STOP;
+    ev('smash', { id: e.id, kind: e.k, x: round3(cx), air: !P.grounded });
+    if (def.onSmash) def.onSmash(e, E);
+    playSfx(def.smashSfx || 'scissor-crunch');
+    if (!O.reduceShake) S.kickUntil = S.frame + HB_KICK_F;
+    S.fx.push({ k: 'crumb', x: cx, y: cy, w: e.x1 - e.x0, h: e.y1 - e.y0, f0: S.frame });
+    if (!P.grounded) purrAction('headbutt');
+    hbNotify('smash', e);
+  }
+
+  function shoveEnt(e) {
+    e.shoveSer = P.hb.serial; e.shoveLeft = HB_SHOVE_F;
+    ev('shove', { id: e.id, kind: e.k, x: round3((e.x0 + e.x1) * 0.5), air: !P.grounded });
+    playSfx('pounce-land');
+    if (!P.grounded) purrAction('headbutt');
+    hbNotify('shove', e);
+  }
+
+  // A shoved object starts at HB_SHOVE_V and slows to a stop over HB_SHOVE_F steps (a straight-line ease), stopping
+  // early at a solid. It carries whatever stands on it (e.dx).
+  function shoveStep(e) {
+    var d = HB_SHOVE_V * (e.shoveLeft / HB_SHOVE_F) * DT;
+    for (var j = 0; j < S.ents.length; j++) {
+      var s = S.ents[j];
+      if (s === e || !s.solid || s.hidden || s.x0 === undefined) continue;
+      if (!(e.y1 > s.y0 + EPS && e.y0 < s.y1 - EPS)) continue;
+      if (s.x0 >= e.x1 - EPS && s.x0 < e.x1 + d) { d = Math.max(0, s.x0 - e.x1); e.shoveLeft = 1; }
+    }
+    e.x0 += d; e.x1 += d;
+    if (e.x !== undefined) e.x += d;
+    e.dx = d;
+    e.shoveLeft--;
+  }
+
+  // A solid that cannot be smashed stops the lunge: a short stumble (the recover) and no hit-stop.
+  function hbBonk(s) {
+    var h = P.hb;
+    h.ph = 3; h.rec = Math.max(0, HB_REC - 1); h.hold = false; h.stopNext = 0;
+    P.vx = 0;
+    ev('headbutt-bonk', { id: s.id, kind: s.k, x: round3(P.x) });
+    playSfx('pounce-land');
+    hbNotify('bonk', s);
+  }
+
+  function hbInfo() {
+    var h = P.hb;
+    return { phase: ['none', 'lunge', 'hitstop', 'recover'][h.ph], frame: h.ph === 0 ? 0 : h.age, hits: h.hits,
+      lungeLeft: h.ph === 0 ? 0 : Math.max(0, h.left), refuseFrames: P.refuseF };
+  }
+
+  // ---------- Purr ----------
+  // Air actions in a chain (wall-kick, Flutter, a pounce bounce, a Headbutt hit) each count; every PU_PER_STEP of them
+  // bank one of PU_STEPS steps. Touching the floor or taking a hit ends the chain: the banked steps stay, the
+  // part-way count is lost. A full meter is spent by the Purr Dash.
+  function purrAction(why) {
+    var p = S.purr;
+    if (p.dashLeft > 0 || p.banked >= PU_STEPS) return;
+    p.chain++;
+    var banked = false;
+    if (p.chain >= PU_PER_STEP) { p.chain -= PU_PER_STEP; p.banked++; banked = true; }
+    ev('purr', { why: why, chain: p.chain, banked: p.banked, value: round3(p.banked / PU_STEPS), step: banked });
+    if (banked && p.banked >= PU_STEPS) {
+      p.chain = 0;
+      ev('purr-full', {});
+      playSfx('purr-meter-full');
+    }
+  }
+
+  function purrBreak(why) {
+    var p = S.purr;
+    if (p.chain > 0) { ev('purr-chain-end', { why: why, lost: p.chain, banked: p.banked }); p.chain = 0; }
+  }
+
+  // The dash blows the Hush front back, takes the pair to PU_SPEED for PU_DASH_F steps, then eases back over PU_EASE.
+  // If a Swap was pressed as part of the same gesture (a long press, or Swap then Special), it is taken back so the
+  // leader is the one it was before.
+  function startPurrDash() {
+    var p = S.purr;
+    if (P.swapHold > 0 && P.swapAt >= S.frame - P.swapHold + 1 && P.swapAt < S.frame) {
+      P.leader = P.swapFrom; P.swapCool = 0;
+    }
+    var hushFrom = S.hush.x;
+    p.banked = 0; p.chain = 0; p.dashLeft = PU_DASH_F;
+    S.hush.x -= PU_PUSH;
+    ev('purr-dash', { x: round3(P.x), pushKL: PU_PUSH, hushFrom: round3(hushFrom), hushX: round3(S.hush.x), durationS: PU.dashDurationS });
+    playSfx('purr-dash');
+    for (var i = 0; i < PURR_LISTEN.length; i++) PURR_LISTEN[i]({ x: P.x, durationS: PU.dashDurationS }, E);
+  }
+
+  function purrTick() {
+    var p = S.purr;
+    if (p.dashLeft <= 0) return;
+    p.dashLeft--;
+    if (p.dashLeft <= 0) { P.nextBlend = PU_EASE; ev('purr-dash-end', {}); }
+  }
+
+  function purrInfo() {
+    var p = S.purr, dashing = p.dashLeft > 0;
+    return { value: round3(dashing ? p.dashLeft / PU_DASH_F : p.banked / PU_STEPS), steps: PU_STEPS, banked: p.banked,
+      chain: p.chain, full: p.banked >= PU_STEPS, dashing: dashing, dashLeftS: round3(p.dashLeft * DT),
+      dashFramesLeft: p.dashLeft };
   }
 
   function takeoff(v, kind) {
@@ -726,6 +970,7 @@
     P.flut = 0;
     P.jumpedSince = false;
     P.lastGroundF = S.frame;
+    purrBreak('land');
   }
 
   function solidOverlapX(s) { return P.x + BODY_W * 0.5 > s.x0 + EPS && P.x - BODY_W * 0.5 < s.x1 - EPS; }
@@ -737,6 +982,7 @@
       P.speedTo = target;
       P.blendStart = f;
       P.blendLen = P.grounded ? (target === RUN && P.speedFrom > RUN + EPS ? RELEASE_BLEND : GROUND_BLEND) : AIR_BLEND;
+      if (P.nextBlend > 0) { P.blendLen = P.nextBlend; P.nextBlend = 0; }   // the Purr Dash ease-out (audit: 0.4 s)
     }
     if (f >= P.lockUntil) {
       // The input step is the first blend step, so full speed lands on the blendLen-th step (0.15 s for ground).
@@ -746,7 +992,7 @@
     }
   }
 
-  function stepPlayer(jumpP, jumpH, specP, throwHeld, swapP, downP) {
+  function stepPlayer(jumpP, jumpH, specP, throwHeld, swapP, downP, swapH, specH, purrP) {
     var f = S.frame;
     var solids = S.ents;
 
@@ -756,12 +1002,33 @@
       if (rd && rd.dx) P.x += rd.dx;
     }
 
+    if (P.refuseF > 0) P.refuseF--;
+
+    // Purr Dash, once the meter is full: the Purr button, Swap and Special together (on the same step, or Special
+    // pressed while Swap is already held), or Swap held for the long-press time. It comes before Swap and Special so
+    // that the chord is the dash and nothing else. Special pressed a step or more before Swap has already done its move
+    // by then (nothing can take a Flutter back), so that order is not a chord; the Purr button and the long press are
+    // the sure ways.
+    P.swapHold = swapH ? P.swapHold + 1 : 0;
+    if (S.purr.banked >= PU_STEPS && S.purr.dashLeft <= 0) {
+      var chord = (swapP && specH) || (specP && swapH);
+      if (purrP || chord || (swapH && P.swapHold === PU_HOLD)) {
+        startPurrDash();
+        if (chord) { swapP = false; specP = false; }
+      }
+    }
+
     if (swapP) doSwap();
-    if (specP && !P.grounded) tryFlutter();
+    if (specP) special();
+
+    // Headbutt phases. A hit-stop step is spent standing still: only a buffered jump is kept.
+    if (hbTick(jumpP)) return;
 
     // target speed from input
     var target;
-    if (O.oneThumb) target = S.hush.chase ? SPRINT : RUN;
+    if (P.hb.ph === 1) target = HB_SPEED;
+    else if (S.purr.dashLeft > 0) target = PU_SPEED;
+    else if (O.oneThumb) target = S.hush.chase ? SPRINT : RUN;
     else if (IN.axisX > STICK) target = SPRINT;
     else if (IN.axisX < -STICK) target = TROT;
     else target = RUN;
@@ -780,13 +1047,19 @@
       P.speedFrom = away; P.speedTo = away; P.blendStart = f; P.blendLen = 1;
       P.lockUntil = f + WK_LOCK;
       P.fluttersLeft = FL_PER_AIRTIME;
+      cancelHeadbutt();
       playSfx('kitten-jump');
+      purrAction('wallkick');
     }
 
     // pounce: airborne Down past the stick threshold, with no throw held
     if (downP && !P.grounded && P.pounce === 0 && !throwHeld) {
       P.pounce = 1; P.pounceF = POUNCE_HANG; P.flut = 0;
+      cancelHeadbutt();
     }
+
+    // Headbutt: smash or shove what is in front of the head, before the move so a smashed solid cannot block it.
+    if (P.hb.ph === 1) hbZone();
 
     // horizontal speed and move
     var vxOld = P.vx;
@@ -795,22 +1068,26 @@
     P.x += dxStep;
 
     // horizontal push-out against solids the body overlaps
-    var prevX = P.x - dxStep;
+    var prevX = P.x - dxStep, bonked = null;
     for (var i = 0; i < solids.length; i++) {
       var s = solids[i];
       if (!s.solid || s.hidden || s.x0 === undefined) continue;
       if (!(P.y + BODY_H > s.y0 + EPS && P.y < s.y1 - EPS)) continue;
       if (!solidOverlapX(s)) continue;
-      if (prevX + BODY_W * 0.5 <= s.x0 + EPS) P.x = s.x0 - BODY_W * 0.5;
+      if (prevX + BODY_W * 0.5 <= s.x0 + EPS) { P.x = s.x0 - BODY_W * 0.5; if (!bonked) bonked = s; }
       else if (prevX - BODY_W * 0.5 >= s.x1 - EPS) P.x = s.x1 + BODY_W * 0.5;
     }
+    // A lunge step is spent; a solid that stopped it ends the lunge.
+    if (P.hb.ph === 1) { P.hb.left--; if (bonked) hbBonk(bonked); }
 
     // air frame count: the takeoff step is air frame 1
     if (!P.grounded) P.airF++;
 
     // vertical
     var vy0 = P.vy, vy1 = 0, dy = 0;
-    if (P.pounce === 1) {                       // hang
+    if (P.hb.ph === 1 && P.hb.hold) {           // an air Headbutt goes straight: no gravity for the lunge
+      vy0 = 0; vy1 = 0; dy = 0;
+    } else if (P.pounce === 1) {                // hang
       P.pounceF--;
       vy0 = 0; vy1 = 0;
       if (P.pounceF <= 0) P.pounce = 2;
@@ -825,7 +1102,12 @@
         var h = jumpH ? BOUNCE_HELD : BOUNCE;
         takeoff(Math.sqrt(2 * G_RISE * h), 'bounce');
         ev('bounce', { height: h });
-        vy1 = P.vy;
+        purrAction('pounce');
+        // Lift off on this very step, like a jump takeoff: gravity acts from the takeoff speed. (With dy left at 0 the
+        // ground check below landed the player again at once, so a floor pounce never actually bounced.)
+        vy0 = P.vy;
+        vy1 = Math.max(vy0 - G_RISE * DT, -MAX_FALL);
+        dy = (vy0 + vy1) * 0.5 * DT;
       }
     } else if (P.flut === 2) {                  // flutter hover, falling at FL_FALL
       vy1 = -FL_FALL;
@@ -925,6 +1207,8 @@
         else if (e.state === 'falling') fallStep(e);
       }
       if (e.k === 'cog' || e.k === 'ribbon') { if (e.ringF > 0) e.ringF--; }
+      if (e.shoveLeft > 0) shoveStep(e);
+      else if (e.dx && e.shoveSer !== undefined) e.dx = 0;
     }
   }
 
@@ -1008,7 +1292,7 @@
   function setScriptMask(obj) {
     if (replay) return;   // a replay equals its log: script input is ignored while it runs
     var bits = [['left', M_LEFT], ['right', M_RIGHT], ['up', M_UP], ['down', M_DOWN], ['jump', M_JUMP],
-      ['special', M_SPECIAL], ['throwBtn', M_THROW], ['swap', M_SWAP], ['pause', M_PAUSE]];
+      ['special', M_SPECIAL], ['throwBtn', M_THROW], ['swap', M_SWAP], ['pause', M_PAUSE], ['purr', M_PURR]];
     for (var i = 0; i < bits.length; i++) {
       if (obj[bits[i][0]] !== undefined) {
         if (obj[bits[i][0]]) script.mask |= bits[i][1]; else script.mask &= ~bits[i][1];
@@ -1053,6 +1337,9 @@
     var throwP = (pressed & M_THROW) !== 0;
     var throwHeld = (mask & M_THROW) !== 0;
     var swapP = (pressed & M_SWAP) !== 0;
+    var swapH = (mask & M_SWAP) !== 0;
+    var specH = (mask & M_SPECIAL) !== 0;
+    var purrP = (pressed & M_PURR) !== 0;
     var downNow = (mask & M_DOWN) !== 0;
     var downP = downNow && !S.prevDown;
     S.prevDown = downNow;
@@ -1060,7 +1347,9 @@
     if (throwP && P.carry >= 0) throwCarried(IN.throwDir);
 
     updateEntities();
-    stepPlayer(jumpP, jumpH, specP, throwHeld, swapP, downP);
+    if (S.fx.length) S.fx = S.fx.filter(function (c) { return S.frame - c.f0 < HB_CRUMB_F; });
+    purrTick();
+    stepPlayer(jumpP, jumpH, specP, throwHeld, swapP, downP, swapH, specH, purrP);
     if (P.carry >= 0) carriedPlace(S.ents[P.carry]);
     updateHush();
     touchEntities();
@@ -1126,10 +1415,10 @@
   function stateObj() {
     var inp = { left: !!(IN.mask & M_LEFT), right: !!(IN.mask & M_RIGHT), up: !!(IN.mask & M_UP), down: !!(IN.mask & M_DOWN),
       jump: !!(IN.mask & M_JUMP), special: !!(IN.mask & M_SPECIAL), throwBtn: !!(IN.mask & M_THROW), swap: !!(IN.mask & M_SWAP),
-      pause: !!(IN.mask & M_PAUSE), axisX: IN.axisX, axisY: IN.axisY };
+      pause: !!(IN.mask & M_PAUSE), purr: !!(IN.mask & M_PURR), axisX: IN.axisX, axisY: IN.axisY };
     if (!S) return { t: 0, screen: optOpen ? 'options' : ui, level: { id: null, length: 0 }, player: null, hush: null,
       cogs: 0, ribbons: 0, checkpoint: null, hits: 0, held: null, thrown: [], options: optsCopy(), events: EVTS,
-      ahead: [], input: inp, cleared: false, results: null };
+      ahead: [], input: inp, cleared: false, results: null, purr: null };
     var held = null;
     if (P.carry >= 0) { var hb = S.ents[P.carry]; held = { id: hb.id, kind: hb.k }; }
     var thrown = [];
@@ -1148,8 +1437,11 @@
         x: round3(P.x), y: round3(P.y), vx: round3(P.vx), vy: round3(P.vy), grounded: P.grounded,
         airtime: round3(P.airtime), leader: P.leader, together: P.rider === 'together', fluttersLeft: P.fluttersLeft,
         dazed: P.rider !== 'together', apexY: round3(P.apexY), apexT: round3(P.apexT),
-        width: BODY_W, height: BODY_H, pounce: P.pounce, flutter: P.flut
+        width: BODY_W, height: BODY_H, pounce: P.pounce, flutter: P.flut,
+        action: P.pounce !== 0 ? 'pounce' : (P.hb.ph !== 0 ? 'headbutt' : (P.flut !== 0 ? 'flutter' : 'none')),
+        headbutt: hbInfo()
       },
+      purr: purrInfo(),
       hush: { x: round3(S.hush.x), active: S.hush.chase },
       cogs: S.cogs,
       ribbons: S.ribbons,
@@ -1299,6 +1591,7 @@
     for (var i = EVTS.length - 1; i >= 0 && EVTS[i].t >= S.simT - THROW_POSE_S; i--) {
       if (EVTS[i].type === 'throw') return 'button_throw';
     }
+    if (P.hb.ph === 1 || P.hb.ph === 2) return 'pair_dash';   // the lunge: head first, speed lines (no dedicated Headbutt art yet)
     if (P.pounce) return 'pair_headbutt';
     if (!P.grounded) return 'button_glide';
     if (f - view.landF < LAND_FRAMES) return 'rider_land';
@@ -1361,7 +1654,10 @@
     if (!S) return;
     g.save();
     var sc = view.sc;
-    g.setTransform(sc, 0, 0, -sc, -view.camX * sc, view.h + view.camBottom * sc);
+    // Smash kick: the picture jolts sideways for a few steps, shrinking. Not drawn under Reduce shake (never set then).
+    var kick = 0;
+    if (S.kickUntil > S.frame) { var kl = S.kickUntil - S.frame; kick = (kl % 2 ? 1 : -1) * HB_KICK * kl / HB_KICK_F; }
+    g.setTransform(sc, 0, 0, -sc, -(view.camX + kick) * sc, view.h + view.camBottom * sc);
     for (var i = 0; i < S.ents.length; i++) {
       var e = S.ents[i];
       if (e.hidden || e.x0 === undefined) continue;
@@ -1371,7 +1667,14 @@
       drawKindDefault(e);
     }
     if (P.carry >= 0) drawKindDefault(S.ents[P.carry]);
+    drawCrumbs();
+    drawPurrAura();
+    // Refusal: Bobbin wobbles (not under Reduce shake) and an ink "no" mark shows over him.
+    var wobbled = P.refuseF > 0 && !O.reduceShake;
+    if (wobbled) { g.save(); g.translate(Math.sin(P.refuseF * 1.7) * 0.08 * (P.refuseF / HB_REFUSE), 0); }
     drawPlayer();
+    if (wobbled) g.restore();
+    drawRefuseMark();
     g.restore();
     drawHush();
   }
@@ -1444,6 +1747,62 @@
     g.beginPath(); g.arc(x, y, 0.09, 0, Math.PI * 2); g.fill();
   }
 
+  // Smash crumbs: flat-coloured chunks with an ink edge that fly out and fall. Render-only; the colour is the
+  // crust's gold, never grey or pure white. Their list is pruned each step.
+  function drawCrumbs() {
+    for (var i = 0; i < S.fx.length; i++) {
+      var c = S.fx[i], age = S.frame - c.f0;
+      if (age < 0 || age >= HB_CRUMB_F) continue;
+      var u = age / HB_CRUMB_F;
+      g.fillStyle = '#e9b949'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.05);
+      for (var k = 0; k < 7; k++) {
+        var a = (k + 0.5) * Math.PI / 7;                         // fan upward and sideways
+        var sp = 1.2 + (k % 3) * 0.5;
+        var px = c.x + Math.cos(a) * sp * u * 1.6 + (k % 2 ? 1 : -1) * 0.2;
+        var py = c.y + Math.sin(a) * sp * u * 1.6 - 2.2 * u * u * 3;
+        var sz = 0.16 + 0.04 * (k % 3);
+        g.beginPath(); g.moveTo(px - sz, py - sz * 0.6); g.lineTo(px + sz, py - sz); g.lineTo(px + sz * 0.7, py + sz); g.lineTo(px - sz * 0.8, py + sz * 0.6);
+        g.closePath(); g.fill(); g.stroke();
+      }
+    }
+  }
+
+  // Purr glow on the pair: it grows in the meter's steps and is a warm gold disc with a ring; a dash adds speed
+  // streaks. The pulse is held still under Reduce flashing.
+  function drawPurrAura() {
+    var p = S.purr, dashing = p.dashLeft > 0;
+    if (!dashing && p.banked <= 0) return;
+    var lvl = dashing ? PU_STEPS : p.banked;
+    var pulse = O.reduceFlashing ? 0.5 : 0.5 + 0.5 * Math.sin(S.frame * Math.PI * 2 / PU_AURA);
+    var cx = P.x - 0.1, cy = P.y + BODY_H * 0.5;
+    var r = 0.8 + 0.3 * lvl + (dashing ? 0.3 : 0.1 * pulse);
+    var a = 0.16 + 0.1 * lvl + (dashing ? 0.1 : 0.06 * pulse);
+    var gr = g.createRadialGradient(cx, cy, 0.1, cx, cy, r);
+    gr.addColorStop(0, 'rgba(255,210,122,' + a + ')'); gr.addColorStop(1, 'rgba(255,210,122,0)');
+    g.fillStyle = gr;
+    g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+    if (!dashing) return;
+    // Streaks behind, ink-edged gold bars; their length is fixed so a dash reads the same every frame.
+    g.lineCap = 'round';
+    for (var i = 0; i < 4; i++) {
+      var yy = P.y + 0.25 + i * 0.32, len = 1.6 + (i % 2) * 0.8, x1 = P.x - 0.6 - (i % 2) * 0.3;
+      g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.14);
+      g.beginPath(); g.moveTo(x1, yy); g.lineTo(x1 - len, yy); g.stroke();
+      g.strokeStyle = '#ffd27a'; g.lineWidth = inkW(view.sc * 0.07);
+      g.beginPath(); g.moveTo(x1, yy); g.lineTo(x1 - len, yy); g.stroke();
+    }
+    g.lineCap = 'butt';
+  }
+
+  // The refusal mark: a ring with a slash through it, cream with a heavy ink line, so it reads by shape alone.
+  function drawRefuseMark() {
+    if (P.refuseF <= 0) return;
+    var x = P.x - 0.3, y = P.y + BODY_H + 0.55, r = 0.34;
+    g.fillStyle = '#fff0d6'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.1);
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(x - r * 0.7, y + r * 0.7); g.lineTo(x + r * 0.7, y - r * 0.7); g.stroke();
+  }
+
   // Solo poses show one kitten's sprite. While the pair is together, the kitten a pose leaves out is drawn
   // first, behind the pose, each from its own box, so both stay on screen (review V-2). A dazed pair is not
   // together, so the tumble poses are not listed here.
@@ -1460,6 +1819,12 @@
     var x = P.x, y = P.y;
     var bobbinX = P.rider === 'together' ? x - 0.32 : x - 1.3;
     var bobbinY = y;
+    // Headbutt smear: for the first HB_SMEAR steps of a lunge, ink speed lines trail the pair.
+    if (P.hb.ph === 1 && P.hb.age <= HB_SMEAR) {
+      g.lineCap = 'round'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.08);
+      for (var sm = 0; sm < 3; sm++) { g.beginPath(); g.moveTo(x - 0.7, y + 0.35 + sm * 0.4); g.lineTo(x - 1.9 - sm * 0.2, y + 0.35 + sm * 0.4); g.stroke(); }
+      g.lineCap = 'butt';
+    }
     // Reduce flashing: the dazed bob (a flicker) is not drawn.
     if (P.rider === 'dazed' && !O.reduceFlashing) bobbinY = y + (S.frame % DAZED_BOB_FRAMES < DAZED_BOB_FRAMES / 2 ? DAZED_BOB : 0);
     // Each kitten's own box, used by the solo sprites: Bobbin's placeholder extent, and Button's (centre bx).
@@ -1546,7 +1911,7 @@
     g.save();
     g.setTransform(k, 0, 0, k, 0, 0);
     g.fillStyle = 'rgba(31,42,77,0.9)';
-    g.fillRect(bx - 8, by - 6, bw + 16, 68);
+    g.fillRect(bx - 8, by - 6, bw + 16, 92);
     g.fillStyle = '#fff6e0';
     g.font = 'bold 18px Trebuchet MS, sans-serif';
     g.textBaseline = 'top';
@@ -1567,12 +1932,13 @@
     }
     g.fillStyle = '#fff6e0';   // the slot loop leaves the unlit colour set; the count is cream
     drawCount(S.ribbons, S.ribbonTotal, bx + bw, by + 40);
+    drawPurrMeter(bx, by + 74, bw);
     // sound captions (captions option): text from the catalog key, under the HUD
     if (O.captions && dom.captionText && S.frame < dom.captionUntil) {
       var txt = T(dom.captionText);
       g.font = 'bold 20px Trebuchet MS, sans-serif';
       g.textAlign = 'center';
-      var cw = g.measureText(txt).width + 24, cy = by + 70;
+      var cw = g.measureText(txt).width + 24, cy = by + 94;
       g.fillStyle = 'rgba(20,32,74,0.85)';
       g.fillRect(W * 0.5 - cw / 2, cy, cw, 30);
       g.fillStyle = '#fff6e0';
@@ -1592,15 +1958,48 @@
     }
   }
 
+  // Purr meter: one pip per step (gold when banked, with an inner dot for a chain part-way to the next step), and during
+  // a dash a bar that drains. No text: the pips and the bar are shapes. A full meter pulses (still under Reduce flashing).
+  function drawPurrMeter(x, y, w) {
+    var p = S.purr, dashing = p.dashLeft > 0, full = p.banked >= PU_STEPS;
+    g.strokeStyle = '#1c1a2b'; g.lineWidth = 2;
+    for (var i = 0; i < PU_STEPS; i++) {
+      var cx = x + 12 + i * 26, on = dashing || i < p.banked;
+      var pr = 8 + ((full && !dashing && !O.reduceFlashing && Math.floor(S.frame / (PU_AURA / 2)) % 2) ? 1.5 : 0);
+      g.fillStyle = on ? '#ffd27a' : '#2c3e6b';
+      g.beginPath(); g.arc(cx, y, pr, 0, Math.PI * 2); g.fill(); g.stroke();
+      if (!on && i === p.banked && p.chain > 0) {
+        g.fillStyle = '#ffd27a';
+        g.beginPath(); g.arc(cx, y, 4, 0, Math.PI * 2); g.fill();
+      }
+    }
+    if (dashing) {
+      var bx0 = x + 12 + PU_STEPS * 26, bw0 = w - (bx0 - x);
+      g.fillStyle = '#2c3e6b'; g.fillRect(bx0, y - 5, bw0, 10);
+      g.fillStyle = '#ffd27a'; g.fillRect(bx0, y - 5, bw0 * clamp(p.dashLeft / PU_DASH_F, 0, 1), 10);
+      g.strokeRect(bx0, y - 5, bw0, 10);
+    }
+  }
+
   function drawTxt(key, x, y) {
     var s = T(key);
     g.fillText(s, x, y);
   }
 
+  // The special button names the move the leader would make now; the Purr button glows when the meter is full.
+  var specialKey = null;
+  function refreshTouchLabels() {
+    if (!dom.ready || !P) return;
+    var k = P.leader === 'button' ? 'move.headbutt' : 'move.flutter';
+    if (k !== specialKey) { specialKey = k; setLabel(dom.btnSpecial, k); }
+    dom.btnPurr.classList.toggle('ready', S.purr.banked >= PU_STEPS);
+    dom.btnPurr.classList.toggle('on', S.purr.dashLeft > 0);
+  }
+
   function renderFrame() {
     if (!cv) return;
     g.setTransform(1, 0, 0, 1, 0, 0);
-    if (S) updateCamera();
+    if (S) { updateCamera(); refreshTouchLabels(); }
     drawBackground();
     if (S) {
       noteLanding();
@@ -1667,7 +2066,8 @@
   function refreshClear() {
     var r = S.result;
     if (!r) return;
-    setLabel(dom.clearLevel, metaRow(S.L.id).titleKey);
+    var mrow = metaRow(S.L.id);   // a test-only level (id 99) has no row and no title
+    if (mrow) setLabel(dom.clearLevel, mrow.titleKey);
     dom.clearBar.style.width = (S.cogTotal ? (100 * S.cogs / S.cogTotal) : 0) + '%';
     dom.clearCogsNum.textContent = S.cogs;
     dom.clearCogsTotal.textContent = S.cogTotal;
@@ -1886,7 +2286,8 @@
       touchPtr[ev2.pointerId] = { btn: btn, x0: ev2.clientX, y0: ev2.clientY };
       if (btn === 'jump') { dev.touch |= M_JUMP; pendingMask |= M_JUMP; }
       if (btn === 'special') { dev.touch |= M_SPECIAL; pendingMask |= M_SPECIAL; }
-      if (btn === 'swap') pendingMask |= M_SWAP;
+      if (btn === 'swap') { dev.touch |= M_SWAP; pendingMask |= M_SWAP; }   // held too: a long press on Swap is the Purr Dash
+      if (btn === 'purr') pendingMask |= M_PURR;
       if (btn === 'pause') pendingMask |= M_PAUSE;
     }; }
     function btnUp(ev2) {
@@ -1895,6 +2296,7 @@
       delete touchPtr[ev2.pointerId];
       if (t.btn === 'jump' && !anyHeld('jump')) dev.touch &= ~M_JUMP;
       if (t.btn === 'special' && !anyHeld('special')) dev.touch &= ~M_SPECIAL;
+      if (t.btn === 'swap' && !anyHeld('swap')) dev.touch &= ~M_SWAP;
       if (t.btn === 'throw') {
         var dy = ev2.clientY - t.y0;
         var dir = 0;
@@ -1906,8 +2308,9 @@
     dom.btnSpecial.addEventListener('pointerdown', btnDown('special'));
     dom.btnThrow.addEventListener('pointerdown', btnDown('throw'));
     dom.btnSwap.addEventListener('pointerdown', btnDown('swap'));
+    dom.btnPurr.addEventListener('pointerdown', btnDown('purr'));
     dom.btnPause.addEventListener('pointerdown', btnDown('pause'));
-    [dom.btnJump, dom.btnSpecial, dom.btnThrow, dom.btnSwap, dom.btnPause].forEach(function (el) {
+    [dom.btnJump, dom.btnSpecial, dom.btnThrow, dom.btnSwap, dom.btnPurr, dom.btnPause].forEach(function (el) {
       el.addEventListener('pointerup', btnUp);
       el.addEventListener('pointercancel', btnUp);
     });
@@ -1930,6 +2333,8 @@
       delete touchPtr[e2.pointerId];
       var dx = e2.clientX - t.x0, dy = e2.clientY - t.y0;
       if (dy > SWIPE && Math.abs(dx) <= POUNCE_ANGLE * dy) dev.touchDown = 1;
+      // A swipe forward is the special (design.md Controls: "swipe forward (Button's Headbutt)"); the leader decides the move.
+      else if (dx > SWIPE && Math.abs(dy) <= POUNCE_ANGLE * dx) pendingMask |= M_SPECIAL;
     };
     rt.addEventListener('pointerup', endSwipe); rt.addEventListener('pointercancel', endSwipe);
   }
@@ -1939,7 +2344,8 @@
   var KEYMAP = {
     ArrowLeft: M_LEFT, ArrowRight: M_RIGHT, ArrowUp: M_UP, ArrowDown: M_DOWN,
     Space: M_JUMP, KeyW: M_JUMP, KeyZ: M_SPECIAL, KeyE: M_SPECIAL, KeyX: M_THROW, KeyJ: M_THROW,
-    KeyQ: M_SWAP, ShiftLeft: M_SWAP, ShiftRight: M_SWAP, Escape: M_PAUSE, KeyP: M_PAUSE
+    KeyQ: M_SWAP, ShiftLeft: M_SWAP, ShiftRight: M_SWAP, Escape: M_PAUSE, KeyP: M_PAUSE,
+    KeyC: M_PURR, KeyK: M_PURR
   };
 
   function pollGamepad() {
@@ -1952,6 +2358,7 @@
       if (b[0] && b[0].pressed) m |= M_JUMP;
       if (b[1] && b[1].pressed) m |= M_SPECIAL;
       if (b[2] && b[2].pressed) m |= M_THROW;
+      if (b[4] && b[4].pressed) m |= M_PURR;     // left shoulder: Purr Dash on a single button (audit: allow it beside the chord)
       if (b[5] && b[5].pressed) m |= M_SWAP;
       if (b[9] && b[9].pressed) m |= M_PAUSE;
       var ax = p.axes && p.axes.length > 0 ? p.axes[0] : 0;
@@ -2067,7 +2474,9 @@
     setLabel(dom.goldReel, 'results.gold_reel');
     setLabel(dom.btnContinue, 'menu.continue');
     setLabel(dom.btnJump, 'move.jump');
-    setLabel(dom.btnSpecial, 'move.flutter');
+    specialKey = null;
+    setLabel(dom.btnSpecial, 'move.headbutt');
+    setLabel(dom.btnPurr, 'move.purr_dash');
     setLabel(dom.btnThrow, 'move.throw');
     setLabel(dom.btnSwap, 'move.swap');
     setLabel(dom.btnPause, 'touch.pause');
@@ -2155,6 +2564,7 @@
     dom.btnSpecial = document.getElementById('btn-special');
     dom.btnThrow = document.getElementById('btn-throw');
     dom.btnSwap = document.getElementById('btn-swap');
+    dom.btnPurr = document.getElementById('btn-purr');
     dom.btnPause = document.getElementById('btn-pause');
     dom.btnStart = document.getElementById('btn-start');
     dom.btnResume = document.getElementById('btn-resume');

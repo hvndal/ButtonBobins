@@ -7297,6 +7297,246 @@
         }
       }
     },
+    "caption.sfx.headbutt": {
+      "comment": "Sound caption for Button's Headbutt dash.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[whoosh]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[whoosh]"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[whoosh]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[whoosh]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[whoosh]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[whoosh]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[whoosh]"
+          }
+        }
+      }
+    },
+    "caption.sfx.smash": {
+      "comment": "Sound caption for a Headbutt breaking a crust, crate or web.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[crunch]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[crunch]"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[crunch]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[crunch]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[crunch]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[crunch]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[crunch]"
+          }
+        }
+      }
+    },
+    "caption.sfx.purr_full": {
+      "comment": "Sound caption when the Purr meter fills.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[purr swells]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[purr swells]"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[purr swells]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[purr swells]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[purr swells]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[purr swells]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[purr swells]"
+          }
+        }
+      }
+    },
+    "caption.sfx.purr_dash": {
+      "comment": "Sound caption for the Purr Dash.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[golden whoosh]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[golden whoosh]"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[golden whoosh]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[golden whoosh]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[golden whoosh]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[golden whoosh]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[golden whoosh]"
+          }
+        }
+      }
+    },
+    "caption.sfx.refuse": {
+      "comment": "Sound caption for Bobbin's small mew when the move button does nothing for him (he cannot Headbutt).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[Bobbin mews]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[Bobbin mews]"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[Bobbin mews]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[Bobbin mews]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[Bobbin mews]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[Bobbin mews]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[Bobbin mews]"
+          }
+        }
+      }
+    },
     "save.icloud_on": {
       "comment": "Info line in settings.",
       "extractionState": "manual",
@@ -8258,145 +8498,145 @@
       }
     },
     "help.keyboard.body": {
-      "comment": "How-to-play card: keyboard controls, one per line (\\n). Keep key names as printed on a keyboard (X, Z, E, Q, P, W). Use the same move names as move.* and the Hush name as char.hush. Flutter works only while Bobbin leads.",
+      "comment": "How-to-play card: keyboard controls, one per line (\\n). Keep key names as printed on a keyboard (X, Z, E, Q, P, W). Use the same move names as move.* and the Hush name as char.hush. Flutter works only while Bobbin leads. The Z/E line names both moves (Headbutt for Button, Flutter for Bobbin); the Q line adds the Purr Dash (C or K, or hold Q).",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Left: trot. Right: sprint.\nSpace, W or Up: jump (hold for higher).\nDown in the air: pounce.\nX: throw. X and Up: lob.\nZ or E: flutter, when Bobbin leads.\nQ or Shift: swap brothers.\nP or Esc: pause."
+            "value": "Left: trot. Right: sprint.\nSpace, W or Up: jump (hold for higher).\nDown in the air: pounce.\nX: throw. X and Up: lob.\nZ or E: headbutt when Button leads, flutter when Bobbin leads.\nQ or Shift: swap brothers. C or K, or hold Q: Purr Dash when the purr is full.\nP or Esc: pause."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "左：トロット　右：ダッシュ\nスペース、W、上：ジャンプ（長押しで高く）\n空中で下：とびかかり\nX：投げる　X＋上：山なりに投げる\nZ か E：パタパタ（ボビンが先頭のとき）\nQ か Shift：チェンジ\nP か Esc：ポーズ"
+            "value": "左：トロット　右：ダッシュ\nスペース、W、上：ジャンプ（長押しで高く）\n空中で下：とびかかり\nX：投げる　X＋上：山なりに投げる\nZ か E：頭突き（ボタンが先頭のとき）／パタパタ（ボビンが先頭のとき）\nQ か Shift：チェンジ　C か K、または Q 長押し：ゴロゴロダッシュ（ゴロゴロがたまったとき）\nP か Esc：ポーズ"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "왼쪽: 천천히 달리기, 오른쪽: 전력 질주\n스페이스, W, 위: 점프 (길게 누르면 높이)\n공중에서 아래: 덮치기\nX: 던지기, X와 위: 높이 던지기\nZ 또는 E: 꼬리 파닥 (보빈이 앞에 있을 때)\nQ 또는 Shift: 교대\nP 또는 Esc: 일시정지"
+            "value": "왼쪽: 천천히 달리기, 오른쪽: 전력 질주\n스페이스, W, 위: 점프 (길게 누르면 높이)\n공중에서 아래: 덮치기\nX: 던지기, X와 위: 높이 던지기\nZ 또는 E: 박치기 (버튼이 앞에 있을 때), 꼬리 파닥 (보빈이 앞에 있을 때)\nQ 또는 Shift: 교대, C 또는 K 또는 Q 길게: 골골 대시 (골골이 가득 찼을 때)\nP 또는 Esc: 일시정지"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Links: Trab. Rechts: Sprint.\nLeertaste, W oder Hoch: Sprung (länger halten für höher).\nRunter in der Luft: Plumpser.\nX: Wurf. X und Hoch: Bogenwurf.\nZ oder E: Flattern, wenn Bobbin vorne ist.\nQ oder Shift: Wechsel.\nP oder Esc: Pause."
+            "value": "Links: Trab. Rechts: Sprint.\nLeertaste, W oder Hoch: Sprung (länger halten für höher).\nRunter in der Luft: Plumpser.\nX: Wurf. X und Hoch: Bogenwurf.\nZ oder E: Kopfstoß, wenn Button vorne ist, Flattern, wenn Bobbin vorne ist.\nQ oder Shift: Wechsel. C oder K, oder Q halten: Schnurrsprint, wenn das Schnurren voll ist.\nP oder Esc: Pause."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gauche : trot. Droite : sprint.\nEspace, W ou Haut : saut (maintiens pour sauter plus haut).\nBas en l'air : piqué.\nX : lancer. X et Haut : lancer en cloche.\nZ ou E : virevolte, quand Bobbin est en tête.\nQ ou Maj : échange.\nP ou Échap : pause."
+            "value": "Gauche : trot. Droite : sprint.\nEspace, W ou Haut : saut (maintiens pour sauter plus haut).\nBas en l'air : piqué.\nX : lancer. X et Haut : lancer en cloche.\nZ ou E : coup de boule quand Button est en tête, virevolte quand Bobbin est en tête.\nQ ou Maj : échange. C ou K, ou maintiens Q : Turbo Ronron, quand le ronron est plein.\nP ou Échap : pause."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Izquierda: trote. Derecha: sprint.\nEspacio, W o Arriba: salto (mantén para saltar más alto).\nAbajo en el aire: pisotón.\nX: lanzar. X y Arriba: lanzar en arco.\nZ o E: revoloteo, cuando Bobbin va delante.\nQ o Mayús: cambiar.\nP o Esc: pausa."
+            "value": "Izquierda: trote. Derecha: sprint.\nEspacio, W o Arriba: salto (mantén para saltar más alto).\nAbajo en el aire: pisotón.\nX: lanzar. X y Arriba: lanzar en arco.\nZ o E: cabezazo cuando Button va delante, revoloteo cuando Bobbin va delante.\nQ o Mayús: cambiar. C o K, o mantén Q: Turbo Ronroneo, cuando el ronroneo está lleno.\nP o Esc: pausa."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esquerda: trote. Direita: corrida.\nEspaço, W ou Cima: pulo (segure para pular mais alto).\nBaixo no ar: bote.\nX: arremessar. X e Cima: arremesso em arco.\nZ ou E: rabo-hélice, quando o Bobbin está na frente.\nQ ou Shift: trocar.\nP ou Esc: pausa."
+            "value": "Esquerda: trote. Direita: corrida.\nEspaço, W ou Cima: pulo (segure para pular mais alto).\nBaixo no ar: bote.\nX: arremessar. X e Cima: arremesso em arco.\nZ ou E: cabeçada quando o Button está na frente, rabo-hélice quando o Bobbin está na frente.\nQ ou Shift: trocar. C ou K, ou segure Q: Disparada Ronrom, quando o ronrom estiver cheio.\nP ou Esc: pausa."
           }
         }
       }
     },
     "help.touch.body": {
-      "comment": "How-to-play card: touch controls, one per line (\\n). Names match the on-screen buttons (move.jump, move.flutter, move.throw, move.swap, touch.pause). Flutter works only while Bobbin leads.",
+      "comment": "How-to-play card: touch controls, one per line (\\n). Names match the on-screen buttons (move.jump, move.flutter, move.throw, move.swap, touch.pause). Flutter works only while Bobbin leads. The move button is relabelled by the leader (move.headbutt or move.flutter), so its line names both; the Swap line adds the Purr Dash (hold Swap or tap the Purr Dash button).",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slide your left thumb: trot or sprint.\nJump button: jump (hold for higher).\nSwipe down on the right: pounce.\nThrow button: throw (swipe up to lob).\nFlutter button: flutter, when Bobbin leads.\nSwap, top left: swap brothers.\nPause, top right."
+            "value": "Slide your left thumb: trot or sprint.\nJump button: jump (hold for higher).\nSwipe down on the right: pounce.\nThrow button: throw (swipe up to lob).\nMove button, or swipe forward on the right: headbutt when Button leads, flutter when Bobbin leads.\nSwap, top left: swap brothers. Hold it, or tap the Purr Dash button, when the purr is full.\nPause, top right."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "左の親指をスライド：トロット／ダッシュ\nジャンプボタン：ジャンプ（長押しで高く）\n右側を下にスワイプ：とびかかり\n投げるボタン：投げる（上にスワイプで山なり）\nパタパタボタン：パタパタ（ボビンが先頭のとき）\n左上のチェンジ：兄弟を入れ替え\n右上のポーズ"
+            "value": "左の親指をスライド：トロット／ダッシュ\nジャンプボタン：ジャンプ（長押しで高く）\n右側を下にスワイプ：とびかかり\n投げるボタン：投げる（上にスワイプで山なり）\nわざボタン、または右側を前にスワイプ：頭突き（ボタンが先頭のとき）／パタパタ（ボビンが先頭のとき）\n左上のチェンジ：兄弟を入れ替え。ゴロゴロがたまったら、長押しか ゴロゴロダッシュボタン\n右上のポーズ"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "왼쪽 엄지로 밀기: 천천히 달리기 / 전력 질주\n점프 버튼: 점프 (길게 누르면 높이)\n오른쪽에서 아래로 쓸기: 덮치기\n던지기 버튼: 던지기 (위로 쓸면 높이 던지기)\n꼬리 파닥 버튼: 꼬리 파닥 (보빈이 앞에 있을 때)\n왼쪽 위 교대: 형제 교대\n오른쪽 위 일시정지"
+            "value": "왼쪽 엄지로 밀기: 천천히 달리기 / 전력 질주\n점프 버튼: 점프 (길게 누르면 높이)\n오른쪽에서 아래로 쓸기: 덮치기\n던지기 버튼: 던지기 (위로 쓸면 높이 던지기)\n기술 버튼 또는 오른쪽에서 앞으로 쓸기: 박치기 (버튼이 앞에 있을 때), 꼬리 파닥 (보빈이 앞에 있을 때)\n왼쪽 위 교대: 형제 교대. 골골이 가득 차면 길게 누르거나 골골 대시 버튼\n오른쪽 위 일시정지"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Linken Daumen schieben: Trab oder Sprint.\nSprung-Taste: Sprung (länger halten für höher).\nRechts nach unten wischen: Plumpser.\nWurf-Taste: Wurf (nach oben wischen für Bogenwurf).\nFlattern-Taste: Flattern, wenn Bobbin vorne ist.\nWechsel oben links: Brüder tauschen.\nPause oben rechts."
+            "value": "Linken Daumen schieben: Trab oder Sprint.\nSprung-Taste: Sprung (länger halten für höher).\nRechts nach unten wischen: Plumpser.\nWurf-Taste: Wurf (nach oben wischen für Bogenwurf).\nZug-Taste oder rechts nach vorn wischen: Kopfstoß, wenn Button vorne ist, Flattern, wenn Bobbin vorne ist.\nWechsel oben links: Brüder tauschen. Bei vollem Schnurren halten oder die Schnurrsprint-Taste tippen.\nPause oben rechts."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Glisse le pouce gauche : trot ou sprint.\nBouton Saut : saut (maintiens pour sauter plus haut).\nGlisse vers le bas à droite : piqué.\nBouton Lancer : lancer (glisse vers le haut pour un lancer en cloche).\nBouton Virevolte : virevolte, quand Bobbin est en tête.\nÉchange, en haut à gauche : échange des frères.\nPause, en haut à droite."
+            "value": "Glisse le pouce gauche : trot ou sprint.\nBouton Saut : saut (maintiens pour sauter plus haut).\nGlisse vers le bas à droite : piqué.\nBouton Lancer : lancer (glisse vers le haut pour un lancer en cloche).\nBouton d'action, ou glisse vers l'avant à droite : coup de boule quand Button est en tête, virevolte quand Bobbin est en tête.\nÉchange, en haut à gauche : échange des frères. Quand le ronron est plein, maintiens-le ou touche le bouton Turbo Ronron.\nPause, en haut à droite."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desliza el pulgar izquierdo: trote o sprint.\nBotón Saltar: salto (mantén para saltar más alto).\nDesliza hacia abajo a la derecha: pisotón.\nBotón Lanzar: lanzar (desliza hacia arriba para lanzar en arco).\nBotón Revoloteo: revoloteo, cuando Bobbin va delante.\nCambiar, arriba a la izquierda: cambia de hermano.\nPausa, arriba a la derecha."
+            "value": "Desliza el pulgar izquierdo: trote o sprint.\nBotón Saltar: salto (mantén para saltar más alto).\nDesliza hacia abajo a la derecha: pisotón.\nBotón Lanzar: lanzar (desliza hacia arriba para lanzar en arco).\nBotón de acción, o desliza hacia delante a la derecha: cabezazo cuando Button va delante, revoloteo cuando Bobbin va delante.\nCambiar, arriba a la izquierda: cambia de hermano. Con el ronroneo lleno, mantenlo o toca el botón Turbo Ronroneo.\nPausa, arriba a la derecha."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deslize o polegar esquerdo: trote ou corrida.\nBotão Pular: pulo (segure para pular mais alto).\nDeslize para baixo à direita: bote.\nBotão Arremessar: arremessar (deslize para cima para arremesso em arco).\nBotão Rabo-Hélice: rabo-hélice, quando o Bobbin está na frente.\nTrocar, no alto à esquerda: troca os irmãos.\nPausa, no alto à direita."
+            "value": "Deslize o polegar esquerdo: trote ou corrida.\nBotão Pular: pulo (segure para pular mais alto).\nDeslize para baixo à direita: bote.\nBotão Arremessar: arremessar (deslize para cima para arremesso em arco).\nBotão de ação, ou deslize para a frente à direita: cabeçada quando o Button está na frente, rabo-hélice quando o Bobbin está na frente.\nTrocar, no alto à esquerda: troca os irmãos. Com o ronrom cheio, segure-o ou toque no botão Disparada Ronrom.\nPausa, no alto à direita."
           }
         }
       }
     },
     "help.gamepad.body": {
-      "comment": "How-to-play card: gamepad controls, one per line (\\n). A, B, X and Start are the standard controller button names; keep them. Flutter works only while Bobbin leads.",
+      "comment": "How-to-play card: gamepad controls, one per line (\\n). A, B, X and Start are the standard controller button names; keep them. Flutter works only while Bobbin leads. The B line names both moves; the shoulder line adds the Purr Dash (left shoulder, or R and B together).",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Left stick: trot or sprint.\nA: jump (hold for higher).\nStick down in the air: pounce.\nX: throw.\nB: flutter, when Bobbin leads.\nRight shoulder button: swap brothers.\nStart: pause."
+            "value": "Left stick: trot or sprint.\nA: jump (hold for higher).\nStick down in the air: pounce.\nX: throw.\nB: headbutt when Button leads, flutter when Bobbin leads.\nRight shoulder button: swap brothers. Left shoulder button, or R and B together: Purr Dash when the purr is full.\nStart: pause."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "左スティック：トロット／ダッシュ\nA：ジャンプ（長押しで高く）\n空中でスティックを下：とびかかり\nX：投げる\nB：パタパタ（ボビンが先頭のとき）\n右のバンパー：チェンジ\nスタート：ポーズ"
+            "value": "左スティック：トロット／ダッシュ\nA：ジャンプ（長押しで高く）\n空中でスティックを下：とびかかり\nX：投げる\nB：頭突き（ボタンが先頭のとき）／パタパタ（ボビンが先頭のとき）\n右のバンパー：チェンジ　左のバンパー、または R＋B：ゴロゴロダッシュ（ゴロゴロがたまったとき）\nスタート：ポーズ"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "왼쪽 스틱: 천천히 달리기 / 전력 질주\nA: 점프 (길게 누르면 높이)\n공중에서 스틱 아래: 덮치기\nX: 던지기\nB: 꼬리 파닥 (보빈이 앞에 있을 때)\n오른쪽 어깨 버튼: 교대\n스타트: 일시정지"
+            "value": "왼쪽 스틱: 천천히 달리기 / 전력 질주\nA: 점프 (길게 누르면 높이)\n공중에서 스틱 아래: 덮치기\nX: 던지기\nB: 박치기 (버튼이 앞에 있을 때), 꼬리 파닥 (보빈이 앞에 있을 때)\n오른쪽 어깨 버튼: 교대, 왼쪽 어깨 버튼 또는 R과 B 함께: 골골 대시 (골골이 가득 찼을 때)\n스타트: 일시정지"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Linker Stick: Trab oder Sprint.\nA: Sprung (länger halten für höher).\nStick nach unten in der Luft: Plumpser.\nX: Wurf.\nB: Flattern, wenn Bobbin vorne ist.\nRechte Schultertaste: Wechsel.\nStart: Pause."
+            "value": "Linker Stick: Trab oder Sprint.\nA: Sprung (länger halten für höher).\nStick nach unten in der Luft: Plumpser.\nX: Wurf.\nB: Kopfstoß, wenn Button vorne ist, Flattern, wenn Bobbin vorne ist.\nRechte Schultertaste: Wechsel. Linke Schultertaste oder R und B zusammen: Schnurrsprint, wenn das Schnurren voll ist.\nStart: Pause."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stick gauche : trot ou sprint.\nA : saut (maintiens pour sauter plus haut).\nStick vers le bas en l'air : piqué.\nX : lancer.\nB : virevolte, quand Bobbin est en tête.\nBouton d'épaule droit : échange.\nStart : pause."
+            "value": "Stick gauche : trot ou sprint.\nA : saut (maintiens pour sauter plus haut).\nStick vers le bas en l'air : piqué.\nX : lancer.\nB : coup de boule quand Button est en tête, virevolte quand Bobbin est en tête.\nBouton d'épaule droit : échange. Bouton d'épaule gauche, ou R et B ensemble : Turbo Ronron, quand le ronron est plein.\nStart : pause."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Palanca izquierda: trote o sprint.\nA: salto (mantén para saltar más alto).\nPalanca hacia abajo en el aire: pisotón.\nX: lanzar.\nB: revoloteo, cuando Bobbin va delante.\nBotón superior derecho: cambiar.\nStart: pausa."
+            "value": "Palanca izquierda: trote o sprint.\nA: salto (mantén para saltar más alto).\nPalanca hacia abajo en el aire: pisotón.\nX: lanzar.\nB: cabezazo cuando Button va delante, revoloteo cuando Bobbin va delante.\nBotón superior derecho: cambiar. Botón superior izquierdo, o R y B juntos: Turbo Ronroneo, cuando el ronroneo está lleno.\nStart: pausa."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Analógico esquerdo: trote ou corrida.\nA: pulo (segure para pular mais alto).\nAnalógico para baixo no ar: bote.\nX: arremessar.\nB: rabo-hélice, quando o Bobbin está na frente.\nBotão superior direito: trocar.\nStart: pausa."
+            "value": "Analógico esquerdo: trote ou corrida.\nA: pulo (segure para pular mais alto).\nAnalógico para baixo no ar: bote.\nX: arremessar.\nB: cabeçada quando o Button está na frente, rabo-hélice quando o Bobbin está na frente.\nBotão superior direito: trocar. Botão superior esquerdo, ou R e B juntos: Disparada Ronrom, quando o ronrom estiver cheio.\nStart: pausa."
           }
         }
       }
