@@ -23,7 +23,7 @@ MIN_HOLD = T['jump']['cut']['minHoldFrames']
 COYOTE = T['jump']['coyoteFrames']
 BUFFER = T['jump']['bufferFrames']
 RUN = T['run']['runKLs']
-SPRINT = T['run']['sprintKLs']
+WALK = T['run']['walkKLs']
 
 
 def sim(hold_frames, float_on):
@@ -69,7 +69,7 @@ if __name__ == '__main__':
         a, t, air = sim(n, True)
         print(f'tap of {n} frame(s), float ON: apex {a:.3f} KL at {t:.3f} s   airtime {air:.3f} s')
     print('forward distance over full airtime, float ON: run', RUN, '->', round(RUN * sim(None, True)[2], 2),
-          'KL; sprint', SPRINT, '->', round(SPRINT * sim(None, True)[2], 2), 'KL')
+          'KL; walk', WALK, '->', round(WALK * sim(None, True)[2], 2), 'KL')
     print('forward distance over full airtime, float OFF: run ->', round(RUN * sim(None, False)[2], 2),
-          'KL; sprint ->', round(SPRINT * sim(None, False)[2], 2), 'KL')
+          'KL; walk ->', round(WALK * sim(None, False)[2], 2), 'KL')
     print('coyote', COYOTE, 'frames =', round(COYOTE * DT, 3), 's ; buffer', BUFFER, 'frames =', round(BUFFER * DT, 3), 's')

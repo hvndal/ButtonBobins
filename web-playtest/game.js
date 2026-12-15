@@ -21,11 +21,18 @@
   var FPS = TU.physics.fixedHz;
   var DT = 1 / FPS;
   var VIEW_W = TU.physics.viewWidthKL;
-  var RUN = TU.run.runKLs, TROT = TU.run.trotKLs, SPRINT = TU.run.sprintKLs, STICK = TU.run.stickThreshold;
-  var GROUND_BLEND = Math.round(TU.run.groundBlendS * FPS);
-  var RELEASE_BLEND = Math.round(TU.run.releaseToRunS * FPS);
-  // Air control: the air rate is the ground rate times airControlRatio, so the blend is stretched by its inverse.
-  var AIR_BLEND = Math.round(TU.run.groundBlendS / TU.run.airControlRatio * FPS);
+  // Manual movement (SPEC, Movement). Every time is whole fixed steps; every speed step is a constant KL/s per step, so a
+  // number in tuning.json is exactly what the sim does. A_RATE: 0 to top speed in groundAccelS. D_RATE: top speed to 0 in
+  // groundDecelS. T_RATE: full speed one way to full speed the other in turnS. R_RATE: letting go in the air, top to 0 in
+  // airReleaseDecelS. In the air the accelerate and turn rates are scaled by airControlRatio.
+  var RUN = TU.run.runKLs, WALK = TU.run.walkKLs, STICK = TU.run.stickThreshold;
+  var ACCEL_F = Math.max(1, Math.round(TU.run.groundAccelS * FPS));
+  var DECEL_F = Math.max(1, Math.round(TU.run.groundDecelS * FPS));
+  var TURN_F = Math.max(1, Math.round(TU.run.turnS * FPS));
+  var AIR_REL_F = Math.max(1, Math.round(TU.run.airReleaseDecelS * FPS));
+  var AIR_CTRL = TU.run.airControlRatio;
+  var A_RATE = RUN / ACCEL_F, D_RATE = RUN / DECEL_F, T_RATE = 2 * RUN / TURN_F, R_RATE = RUN / AIR_REL_F;
+  var SKID_FRAC = TU.run.skidSpeedFrac;
   var G_RISE = TU.jump.gRiseKLs2;
   var G_FALL = TU.jump.gRiseKLs2 * TU.jump.fallGravityMult;
   var MAX_FALL = TU.jump.maxFallKLs;
@@ -80,7 +87,7 @@
   var PU_PER_STEP = PU.actionsPerStep;
   var PU_HOLD = Math.round(PU.longPressS * FPS);
   var PU_DASH_F = Math.round(PU.dashDurationS * FPS);
-  var PU_SPEED = TU.run.runKLs * PU.dashSpeedMult;
+  var PU_SPEED = RUN * PU.dashSpeedMult;
   var PU_EASE = Math.round(PU.dashEaseOutS * FPS);
   var PU_PUSH = PU.hushPushKL;
   var PU_AURA = PU.auraFrames;
@@ -102,11 +109,14 @@
   var SWIPE = TU.touch.swipePx;
   var SLIDE_FRAC = TU.touch.slideSpanFrac;
   var DEADZONE = TU.input.deadzone;
+  var LEASH = TU.hush.maxBehindKL, NL_PUSH = TU.hush.nightLightPushKL;
+  var TURN_HOLD_F = Math.round(TU.camera.turnHoldS * FPS);
   var HUSH = TU.hush;
   var SPEEDS = TU.options.gameSpeeds;
   var EPS = 1e-6;
   var WK_CONTACT = TU.jump.wallKick.contactInsetKL;
   var CARRY_GAP = TU.throw.carryGapKL;
+  var RESCOOP_F = Math.round(TU.throw.rescoopLockS * FPS);
   var GROUND_FRAC = CAM.groundFromBottomFrac;
   // A first-order ease with time constant tau reaches 95 percent after tau * ln(20).
   var EASE_LOG = Math.log(20);
@@ -129,15 +139,14 @@
   };
 
   var OPT_KEYS = ['gameSpeed', 'extraHit', 'autoAim', 'pauseHush', 'outlines', 'reduceFlashing', 'reduceShake',
-    'captions', 'leftHanded', 'oneThumb'];
+    'captions', 'leftHanded'];
   var OPT_LABEL = { gameSpeed: 'settings.speed', extraHit: 'settings.extra_hit', autoAim: 'settings.auto_aim',
     pauseHush: 'settings.pause_hush', outlines: 'settings.outlines', reduceFlashing: 'settings.reduce_flash',
-    reduceShake: 'settings.reduce_shake', captions: 'settings.sound_captions', leftHanded: 'settings.left_handed',
-    oneThumb: 'settings.one_thumb' };
+    reduceShake: 'settings.reduce_shake', captions: 'settings.sound_captions', leftHanded: 'settings.left_handed' };
 
   function defaultOptions() {
     return { gameSpeed: SPEEDS[0], extraHit: false, autoAim: false, pauseHush: false, outlines: false,
-      reduceFlashing: false, reduceShake: false, captions: false, leftHanded: false, oneThumb: false };
+      reduceFlashing: false, reduceShake: false, captions: false, leftHanded: false };
   }
   var O = defaultOptions();
 
@@ -301,7 +310,7 @@
   defineKind('box', {
     ahead: function (e) { return (e.state === 'loose' || e.state === 'falling') ? 'pickup' : null; },
     make: function (e) { e.state = e.hidden ? 'hidden' : 'loose'; e.vx = 0; e.vy = 0; e.travel = 0; },
-    touch: function (e, E) { if (e.state === 'loose' && P.carry < 0 && pickupReach(e)) carry(e); },
+    touch: function (e, E) { if (e.state === 'loose' && P.carry < 0 && S.frame >= P.rescoopUntil && pickupReach(e)) carry(e); },
     style: 'box'
   });
   defineKind('target', {
@@ -341,8 +350,9 @@
     if (P.carry < 0) return;
     var e = S.ents[P.carry];
     P.carry = -1;
-    var vx = THROW_V, vy = 0;
-    if (dir === 1) { vx = THROW_V * Math.cos(LOB_RAD); vy = THROW_V * Math.sin(LOB_RAD); }
+    // A throw goes the way the brothers face (SPEC, Movement rule 2: the facing flips on the input frame).
+    var fc = P.facing, vx = fc * THROW_V, vy = 0;
+    if (dir === 1) { vx = fc * THROW_V * Math.cos(LOB_RAD); vy = THROW_V * Math.sin(LOB_RAD); }
     else if (dir === 2 && !P.grounded) { vx = 0; vy = -THROW_V; }
     if (O.autoAim) {
       var best = null, bd = 1e9;
@@ -351,11 +361,12 @@
         if (!isTarget(t) || t.done || t.hidden) continue;
         var dx = (t.x0 + t.x1) * 0.5 - e.x0, dy = (t.y0 + t.y1) * 0.5 - e.y0;
         var d = Math.sqrt(dx * dx + dy * dy);
-        if (dx > 0 && d < THROW_RANGE && d < bd) { bd = d; best = { dx: dx, dy: dy, d: d }; }
+        if (dx * fc > 0 && d < THROW_RANGE && d < bd) { bd = d; best = { dx: dx, dy: dy, d: d }; }
       }
       if (best) { vx = THROW_V * best.dx / best.d; vy = THROW_V * best.dy / best.d; }
     }
     e.state = 'flying'; e.vx = vx; e.vy = vy; e.travel = 0;
+    P.rescoopUntil = S.frame + RESCOOP_F;   // no auto-scoop for a moment after a throw (variable-audit, Input conflicts)
     ev('throw', { id: e.id, vx: round3(vx), range: THROW_RANGE });
     playSfx('throw');
   }
@@ -461,15 +472,14 @@
 
   function resetPlayer(x) {
     P = {
-      x: x, y: 0, vx: RUN, vy: 0, grounded: true, lastGroundF: 0, jumpedSince: false,
+      x: x, y: 0, vx: 0, vy: 0, facing: 1, stick: 0, stickX: 0, skid: false, skidOn: false, skidPeak: 0, phase: 0, easeF: 0, rescoopUntil: 0, grounded: true, lastGroundF: 0, jumpedSince: false,
       airKind: 'none', airF: 0, airtime: 0, apexY: 0, apexT: 0, bufferUntil: -1,
       wallSide: 0, wallTouchF: -999, lockUntil: 0, swapCool: 0, cutDone: false,
       leader: 'button', fluttersLeft: FL_PER_AIRTIME, hbAirLeft: HB_PER_AIR, flut: 0, hoverLeft: 0, pounce: 0, pounceF: 0,
-      speedFrom: RUN, speedTo: RUN, blendStart: 0, blendLen: 1,
       rider: 'together', dazedUntil: 0, rideEnt: -1, graceUntil: 0, carry: -1,
       // Headbutt: ph 0 none, 1 lunge, 2 hit-stop, 3 recover. See hbTick.
-      hb: { ph: 0, left: 0, rec: 0, stop: 0, stopNext: 0, age: 0, hits: 0, serial: 0, hold: false, speed: HB_SPEED },
-      refuseF: 0, swapAt: -999, swapFrom: 'button', swapHold: 0, nextBlend: 0,
+      hb: { ph: 0, left: 0, rec: 0, stop: 0, stopNext: 0, age: 0, hits: 0, serial: 0, hold: false, speed: HB_SPEED, dir: 1 },
+      refuseF: 0, swapAt: -999, swapFrom: 'button', swapHold: 0,
       // First step a new Headbutt may start (HB_GAP after the last start), in S.frame steps.
       hbNext: 0,
       // True while a pounce's impact was on a surface that reacted to it, until the bounce counts (or not).
@@ -486,6 +496,10 @@
 
   function checkpoint(e) {
     S.cpIdx = e.idx;
+    // A night-light blows the Hush back to the leash: its front is never nearer than nightLightPushKL behind the light
+    // (a front already farther back stays where it is), and the Purr Dash pushes banked so far are spent.
+    if (!O.pauseHush) S.hush.x = Math.min(S.hush.x, e.x - NL_PUSH);   // Pause Hush freezes the front where it is
+    S.hush.slack = 0;
     S.cp = snapshot(e.idx, e.x);
     S.spare = O.extraHit ? EXTRA_HITS : 0;
     ev('checkpoint', { x: round3(e.x) });
@@ -501,7 +515,7 @@
       for (var k2 in src) dst[k2] = src[k2];
     }
     S.cogs = cp.cogs; S.ribbons = cp.ribbons; S.flags = cloneObj(cp.flags);
-    S.hush.x = cp.hushX; S.hush.chase = cp.hushChase;
+    S.hush.x = cp.hushX; S.hush.chase = cp.hushChase; S.hush.slack = 0;
     S.hissed = false;   // the Hush hiss may sound again after a restart
     // Purr: the banked steps come back as they were at the night-light; a chain in progress and a dash end.
     S.purr.banked = cp.purr; S.purr.chain = 0; S.purr.dashLeft = 0;
@@ -510,6 +524,7 @@
     var keepGrace = P ? P.graceUntil : 0;
     resetPlayer(cp.x);
     P.graceUntil = keepGrace;
+    resetCamera();
     P.carry = cp.carry;
     P.leader = cp.leader;
     S.spare = O.extraHit ? EXTRA_HITS : 0;
@@ -544,7 +559,7 @@
     S = {
       L: L, screen: 'play', frame: 0, simT: 0, flags: {}, ents: [], cogs: 0, ribbons: 0,
       cogTotal: 0, ribbonTotal: 0, cp: null, cpIdx: -1, spare: 0, restarts: 0, hits: 0,
-      hush: { x: -HUSH.startBehindKL, chase: false },
+      hush: { x: -HUSH.startBehindKL, chase: false, slack: 0 },
       chaseX: chases ? L.lengthKL - HUSH.chaseLastKL : Infinity, lengthKL: L.lengthKL, prevMask: 0, prevDown: false,
       beatIdx: 0, apexFloat: (opts && opts.apexFloat !== undefined) ? !!opts.apexFloat : TU.jump.apexFloat.enabled,
       cleared: false, hissed: false, beatS: beatSeconds(levelId), music: runMusic(levelId, L),
@@ -566,6 +581,7 @@
     // Start lamp: no night-light is lit yet, so the restart point is the level start.
     S.cp = snapshot(-1, sx);
     S.cpIdx = -1;
+    resetCamera();
     dom.captionUntil = 0;
     dom.captionText = null;
     acc = 0;
@@ -662,7 +678,7 @@
   // ---------- options and the save ----------
   function applyOptionEffects() {
     if (audioState.el) { audioState.el.defaultPlaybackRate = O.gameSpeed; audioState.el.playbackRate = O.gameSpeed; }
-    if (dom.ready) { applyLeftHanded(); dom.touch.classList.toggle('onethumb', !!O.oneThumb); }
+    if (dom.ready) applyLeftHanded();
   }
 
   // Takes the saved options that are valid (a known key, a boolean, or a speed from tuning). True if any applied.
@@ -799,8 +815,10 @@
     P.flut = 0;
     if (h.hold) P.vy = 0;
     // Full lunge speed on the first step: no ramp, so the distance is exactly speed times frames.
-    P.lockUntil = 0; P.nextBlend = 0;
-    P.vx = h.speed; P.speedFrom = h.speed; P.speedTo = h.speed; P.blendStart = S.frame; P.blendLen = 1;
+    // The lunge goes the way the brothers face and ignores the stick until it ends (SPEC, Movement rule 8).
+    P.lockUntil = 0; P.easeF = 0;
+    h.dir = P.facing;
+    P.vx = h.dir * h.speed;
     ev('headbutt', { x: round3(P.x), air: !P.grounded });
     playSfx('headbutt-dash');
     hbNotify('start', null);
@@ -856,14 +874,15 @@
   // Before this step's move: what is in front of the head breaks (a smashable) or slides away (a shoveable). A
   // smashed solid is hidden first, so it no longer blocks the lunge.
   function hbZone() {
-    var h = P.hb, front = P.x + BODY_W * 0.5, reach = Math.max(HB_REACH, h.speed * DT);
+    var h = P.hb, front = P.x + h.dir * BODY_W * 0.5, reach = Math.max(HB_REACH, h.speed * DT);
     for (var i = 0; i < S.ents.length; i++) {
       var e = S.ents[i];
       if (e.hidden || e.x0 === undefined) continue;
       var def = K[e.k];
       if (!def || (!def.smashable && !def.shove)) continue;
       if (!(P.y + BODY_H > e.y0 + EPS && P.y < e.y1 - EPS)) continue;
-      if (!(e.x1 > front - EPS && e.x0 < front + reach)) continue;
+      // What is in front of the head, the way the lunge goes: to the right, or mirrored to the left.
+      if (h.dir > 0 ? !(e.x1 > front - EPS && e.x0 < front + reach) : !(e.x0 < front + EPS && e.x1 > front - reach)) continue;
       if (def.smashable && (typeof def.smashable !== 'function' || def.smashable(e))) smashEnt(e, def);
       else if (def.shove && e.shoveSer !== h.serial) shoveEnt(e);
     }
@@ -967,9 +986,12 @@
     // A lunge already running (Special, then the dash a step later) comes down to the dash speed at once, and so does the
     // speed still easing off a lunge: the pair never goes faster than the dash while it lasts.
     if (P.hb.speed > PU_SPEED) P.hb.speed = PU_SPEED;
-    if (P.vx > PU_SPEED) { P.vx = PU_SPEED; P.speedFrom = PU_SPEED; P.speedTo = PU_SPEED; P.blendStart = S.frame; P.blendLen = 1; }
+    if (Math.abs(P.vx) > PU_SPEED) P.vx = (P.vx < 0 ? -1 : 1) * PU_SPEED;
+    // The dash goes the way the brothers face when it starts and cannot be turned (SPEC, Movement rule 11).
+    P.easeF = 0;
     p.banked = 0; p.chain = 0; p.dashLeft = PU_DASH_F;
     S.hush.x -= PU_PUSH;
+    S.hush.slack += PU_PUSH;   // the leash gives way by as much, or it would pull the front straight back
     ev('purr-dash', { x: round3(P.x), pushKL: PU_PUSH, hushFrom: round3(hushFrom), hushX: round3(S.hush.x), durationS: PU.dashDurationS });
     playSfx('purr-dash');
     for (var i = 0; i < PURR_LISTEN.length; i++) PURR_LISTEN[i]({ x: P.x, durationS: PU.dashDurationS }, E);
@@ -979,7 +1001,7 @@
     var p = S.purr;
     if (p.dashLeft <= 0) return;
     p.dashLeft--;
-    if (p.dashLeft <= 0) { P.nextBlend = PU_EASE; ev('purr-dash-end', {}); }
+    if (p.dashLeft <= 0) { P.easeF = PU_EASE; ev('purr-dash-end', {}); }   // speed eases back over 0.4 s (audit)
   }
 
   function purrInfo() {
@@ -1018,21 +1040,35 @@
 
   function solidOverlapX(s) { return P.x + BODY_W * 0.5 > s.x0 + EPS && P.x - BODY_W * 0.5 < s.x1 - EPS; }
 
-  function updateSpeed(target) {
-    var f = S.frame;
-    if (f >= P.lockUntil && target !== P.speedTo) {
-      P.speedFrom = P.vx;
-      P.speedTo = target;
-      P.blendStart = f;
-      P.blendLen = P.grounded ? (target === RUN && P.speedFrom > RUN + EPS ? RELEASE_BLEND : GROUND_BLEND) : AIR_BLEND;
-      if (P.nextBlend > 0) { P.blendLen = P.nextBlend; P.nextBlend = 0; }   // the Purr Dash ease-out (audit: 0.4 s)
-    }
-    if (f >= P.lockUntil) {
-      // The input step is the first blend step, so full speed lands on the blendLen-th step (0.15 s for ground).
-      var p = (f - P.blendStart + 1) / P.blendLen;
-      if (p >= 1) P.vx = P.speedTo;
-      else { var q = 1 - (1 - p) * (1 - p); P.vx = P.speedFrom + (P.speedTo - P.speedFrom) * q; }
-    }
+  // One step of horizontal speed toward vt (signed KL/s). The size of the step depends on what the move is: speeding up,
+  // slowing down, turning round, or the Purr Dash easing out. All are constants per step (see the top of this file), so
+  // time to top speed, stop distance and turn-around are exact. In the air only speeding up and turning are scaled by
+  // airControlRatio; slowing down (letting go, or going from a run to a walk) bleeds at the air-release rate.
+  function moveToward(vx, vt) {
+    var grounded = P.grounded, rate;
+    var sameWay = vt === 0 || vx === 0 || (vx < 0) === (vt < 0);
+    if (P.easeF > 0 && sameWay && Math.abs(vx) > Math.abs(vt) + EPS) rate = (Math.abs(vx) - Math.abs(vt)) / P.easeF;
+    else if (vt === 0) rate = grounded ? D_RATE : R_RATE;
+    else if (!sameWay) rate = grounded ? T_RATE : T_RATE * AIR_CTRL;
+    else if (Math.abs(vt) > Math.abs(vx)) rate = grounded ? A_RATE : A_RATE * AIR_CTRL;
+    else rate = grounded ? D_RATE : R_RATE;
+    if (P.easeF > 0) P.easeF--;
+    var d = vt - vx;
+    if (d > rate) return vx + rate;
+    if (d < -rate) return vx - rate;
+    return vt;
+  }
+
+  // The stick, read once at the start of a step, before any press is handled (so a throw or a Headbutt on the same step
+  // goes the way the stick points). A dead zone (input.deadzone), then walk below the threshold and run from it. Keyboard
+  // and d-pad are digital (1.0), so they always run. No input stands still. The facing is the sign of the stick past the
+  // dead zone and is kept when it lets go (SPEC, Movement rules 1 and 2). It is not changed during a Headbutt (lunge,
+  // hit-stop and recover), a wall-kick lock or a Purr Dash.
+  function readStick() {
+    var ax = IN.axisX;
+    P.stickX = Math.abs(ax) > DEADZONE ? ax : 0;
+    P.stick = Math.abs(P.stickX);
+    if (P.stickX !== 0 && P.hb.ph === 0 && P.lockUntil <= S.frame && S.purr.dashLeft <= 0) P.facing = P.stickX > 0 ? 1 : -1;
   }
 
   function stepPlayer(jumpP, jumpH, specP, throwHeld, swapP, downP, swapH, purrP) {
@@ -1068,15 +1104,18 @@
     // Headbutt phases. A hit-stop step is spent standing still: only a buffered jump is kept.
     if (hbTick(jumpP)) return;
 
-    // target speed from input
-    var target;
-    if (P.hb.ph === 1) target = P.hb.speed;
-    else if (S.purr.dashLeft > 0) target = PU_SPEED;
-    else if (O.oneThumb) target = S.hush.chase ? SPRINT : RUN;
-    else if (IN.axisX > STICK) target = SPRINT;
-    else if (IN.axisX < -STICK) target = TROT;
-    else target = RUN;
-    if (!P.grounded && target < TROT) target = TROT;
+    var sx = P.stickX;
+    var vt;
+    if (P.hb.ph === 1) {
+      vt = P.hb.dir * P.hb.speed;
+    } else if (S.purr.dashLeft > 0) {
+      // The dash runs at 1.6 times top speed the way the brothers face. Holding back brakes to top speed, never below it,
+      // and never reverses.
+      vt = P.facing * PU_SPEED;
+      if (sx !== 0 && (sx > 0) !== (P.facing > 0)) vt = P.facing * RUN;
+    } else {
+      vt = sx === 0 ? 0 : (sx > 0 ? 1 : -1) * (Math.abs(sx) >= STICK ? RUN : WALK);
+    }
 
     // jump starts: buffer on the ground, coyote after a ledge, wall-kick against a wall
     if (jumpP) P.bufferUntil = f + BUFFER;
@@ -1088,7 +1127,7 @@
       var away = -P.wallSide * WK_AWAY;
       takeoff(V0, 'jump');
       P.vx = away;
-      P.speedFrom = away; P.speedTo = away; P.blendStart = f; P.blendLen = 1;
+      P.facing = away > 0 ? 1 : -1;   // the facing flips away on the kick frame (SPEC, Movement rule 5)
       P.lockUntil = f + WK_LOCK;
       P.fluttersLeft = FL_PER_AIRTIME;
       P.hbAirLeft = HB_PER_AIR;
@@ -1108,9 +1147,17 @@
 
     // horizontal speed and move
     var vxOld = P.vx;
-    updateSpeed(target);
+    if (P.hb.ph === 1) P.vx = vt;                   // the lunge is at full speed from its first step
+    else if (P.lockUntil <= f) P.vx = moveToward(P.vx, vt);   // the wall-kick lock holds the speed it started with
     var dxStep = (vxOld + P.vx) * 0.5 * DT;
     P.x += dxStep;
+    // Render-only memo: the stride phase for the run frames, and a skid (slowing or turning on the ground from at least
+    // skidSpeedFrac of top speed).
+    var av = Math.abs(P.vx), avOld = Math.abs(vxOld);
+    P.phase += av * DT * 12 / RUN;
+    if (av < avOld - EPS || vxOld * P.vx < 0) { if (!P.skidOn) { P.skidOn = true; P.skidPeak = avOld; } }
+    else { P.skidOn = false; P.skidPeak = av; }
+    P.skid = P.grounded && P.skidOn && P.hb.ph === 0 && S.purr.dashLeft <= 0 && P.skidPeak >= SKID_FRAC * RUN - EPS;
 
     // horizontal push-out against solids the body overlaps
     var prevX = P.x - dxStep, bonked = null;
@@ -1119,15 +1166,23 @@
       if (!s.solid || s.hidden || s.x0 === undefined) continue;
       if (!(P.y + BODY_H > s.y0 + EPS && P.y < s.y1 - EPS)) continue;
       if (!solidOverlapX(s)) continue;
+      // Pushed out of a solid's near side: the speed into it is gone (so a wall reads as standing, not as running on the spot).
+      var sk = K[s.k];
       if (prevX + BODY_W * 0.5 <= s.x0 + EPS) {
         P.x = s.x0 - BODY_W * 0.5;
+        if (P.vx > 0) P.vx = 0;
         // A shoveable solid never bonks the lunge (SPEC "Headbutt"): it is the thing being shoved. The lunge is faster
         // than a shoved object, so the head catches it up; the push-out above holds the player behind it and the lunge
         // runs its full steps. Only a solid that is neither smashable nor shoveable ends the lunge.
-        var sk = K[s.k];
-        if (!bonked && !(sk && sk.shove)) bonked = s;
-      } else if (prevX - BODY_W * 0.5 >= s.x1 - EPS) P.x = s.x1 + BODY_W * 0.5;
+        if (!bonked && !(sk && sk.shove) && P.hb.ph === 1 && P.hb.dir > 0) bonked = s;
+      } else if (prevX - BODY_W * 0.5 >= s.x1 - EPS) {
+        P.x = s.x1 + BODY_W * 0.5;
+        if (P.vx < 0) P.vx = 0;
+        if (!bonked && !(sk && sk.shove) && P.hb.ph === 1 && P.hb.dir < 0) bonked = s;
+      }
     }
+    // The level starts at x 0: there is nothing to walk back into.
+    if (P.x < BODY_W * 0.5) { P.x = BODY_W * 0.5; if (P.vx < 0) P.vx = 0; }
     // A lunge step is spent; a solid that stopped it ends the lunge.
     if (P.hb.ph === 1) { P.hb.left--; if (bonked) hbBonk(bonked); }
 
@@ -1279,14 +1334,21 @@
     }
   }
 
-  // Hush: creeps from the left, faster in the last 35 s, freezes with pauseHush.
+  // Hush: creeps from the left at hush.creepKLs, on a leash of hush.maxBehindKL, faster (chaseKLs) in a marked chase, frozen by pauseHush.
   function updateHush() {
     if (!S.hush.chase && P.x >= S.chaseX) {
       S.hush.chase = true;
       S.hush.x = Math.max(S.hush.x, P.x - HUSH.chaseGapKL);
       playTrack(S.music.chase || S.music.main, true);
     }
-    if (!O.pauseHush) S.hush.x += (S.hush.chase ? HUSH.chaseKLs : HUSH.creepKLs) * DT;
+    if (!O.pauseHush) {
+      S.hush.x += (S.hush.chase ? HUSH.chaseKLs : HUSH.creepKLs) * DT;
+      // The leash: the front is never more than maxBehindKL behind the player (plus the Purr Dash pushes banked since
+      // the last night-light), so standing still is punished the same way anywhere in the level. Pause Hush freezes the
+      // creep and the leash together.
+      var near = P.x - (LEASH + S.hush.slack);
+      if (S.hush.x < near) S.hush.x = near;
+    }
     // Hiss: a sound cue only. It sounds once when the chase starts and once when the Hush gets close.
     if (!S.hissed && (S.hush.chase || P.x - S.hush.x <= HUSH.hissWithinKL)) {
       S.hissed = true;
@@ -1334,7 +1396,8 @@
     var scriptDigY = (script.mask & M_DOWN) ? 1 : 0;
     var cy = [dev.gpY, dev.touchDown, script.axisY !== null ? script.axisY : 0, scriptDigY, (dev.kb & M_DOWN) ? 1 : 0];
     for (c = 0; c < cy.length; c++) if (Math.abs(cy[c]) > Math.abs(axY)) axY = cy[c];
-    if (axX > STICK) mask |= M_RIGHT; else if (axX < -STICK) mask |= M_LEFT;
+    // Left and Right are set by any push past the dead zone; walk and run is decided from the stick value itself.
+    if (axX > DEADZONE) mask |= M_RIGHT; else if (axX < -DEADZONE) mask |= M_LEFT;
     if (axY >= POUNCE_MIN) mask |= M_DOWN;
     // ArrowUp is Up; it jumps too unless X is held (X + Up is the lob).
     if ((mask & M_UP) && !(mask & M_THROW)) mask |= M_JUMP;
@@ -1399,6 +1462,7 @@
     var downP = downNow && !S.prevDown;
     S.prevDown = downNow;
 
+    readStick();
     if (throwP && P.carry >= 0) throwCarried(IN.throwDir);
 
     updateEntities();
@@ -1409,6 +1473,7 @@
     updateHush();
     touchEntities();
     updateRider();
+    updateCamera();
 
     if (P.pounce === 3 && P.pounceF <= 0) P.pounce = 0;
 
@@ -1443,10 +1508,13 @@
   }
 
   // ---------- state for tests ----------
+  // What lies ahead of the player: the way the brothers face, within ahead.rangeKL. Facing right it is everything from
+  // the player's x to the right, nearest first (the order of the level); facing left it is everything to the left,
+  // nearest first. Each row's x is its left edge either way.
   function aheadList() {
     var out = [];
-    var px = P.x;
-    var lim = px + AHEAD_RANGE;
+    var px = P.x, dir = P.facing;
+    var lim = dir > 0 ? px + AHEAD_RANGE : px - AHEAD_RANGE;
     var floors = [];
     for (var i = 0; i < S.ents.length; i++) {
       var e = S.ents[i];
@@ -1455,15 +1523,17 @@
       var def = K[e.k];
       var kind = def && def.ahead ? (typeof def.ahead === 'function' ? def.ahead(e) : def.ahead) : null;
       if (!kind) continue;
-      if (e.x0 > lim || e.x1 < px) continue;
+      if (dir > 0 ? (e.x0 > lim || e.x1 < px) : (e.x1 < lim || e.x0 > px)) continue;
       out.push({ x: round3(e.x0), kind: kind, width: round3(e.x1 - e.x0), top: round3(e.y1) });
     }
     floors.sort(function (a, b) { return a.x0 - b.x0; });
     for (var j = 0; j + 1 < floors.length; j++) {
       var gx0 = floors[j].x1, gx1 = floors[j + 1].x0;
-      if (gx1 - gx0 > EPS && gx0 <= lim && gx1 >= px) out.push({ x: round3(gx0), kind: 'gap', width: round3(gx1 - gx0), top: 0 });
+      if (!(gx1 - gx0 > EPS)) continue;
+      if (dir > 0 ? (gx0 <= lim && gx1 >= px) : (gx1 >= lim && gx0 <= px)) out.push({ x: round3(gx0), kind: 'gap', width: round3(gx1 - gx0), top: 0 });
     }
-    out.sort(function (a, b) { return a.x - b.x; });
+    if (dir > 0) out.sort(function (a, b) { return a.x - b.x; });
+    else out.sort(function (a, b) { return (b.x + b.width) - (a.x + a.width); });
     return out;
   }
 
@@ -1473,7 +1543,7 @@
       pause: !!(IN.mask & M_PAUSE), purr: !!(IN.mask & M_PURR), axisX: IN.axisX, axisY: IN.axisY };
     if (!S) return { t: 0, screen: optOpen ? 'options' : ui, level: { id: null, length: 0 }, player: null, hush: null,
       cogs: 0, ribbons: 0, checkpoint: null, hits: 0, held: null, thrown: [], options: optsCopy(), events: EVTS,
-      ahead: [], input: inp, cleared: false, results: null, purr: null };
+      ahead: [], input: inp, cleared: false, results: null, purr: null, camera: null };
     var held = null;
     if (P.carry >= 0) { var hb = S.ents[P.carry]; held = { id: hb.id, kind: hb.k }; }
     var thrown = [];
@@ -1492,12 +1562,16 @@
         x: round3(P.x), y: round3(P.y), vx: round3(P.vx), vy: round3(P.vy), grounded: P.grounded,
         airtime: round3(P.airtime), leader: P.leader, together: P.rider === 'together', fluttersLeft: P.fluttersLeft, headbuttsLeft: P.hbAirLeft,
         dazed: P.rider !== 'together', apexY: round3(P.apexY), apexT: round3(P.apexT),
+        facing: P.facing < 0 ? 'left' : 'right', dir: P.facing,
+        gait: P.stick === 0 ? 'idle' : (P.stick >= STICK ? 'run' : 'walk'), stick: round3(P.stick), skid: P.skid,
         width: BODY_W, height: BODY_H, pounce: P.pounce, flutter: P.flut,
         action: P.pounce !== 0 ? 'pounce' : (P.hb.ph !== 0 ? 'headbutt' : (P.flut !== 0 ? 'flutter' : 'none')),
         headbutt: hbInfo()
       },
       purr: purrInfo(),
-      hush: { x: round3(S.hush.x), active: S.hush.chase },
+      hush: { x: round3(S.hush.x), active: S.hush.chase, gap: round3(P.x - S.hush.x), slack: round3(S.hush.slack) },
+      camera: { x: round3(view.camX), lead: round3(view.lead), facing: view.camFacing > 0 ? 'right' : 'left',
+        aheadKL: round3((view.camFacing > 0 ? 1 - view.lead : view.lead) * VIEW_W) },
       cogs: S.cogs,
       ribbons: S.ribbons,
       cogTotal: S.cogTotal,
@@ -1520,7 +1594,10 @@
 
   // ---------- rendering ----------
   var cv = null, g = null;
-  var view = { sc: 1, camX: 0, camBottom: 0, w: 1, h: 1, dpr: 1, lead: CAM.leadRun, vh: VIEW_W,
+  // lead: where the player stands across the view, as a fraction of its width from the LEFT edge. camFacing is the
+  // facing the camera is framed for (it follows the player's facing after turnHoldS); leadS is the time the current ease takes.
+  var view = { sc: 1, camX: 0, camBottom: 0, w: 1, h: 1, dpr: 1, lead: 1 - CAM.leadAheadFrac, vh: VIEW_W,
+    camFacing: 1, faceHold: 0, leadS: CAM.leadEaseS, chaseWas: false,
     airWas: false, landF: -999 };   // render-only memo: the last landing frame, for the rider_land pose
 
   // ---------- art: sliced sprites (art.js manifest) ----------
@@ -1650,8 +1727,12 @@
     if (P.pounce) return 'pair_headbutt';
     if (!P.grounded) return 'button_glide';
     if (f - view.landF < LAND_FRAMES) return 'rider_land';
-    if (P.vx >= SPRINT - EPS) return 'pair_dash';
-    return RUN_POSES[Math.floor(f * 12 / FPS) % 4];   // 12 frames a second of sim time
+    if (S.purr.dashLeft > 0) return 'pair_dash';
+    // No walk, idle or skid art yet: a skid shows the landing squash, standing shows the first run frame, and a walk
+    // and a run cycle the run frames at a rate that follows the speed (12 frames a second at top speed).
+    if (P.skid) return 'rider_land';
+    if (Math.abs(P.vx) < EPS) return RUN_POSES[0];
+    return RUN_POSES[Math.floor(P.phase) % 4];
   }
 
   // Landing memo: runs once per rendered frame, after the camera. Touchdown is an air-to-ground edge.
@@ -1673,13 +1754,32 @@
     view.vh = cv.height / view.sc;
   }
 
+  // The camera leads in the facing direction: leadAheadFrac of the view lies ahead of the player (SPEC, Camera). Facing
+  // right the player stands 1 - leadAheadFrac from the left edge, facing left leadAheadFrac from it. A marked chase holds
+  // the 50/50 frame and ignores the facing.
+  function camTargetLead() {
+    if (S.hush.chase) return CAM.chaseLead;
+    return view.camFacing > 0 ? 1 - CAM.leadAheadFrac : CAM.leadAheadFrac;
+  }
+
+  // A new run or a restart puts the frame where it belongs at once: no pan from the old position.
+  function resetCamera() {
+    view.camFacing = P.facing; view.faceHold = 0; view.chaseWas = !!S.hush.chase; view.leadS = CAM.leadEaseS;
+    view.lead = camTargetLead();
+    view.camX = P.x - view.lead * VIEW_W;
+  }
+
+  // Runs in the fixed step, so the frame follows the game-speed assist and a test reads the same camera every time.
   function updateCamera() {
     if (!S || !P) return;
-    var target = CAM.leadRun;
-    if (P.vx >= SPRINT - EPS) target = CAM.leadSprint;
-    else if (P.vx <= TROT + EPS) target = CAM.leadTrot;
-    if (S.hush.chase) target = CAM.chaseLead;
-    var k = 1 - Math.exp(-DT * EASE_LOG / Math.max(EPS, CAM.leadEaseS));
+    // The lead mirrors only once the new facing has been held turnHoldS (so quick taps back do not swing the frame), then
+    // pans over turnPanS. Standing still keeps the last facing's lead.
+    if (P.facing === view.camFacing) view.faceHold = 0;
+    else if (++view.faceHold >= TURN_HOLD_F) { view.camFacing = P.facing; view.faceHold = 0; view.leadS = CAM.turnPanS; }
+    var chase = !!S.hush.chase;
+    if (chase !== view.chaseWas) { view.chaseWas = chase; view.leadS = CAM.leadEaseS; }
+    var target = camTargetLead();
+    var k = 1 - Math.exp(-DT * EASE_LOG / Math.max(EPS, view.leadS));
     view.lead += (target - view.lead) * k;
     view.camX = P.x - view.lead * VIEW_W;
     var base = -GROUND_FRAC * view.vh;
@@ -1840,7 +1940,7 @@
     // Streaks behind, ink-edged gold bars; their length is fixed so a dash reads the same every frame.
     g.lineCap = 'round';
     for (var i = 0; i < 4; i++) {
-      var yy = P.y + 0.25 + i * 0.32, len = 1.6 + (i % 2) * 0.8, x1 = P.x - 0.6 - (i % 2) * 0.3;
+      var yy = P.y + 0.25 + i * 0.32, len = (1.6 + (i % 2) * 0.8) * P.facing, x1 = P.x - P.facing * (0.6 + (i % 2) * 0.3);
       g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.14);
       g.beginPath(); g.moveTo(x1, yy); g.lineTo(x1 - len, yy); g.stroke();
       g.strokeStyle = '#ffd27a'; g.lineWidth = inkW(view.sc * 0.07);
@@ -1869,7 +1969,16 @@
   };
   var BOBBIN_BOX_H = 1.0;   // Bobbin's own box, in KL: his placeholder reaches 1.0 (the thimble top)
 
+  // The sprites and placeholders are drawn facing right; facing left mirrors them about the player's x.
   function drawPlayer() {
+    if (P.facing >= 0) { drawPlayerBody(); return; }
+    g.save();
+    g.translate(P.x, 0); g.scale(-1, 1); g.translate(-P.x, 0);
+    drawPlayerBody();
+    g.restore();
+  }
+
+  function drawPlayerBody() {
     var lw = inkW(view.sc * 0.09);
     var x = P.x, y = P.y;
     var bobbinX = P.rider === 'together' ? x - 0.32 : x - 1.3;
@@ -2058,7 +2167,7 @@
   function renderFrame() {
     if (!cv) return;
     g.setTransform(1, 0, 0, 1, 0, 0);
-    if (S) { updateCamera(); refreshTouchLabels(); }
+    if (S) refreshTouchLabels();
     drawBackground();
     if (S) {
       noteLanding();
@@ -2303,9 +2412,6 @@
     } else if (k === 'leftHanded') {
       O.leftHanded = !O.leftHanded;
       applyLeftHanded();
-    } else if (k === 'oneThumb') {
-      O.oneThumb = !O.oneThumb;
-      dom.touch.classList.toggle('onethumb', O.oneThumb);
     } else {
       O[k] = !O[k];
     }
@@ -2747,7 +2853,6 @@
     resize();
     window.addEventListener('resize', function () { resize(); });
     dom.touch.classList.toggle('lefty', !!O.leftHanded);
-    dom.touch.classList.toggle('onethumb', !!O.oneThumb);
     var rawLevel = qp.get('level');
     var wantLevel = /^\d{1,2}$/.test(rawLevel || '') ? parseInt(rawLevel, 10) : 0;
     if (wantLevel >= 1 && isPlayable(wantLevel)) beginRun(wantLevel);

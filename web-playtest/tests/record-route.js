@@ -8,6 +8,8 @@
 //
 // The bot reads BB.state() each step, picks inputs, calls BB.setInput, then BB.advance(1). Deaths and
 // restarts are part of the route: the bot keeps playing from the last night-light.
+// Movement is manual (the game is not an auto-runner): the bot holds Right (full stick, so it runs at runKLs) from the
+// first step to the clear, and jumps, swaps and flutters on top of that, exactly as a player holding the stick would.
 
 const path = require('path');
 const fs = require('fs');
@@ -33,7 +35,6 @@ const DEFAULT_CFG = {
   flutVy: 1.0,      // press flutter when |vy| is at most this (near the apex)
   tail: TAIL,       // frames kept after the clear
   swapDist: 3,      // KL before a long gap to swap so Bobbin leads
-  sprintDist: 0,    // KL before a long gap to hold right (sprint); 0 = off
   throwOnce: true, // throw the first held object forward once, to exercise the throw (not a lob)
   throwVy: 2,      // throw in the air while rising faster than this (KL/s), so the spawn clears the pickup box
 };
@@ -68,7 +69,7 @@ function routeChunk({ frames, cfg }) {
     if (M.cleared && M.tailLeft <= 0) break;
     const st = BB.state();
     const p = st.player;
-    const input = { ...NONE };
+    const input = { ...NONE, right: !M.cleared };   // hold Right (run) until the clear
     if (M.cleared) { M.tailLeft--; }
     else if (cfg.throwOnce && !M.threwOnce && st.held && !p.grounded && p.vy > cfg.throwVy) {
       // One deliberate forward throw of the first held object. Its sfx and throw event exercise the throw path.
@@ -78,9 +79,8 @@ function routeChunk({ frames, cfg }) {
     else if (p.grounded) {
       M.flight = null;               // landed (or never left): the flight is over
       M.jumpLeft = 0;
-      // Long gap ahead: swap once so Bobbin leads (the flutter needs him), and optionally sprint.
-      const gap = st.ahead.find((o) => isLongGap(o) && o.x - p.x >= 0 && o.x - p.x <= Math.max(cfg.sprintDist, cfg.swapDist));
-      if (gap && cfg.sprintDist > 0 && gap.x - p.x <= cfg.sprintDist) input.right = true;
+      // Long gap ahead: swap once so Bobbin leads (the flutter needs him).
+      const gap = st.ahead.find((o) => isLongGap(o) && o.x - p.x >= 0 && o.x - p.x <= cfg.swapDist);
       if (gap && p.leader !== 'bobbin' && gap.x - p.x <= cfg.swapDist && M.frame - M.lastSwapFrame > 60) {
         input.swap = true; M.lastSwapFrame = M.frame;
       }

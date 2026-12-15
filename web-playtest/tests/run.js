@@ -34,7 +34,7 @@ const ROUTE_TIMEOUT_MS = 480000; // route replays: up to 5 min of steps each, se
 // SPEC "Acceptance tests" tolerances.
 const APEX_TOL = 0.03; // KL
 const TIME_TOL = 0.01; // s
-const SPEED_TOL = 0.05; // KL/s, for run, trot and sprint (SPEC Acceptance test 2).
+const SPEED_TOL = 0.05; // KL/s, for run and walk (SPEC Acceptance test 2).
 // SPEC "Jump" table, simulated at 60 Hz with trapezoidal integration (tuning/simulate_jump.py).
 const JUMP = {
   floatOn: { apex: 3.54, tApex: 0.433, air: 0.783, frames: 47 },
@@ -309,39 +309,40 @@ async function t01(browser) {
   return checkAll(items);
 }
 
-// 2. Run 5.0, trot 3.5, sprint 6.5 after 0.5 s.
+// 2. Manual movement speeds: run 5.0 with the stick at full, walk 2.5 with it between the dead zone and 0.5, each 0.5 s
+// after the input; no input stands still; Left runs the other way. (Rewritten from the auto-run test "run 5.0, trot 3.5,
+// sprint 6.5": the intent, that the speed the player gets matches tuning, is kept; the speed states are gone.)
 async function t02(browser) {
   const { page } = await newGame(browser);
   const m = await page.evaluate(({ NONE }) => {
     const settle = (n) => { for (let i = 0; i < n; i++) BB.advance(1); };
-    const vx = () => BB.state().player.vx;
+    const R = BB.tuning.run;
+    const st = () => BB.state().player;
     const ev0 = BB.events.length;
-    // The level opens with a slow auto-walk that may not be skippable through the contract, so
-    // wait (up to 900 steps) for vx to reach run speed before measuring. Report where it got there.
-    let reachedAt = -1;
-    for (let i = 1; i <= 900; i++) {
-      BB.advance(1);
-      if (Math.abs(vx() - 5.0) <= 0.05) { reachedAt = i; break; }
-    }
-    settle(30); // 0.5 s after the last input change, as the contract measures
-    const run = vx();
-    const tRun = BB.state().t;
-    BB.setInput({ ...NONE, left: true }); settle(30);
-    const trot = vx();
-    BB.setInput({ ...NONE }); settle(60);
+    settle(2);                                    // the run starts on the first step (state() reads 0 before it)
+    const x0 = st().x;
+    settle(30);                                   // no input: stands still
+    const idle = { vx: st().vx, dx: st().x - x0, gait: st().gait };
     BB.setInput({ ...NONE, right: true }); settle(30);
-    const sprint = vx();
+    const run = { vx: st().vx, gait: st().gait, t: BB.state().t };
+    BB.setInput({ ...NONE }); settle(30);
+    const stopped = st().vx;
+    BB.setInput({ ...NONE, axisX: 0.3 }); settle(30);
+    const walk = { vx: st().vx, gait: st().gait, stick: st().stick };
+    BB.setInput({ ...NONE }); settle(30);
+    BB.setInput({ ...NONE, right: true }); settle(30);
+    BB.setInput({ ...NONE, left: true }); settle(30);
+    const left = { vx: st().vx, facing: st().facing };
     BB.setInput({ ...NONE }); settle(30);
     const bad = BB.events.slice(ev0).filter((e) => e.type === 'hit' || e.type === 'restart').length;
-    return { reachedAt, run, tRun, trot, sprint, bad };
+    return { R, idle, run, stopped, walk, left, bad };
   }, { NONE });
   return checkAll([
-    { ok: m.reachedAt > 0, msg: m.reachedAt > 0
-      ? `reached run speed after ${m.reachedAt} steps (${(m.reachedAt / 60).toFixed(2)} s)`
-      : 'vx never reached run speed 5.0 within 900 steps; the opening walk may be slower than run speed' },
-    { ok: Math.abs(m.run - 5.0) <= SPEED_TOL, msg: `run ${m.run.toFixed(3)} KL/s at t=${m.tRun.toFixed(2)} s (5.0 ±0.05)` },
-    { ok: Math.abs(m.trot - 3.5) <= SPEED_TOL, msg: `trot ${m.trot.toFixed(3)} KL/s (3.5 ±0.05, 0.5 s after Left)` },
-    { ok: Math.abs(m.sprint - 6.5) <= SPEED_TOL, msg: `sprint ${m.sprint.toFixed(3)} KL/s (6.5 ±0.05, 0.5 s after Right)` },
+    { ok: m.idle.vx === 0 && Math.abs(m.idle.dx) < 1e-9 && m.idle.gait === 'idle', msg: `no input for 0.5 s: vx ${m.idle.vx}, moved ${m.idle.dx.toFixed(4)} KL, gait ${m.idle.gait} (stands still)` },
+    { ok: Math.abs(m.run.vx - m.R.runKLs) <= SPEED_TOL && m.run.gait === 'run', msg: `run ${m.run.vx.toFixed(3)} KL/s at t=${m.run.t.toFixed(2)} s (${m.R.runKLs} ±0.05, 0.5 s after Right), gait ${m.run.gait}` },
+    { ok: m.stopped === 0, msg: `0.5 s after letting go: vx ${m.stopped}` },
+    { ok: Math.abs(m.walk.vx - m.R.walkKLs) <= SPEED_TOL && m.walk.gait === 'walk' && m.walk.stick === 0.3, msg: `walk ${m.walk.vx.toFixed(3)} KL/s (${m.R.walkKLs} ±0.05, 0.5 s after the stick at 0.3), gait ${m.walk.gait}, stick ${m.walk.stick}` },
+    { ok: Math.abs(m.left.vx + m.R.runKLs) <= SPEED_TOL && m.left.facing === 'left', msg: `Left: ${m.left.vx.toFixed(3)} KL/s, facing ${m.left.facing} (${-m.R.runKLs} ±0.05)` },
     { ok: m.bad === 0, msg: `${m.bad} hit/restart during the speed windows` },
   ]);
 }
@@ -365,11 +366,12 @@ async function t04(browser) {
   return checkAll(jumpItems('hop', raw, JUMP.hop));
 }
 
-// Walk off a ledge with no input, press jump N steps after the first airborne step.
+// Run off a ledge (Right held), press jump N steps after the first airborne step.
 async function coyoteProbe(browser, N) {
   const { page } = await newGame(browser);
   return page.evaluate(({ N, NONE }) => {
-    BB.setInput({ ...NONE });
+    const GO = { ...NONE, right: true };            // manual movement: hold Right to run off the ledge
+    BB.setInput(GO);
     let prev = BB.state().player.grounded;
     let off = -1;
     for (let i = 1; i <= 900; i++) {
@@ -382,12 +384,12 @@ async function coyoteProbe(browser, N) {
     for (let k = 1; k < N; k++) BB.advance(1);
     // A jump counts if the player is airborne and rising on the press step or either of the two
     // after it, so a one-step input latency does not hide it.
-    BB.setInput({ ...NONE, jump: true });
+    BB.setInput({ ...GO, jump: true });
     BB.advance(1);
     let st = BB.state().player;
     let rising = !st.grounded && st.vy > 0;
     const vy0 = st.vy;
-    BB.setInput({ ...NONE });
+    BB.setInput(GO);
     for (let k = 0; k < 2; k++) {
       BB.advance(1);
       st = BB.state().player;
@@ -641,7 +643,7 @@ async function t09(browser) {
 // 10. Hush contact (SPEC line 261). The recorded route never gets caught by the Hush, and its only early
 // hit is the scripted Dust Bunny bonk (SPEC line 111: it cannot restart). So the test takes the route up
 // to the first active Hush frame (a prefix of the same log, which replays the same steps), then drives
-// Bobbin with a bot: Left (trot) and a jump when `ahead` shows an obstacle within 2.2 KL (SPEC line 215).
+// Bobbin with a bot: the stick at 0.3 (a walk, 2.5 KL/s, slower than the chase) and a jump when `ahead` shows an obstacle within 2.2 KL (SPEC line 215).
 // Assists are off. The bot is the only input from there on; the Hush catches it.
 async function t10(browser) {
   const route = loadRoute();
@@ -665,7 +667,7 @@ async function t10(browser) {
       if (obstacle && p.grounded && jumpLeft === 0) jumpLeft = 12;
       const jump = jumpLeft > 0;
       if (jumpLeft > 0) jumpLeft--;
-      BB.setInput({ ...NONE, left: true, jump });
+      BB.setInput({ ...NONE, axisX: 0.3, jump });
       BB.advance(1);
       steps = i;
       const st = BB.state();
@@ -741,7 +743,7 @@ async function speedRun(browser, pct) {
   return page.evaluate(({ pct, NONE }) => {
     const cur = BB.options().gameSpeed;
     BB.options({ gameSpeed: cur > 1 ? pct : pct / 100 });
-    BB.setInput({ ...NONE });
+    BB.setInput({ ...NONE, right: true });   // hold Right: the brothers run at top speed
     for (let i = 0; i < 60; i++) BB.advance(1);
     const t0 = BB.state().t;
     const x0 = BB.state().player.x;
@@ -770,9 +772,9 @@ async function t12(browser) {
   const items = [];
   const s100 = await speedRun(browser, 100);
   const s50 = await speedRun(browser, 50);
-  // The 5.0 KL/s figure is not part of SPEC item 12 and the level may still be in its intro walk,
-  // so it is reported only. The ratio is the test; a zero distance is a failure, not a pass.
-  items.push({ ok: true, msg: `info: 100% moved ${s100.dx.toFixed(3)} KL in 1 s (run speed is 5.0 in test 2, not here)` });
+  // The speed itself is test 2 and test 51; here the ratio is the test, and a zero distance is a failure, not a pass.
+  // With Right held the brothers run at runKLs, so dt unchanged means the same speed in KL/s of game time: 5.0 and 2.5.
+  items.push({ ok: Math.abs(s100.dx - 5.0) <= 0.05, msg: `100%: moved ${s100.dx.toFixed(3)} KL in 1 s (run speed 5.0)` });
   items.push({ ok: s100.dx > 0.5, msg: `100%: player moved ${s100.dx.toFixed(3)} KL in 1 s (want > 0.5)` });
   items.push({ ok: Math.abs(s50.dx - s100.dx / 2) <= 0.05, msg: `50%: moved ${s50.dx.toFixed(3)} KL (half of 100%: ${(s100.dx / 2).toFixed(3)})` });
   items.push({ ok: Math.abs(s50.dt - 0.5) <= 0.01, msg: `50%: state.t advanced ${s50.dt.toFixed(3)} s for tickSeconds(1) (want 0.5)` });
@@ -794,7 +796,7 @@ async function t12(browser) {
 async function t13(browser) {
   const { page } = await newGame(browser);
   const vis = (id) => page.locator(`[data-testid="${id}"]`).isVisible();
-  await page.evaluate(({ NONE }) => { BB.setInput({ ...NONE }); BB.advance(60); }, { NONE });
+  await page.evaluate(({ NONE }) => { BB.setInput({ ...NONE, right: true }); BB.advance(60); }, { NONE });   // run right, so a restart shows as x falling back
   await page.keyboard.down('p');
   await page.evaluate(() => BB.advance(2));
   await page.keyboard.up('p');
@@ -840,7 +842,9 @@ async function t13(browser) {
   ]);
 }
 
-// 14. Multi-touch: sprint drag on touch-left, then jump on btn-jump with a second finger.
+// 14. Multi-touch: a thumb slide on touch-left moves (a short slide walks, a full slide runs), then a second finger jumps on
+// btn-jump while the slide is held. (Rewritten from "sprint drag plus jump": the drag no longer sprints; its deflection picks
+// walk or run. The floating stick of the Controls task will replace the slide; this test then moves with it.)
 async function t14(browser) {
   const { page, ctx } = await newGame(browser);
   await page.evaluate(({ NONE }) => { BB.setInput({ ...NONE }); BB.advance(60); }, { NONE });
@@ -848,17 +852,23 @@ async function t14(browser) {
   const lb = await page.locator('[data-testid="touch-left"]').boundingBox();
   const jb = await page.locator('[data-testid="btn-jump"]').boundingBox();
   if (!lb || !jb) return fail('touch-left or btn-jump has no box (touch layer hidden?)');
+  const tun = await page.evaluate(() => ({ run: BB.tuning.run, span: BB.tuning.touch.slideSpanFrac }));
+  const spanPx = lb.width * tun.span;          // the slide that is a full deflection
   const lx = lb.x + lb.width * 0.3;
   const ly = lb.y + lb.height * 0.5;
-  const rx = lb.x + lb.width * 0.9;
+  const rx = lx + spanPx * 1.4;                  // past a full deflection
+  const midX = lx + spanPx * 0.35;               // 0.35: above the dead zone, under the walk-to-run step
   const jx = jb.x + jb.width / 2;
   const jy = jb.y + jb.height / 2;
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: lx, y: ly, id: 1 }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: midX, y: ly, id: 1 }] });
+  await page.evaluate(() => BB.advance(30));
+  const walk = await page.evaluate(() => { const s = BB.state(); return { vx: s.player.vx, gait: s.player.gait, stick: s.player.stick, grounded: s.player.grounded }; });
   for (let i = 1; i <= 10; i++) {
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: lx + ((rx - lx) * i) / 10, y: ly, id: 1 }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: midX + ((rx - midX) * i) / 10, y: ly, id: 1 }] });
   }
   await page.evaluate(() => BB.advance(30));
-  const sprint = await page.evaluate(() => { const s = BB.state(); return { vx: s.player.vx, grounded: s.player.grounded, held: s.held }; });
+  const run = await page.evaluate(() => { const s = BB.state(); return { vx: s.player.vx, gait: s.player.gait, grounded: s.player.grounded, held: s.held }; });
   await cdp.send('Input.dispatchTouchEvent', {
     type: 'touchStart',
     touchPoints: [{ x: rx, y: ly, id: 1 }, { x: jx, y: jy, id: 2 }],
@@ -868,41 +878,46 @@ async function t14(browser) {
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await page.evaluate(({ NONE }) => { BB.setInput({ ...NONE }); BB.advance(2); }, { NONE });
   return checkAll([
-    { ok: Math.abs(sprint.vx - 6.5) <= SPEED_TOL && sprint.grounded, msg: `drag alone: vx ${sprint.vx.toFixed(3)} (6.5), grounded ${sprint.grounded}` },
-    { ok: both.grounded === false && both.airtime > 0, msg: `drag + jump finger: airborne (grounded ${both.grounded}, airtime ${both.airtime})` },
-    { ok: Math.abs(both.vx - 6.5) <= SPEED_TOL, msg: `drag still held: vx ${both.vx.toFixed(3)} (6.5)` },
+    { ok: Math.abs(walk.vx - tun.run.walkKLs) <= SPEED_TOL && walk.gait === 'walk' && walk.grounded, msg: `short slide (stick ${walk.stick}): vx ${walk.vx.toFixed(3)} (walk ${tun.run.walkKLs}), gait ${walk.gait}` },
+    { ok: Math.abs(run.vx - tun.run.runKLs) <= SPEED_TOL && run.gait === 'run' && run.grounded, msg: `full slide: vx ${run.vx.toFixed(3)} (run ${tun.run.runKLs}), gait ${run.gait}` },
+    { ok: both.grounded === false && both.airtime > 0, msg: `slide + jump finger: airborne (grounded ${both.grounded}, airtime ${both.airtime})` },
+    { ok: Math.abs(both.vx - tun.run.runKLs) <= SPEED_TOL, msg: `slide still held: vx ${both.vx.toFixed(3)} (${tun.run.runKLs})` },
     { ok: true, msg: `held after both fingers: ${JSON.stringify(both.held)} (shape not documented; checked via vx and airborne state)` },
   ]);
 }
 
-// 15. Gamepad: A jumps; left stick X 0.8 sprints. Live mode (real time), pad mocked before load.
+// 15. Gamepad: A jumps; the left stick walks from the dead zone to 0.5 and runs from 0.5. Live mode (real time), pad mocked
+// before load. (Rewritten from "left stick X 0.8 sprints": the stick no longer sprints, it picks walk or run.)
 async function t15(browser) {
   const { page } = await newGame(browser, { init: PAD_INIT });
   await connectPad(page);
   await page.evaluate(() => BB.live(true));
   await page.waitForFunction(() => BB.state().player.grounded, null, { timeout: 5000 });
+  const tun = await page.evaluate(() => JSON.parse(JSON.stringify({ run: BB.tuning.run, dz: BB.tuning.input.deadzone })));
   await setPad(page, { a: true });
   const air = await page.waitForFunction(() => { const s = BB.state().player; return s.grounded ? false : { vy: s.vy }; }, null, { timeout: 2000 })
     .then((h) => h.jsonValue()).catch(() => null);
   await setPad(page, {});
   await page.waitForFunction(() => BB.state().player.grounded, null, { timeout: 5000 }).catch(() => {});
-  // SPEC speed state: stick right beyond 0.5 sprints (6.5 KL/s), otherwise runs (5.0 KL/s).
-  // Each reading is taken 0.5 s after the stick moves, once the ground blend has settled.
+  // Stick right inside the dead zone stands still; from the dead zone to the threshold walks; from the threshold runs.
+  // Each reading is taken 0.5 s after the stick moves, once the speed has settled.
   const readAt = async (x) => {
     const t0 = await page.evaluate(() => BB.state().t);
     await setPad(page, { x });
     await page.waitForFunction((t0) => BB.state().t - t0 >= 0.5, t0, { timeout: 5000 });
-    return page.evaluate(() => BB.state().player.vx);
+    return page.evaluate(() => { const p = BB.state().player; return { vx: p.vx, gait: p.gait }; });
   };
-  const vxRun = await readAt(0.4);
-  const vxSprint06 = await readAt(0.6);
-  const vx = await readAt(0.8);
+  const dead = await readAt(tun.dz * 0.6);
+  const walk = await readAt(0.4);
+  const run06 = await readAt(0.6);
+  const run08 = await readAt(0.8);
   await setPad(page, {});
   return checkAll([
     { ok: air !== null && air.vy > 0, msg: `button A: ${air ? `airborne, vy ${air.vy.toFixed(2)}` : 'no jump within 2 s'}` },
-    { ok: Math.abs(vxRun - 5.0) <= SPEED_TOL, msg: `left stick X 0.4 for 0.5 s: vx ${vxRun.toFixed(3)} (run 5.0 ±0.05)` },
-    { ok: Math.abs(vxSprint06 - 6.5) <= SPEED_TOL, msg: `left stick X 0.6 for 0.5 s: vx ${vxSprint06.toFixed(3)} (sprint 6.5 ±0.05)` },
-    { ok: Math.abs(vx - 6.5) <= SPEED_TOL, msg: `left stick X 0.8 for 0.5 s: vx ${vx.toFixed(3)} (6.5 ±0.05)` },
+    { ok: dead.vx === 0 && dead.gait === 'idle', msg: `left stick X ${(tun.dz * 0.6).toFixed(2)} (inside the ${tun.dz} dead zone) for 0.5 s: vx ${dead.vx.toFixed(3)}, gait ${dead.gait} (stands still)` },
+    { ok: Math.abs(walk.vx - tun.run.walkKLs) <= SPEED_TOL && walk.gait === 'walk', msg: `left stick X 0.4 for 0.5 s: vx ${walk.vx.toFixed(3)} (walk ${tun.run.walkKLs} ±0.05), gait ${walk.gait}` },
+    { ok: Math.abs(run06.vx - tun.run.runKLs) <= SPEED_TOL && run06.gait === 'run', msg: `left stick X 0.6 for 0.5 s: vx ${run06.vx.toFixed(3)} (run ${tun.run.runKLs} ±0.05), gait ${run06.gait}` },
+    { ok: Math.abs(run08.vx - tun.run.runKLs) <= SPEED_TOL, msg: `left stick X 0.8 for 0.5 s: vx ${run08.vx.toFixed(3)} (run ${tun.run.runKLs} ±0.05, the same as 0.6: no sprint)` },
   ]);
 }
 
@@ -925,7 +940,7 @@ async function t17(browser) {
   const { page } = await newGame(browser);
   const o = await page.evaluate(() => BB.options());
   const gs = o.gameSpeed;
-  const assistsOff = (gs === 100 || gs === 1) && !o.extraHit && !o.autoAim && !o.pauseHush && !o.oneThumb;
+  const assistsOff = (gs === 100 || gs === 1) && !o.extraHit && !o.autoAim && !o.pauseHush;
   if (!assistsOff) return fail(`assists not all off before replay: ${JSON.stringify(o)}`);
   // No setInput here: during a replay setInput is ignored, and the recorded log is the only input.
   const r = await replayUntil(page, route, { kind: 'clear' });
@@ -1108,7 +1123,10 @@ function synInit(specs) {
   return `document.addEventListener('DOMContentLoaded', function () { (${synRegister.toString()})(${JSON.stringify(specs)}); });`;
 }
 function synPlayOut(max) {
+  // Manual movement: nothing moves unless the player does. The play-out holds Right until the level is cleared.
+  BB.setInput({ right: true });
   for (let i = 0; i < max && BB.state().screen === 'play'; i++) BB.advance(1);
+  BB.setInput({ right: false });
   return BB.state().screen;
 }
 const SYN_A = { id: 2, lengthKL: 30, cogs: [8, 10, 12], ribbons: [{ x: 14, id: 'r1' }], hazards: [20] };
@@ -1660,8 +1678,11 @@ async function t32(browser) {
 // tickSeconds at game speed 50% (one step per call), which is how the assist-invariance test slows the game down.
 const T99_INIT = `(() => {
   const NONE = { left: false, right: false, down: false, up: false, jump: false, special: false, throwBtn: false, swap: false, pause: false, purr: false, axisX: 0 };
-  const T = { NONE, slow: false };
-  T.set = (o) => BB.setInput(Object.assign({}, NONE, o || {}));
+  // Manual movement: the brothers only move when the player does. These tests were written for the auto-runner, so the
+  // helper holds Right as its baseline input (T.base) and every T.set()/T.hold()/T.press() layers its own buttons on top;
+  // a test that wants to stand still sets __t.base = {}.
+  const T = { NONE, slow: false, base: { right: true } };
+  T.set = (o) => BB.setInput(Object.assign({}, NONE, T.base, o || {}));
   T.adv = (n) => { if (!T.slow) BB.advance(n); else for (let i = 0; i < n; i++) BB.tickSeconds(2 / 60); };
   T.hold = (o, n) => { T.set(o); T.adv(n); T.set(); };
   T.press = (o) => T.hold(o, 1);
@@ -1669,6 +1690,7 @@ const T99_INIT = `(() => {
     cfg = cfg || {};
     BB.start(99, cfg.startX === undefined ? { testMode: true } : { testMode: true, startX: cfg.startX });
     T.slow = !!cfg.slow;
+    T.base = cfg.stand ? {} : { right: true };
     const o = {};
     if (cfg.slow) o.gameSpeed = 0.5;
     if (cfg.extraHit) o.extraHit = true;
@@ -2748,7 +2770,7 @@ async function t47(browser) {
   const { page, errors } = await newGame(browser, { start: false, init: T99_INIT });
   const o = await page.evaluate(() => BB.options());
   const gs = o.gameSpeed;
-  const assistsOff = (gs === 100 || gs === 1) && !o.extraHit && !o.autoAim && !o.pauseHush && !o.oneThumb && !o.outlines && !o.leftHanded;
+  const assistsOff = (gs === 100 || gs === 1) && !o.extraHit && !o.autoAim && !o.pauseHush && !o.outlines && !o.leftHanded;
   if (!assistsOff) return fail(`assists not all off before replay: ${JSON.stringify(o)}`);
   // No setInput here: during a replay setInput is ignored, and the recorded log is the only input.
   const r = await page.evaluate(({ log, len }) => {
@@ -2934,7 +2956,7 @@ async function t49(browser) {
 
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
-  { n: 2, name: 'Speed: run 5.0, trot 3.5, sprint 6.5 after 0.5 s', run: t02 },
+  { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
   { n: 3, name: 'Full jump: apex, apex time, airtime (float ON and OFF)', run: t03 },
   { n: 4, name: 'Short hop (3-frame tap): apex and airtime', run: t04 },
   { n: 5, name: 'Coyote: jump 5 frames after a ledge yes, 8 frames no', run: t05 },
@@ -2946,8 +2968,8 @@ const TESTS = [
   { n: 11, name: 'Cog pickup increments cogs; ribbons separate', run: t11 },
   { n: 12, name: 'Game speed 50%, music rate, pause Hush freezes it', run: t12 },
   { n: 13, name: 'Pause: P and Esc toggle, resume, restart', run: t13 },
-  { n: 14, name: 'Touch multi-touch: sprint drag plus jump', run: t14 },
-  { n: 15, name: 'Gamepad: A jumps, left stick X 0.8 sprints', run: t15 },
+  { n: 14, name: 'Touch multi-touch: a short slide walks, a full slide runs, plus jump', run: t14 },
+  { n: 15, name: 'Gamepad: A jumps; the left stick walks under 0.5 and runs from 0.5', run: t15 },
   { n: 16, name: 'Portrait shows rotate prompt, landscape hides it', run: t16 },
   { n: 17, name: 'Completability: recorded route clears Level 1', run: t17 },
   { n: 18, name: 'Text: every BB.textLog entry is a catalog value', run: t18 },

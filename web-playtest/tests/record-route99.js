@@ -43,7 +43,8 @@ function record() {
   const notes = [];
   const fail = (msg) => { throw new Error(msg + ' | ' + JSON.stringify(notes.slice(-6))); };
   const st = () => BB.state();
-  const put = (o) => BB.setInput(Object.assign({}, NONE, o || {}));
+  // Movement is manual: the recorder holds Right (run) the whole way, like a player holding the stick, and acts on top of it.
+  const put = (o) => BB.setInput(Object.assign({}, NONE, { right: true }, o || {}));
   const step = (o) => { put(o); BB.advance(1); };
   const wait = (n, o) => { for (let i = 0; i < n; i++) step(o); };
   const runTo = (x, cap) => {

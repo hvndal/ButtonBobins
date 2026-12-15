@@ -6049,54 +6049,6 @@
         }
       }
     },
-    "settings.one_thumb": {
-      "comment": "Assist option: sprint and trot are automatic.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "One-Thumb Mode"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "new",
-            "value": "One-Thumb Mode"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "new",
-            "value": "One-Thumb Mode"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "new",
-            "value": "One-Thumb Mode"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "new",
-            "value": "One-Thumb Mode"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "new",
-            "value": "One-Thumb Mode"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "new",
-            "value": "One-Thumb Mode"
-          }
-        }
-      }
-    },
     "settings.speed_100": {
       "comment": "Game speed option value: full speed.",
       "extractionState": "manual",
