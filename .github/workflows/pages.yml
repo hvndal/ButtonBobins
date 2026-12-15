@@ -1,0 +1,55 @@
+name: Publish browser build
+
+# Every push to the dev branch that changes the browser game, tuning or strings republishes the
+# hosted build on the gh-pages branch, with a build badge and a "what's new" list on the page.
+on:
+  push:
+    branches: [claude/festive-noether-kynuml]
+    paths:
+      - 'web-playtest/**'
+      - 'tuning/**'
+      - 'localization/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pages-publish
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 50
+
+      - name: Build site folder
+        run: python3 web-playtest/tools/make_site.py "$RUNNER_TEMP/site"
+
+      - name: Publish to gh-pages
+        run: |
+          set -e
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          SHA=$(git rev-parse --short HEAD)
+          if git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
+            git fetch origin gh-pages
+            git worktree add "$RUNNER_TEMP/ghp" -B gh-pages-publish origin/gh-pages
+          else
+            git worktree add --detach "$RUNNER_TEMP/ghp"
+            git -C "$RUNNER_TEMP/ghp" checkout --orphan gh-pages-publish
+            git -C "$RUNNER_TEMP/ghp" rm -rf . >/dev/null 2>&1 || true
+          fi
+          cd "$RUNNER_TEMP/ghp"
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -a "$RUNNER_TEMP/site/." .
+          git add -A
+          if git diff --cached --quiet; then
+            echo "gh-pages already up to date"
+            exit 0
+          fi
+          git commit -m "Pages: build $SHA"
+          git push origin HEAD:gh-pages
