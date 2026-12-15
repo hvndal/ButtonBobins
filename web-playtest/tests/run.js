@@ -3,7 +3,7 @@
 /*
  * Acceptance tests for the browser playtest (web-playtest/SPEC.md, "Acceptance tests").
  *
- *   node web-playtest/tests/run.js            all 42 tests
+ *   node web-playtest/tests/run.js            all 46 tests
  *   node web-playtest/tests/run.js --only 3,4,17
  *
  * Writes tests/report.md and tests/screenshots/*.png. Exit code 1 if any test fails.
@@ -1644,10 +1644,12 @@ async function t32(browser) {
   return { pass: missing.length === 0 && problems.length === 0, detail: [missing.length ? `missing: ${missing.join(', ')}` : `all ${expected.length} screenshots written`, ...problems].join(' | ') };
 }
 
-// ===== Headbutt and Purr (SPEC "Headbutt and Purr"), tests 33 to 42 =====================================
+// ===== Headbutt and Purr (SPEC "Headbutt and Purr"), tests 33 to 46 =====================================
 // They run on level 99, the test-only level (level99.js, registered in BB_LEVELS and absent from the level select):
-// a flat floor with an open runway to x 55, a crust at x 60, a plain wall at 80, a floating dish at 100, a tall wall
-// at 120, a 6 KL crust column at 140 and a wide low hazard at 170 to 182. Every station blocks the way, so a test starts
+// a flat floor with an open runway to x 55 (a springboard, the one surface that answers a pounce, so T.fill can bank steps
+// there), a crust at x 60, a plain wall at 80, a floating dish at 100, a tall wall at 120, a 6 KL crust column at 140, a
+// second springboard at 142 to 168, a wide low hazard at 170 to 182, a crackboard at 200 to 260 (answers one pounce) and
+// plain floor from 260 on. Every station blocks the way, so a test starts
 // in front of the one it wants with BB.start(99, {testMode: true, startX}). Nothing here depends on Level 2. Every number is read from
 // BB.tuning (tuning/tuning.json), never typed in, so a retune moves the test with the engine.
 
@@ -1682,7 +1684,8 @@ const T99_INIT = `(() => {
   };
   T.sample = (n) => { const out = []; for (let i = 0; i < n; i++) { T.adv(1); out.push(T.snap()); } return out; };
   // Banks Purr steps with Bobbin leading: a jump, then Flutter and a pounce bounce over and over (each pair is two
-  // chain actions). Stops once the meter holds k banked steps.
+  // chain actions). It only works over a surface that answers a pounce (level 99's springboards), as in the game: a pounce
+  // on plain floor ends the chain (test 44). Stops once the meter holds k banked steps.
   T.fill = (k) => {
     T.swapTo('bobbin');
     T.press({ jump: true }); T.adv(12);
@@ -1780,8 +1783,9 @@ async function t33(browser) {
     T.press({ swap: true });
     const sw = BB.state().player;
     out.swapCancel = { mid, leader: sw.leader, phase: sw.headbutt.phase, action: sw.action };
-    // And back to Button: it works again.
+    // And back to Button: it works again, once the repeat gap since that lunge (headbutt.repeatFrames) has run out.
     T.adv(14); T.swapTo('bobbin'); T.swapTo('button'); T.adv(20);
+    T.until((s) => s.player.headbutt.cooldownFrames === 0, 200);
     n0 = BB.events.length;
     T.press({ special: true });
     out.backToButton = { leader: BB.state().player.leader, started: T.ev('headbutt', n0).length };
@@ -1828,9 +1832,13 @@ async function t34(browser) {
     const phaseAt = BB.state().player.headbutt.phase;
     T.press({ special: true });
     const during = T.ev('headbutt', n0).length;
-    T.adv(20);
+    T.adv(20);                               // step 35: the recover is over, the repeat gap (headbutt.repeatFrames) is not
+    const phaseLater = BB.state().player.headbutt.phase;
     T.press({ special: true });
-    out.recover = { phaseAt, during, after: T.ev('headbutt', n0).length };
+    const inGap = T.ev('headbutt', n0).length;
+    T.until((s) => s.player.headbutt.cooldownFrames === 0, 200);
+    T.press({ special: true });
+    out.recover = { phaseAt, during, phaseLater, inGap, after: T.ev('headbutt', n0).length };
     return out;
   });
   const sm = r.samples;
@@ -1849,7 +1857,7 @@ async function t34(browser) {
     { ok: sm.filter((s) => s.phase === 'lunge').every((s) => near(s.vx, TU.hb.speedKLs, 0.01)), msg: `speed through the lunge ${TU.hb.speedKLs} KL/s on every step` },
     { ok: sm[0].frame === 1 && sm[TU.hb.activeFrames - 1].frame === TU.hb.activeFrames && sm[0].lunge === TU.hb.activeFrames - 1, msg: `frame counter 1 on the press step, ${sm[TU.hb.activeFrames - 1].frame} on the last lunge step` },
     { ok: endNone - firstRec === TU.hb.recoverFrames, msg: `back to none ${endNone - firstRec} steps after the recover begins` },
-    { ok: r.recover.phaseAt === 'recover' && r.recover.during === 1 && r.recover.after === 2, msg: `a press during the recover is ignored (${r.recover.during} event); one after it starts the next (${r.recover.after})` },
+    { ok: r.recover.phaseAt === 'recover' && r.recover.during === 1 && r.recover.phaseLater === 'none' && r.recover.inGap === 1 && r.recover.after === 2, msg: `a press during the recover is ignored (${r.recover.during} event); so is one after the recover but inside the repeat gap (${r.recover.inGap}); one once the gap has run out starts the next (${r.recover.after})` },
     noErrors(errors),
   ];
   return checkAll(items);
@@ -2042,7 +2050,7 @@ async function t37(browser) {
     { ok: a.full === 1 && a.sfx.includes('purr-meter-full') && a.state.full === true && a.state.banked === TU.pu.steps && near(a.state.value, 1, 1e-6), msg: `${a.full} purr-full event, sfx purr-meter-full ${a.sfx.includes('purr-meter-full')}, state.purr ${JSON.stringify(a.state)}` },
     { ok: a.purr.filter((e) => e.step).every((e) => near(e.value, e.banked / TU.pu.steps, 0.001)), msg: `value is banked / steps at each step (${a.purr.filter((e) => e.step).map((e) => e.value).join(', ')})` },
     { ok: a.state.chain === 0, msg: `the chain count is 0 once the meter is full (chain ${a.state.chain})` },
-    { ok: near(apexProbe.apex, apexProbe.height, 0.05), msg: `a floor pounce's bounce rises ${apexProbe.apex.toFixed(3)} KL above the floor (the bounce event says ${apexProbe.height}); it used to land again on the spot, never rising` },
+    { ok: near(apexProbe.apex, apexProbe.height, 0.05), msg: `a pounce's bounce rises ${apexProbe.apex.toFixed(3)} KL above the surface (the bounce event says ${apexProbe.height}); it used to land again on the spot, never rising` },
     { ok: b.half.mid.chain === 1 && b.half.mid.banked === 0 && b.half.end.chain === 0 && b.half.end.banked === 0 && b.half.ended.length === 1 && b.half.ended[0].why === 'land' && b.half.ended[0].lost === 1, msg: `a half chain: chain ${b.half.mid.chain} in the air, lost on landing (${JSON.stringify(b.half.ended)}), nothing banked` },
     { ok: b.banked1.banked === 1 && b.chain1.chain === 1 && b.kept.banked === 1 && b.kept.chain === 0 && b.keptEnded.includes('land'), msg: `banked ${b.banked1.banked}, then chain ${b.chain1.chain}; after the landing banked ${b.kept.banked} and chain ${b.kept.chain}` },
     { ok: b.wk.length >= 1 && b.wk[0].why === 'wallkick' && b.wk[0].chain === 1, msg: `a wall-kick is a chain action (${JSON.stringify(b.wk[0])})` },
@@ -2383,6 +2391,280 @@ async function t42(browser) {
 }
 
 
+// ===== Moves fixes: Headbutt repeat rate, floor pounces and the Purr chain, Level 1 move gate (tests 43 to 46) ========
+// Found by the verifiers of the Headbutt and Purr work. 43 and 44 run on level 99 (plain floor from x 260, a pounce pad
+// as the runway, a crack pad at 200 to 260); 45 and 46 run on Level 1.
+
+// 43. A Headbutt cannot be repeated faster than headbutt.repeatFrames, and mashing Special never out-runs the audit's
+// 1.6x speed cap (run speed times purr.dashSpeedMult), on the ground, at sprint, hopping with an air Headbutt, or
+// during a Purr Dash.
+async function t43(browser) {
+  const { page, errors } = await new99(browser);
+  const TU = await tuningOf(page);
+  const cap = TU.run.runKLs * TU.pu.dashSpeedMult;
+  const r = await page.evaluate(() => {
+    const T = __t;
+    const out = {};
+    const run = (name, sprint, hop) => {
+      T.start({ startX: 270 }); T.adv(30);
+      const x0 = BB.state().player.x, n0 = BB.events.length, N = 600;
+      for (let i = 0; i < N; i++) {
+        const p = BB.state().player;
+        const o = { special: hop ? (!p.grounded && i % 2 === 0) : i % 2 === 0, jump: hop && p.grounded };
+        if (sprint) { o.right = true; o.axisX = 1; }
+        T.set(o); T.adv(1);
+      }
+      T.set();
+      const s = BB.state();
+      out[name] = { kls: (s.player.x - x0) / (N / 60), starts: T.ev('headbutt', n0).length, hits: s.hits };
+    };
+    run('ground', false, false);
+    run('sprint', true, false);
+    run('hop', true, true);
+    // During a Purr Dash: Button leads, and Special is mashed from the first dash step to the last. A lunge in a dash is
+    // no faster than the dash, so the fastest the pair ever goes is the cap.
+    T.start(); T.fill(3); T.swapTo('button');
+    T.press({ purr: true });
+    const n1 = BB.events.length, x1 = BB.state().player.x;
+    let k = 0, maxVx = 0;
+    while (!T.ev('purr-dash-end', n1).length && k < 400) { T.set({ special: k % 2 === 0 }); T.adv(1); maxVx = Math.max(maxVx, BB.state().player.vx); k++; }
+    T.set();
+    out.dash = { kls: (BB.state().player.x - x1) / (k / 60), steps: k, starts: T.ev('headbutt', n1).length, maxVx };
+    // The repeat gap itself: first press, then a press every other step. The second Headbutt starts no sooner than repeatFrames.
+    T.start({ startX: 270 }); T.adv(10);
+    const n2 = BB.events.length;
+    T.press({ special: true });
+    out.cool0 = BB.state().player.headbutt.cooldownFrames;
+    let k2 = 1, gap = null;
+    for (; k2 < 200; k2++) {
+      if (k2 % 2 === 0) { T.press({ special: true }); } else T.adv(1);
+      if (T.ev('headbutt', n2).length === 2) { gap = k2; break; }
+    }
+    out.gap = gap;
+    // The exact boundary: press, wait w more steps, press again. With 1 step left to wait the press starts nothing and does
+    // not spend the air allowance; with 0 left it starts a Headbutt. (Two runs: a press needs a release step before it.)
+    const gapN = BB.tuning.headbutt.repeatFrames;
+    const edge = (w) => {
+      T.start({ startX: 270 }); T.adv(10);
+      T.press({ special: true });
+      T.adv(w);
+      const left = BB.state().player.headbutt.cooldownFrames;
+      const n = BB.events.length;
+      T.press({ special: true });
+      return { left, started: T.ev('headbutt', n).length };
+    };
+    out.blocked = edge(gapN - 2);
+    out.ready = edge(gapN - 1);
+    // A blocked press in the air does not spend the Headbutt for the airtime: an air Headbutt, land (which gives the
+    // airtime's Headbutt back), jump again while the gap is still running, press Special in the air.
+    T.start({ startX: 270 }); T.adv(10);
+    T.press({ jump: true }); T.adv(4);
+    T.press({ special: true });
+    T.until((s) => s.player.grounded, 200); T.adv(1);
+    T.press({ jump: true }); T.adv(4);
+    const spentBefore = BB.state().player.headbuttsLeft;
+    const na = BB.events.length;
+    T.press({ special: true });
+    out.airBlocked = { airborne: !BB.state().player.grounded, left: BB.state().player.headbutt.cooldownFrames, before: spentBefore, after: BB.state().player.headbuttsLeft, started: T.ev('headbutt', na).length };
+    return out;
+  });
+  // The touch Special button shows the gap: class `cooling` while it runs, gone when the next Headbutt can start.
+  const raf = () => page.evaluate(() => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(() => res()))));
+  const cooling = () => page.evaluate(() => document.querySelector('[data-testid="btn-special"]').classList.contains('cooling'));
+  await page.evaluate(() => { __t.start({ startX: 270 }); __t.adv(10); });
+  await raf();
+  const coolBefore = await cooling();
+  await page.evaluate(() => { __t.press({ special: true }); });
+  await raf();
+  const coolDuring = await cooling();
+  await page.evaluate((n) => { __t.adv(n); }, TU.hb.repeatFrames - 1);
+  await raf();
+  const coolAfter = await cooling();
+  const items = [
+    { ok: coolBefore === false && coolDuring === true && coolAfter === false, msg: `touch btn-special has class cooling only while the gap runs (before ${coolBefore}, during ${coolDuring}, after ${coolAfter})` },
+    { ok: r.ground.starts >= 8 && r.ground.kls <= cap + 0.005, msg: `mashing Special on flat ground (${r.ground.starts} Headbutts in 10 s) averages ${r.ground.kls.toFixed(2)} KL/s, at most the 1.6x cap ${cap} (run ${TU.run.runKLs}; it was 9.9)` },
+    { ok: r.sprint.starts >= 8 && r.sprint.kls <= cap + 0.005, msg: `mashing Special at sprint (${r.sprint.starts} Headbutts) averages ${r.sprint.kls.toFixed(2)} KL/s, at most ${cap}` },
+    { ok: r.hop.starts >= 5 && r.hop.kls <= cap + 0.005, msg: `hopping with an air Headbutt on every hop at sprint (${r.hop.starts} Headbutts) averages ${r.hop.kls.toFixed(2)} KL/s, at most ${cap}` },
+    { ok: r.dash.starts >= 2 && r.dash.kls <= cap + 0.005 && r.dash.maxVx <= cap + 1e-6, msg: `mashing Special through a whole Purr Dash (${r.dash.steps} steps, ${r.dash.starts} Headbutts) averages ${r.dash.kls.toFixed(2)} KL/s and never goes faster than ${r.dash.maxVx.toFixed(2)} KL/s, at most ${cap}` },
+    { ok: r.gap === TU.hb.repeatFrames, msg: `the second Headbutt starts ${r.gap} steps after the first (want headbutt.repeatFrames ${TU.hb.repeatFrames}; the lunge and recover alone take ${TU.hb.activeFrames + TU.hb.recoverFrames})` },
+    { ok: r.cool0 === TU.hb.repeatFrames - 1 && r.blocked.left === 1 && r.blocked.started === 0 && r.ready.left === 0 && r.ready.started === 1, msg: `player.headbutt.cooldownFrames is ${r.cool0} on the step the Headbutt starts (want repeatFrames - 1 = ${TU.hb.repeatFrames - 1}); with ${r.blocked.left} left a press starts ${r.blocked.started}, with ${r.ready.left} left it starts ${r.ready.started}` },
+    { ok: r.airBlocked.airborne && r.airBlocked.left >= 1 && r.airBlocked.started === 0 && r.airBlocked.before === TU.hb.perAirtime && r.airBlocked.after === r.airBlocked.before, msg: `a press while cooling in the air starts nothing and keeps the air allowance (${r.airBlocked.before} before, ${r.airBlocked.after} after, ${r.airBlocked.left} steps left to wait)` },
+    noErrors(errors),
+  ];
+  return checkAll(items);
+}
+
+// 44. Touching the floor ends the Purr chain, and a pounce impact on the floor is touching it. Only a surface that
+// reacts to the pounce (its kind has onPounce and it did not return false) lets the bounce carry the chain on.
+async function t44(browser) {
+  const { page, errors } = await new99(browser);
+  const TU = await tuningOf(page);
+  const r = await page.evaluate(() => {
+    const T = __t;
+    const out = {};
+    const hopDown = () => { const p = BB.state().player; T.set({ down: !p.grounded && p.y > 1.0 && p.action !== 'pounce' }); T.adv(1); };
+    // (a) hop-spam on plain floor: one Down per bounce, never touching the floor in between
+    T.start({ startX: 270 }); T.swapTo('bobbin');
+    T.press({ jump: true });
+    let n0 = BB.events.length, grounded = 0;
+    for (let i = 0; i < 700; i++) { hopDown(); if (BB.state().player.grounded) grounded++; }
+    T.set();
+    out.floorHops = { bounces: T.ev('bounce', n0).length, pounceActions: T.ev('purr', n0).filter((e) => e.data.why === 'pounce').length, purrEvents: T.ev('purr', n0).length,
+      full: T.ev('purr-full', n0).length, banked: BB.state().purr.banked, chain: BB.state().purr.chain, heights: [...new Set(T.ev('bounce', n0).map((e) => e.data.height))] };
+    // (b) Flutter, then a floor pounce: the chain part-way is lost at the impact, and the bounce does not count
+    T.start({ startX: 270 }); T.swapTo('bobbin'); T.press({ jump: true }); T.adv(12);
+    n0 = BB.events.length;
+    T.press({ special: true }); T.adv(6);
+    const afterFlutter = BB.state().purr.chain;
+    const nb = T.ev('bounce', n0).length;
+    T.set({ down: true });
+    for (let g = 0; T.ev('bounce', n0).length === nb && g < 300; g++) T.adv(1);
+    T.set(); T.adv(2);
+    out.flutterThenFloor = { afterFlutter, ended: T.ev('purr-chain-end', n0).map((e) => ({ why: e.data.why, lost: e.data.lost, banked: e.data.banked })),
+      pounceActions: T.ev('purr', n0).filter((e) => e.data.why === 'pounce').length, state: BB.state().purr };
+    // (c) a crack pad reacts to the first pounce only: the first bounce chains, the second is a plain landing
+    T.start({ startX: 205 }); T.swapTo('bobbin'); T.press({ jump: true }); T.adv(12);
+    n0 = BB.events.length;
+    const seq = [];
+    for (let c = 0; c < 2; c++) {
+      T.press({ special: true }); T.adv(6);
+      const nb2 = T.ev('bounce', n0).length;
+      T.set({ down: true });
+      for (let g = 0; T.ev('bounce', n0).length === nb2 && g < 300; g++) T.adv(1);
+      T.set(); T.adv(3);
+      seq.push({ chain: BB.state().purr.chain, banked: BB.state().purr.banked });
+    }
+    out.crack = { seq, pounceActions: T.ev('purr', n0).filter((e) => e.data.why === 'pounce').length, ended: T.ev('purr-chain-end', n0).map((e) => ({ why: e.data.why, lost: e.data.lost })) };
+    return out;
+  });
+  const f = r.floorHops, ft = r.flutterThenFloor, ck = r.crack;
+  const items = [
+    { ok: f.bounces >= 6 && f.heights.length === 1 && Math.abs(f.heights[0] - TU.pounce.bounceKL) < 0.01, msg: `floor pounces still bounce: ${f.bounces} bounces in 700 steps, all ${JSON.stringify(f.heights)} KL (pounce.bounceKL ${TU.pounce.bounceKL})` },
+    { ok: f.banked === 0 && f.full === 0 && f.pounceActions === 0 && f.purrEvents === 0 && f.chain === 0, msg: `${f.bounces} floor-pounce hops bank ${f.banked} steps (was a full meter in 83 steps), ${f.pounceActions} pounce chain actions, ${f.full} purr-full` },
+    { ok: ft.afterFlutter === 1 && ft.ended.length === 1 && ft.ended[0].why === 'land' && ft.ended[0].lost === 1 && ft.ended[0].banked === 0 && ft.pounceActions === 0 && ft.state.chain === 0 && ft.state.banked === 0, msg: `Flutter (chain ${ft.afterFlutter}) then a floor pounce: ${JSON.stringify(ft.ended)}, pounce actions ${ft.pounceActions}, meter ${JSON.stringify({ banked: ft.state.banked, chain: ft.state.chain })}` },
+    { ok: ck.pounceActions === 1 && ck.seq[0].chain === 2 % TU.pu.actionsPerStep && ck.seq[0].banked === Math.floor(2 / TU.pu.actionsPerStep) && ck.seq[1].chain === 0 && ck.ended.length === 1 && ck.ended[0].why === 'land', msg: `a crack pad: first bounce counts (after it ${JSON.stringify(ck.seq[0])}), the second is a plain landing (${JSON.stringify(ck.seq[1])}, ${JSON.stringify(ck.ended)}), ${ck.pounceActions} pounce action in all` },
+    noErrors(errors),
+  ];
+  return checkAll(items);
+}
+
+// 45. Level 1 has no Headbutt and no Purr Dash (design.md: Level 2 introduces them). A level file says so with
+// `moves` (default on); the Special, the meter, the Purr button and the HUD follow it.
+async function t45(browser) {
+  const { page, errors } = await new99(browser);
+  const lv = (id) => page.evaluate((id) => { BB.start(id, { testMode: true }); return BB.state().level; }, id);
+  const l1 = await lv(1);
+  const l99 = await lv(99);
+  const r = await page.evaluate(() => {
+    const T = __t;
+    const out = {};
+    BB.start(1, { testMode: true }); T.set();
+    T.adv(40);
+    let n0 = BB.events.length;
+    T.press({ special: true }); T.adv(4);
+    out.ground = { started: T.ev('headbutt', n0).length, refused: T.ev('headbutt-refused', n0).length, action: BB.state().player.action, phase: BB.state().player.headbutt.phase, vx: BB.state().player.vx };
+    T.press({ jump: true }); T.adv(10);
+    n0 = BB.events.length;
+    T.press({ special: true }); T.adv(4);
+    out.air = { started: T.ev('headbutt', n0).length, left: BB.state().player.headbuttsLeft, action: BB.state().player.action };
+    // Bobbin still flutters; the chain never counts.
+    BB.start(1, { testMode: true }); T.set(); T.swapTo('bobbin'); T.adv(20);
+    T.press({ jump: true }); T.adv(12);
+    n0 = BB.events.length;
+    T.press({ special: true }); T.adv(6);
+    const nb = T.ev('bounce', n0).length;
+    T.set({ down: true });
+    for (let g = 0; T.ev('bounce', n0).length === nb && g < 300; g++) T.adv(1);
+    T.set();
+    T.adv(20);
+    out.bobbin = { flutters: T.ev('flutter', n0).length, bounces: T.ev('bounce', n0).length, purrEvents: T.ev('purr', n0).length, ended: T.ev('purr-chain-end', n0).length, state: BB.state().purr };
+    T.set({ purr: true }); T.adv(2); T.set();
+    out.button = { dashes: T.ev('purr-dash', n0).length };
+    return out;
+  });
+  // HUD: the Purr button and, with Button leading, the Special button are not offered where the move does not exist.
+  const vis = (id) => page.locator(`[data-testid="${id}"]`).isVisible();
+  const raf = () => page.evaluate(() => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(() => res()))));
+  await page.evaluate(() => { BB.start(1, { testMode: true }); });
+  await raf();
+  const hud1 = { purr: await vis('btn-purr'), specialButton: await vis('btn-special') };
+  await page.evaluate(() => { __t.set(); __t.swapTo('bobbin'); });
+  await raf();
+  const hud1b = { purr: await vis('btn-purr'), specialBobbin: await vis('btn-special') };
+  await page.evaluate(() => { __t.start(); });
+  await raf();
+  const hud99 = { purr: await vis('btn-purr'), special: await vis('btn-special') };
+  const items = [
+    { ok: l1.moves && l1.moves.headbutt === false && l1.moves.purr === false, msg: `Level 1 reports moves ${JSON.stringify(l1.moves)}` },
+    { ok: l99.moves && l99.moves.headbutt === true && l99.moves.purr === true, msg: `a level that says nothing (level 99) has both moves: ${JSON.stringify(l99.moves)}` },
+    { ok: r.ground.started === 0 && r.ground.refused === 0 && r.ground.action === 'none' && r.ground.phase === 'none' && near(r.ground.vx, 5, 0.05), msg: `Level 1, Button, Special on the ground: ${r.ground.started} headbutt, ${r.ground.refused} refusal, action ${r.ground.action}, speed ${r.ground.vx}` },
+    { ok: r.air.started === 0 && r.air.action !== 'headbutt', msg: `Level 1, Button, Special in the air: ${r.air.started} headbutt (action ${r.air.action})` },
+    { ok: r.bobbin.flutters === 1 && r.bobbin.bounces >= 1 && r.bobbin.purrEvents === 0 && r.bobbin.ended === 0 && r.bobbin.state.banked === 0 && r.bobbin.state.chain === 0, msg: `Level 1, Bobbin: ${r.bobbin.flutters} Flutter and ${r.bobbin.bounces} bounce still work; the Purr meter stays at ${JSON.stringify({ banked: r.bobbin.state.banked, chain: r.bobbin.state.chain })} with ${r.bobbin.purrEvents} purr events` },
+    { ok: r.button.dashes === 0, msg: `the Purr input starts no dash in Level 1 (${r.button.dashes})` },
+    { ok: hud1.purr === false && hud1.specialButton === false, msg: `Level 1 HUD, Button leading: btn-purr visible ${hud1.purr}, btn-special visible ${hud1.specialButton} (neither move exists yet)` },
+    { ok: hud1b.purr === false && hud1b.specialBobbin === true, msg: `Level 1 HUD, Bobbin leading: btn-special visible ${hud1b.specialBobbin} (Flutter), btn-purr visible ${hud1b.purr}` },
+    { ok: hud99.purr === true && hud99.special === true, msg: `level 99 HUD shows both buttons (${JSON.stringify(hud99)})` },
+    noErrors(errors),
+  ];
+  return checkAll(items);
+}
+
+// 46. The Level 1 finale pit (770 to 776) needs the Flutter. With Button leading, a run jump from the coyote window
+// plus an air Headbutt used to cross it (x 777 reached), and so did a Purr Dash. Replays the recorded route to x 745
+// and then tries every jump and Headbutt timing in a grid.
+async function t46(browser) {
+  const route = loadRoute();
+  if (!route.ok) return fail(route.error);
+  const { page, errors } = await newGame(browser, { start: false, init: T99_INIT });
+  const r = await page.evaluate(({ steps }) => {
+    const T = __t;
+    const res = { combos: [], sprint: [] };
+    BB.start(1, { testMode: true }); BB.replayInputs({ steps });
+    let n = 0;
+    while (BB.state().player.x < 745 && n < steps.length) { BB.advance(1); n++; }
+    const toEdge = () => {
+      BB.start(1, { testMode: true }); BB.replayInputs({ steps: steps.slice(0, n) }); BB.advance(n); BB.advance(1); T.set();
+    };
+    const attempt = (jstep, hbAt, sprint) => {
+      toEdge();
+      const sp = sprint ? { right: true, axisX: 1 } : {};
+      T.set(sp);
+      let g = 0; while (BB.state().player.x < 770.0 && g++ < 600) T.adv(1);
+      T.adv(jstep);
+      const x0 = BB.state().player.x;
+      const fl0 = BB.events.filter((e) => e.type === 'flutter').length;
+      T.set(Object.assign({ jump: true }, sp)); T.adv(1); T.set(sp);
+      if (hbAt >= 0) { T.adv(hbAt); T.set(Object.assign({ special: true }, sp)); T.adv(1); T.set(sp); }
+      let mx = 0, g2 = 0, crossed = false;
+      const n0 = BB.events.length;
+      while (g2++ < 120) {
+        T.adv(1);
+        const p = BB.state().player;
+        mx = Math.max(mx, p.x);
+        if (p.grounded && p.x > 776) { crossed = true; break; }
+        if (T.ev('restart', n0).length) break;
+      }
+      return { jstep, hbAt, x0: Math.round(x0 * 100) / 100, maxX: Math.round(mx * 100) / 100, crossed, flutters: BB.events.filter((e) => e.type === 'flutter').length - fl0,
+        headbutts: T.ev('headbutt', n0).length };
+    };
+    for (const jstep of [5, 6, 7, 8, 9]) for (const hbAt of [12, 16, 20, 24]) res.combos.push(attempt(jstep, hbAt, false));
+    for (const jstep of [4, 6, 8]) res.sprint.push(attempt(jstep, -1, true));
+    // With the finale input of the recorded route the pit is crossed with a Flutter (test 17 clears the level).
+    return res;
+  }, { steps: route.log.steps });
+  const crossed = r.combos.filter((c) => c.crossed);
+  const sprintCrossed = r.sprint.filter((c) => c.crossed);
+  const best = r.combos.reduce((m, c) => Math.max(m, c.maxX), 0);
+  const items = [
+    { ok: r.combos.length === 20 && crossed.length === 0, msg: `${r.combos.length} Button jump-and-Special timings at the pit: ${crossed.length} cross it without a Flutter (best reach x ${best}; the far edge is 776)` },
+    { ok: r.sprint.length === 3 && sprintCrossed.length === 0, msg: `a sprint jump with no Special never crosses it either (${r.sprint.map((c) => c.maxX).join(', ')})` },
+    { ok: r.combos.every((c) => c.flutters === 0), msg: 'no Flutter was used in any attempt' },
+    noErrors(errors),
+  ];
+  return checkAll(items);
+}
+
+
 // Runner ----------------------------------------------------------------------------
 
 const TESTS = [
@@ -2428,9 +2710,13 @@ const TESTS = [
   { n: 40, name: 'Input: keyboard, gamepad and touch reach Headbutt and Purr Dash', run: t40 },
   { n: 41, name: 'Captions: the new sounds in 7 languages, shown when captions are on', run: t41 },
   { n: 42, name: 'Screenshots: lunge, smash, refusal, purr glow, dash at dsf 2', run: t42 },
+  { n: 43, name: 'Headbutt: repeat gap, and mashing Special never beats the 1.6x speed cap', run: t43 },
+  { n: 44, name: 'Purr: a floor pounce ends the chain; only a reacting surface chains', run: t44 },
+  { n: 45, name: 'Moves gate: Level 1 has no Headbutt, no Purr meter, no Purr button', run: t45 },
+  { n: 46, name: 'Level 1 finale: the pit needs the Flutter (no Headbutt, Purr or sprint crossing)', run: t46 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
-for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;
+for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;
 
 function printTable(results) {
   const rows = results.map((r) => [String(r.n), r.name, r.pass ? 'PASS' : 'FAIL', oneLine(r.detail, 200)]);
@@ -2472,7 +2758,7 @@ async function main() {
     : null;
   const picked = TESTS.filter((t) => !only || only.has(t.n));
   if (!picked.length) {
-    console.error('No tests selected. Use --only with numbers from 1 to 42.');
+    console.error('No tests selected. Use --only with numbers from 1 to 46.');
     process.exitCode = 2;
     return;
   }

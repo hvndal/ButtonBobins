@@ -73,6 +73,9 @@
   var HB_KICK = HB.kickKL;
   var HB_KICK_F = HB.kickFrames;
   var HB_CRUMB_F = HB.crumbFrames;
+  // The least number of steps from one Headbutt start to the next. It is never shorter than the lunge plus the recover,
+  // so a retune that makes repeatFrames small cannot let a Headbutt start inside the last one.
+  var HB_GAP = Math.max(HB.repeatFrames, HB_ACTIVE + HB_REC);
   var PU_STEPS = PU.steps;
   var PU_PER_STEP = PU.actionsPerStep;
   var PU_HOLD = Math.round(PU.longPressS * FPS);
@@ -465,8 +468,12 @@
       speedFrom: RUN, speedTo: RUN, blendStart: 0, blendLen: 1,
       rider: 'together', dazedUntil: 0, rideEnt: -1, graceUntil: 0, carry: -1,
       // Headbutt: ph 0 none, 1 lunge, 2 hit-stop, 3 recover. See hbTick.
-      hb: { ph: 0, left: 0, rec: 0, stop: 0, stopNext: 0, age: 0, hits: 0, serial: 0, hold: false },
-      refuseF: 0, swapAt: -999, swapFrom: 'button', swapHold: 0, nextBlend: 0
+      hb: { ph: 0, left: 0, rec: 0, stop: 0, stopNext: 0, age: 0, hits: 0, serial: 0, hold: false, speed: HB_SPEED },
+      refuseF: 0, swapAt: -999, swapFrom: 'button', swapHold: 0, nextBlend: 0,
+      // First step a new Headbutt may start (HB_GAP after the last start), in S.frame steps.
+      hbNext: 0,
+      // True while a pounce's impact was on a surface that reacted to it, until the bounce counts (or not).
+      pounceReact: false
     };
   }
 
@@ -541,7 +548,9 @@
       chaseX: chases ? L.lengthKL - HUSH.chaseLastKL : Infinity, lengthKL: L.lengthKL, prevMask: 0, prevDown: false,
       beatIdx: 0, apexFloat: (opts && opts.apexFloat !== undefined) ? !!opts.apexFloat : TU.jump.apexFloat.enabled,
       cleared: false, hissed: false, beatS: beatSeconds(levelId), music: runMusic(levelId, L),
-      purr: { banked: 0, chain: 0, dashLeft: 0 }, hbSerial: 0, kickUntil: 0, fx: []
+      purr: { banked: 0, chain: 0, dashLeft: 0 }, hbSerial: 0, kickUntil: 0, fx: [],
+      // Which of the moves this level has (level file `moves`, each defaults to on). Level 1 teaches Swap and Flutter only.
+      moves: { headbutt: !(L.moves && L.moves.headbutt === false), purr: !(L.moves && L.moves.purr === false) }
     };
     S.ents = makeEntities(L.entities);
     S.ents.forEach(function (e) {
@@ -782,11 +791,16 @@
     S.hbSerial++;
     h.ph = 1; h.left = HB_ACTIVE; h.rec = 0; h.stop = 0; h.stopNext = 0; h.age = 0; h.hits = 0; h.serial = S.hbSerial;
     h.hold = !P.grounded && !!HB.holdHeightInAir;
+    // The next Headbutt may start HB_GAP steps from this one. Nothing that ends this Headbutt early (a Swap, a pounce,
+    // a wall-kick, a bonk) gives the time back.
+    P.hbNext = S.frame + HB_GAP;
+    // During a Purr Dash the lunge is no faster than the dash: the pair never beats the audit's 1.6x speed cap.
+    h.speed = S.purr.dashLeft > 0 ? Math.min(HB_SPEED, PU_SPEED) : HB_SPEED;
     P.flut = 0;
     if (h.hold) P.vy = 0;
     // Full lunge speed on the first step: no ramp, so the distance is exactly speed times frames.
     P.lockUntil = 0; P.nextBlend = 0;
-    P.vx = HB_SPEED; P.speedFrom = HB_SPEED; P.speedTo = HB_SPEED; P.blendStart = S.frame; P.blendLen = 1;
+    P.vx = h.speed; P.speedFrom = h.speed; P.speedTo = h.speed; P.blendStart = S.frame; P.blendLen = 1;
     ev('headbutt', { x: round3(P.x), air: !P.grounded });
     playSfx('headbutt-dash');
     hbNotify('start', null);
@@ -803,7 +817,11 @@
   function special() {
     if (P.pounce !== 0) return;
     if (P.leader === 'button') {
+      // A level without the Headbutt (Level 1) gives Button nothing to do here, and says nothing about it.
+      if (!S.moves.headbutt) return;
       if (P.hb.ph !== 0) return;
+      // Too soon after the last Headbutt: nothing happens, and the air allowance below is not spent.
+      if (S.frame < P.hbNext) return;
       // Airborne, a Headbutt is spent like a Flutter: HB_PER_AIR per airtime, refreshed where Flutter is (landing,
       // a jump, wall-kick, bounce). Otherwise it could be chained across any pit. A press while spent does nothing.
       if (!P.grounded) { if (P.hbAirLeft <= 0) return; P.hbAirLeft--; }
@@ -835,7 +853,7 @@
   // Before this step's move: what is in front of the head breaks (a smashable) or slides away (a shoveable). A
   // smashed solid is hidden first, so it no longer blocks the lunge.
   function hbZone() {
-    var h = P.hb, front = P.x + BODY_W * 0.5, reach = Math.max(HB_REACH, HB_SPEED * DT);
+    var h = P.hb, front = P.x + BODY_W * 0.5, reach = Math.max(HB_REACH, h.speed * DT);
     for (var i = 0; i < S.ents.length; i++) {
       var e = S.ents[i];
       if (e.hidden || e.x0 === undefined) continue;
@@ -897,10 +915,14 @@
     hbNotify('bonk', s);
   }
 
+  // Steps still to wait: 0 means the next press starts a Headbutt (the step counter is that of the step just run).
+  function hbCooldown() { return Math.max(0, P.hbNext - S.frame - 1); }
+
   function hbInfo() {
     var h = P.hb;
     return { phase: ['none', 'lunge', 'hitstop', 'recover'][h.ph], frame: h.ph === 0 ? 0 : h.age, hits: h.hits,
-      lungeLeft: h.ph === 0 ? 0 : Math.max(0, h.left), refuseFrames: P.refuseF };
+      lungeLeft: h.ph === 0 ? 0 : Math.max(0, h.left), refuseFrames: P.refuseF,
+      cooldownFrames: hbCooldown() };
   }
 
   // ---------- Purr ----------
@@ -909,7 +931,7 @@
   // part-way count is lost. A full meter is spent by the Purr Dash.
   function purrAction(why) {
     var p = S.purr;
-    if (p.dashLeft > 0 || p.banked >= PU_STEPS) return;
+    if (!S.moves.purr || p.dashLeft > 0 || p.banked >= PU_STEPS) return;
     p.chain++;
     var banked = false;
     if (p.chain >= PU_PER_STEP) { p.chain -= PU_PER_STEP; p.banked++; banked = true; }
@@ -1020,7 +1042,7 @@
     // by then (nothing can take a Flutter back), so that order is not a chord; the Purr button and the long press are
     // the sure ways.
     P.swapHold = swapH ? P.swapHold + 1 : 0;
-    if (S.purr.banked >= PU_STEPS && S.purr.dashLeft <= 0) {
+    if (S.moves.purr && S.purr.banked >= PU_STEPS && S.purr.dashLeft <= 0) {
       var chord = (swapP && specH) || (specP && swapH);
       if (purrP || chord || (swapH && P.swapHold === PU_HOLD)) {
         startPurrDash();
@@ -1036,7 +1058,7 @@
 
     // target speed from input
     var target;
-    if (P.hb.ph === 1) target = HB_SPEED;
+    if (P.hb.ph === 1) target = P.hb.speed;
     else if (S.purr.dashLeft > 0) target = PU_SPEED;
     else if (O.oneThumb) target = S.hush.chase ? SPRINT : RUN;
     else if (IN.axisX > STICK) target = SPRINT;
@@ -1113,7 +1135,8 @@
         var h = jumpH ? BOUNCE_HELD : BOUNCE;
         takeoff(Math.sqrt(2 * G_RISE * h), 'bounce');
         ev('bounce', { height: h });
-        purrAction('pounce');
+        if (P.pounceReact) purrAction('pounce');
+        P.pounceReact = false;
         // Lift off on this very step, like a jump takeoff: gravity acts from the takeoff speed. (With dy left at 0 the
         // ground check below landed the player again at once, so a floor pounce never actually bounced.)
         vy0 = P.vy;
@@ -1166,7 +1189,11 @@
         // pounce impact: feet on the surface, hitstop, then the bounce (still airborne)
         P.pounce = 3; P.pounceF = POUNCE_STOP; P.vy = 0;
         var ls = solids[landIdx];
-        if (ls.k && K[ls.k] && K[ls.k].onPounce) K[ls.k].onPounce(ls, E);
+        // Only a surface that answers the pounce (its kind has onPounce, and it did not return false) lets the bounce carry
+        // the Purr chain on. Any other surface, the floor first of all, is touching down: the chain ends here, and the bounce
+        // that follows does not count.
+        P.pounceReact = !!(ls.k && K[ls.k] && K[ls.k].onPounce && K[ls.k].onPounce(ls, E) !== false);
+        if (!P.pounceReact) purrBreak('land');
         playSfx('pounce-land');
       } else if (P.pounce === 0) {
         if (!P.grounded) {
@@ -1443,7 +1470,7 @@
     return {
       t: round3(S.simT),
       screen: optOpen ? 'options' : S.screen,
-      level: { id: S.L.id, length: S.lengthKL },
+      level: { id: S.L.id, length: S.lengthKL, moves: { headbutt: S.moves.headbutt, purr: S.moves.purr } },
       player: {
         x: round3(P.x), y: round3(P.y), vx: round3(P.vx), vy: round3(P.vy), grounded: P.grounded,
         airtime: round3(P.airtime), leader: P.leader, together: P.rider === 'together', fluttersLeft: P.fluttersLeft, headbuttsLeft: P.hbAirLeft,
@@ -1782,7 +1809,7 @@
   // streaks. The pulse is held still under Reduce flashing.
   function drawPurrAura() {
     var p = S.purr, dashing = p.dashLeft > 0;
-    if (!dashing && p.banked <= 0) return;
+    if (!S.moves.purr || (!dashing && p.banked <= 0)) return;
     var lvl = dashing ? PU_STEPS : p.banked;
     var pulse = O.reduceFlashing ? 0.5 : 0.5 + 0.5 * Math.sin(S.frame * Math.PI * 2 / PU_AURA);
     var cx = P.x - 0.1, cy = P.y + BODY_H * 0.5;
@@ -1922,7 +1949,7 @@
     g.save();
     g.setTransform(k, 0, 0, k, 0, 0);
     g.fillStyle = 'rgba(31,42,77,0.9)';
-    g.fillRect(bx - 8, by - 6, bw + 16, 92);
+    g.fillRect(bx - 8, by - 6, bw + 16, S.moves.purr ? 92 : 68);   // the Purr meter row is left out where the level has no Purr Dash
     g.fillStyle = '#fff6e0';
     g.font = 'bold 18px Trebuchet MS, sans-serif';
     g.textBaseline = 'top';
@@ -1943,7 +1970,7 @@
     }
     g.fillStyle = '#fff6e0';   // the slot loop leaves the unlit colour set; the count is cream
     drawCount(S.ribbons, S.ribbonTotal, bx + bw, by + 40);
-    drawPurrMeter(bx, by + 74, bw);
+    if (S.moves.purr) drawPurrMeter(bx, by + 74, bw);
     // sound captions (captions option): text from the catalog key, under the HUD
     if (O.captions && dom.captionText && S.frame < dom.captionUntil) {
       var txt = T(dom.captionText);
@@ -2003,6 +2030,10 @@
     if (!dom.ready || !P) return;
     var k = P.leader === 'button' ? 'move.headbutt' : 'move.flutter';
     if (k !== specialKey) { specialKey = k; setLabel(dom.btnSpecial, k); }
+    // A move the level does not have is not offered: no Headbutt button while Button leads in Level 1, no Purr button.
+    dom.btnSpecial.hidden = P.leader === 'button' && !S.moves.headbutt;
+    dom.btnPurr.hidden = !S.moves.purr;
+    dom.btnSpecial.classList.toggle('cooling', P.leader === 'button' && S.moves.headbutt && hbCooldown() > 0);
     dom.btnPurr.classList.toggle('ready', S.purr.banked >= PU_STEPS);
     dom.btnPurr.classList.toggle('on', S.purr.dashLeft > 0);
   }

@@ -220,8 +220,9 @@
   defineKind('bowl', {
     solid: true,
     ahead: 'ledge',
+    // Returns false once it is cracked, so a second pounce on it is a plain landing (SPEC, Engine hooks: onPounce).
     onPounce: function (e, E) {
-      if (e.cracked) return;
+      if (e.cracked) return false;
       e.cracked = 1;
       for (var i = 0; e.reveals && i < e.reveals.length; i++) E.reveal(e.reveals[i]);
     },
@@ -332,6 +333,9 @@
   var L = {
     id: 1,
     lengthKL: LEVEL_KL,
+    // Level 1 teaches Swap and Flutter (design.md); the Headbutt and the Purr Dash arrive in Level 2. Without this a
+    // run jump plus an air Headbutt, or a Purr Dash, crosses the finale pit at 770 to 776 with no Flutter.
+    moves: { headbutt: false, purr: false },
     entities: ents
   };
   window.BB_LEVELS = window.BB_LEVELS || {};

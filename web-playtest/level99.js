@@ -7,13 +7,23 @@
  *
  *   x       what                                                 what a test does there
  *   0-1     night-light at 1 (lights the extra-hit spare)        -
- *   2-55    open floor                                           the Purr chain, the Purr Dash, Bobbin's refusal, lunge distance
+ *   0-55    open floor, a SPRINGBOARD: it answers a pounce       the Purr chain (a pounce here counts), the Purr Dash,
+ *                                                                Bobbin's refusal, lunge distance
  *   60      a crust: smashable slab, hides a cog behind it       Headbutt smashes it; walking into it does not
  *   80      a plain wall, 3 KL tall                              Headbutt bonks and the wall stays
  *   100     a floating dish: light, shoved by a Headbutt         shove distance
  *   120     a tall wall, 5 KL                                    wall-kick (a Purr chain action)
  *   140     a tall crust column, 6 KL                            an air Headbutt that smashes it
  *   170-182 a wide low hazard                                    a hit ends the chain; two hits restart
+ *   142-168 SPRINGBOARD again (the floor past the crust column)  banking steps right before the hazard, for the restart test
+ *   168-200 plain floor                                          -
+ *   200-260 floor with a CRACKBOARD: it answers the first pounce  a pounce that counts once, then stops counting
+ *           only
+ *   260-400 plain floor, no kind                                 hop-spamming floor pounces (they must not fill the meter),
+ *                                                                mashing Special (the Headbutt repeat gap and the 1.6x cap)
+ *
+ * Only a surface whose kind has onPounce (and does not return false) lets a pounce bounce chain the Purr meter on; the plain
+ * floor does not, which is why the runway at 0-55 is a springboard and the rest of the floor is not.
  *
  * Each station blocks the way, so a test starts in front of the one it wants: BB.start(99, {testMode: true, startX: x}).
  */
@@ -63,6 +73,34 @@
     }
   });
 
+  // Springboard: floor that answers a pounce, every time. Test-only; a stand-in for the surfaces later levels will have
+  // (an enemy to pounce, a target). It reads as floor with a gold, coiled top so a screenshot is not mistaken for a real floor.
+  function boardDraw(g, e, cracked) {
+    var w = e.x1 - e.x0;
+    g.fillStyle = '#2f8f8a'; g.fillRect(e.x0, e.y0, w, e.y1 - e.y0);
+    g.fillStyle = cracked ? '#d9c79a' : '#e9b949'; ink(g, 0.07);
+    g.fillRect(e.x0, e.y1 - 0.3, w, 0.3);
+    g.beginPath(); g.moveTo(e.x0, e.y1); g.lineTo(e.x1, e.y1); g.stroke();
+    for (var x = Math.ceil(e.x0 / 1.5) * 1.5; x < e.x1; x += 1.5) {
+      g.beginPath(); g.moveTo(x, e.y1 - 0.3); g.lineTo(x + 0.35, e.y1 - 0.15); g.lineTo(x, e.y1); g.stroke();
+    }
+  }
+  defineKind('springboard', {
+    solid: true,
+    onPounce: function () { return true; },
+    draw: function (g, e) { boardDraw(g, e, false); }
+  });
+  // Crackboard: answers the first pounce only. Afterwards a pounce on it is a plain landing.
+  defineKind('crackboard', {
+    solid: true,
+    onPounce: function (e) {
+      if (e.cracked) return false;
+      e.cracked = 1;
+      return true;
+    },
+    draw: function (g, e) { boardDraw(g, e, !!e.cracked); }
+  });
+
   function floor(x0, x1) { add({ k: 'floor', x0: x0, x1: x1, y0: FLOOR_BOTTOM_KL, y1: 0 }); }
   function wall(x0, x1, y0, y1, id) { return add({ k: 'wall', wall: true, x0: x0, x1: x1, y0: y0, y1: y1, id: id }); }
   function hazard(x0, x1, h, id) { return add({ k: 'hazard', x0: x0, x1: x1, y0: 0, y1: h, id: id }); }
@@ -70,7 +108,12 @@
   function nl(x, idx) { return add({ k: 'nl', x: x, idx: idx, x0: x - NL_HALF, x1: x + NL_HALF, y0: 0, y1: NL_TOP }); }
 
   nl(1, 0);
-  floor(0, 400);
+  add({ k: 'springboard', x0: 0, x1: 55, y0: FLOOR_BOTTOM_KL, y1: 0 });
+  floor(55, 142);
+  add({ k: 'springboard', x0: 142, x1: 168, y0: FLOOR_BOTTOM_KL, y1: 0 });   // past the crust column: the restart test banks steps here
+  floor(168, 200);
+  add({ k: 'crackboard', x0: 200, x1: 260, y0: FLOOR_BOTTOM_KL, y1: 0 });
+  floor(260, 400);
   add({ k: 'crust', x0: 60, x1: 61.2, y0: 0, y1: 1.6, id: 'crust1', revealId: 'cogCrust' });
   cog(62.6, 0.8, 'cogCrust', true);
   wall(80, 81.2, 0, 3.0, 'wallPlain');
