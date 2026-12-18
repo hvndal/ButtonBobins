@@ -3,7 +3,7 @@
 /*
  * Acceptance tests for the browser playtest (web-playtest/SPEC.md, "Acceptance tests").
  *
- *   node web-playtest/tests/run.js            all 53 tests
+ *   node web-playtest/tests/run.js            all 60 tests
  *   node web-playtest/tests/run.js --only 3,4,17
  *
  * Writes tests/report.md and tests/screenshots/*.png. Exit code 1 if any test fails.
@@ -195,9 +195,9 @@ async function newGame(browser, o = {}) {
 // Replays the route from a fresh run. cond: {kind:'none'} | {kind:'clear'} | {kind:'x', x} |
 // {kind:'hushActive'} | {kind:'hushNear', d}. Replays at most route.len frames. While a replay runs
 // setInput is ignored, so nothing here sets input during the replay.
-async function replayUntil(page, route, cond, startOpts) {
-  return page.evaluate(({ log, len, cond, tail, startOpts }) => {
-    BB.start(1, startOpts || { testMode: true });
+async function replayUntil(page, route, cond, startOpts, levelId) {
+  return page.evaluate(({ log, len, cond, tail, startOpts, levelId }) => {
+    BB.start(levelId || 1, startOpts || { testMode: true });
     BB.replayInputs(log);
     let seen = 0;      // only new events are scanned, so a long replay stays linear
     let clearAt = -1;  // step index of the first clear event
@@ -222,7 +222,7 @@ async function replayUntil(page, route, cond, startOpts) {
     }
     const s = BB.state();
     return { ok: cond.kind === 'none' && clearAt >= 0, n: len, x: s.player.x, hushX: s.hush.x, hushActive: !!s.hush.active, cleared: clearAt >= 0 };
-  }, { log: route.log, len: route.len, cond, tail: TAIL_STEPS, startOpts });
+  }, { log: route.log, len: route.len, cond, tail: TAIL_STEPS, startOpts, levelId });
 }
 
 // Traces one jump from settled ground. mode 'full' holds jump until landing; 'tap3' holds 3 frames.
@@ -2957,6 +2957,295 @@ async function t64(browser) {
   ]);
 }
 
+// ---------------------------------------------------------------------------------------------------------------------
+// Level 2 "Sink or Swim" and the Ladle (V3a). BB.giveGun and BB.poke are test-mode hooks (SPEC, Test hook): they set a fight up
+// without playing the whole level; the route test (70) plays all of it from the recorded log.
+const L2_INIT = `(() => {
+  const NONE = { left: false, right: false, down: false, up: false, jump: false, special: false, throwBtn: false, swap: false, pause: false, purr: false, axisX: 0 };
+  const T = { NONE };
+  T.set = (o) => BB.setInput(Object.assign({}, NONE, o || {}));
+  T.start = (x, y) => { BB.start(2, { testMode: true, startX: x, startY: y }); T.set(); BB.advance(4); };
+  T.evs = (type, from) => BB.events.slice(from || 0).filter((e) => e.type === type);
+  T.world = (id) => BB.world().ents.find((e) => e.id === id);
+  window.__l2 = T;
+})();`;
+const L2 = TUNING_JSON.combat.l2, XBT = TUNING_JSON.combat.crossbow, LDT = TUNING_JSON.combat.ladle;
+const L2_PAGE = (browser) => newGame(browser, { start: false, init: L2_INIT });
+
+// 65. Toothpick Crossbow: the jar gives it, 12 damage, 2.6 a second, pierces 3, the home bonus, pegs in the sponge.
+async function t65(browser) {
+  const { page, errors } = await L2_PAGE(browser);
+  const r = await page.evaluate(() => {
+    const T = __l2, out = {};
+    // the jar: a coral pounce on it (Down while falling over it)
+    T.start(45.4, 8.4);
+    out.before = BB.state().gun;
+    T.set({ right: true }); for (let i = 0; i < 400 && BB.state().player.x < 46.2; i++) BB.advance(1);
+    T.set({ right: true, jump: true }); BB.advance(1);
+    let down = false;
+    for (let k = 0; k < 400 && !BB.state().gun; k++) {
+      const s = BB.state().player, jar = T.world('jar1');
+      if (!down && !s.grounded && s.vy <= 0.3 && s.x > jar.x0 - 0.3 && s.x < jar.x1 + 0.3 && s.y > jar.y1 + 0.1) { down = true; T.set({ right: true, axisY: 1 }); }
+      BB.advance(1);
+    }
+    T.set(); BB.advance(10);
+    out.gun = BB.state().gun; out.gunEv = BB.events.filter((e) => e.type === 'gun').map((e) => e.data);
+    // fresh start on the landing, gun from the hook: one bolt along four sleeping or hopping Dust Bunnies in a row
+    T.start(49.4, 8.4); BB.giveGun('crossbow');
+    const n0 = BB.events.length;
+    T.set({ throwBtn: true }); BB.advance(1); T.set();
+    out.volley = BB.world().shots.map((s) => ({ kind: s.kind, dmg: s.dmg }));
+    BB.advance(80);
+    out.dmg = BB.events.slice(n0).filter((e) => e.type === 'damage').map((e) => ({ id: e.data.id, n: e.data.n, raw: e.data.raw, why: e.data.why }));
+    out.buns = [0, 1, 2, 3].map((i) => !!T.world('bun1_' + i).dead);
+    // the rate: Throw held for 6 s
+    T.start(49.4, 8.4); BB.giveGun('crossbow'); BB.options({ extraHit: true });
+    const e0 = BB.events.length; T.set({ throwBtn: true });
+    const at = []; let seen = e0;
+    for (let i = 1; i <= 6 * __HZ; i++) { BB.advance(1); for (; seen < BB.events.length; seen++) if (BB.events[seen].type === 'shot') at.push(i); }
+    T.set(); out.shotAt = at;
+    // pegs: Throw held with the aim up from the floor at the sponge's face
+    BB.options({ extraHit: false });
+    T.start(65.6, 0); BB.giveGun('crossbow'); BB.advance(30);
+    T.set({ axisY: -1, throwBtn: true }); BB.advance(1); T.set({ axisY: -1 });
+    let pegAt = -1, peg = null;
+    for (let i = 0; i < 200 && pegAt < 0; i++) { BB.advance(1); for (let k = 0; k < 6; k++) { const e = BB.ent('peg1_' + k); if (!e.hidden) { pegAt = i; peg = e; } } }
+    out.peg = peg ? { x0: peg.x0, x1: peg.x1, y0: peg.y0, y1: peg.y1, solid: !!peg.solid } : null;
+    out.sponge = BB.ent('sponge1');
+    let goneAt = -1; const f0 = BB.state().frame;
+    for (let i = 0; i < 6 * __HZ && goneAt < 0; i++) { BB.advance(1); if (BB.ent('peg1_0').hidden) goneAt = i; }
+    out.pegLifeSteps = goneAt + (pegAt >= 0 ? 0 : 0);
+    return out;
+  });
+  const mag = Math.round(XBT.magazineS * XBT.perS);
+  const gaps = r.shotAt.slice(1).map((v, k) => v - r.shotAt[k]);
+  const wantGap = Math.round(HZ / XBT.perS);
+  const PTK = 1.35 / 250;
+  return checkAll([
+    { ok: r.before === null && !!r.gun && r.gun.id === 'crossbow' && r.gun.max === mag && r.gunEv.length === 1, msg: `no gun at the start; a coral pounce on jar1 gives the Crossbow (${r.gun && r.gun.ammo}/${r.gun && r.gun.max}, want ${XBT.magazineS} s x ${XBT.perS} = ${mag})` },
+    { ok: r.volley.length === 1 && r.volley[0].kind === 'crossbow' && r.volley[0].dmg === XBT.damage, msg: `one bolt a press, ${r.volley[0] && r.volley[0].dmg} damage (want ${XBT.damage})` },
+    { ok: gaps.length > 10 && gaps.every((v) => Math.abs(v - wantGap) <= 1), msg: `held Throw: ${r.shotAt.length} bolts in 6 s, gaps ${gaps.slice(0, 4).join(',')}... (want ${wantGap} steps, ${XBT.perS} a second)` },
+    { ok: r.dmg.length === XBT.pierce && r.dmg.every((d) => d.why === 'crossbow' && d.n === 12 && d.raw === XBT.damage * XBT.homeMult), msg: `one bolt through four bunnies hits exactly ${XBT.pierce} (${r.dmg.length}), each with the home bonus (raw ${r.dmg[0] && r.dmg[0].raw} = ${XBT.damage} x ${XBT.homeMult}, real ${r.dmg[0] && r.dmg[0].n})` },
+    { ok: r.buns.join() === 'true,true,true,false', msg: `the 4th bunny in line is untouched (${r.buns.join(',')})` },
+    { ok: !!r.peg && Math.abs(r.peg.x1 - r.sponge.x0) < 0.01 && Math.abs((r.peg.x1 - r.peg.x0) - XBT.pegWidthPt * PTK) < 0.01 && Math.abs((r.peg.y1 - r.peg.y0) - XBT.pegThickPt * PTK) < 0.01 && r.peg.solid, msg: `a bolt in the sponge lodges as a solid peg at its face (${r.peg && (r.peg.x1 - r.peg.x0).toFixed(2)} x ${r.peg && (r.peg.y1 - r.peg.y0).toFixed(2)} KL)` },
+    { ok: Math.abs(r.pegLifeSteps - XBT.pegS * HZ) <= 12, msg: `the peg goes after ${(r.pegLifeSteps / HZ).toFixed(2)} s (want ${XBT.pegS})` },
+    noErrors(errors),
+  ]);
+}
+
+// 66. The Ladle: weak to the Toothpick (x1.25), staggers once on the first bolt for staggerS, no jet before the 50% turn.
+async function t66(browser) {
+  const { page, errors } = await L2_PAGE(browser);
+  const r = await page.evaluate(() => {
+    const T = __l2, out = {};
+    T.start(181.4, 34.8); BB.giveGun('crossbow'); BB.options({ extraHit: true });
+    const n0 = BB.events.length; T.set({ throwBtn: true });
+    let f = 0, firstStag = -1;
+    for (; f < 12 * __HZ; f++) { BB.advance(1); if (firstStag < 0 && T.evs('ladle-stagger', n0).length) { firstStag = f; break; } }
+    out.first = BB.events.slice(n0).filter((e) => e.type === 'damage' && e.data.id === 'ladle')[0].data;
+    let st = 0; for (let i = 0; i < 4 * __HZ; i++) { BB.advance(1); if (T.world('ladle').stalled) st++; }
+    out.stalledSteps = st;
+    // keep shooting while it is at 80% or more: no second stagger, no jet yet
+    for (let i = 0; i < 4 * __HZ && T.world('ladle').hp > 600; i++) BB.advance(1);
+    out.hp = T.world('ladle').hp;
+    out.staggers = T.evs('ladle-stagger', n0).length; out.jets = T.evs('jet', n0).length; out.turns = T.evs('ladle-turn', n0).length;
+    out.dmgPerHit = [...new Set(BB.events.slice(n0).filter((e) => e.type === 'damage' && e.data.id === 'ladle').map((e) => e.data.raw))];
+    out.restarts = T.evs('restart', n0).length;
+    return out;
+  });
+  return checkAll([
+    { ok: r.first.raw === XBT.damage * LDT.weakMult && r.dmgPerHit.join() === String(XBT.damage * LDT.weakMult), msg: `weak to the Toothpick: ${XBT.damage} x ${LDT.weakMult} = ${r.first.raw} a bolt (all hits ${r.dmgPerHit.join('/')})` },
+    { ok: r.staggers === 1, msg: `the first bolt pins the handle: ladle-stagger fires once (${r.staggers}) though the fight goes on to ${r.hp} hp` },
+    { ok: Math.abs(r.stalledSteps - LDT.staggerS * HZ) <= 6, msg: `the stagger holds the bowl still for ${(r.stalledSteps / HZ).toFixed(2)} s (want ${LDT.staggerS})` },
+    { ok: r.turns === 0 && r.jets === 0 && r.hp > 375, msg: `above 50% hp the tap stays shut: ${r.turns} turns, ${r.jets} jets at ${r.hp} of ${LDT.hp} hp` },
+    noErrors(errors),
+  ]);
+}
+
+// 67. 50 percent: the tap opens (ladle-turn at hp <= half), a jet sweeps the ledge every jetEveryS, the dash cannot slip it, a jump does.
+async function t67(browser) {
+  const { page, errors } = await L2_PAGE(browser);
+  const r = await page.evaluate(() => {
+    const T = __l2, out = {};
+    const run = (mode, off) => {
+      T.start(mode === 'dash' ? 183.4 : 181.4, 34.8); BB.giveGun('crossbow'); BB.poke('ladle', { hp: 390 });
+      const n0 = BB.events.length; T.set({ throwBtn: true });
+      let turnF = -1, jetF = -1, jetF2 = -1, hitF = -1, dodgeAtHit = null, lastHp = null;
+      for (let f = 0; f < 14 * __HZ; f++) {
+        BB.advance(1);
+        if (turnF < 0 && T.evs('ladle-turn', n0).length) { turnF = f; lastHp = T.evs('ladle-turn', n0)[0].data.hp; T.set(); }
+        const js = T.evs('jet', n0);
+        if (jetF < 0 && js.length >= 1) { jetF = f; }
+        if (jetF2 < 0 && js.length >= 2) { jetF2 = f; if (mode === 'gap') break; }
+        if (mode === 'dash' && jetF >= 0 && f === jetF + off - 3) T.set({ left: true });   // face the jet, then dash into it
+        if (jetF >= 0 && f === jetF + off) T.set(mode === 'dash' ? { left: true, special: true } : { jump: true });
+        if (jetF >= 0 && f === jetF + off + (mode === 'dash' ? 1 : 70)) T.set();
+        if (hitF < 0 && jetF >= 0 && BB.events.slice(n0).some((e) => e.type === 'hit' && e.data.why === 'jet')) { hitF = f - jetF; dodgeAtHit = BB.state().player.dodge; if (mode === 'dash') break; }
+        if (mode === 'jump' && jetF >= 0 && f > jetF + 90) break;
+      }
+      return { turnF, jetF, jetF2, hitF, dodgeAtHit, lastHp, hp: T.world('ladle').hp, turns: T.evs('ladle-turn', n0).length };
+    };
+    out.gap = run('gap', 0);
+    out.dash = [30, 32, 34, 36].map((o) => run('dash', o));
+    out.jump = [0, 4, 8, 12].map((o) => run('jump', o));
+    out.still = run('jump', 400);   // never jumps: stands in the jet
+    return out;
+  });
+  const g = r.gap, jetGap = g.jetF2 - g.jetF;
+  const dodged = r.dash.filter((d) => d.dodgeAtHit === true);
+  const cleared = r.jump.filter((d) => d.hitF < 0);
+  return checkAll([
+    { ok: g.turns === 1 && g.lastHp <= LDT.hp * LDT.turnFrac, msg: `at half hp or less the tap slams open once: ladle-turn at ${g.lastHp} hp (want <= ${LDT.hp * LDT.turnFrac})` },
+    { ok: g.jetF > g.turnF && Math.abs(jetGap - LDT.jet.everyS * HZ) <= 3, msg: `jets only after the turn (first ${((g.jetF - g.turnF) / HZ).toFixed(1)} s after it), then every ${(jetGap / HZ).toFixed(2)} s (want ${LDT.jet.everyS})` },
+    { ok: r.still.hitF >= 0, msg: `standing in the jet costs a bell (hit ${r.still.hitF} steps after it starts)` },
+    { ok: dodged.length >= 1, msg: `the Headbutt Dash cannot slip it: dashed into the jet, ${dodged.length} of ${r.dash.length} timings were hit inside their 0.10 s dodge window` },
+    { ok: cleared.length >= 1, msg: `a jump clears it: ${cleared.length} of ${r.jump.length} jump timings took no hit` },
+    noErrors(errors),
+  ]);
+}
+
+// 68. Grey suds rise at 70 pt a second (0.378 KL/s) once the pair is past the trigger; Pause the Hush freezes them; they stop at the tap.
+async function t68(browser) {
+  const { page, errors } = await L2_PAGE(browser);
+  const r = await page.evaluate(() => {
+    const T = __l2, out = {};
+    T.start(120, 26.4);   // below the trigger: still
+    BB.advance(120); out.idle = BB.ent('suds').active;
+    T.start(133.6, 26.4); BB.advance(2);
+    const a = BB.ent('suds'); out.startEv = T.evs('suds-start').length;
+    const f0 = a.front; BB.advance(5 * __HZ); const f1 = BB.ent('suds').front;
+    out.rate = (f1 - f0) / 5; out.startGap = BB.state().player.y - f0;
+    // Pause the Hush
+    BB.options({ pauseHush: true }); const p0 = BB.ent('suds').front; BB.advance(3 * __HZ); out.paused = BB.ent('suds').front - p0;
+    BB.options({ pauseHush: false });
+    // stops at the tap
+    BB.poke('suds', { front: 32.9 }); BB.advance(2 * __HZ); out.top = BB.ent('suds').front;
+    return out;
+  });
+  const want = L2.suds.risePtS * (1.35 / 250);
+  return checkAll([
+    { ok: r.idle === false && r.startEv === 1, msg: `still before the trigger (x 133.4), starts once when passed (${r.startEv} suds-start)` },
+    { ok: Math.abs(r.rate - want) < 0.004, msg: `the front rises ${r.rate.toFixed(4)} KL/s (want ${L2.suds.risePtS} pt/s = ${want.toFixed(4)})` },
+    { ok: Math.abs(r.startGap - L2.suds.startGapKL) < 0.1, msg: `they start ${r.startGap.toFixed(2)} KL below the pair (want ${L2.suds.startGapKL})` },
+    { ok: Math.abs(r.paused) < 1e-6, msg: `Pause the Hush freezes them (moved ${r.paused.toFixed(4)} KL in 3 s)` },
+    { ok: Math.abs(r.top - 33.0) < 1e-6, msg: `they stop at the tap, 33.0 KL (${r.top})` },
+    noErrors(errors),
+  ]);
+}
+
+// 69. Freed: the Ladle at zero bows into a bridge, which is walkable and stays.
+async function t69(browser) {
+  const { page, errors } = await L2_PAGE(browser);
+  const r = await page.evaluate(() => {
+    const T = __l2, out = {};
+    T.start(181.4, 34.8); BB.giveGun('crossbow'); BB.options({ extraHit: true });
+    out.before = BB.ent('bridge').hidden;
+    BB.poke('ladle', { hp: 10 });
+    const n0 = BB.events.length; T.set({ throwBtn: true });
+    for (let i = 0; i < 12 * __HZ && !T.evs('ladle-freed', n0).length; i++) BB.advance(1);
+    T.set(); out.freed = T.evs('ladle-freed', n0).length; out.bossDown = BB.world().ents.find((e) => e.id === 'ladle').dead;
+    out.after = BB.ent('bridge').hidden;
+    // walk across the gap on it: x 200 to 212 is a drop without it
+    T.set({ right: true, axisX: 1 });
+    let minY = 99; for (let i = 0; i < 14 * __HZ && BB.state().player.x < 213; i++) { BB.advance(1); minY = Math.min(minY, BB.state().player.y); }
+    out.x = BB.state().player.x; out.minY = minY;
+    T.set(); BB.advance(20 * __HZ);
+    out.stays = BB.ent('bridge').hidden === false;
+    return out;
+  });
+  return checkAll([
+    { ok: r.before === true, msg: `the bridge is hidden before the fight` },
+    { ok: r.freed === 1 && r.bossDown === true && r.after === false, msg: `the Ladle at 0 hp is freed (ladle-freed x${r.freed}) and the bridge appears` },
+    { ok: r.x >= 213 && r.minY > 33.5, msg: `walkable: the pair crosses the 200 to 212 gap to x ${r.x.toFixed(1)} KL, lowest y ${r.minY.toFixed(2)} (arena floor 34.8)` },
+    { ok: r.stays, msg: `it stays after 20 s` },
+    noErrors(errors),
+  ]);
+}
+
+// 70. Completable: the recorded route (route2.json) clears Level 2 from a fresh start, the clear card shows, and the set pieces ran.
+let L2_REPLAY = null;
+async function t70(browser) {
+  const route = loadRoute(path.resolve(TESTS_DIR, 'route2.json'), 'route2.json');
+  if (!route.ok) return fail(route.error);
+  const { page, errors } = await L2_PAGE(browser);
+  const r = await page.evaluate(({ log, len }) => {
+    BB.start(2, { testMode: true }); BB.replayInputs(log);
+    const out = { turn: [], staggers: 0, jets: 0, hitsBy: {}, restarts: 0, kills: {}, clearF: -1, sudsStart: null, sudsRate: null, ladleStalled: 0 };
+    let seen = 0, sudsF = -1, f1 = null;
+    for (let f = 0; f < len + 400; f++) {
+      BB.advance(1);
+      for (; seen < BB.events.length; seen++) {
+        const e = BB.events[seen];
+        if (e.type === 'ladle-turn') out.turn.push(e.data.hp);
+        else if (e.type === 'ladle-stagger') out.staggers++;
+        else if (e.type === 'jet') out.jets++;
+        else if (e.type === 'hit') out.hitsBy[e.data.why] = (out.hitsBy[e.data.why] || 0) + 1;
+        else if (e.type === 'restart') out.restarts++;
+        else if (e.type === 'kill') out.kills[e.data.kind] = (out.kills[e.data.kind] || 0) + 1;
+        else if (e.type === 'suds-start') { sudsF = f; out.sudsStart = e.data.front; }
+        else if (e.type === 'clear' && out.clearF < 0) out.clearF = f;
+      }
+      if (sudsF >= 0 && f === sudsF + 4) f1 = BB.ent('suds').front;
+      if (sudsF >= 0 && f === sudsF + 4 + 5 * 120 && out.sudsRate === null) out.sudsRate = (BB.ent('suds').front - f1) / 5;
+      if (out.clearF >= 0 && f > out.clearF + 240) break;
+    }
+    out.screen = BB.state().screen; out.bridge = BB.ent('bridge').hidden; out.ladleDead = BB.world().ents.find((e) => e.id === 'ladle').dead;
+    out.x = BB.state().player.x;
+    return out;
+  }, { log: route.log, len: route.len });
+  const cardUp = await page.locator('[data-testid="screen-clear"]').isVisible();
+  const PTK = 1.35 / 250;
+  const kills = Object.values(r.kills).reduce((a, b) => a + b, 0);
+  return checkAll([
+    { ok: r.clearF >= 0 && cardUp, msg: `the route clears Level 2 at step ${r.clearF} (${(r.clearF / HZ).toFixed(0)} s) and the clear card is up` },
+    { ok: r.ladleDead && r.bridge === false, msg: `the Ladle is freed on the way (bridge up: ${r.bridge === false})` },
+    { ok: r.staggers === 1 && r.turn.length === 1 && r.turn[0] <= LDT.hp * LDT.turnFrac && r.jets >= 1, msg: `one stagger, one turn at ${r.turn[0]} hp, ${r.jets} jets in the fight` },
+    { ok: r.sudsRate !== null && Math.abs(r.sudsRate - L2.suds.risePtS * PTK) < 0.005, msg: `suds rose at ${r.sudsRate && r.sudsRate.toFixed(4)} KL/s over 5 s of the climb (want ${(L2.suds.risePtS * PTK).toFixed(4)})` },
+    { ok: kills >= 18, msg: `${kills} kills on the way (${Object.entries(r.kills).map(([k, v]) => k + ' ' + v).join(', ')}); hits by ${JSON.stringify(r.hitsBy)}, ${r.restarts} restarts` },
+    noErrors(errors),
+  ]);
+}
+
+// 71. Level 2 set pieces: a cracked tile falls 0.5 s after standing and comes back, the chalk glyph shows after 2 failed tries,
+// a splash bounces 1.4x a jump.
+async function t71(browser) {
+  const { page, errors } = await L2_PAGE(browser);
+  const r = await page.evaluate(() => {
+    const T = __l2, out = {};
+    // crack tile 73.8 to 75.4 at y 13.2
+    BB.start(2, { testMode: true, startX: 74.6, startY: 13.2 }); T.set();
+    const ids = BB.entIds('crack'); out.crackIds = ids.length;
+    const id = ids.find((i) => { const e = BB.ent(i); return e.ox0 > 73 && e.ox0 < 74; });
+    let crumbF = -1, goneF = -1, backF = -1;
+    for (let f = 0; f < 12 * __HZ; f++) {
+      BB.advance(1); const e = BB.ent(id);
+      if (crumbF < 0 && e.state === 'crumble') crumbF = f;
+      if (goneF < 0 && e.state === 'gone') goneF = f;
+      if (goneF >= 0 && backF < 0 && e.state === 'whole') { backF = f; break; }
+    }
+    out.fall = goneF - crumbF; out.back = backF - goneF;
+    // chalk: the wide gap at x 26.4 to 29.6. Fall in, climb out the left, fall in again.
+    T.start(28, 0); BB.advance(30); out.fails1 = BB.ent('chalk').fails; out.glyph1 = BB.ent('chalk').show;
+    T.set({ left: true }); for (let i = 0; i < 600 && BB.state().player.x > 25.0; i++) BB.advance(1); T.set(); BB.advance(10);
+    T.set({ right: true }); for (let i = 0; i < 600 && BB.state().player.x < 27.6; i++) BB.advance(1); T.set(); BB.advance(10);
+    out.fails2 = BB.ent('chalk').fails; out.glyph2 = BB.ent('chalk').show; out.glyphEv = T.evs('swap-glyph').length;
+    // splash: stand on the drip pad, ride the bounce
+    T.start(118.4, 21.6); BB.options({ extraHit: true });
+    let top = 0, n0 = BB.events.length, bounced = false;
+    for (let f = 0; f < 8 * __HZ; f++) { BB.advance(1); if (T.evs('splash-bounce', n0).length) { bounced = true; top = Math.max(top, BB.state().player.y); } if (bounced && BB.state().player.grounded && top > 22) break; }
+    out.bounce = top - 21.6; out.bounced = bounced;
+    return out;
+  });
+  const apex = 1.83;
+  return checkAll([
+    { ok: Math.abs(r.fall - L2.tileFallS * HZ) <= 4, msg: `a cracked tile falls ${(r.fall / HZ).toFixed(2)} s after the pair stands on it (want ${L2.tileFallS})` },
+    { ok: r.back >= (L2.tileRespawnS - 0.1) * HZ && r.back <= (L2.tileRespawnS + 3) * HZ, msg: `and comes back ${(r.back / HZ).toFixed(1)} s later (want about ${L2.tileRespawnS})` },
+    { ok: r.fails1 === 1 && !r.glyph1 && r.fails2 === 2 && r.glyph2 && r.glyphEv === 1, msg: `chalk Swap glyph: 1 fall shows nothing (${r.fails1}), the 2nd shows it (${r.fails2}; swap-glyph x${r.glyphEv})` },
+    { ok: r.bounced && Math.abs(r.bounce - (TUNING_JSON.jump.heightPt * 1.35 / 250) * L2.splashMult) < 0.25, msg: `the splash bounces ${r.bounce.toFixed(2)} KL (want 1.4 x a jump apex = ${((TUNING_JSON.jump.heightPt * 1.35 / 250) * L2.splashMult).toFixed(2)})` },
+    noErrors(errors),
+  ]);
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -3011,9 +3300,16 @@ const TESTS = [
   { n: 62, name: 'Headbutt Dash (300 pt then 700 pt/s, 0.10 s dodge) and the Purr meter (pips, 5-pip dash)', run: t62 },
   { n: 63, name: 'Bells: three, one lost per hit, 1.2 s of safety, restart at zero with all three back', run: t63 },
   { n: 64, name: 'Sugar cube: lifted by a duck, a flat throw drops onto a bunny for 50, a miss lands inside range', run: t64 },
+  { n: 65, name: 'Level 2: Toothpick Crossbow (jar pickup, 12 damage, 2.6 a second, pierces 3, home bonus, sponge pegs for 4 s)', run: t65 },
+  { n: 66, name: 'Level 2: the Ladle is weak to the Toothpick (x1.25) and staggers once on the first bolt', run: t66 },
+  { n: 67, name: 'Level 2: at 50 percent the tap opens; the jet sweeps every 3.6 s, the dash cannot slip it, a jump does', run: t67 },
+  { n: 68, name: 'Level 2: grey suds rise at 70 pt a second, Pause the Hush freezes them, they stop at the tap', run: t68 },
+  { n: 69, name: 'Level 2: the freed Ladle bows into a bridge that is walkable and stays', run: t69 },
+  { n: 70, name: 'Level 2 is completable by the recorded route (route2.json) and shows the clear card', run: t70 },
+  { n: 71, name: 'Level 2 set pieces: cracked tile (0.5 s), chalk Swap glyph after 2 tries, splash bounce 1.4x', run: t71 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
-for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;
+for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;
 
 function printTable(results) {
   const rows = results.map((r) => [String(r.n), r.name, r.pass ? 'PASS' : 'FAIL', oneLine(r.detail, 200)]);

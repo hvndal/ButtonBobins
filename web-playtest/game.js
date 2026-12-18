@@ -3046,6 +3046,10 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   var api = {
     // Test mode only: a copy of one entity by id (its fields: hp, state, x0..y1, flags the kind keeps), or null.
     ent: function (id) { var e = (testMode && S) ? byId(id) : null; return e ? cloneObj(e) : null; },
+    // Test mode only: put a gun in paws ('crossbow' or 'pepper'), and set fields on one entity (a test sets up a fight without
+    // playing the whole level: hp, hidden, a timer). Both are no-ops outside test mode.
+    giveGun: function (id) { return (testMode && S) ? giveGun(id) : false; },
+    poke: function (id, patch) { var e = (testMode && S) ? byId(id) : null; if (!e) return false; for (var k in patch) if (Object.prototype.hasOwnProperty.call(patch, k)) e[k] = patch[k]; return true; },
     // Test mode only: the ids of every entity of a kind (or all), so a test can count kills and landings.
     entIds: function (kind) { var out = []; if (testMode && S) for (var i = 0; i < S.ents.length; i++) if ((!kind || S.ents[i].k === kind) && S.ents[i].id !== undefined) out.push(S.ents[i].id); return out; },
     tuning: TU,
