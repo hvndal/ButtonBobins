@@ -953,7 +953,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   function solidEntAt(x, y) {
     for (var i = 0; i < S.ents.length; i++) {
       var s = S.ents[i];
-      if (!s.solid || s.hidden || s.x0 === undefined) continue;
+      if (!s.solid || s.hidden || s.x0 === undefined || s.oneWay) continue;
       if (x > s.x0 && x < s.x1 && y > s.y0 && y < s.y1) return s;
     }
     return null;
@@ -1436,7 +1436,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     var prevX = P.x - dxStep, bonked = null;
     for (var i = 0; i < solids.length; i++) {
       var s = solids[i];
-      if (!s.solid || s.hidden || s.x0 === undefined) continue;
+      if (!s.solid || s.hidden || s.x0 === undefined || s.oneWay) continue;   // a one-way pad (Climb) is passed through from the side and below
       if (!(P.y + BODY_H > s.y0 + EPS && P.y < s.y1 - EPS)) continue;
       if (!solidOverlapX(s)) continue;
       // Pushed out of a solid's near side: the speed into it is gone (so a wall reads as standing, not as running on the spot).
@@ -1524,7 +1524,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       var head = P.y + BODY_H, newHead = head + dy, ceil = 1e9, bonk = false;
       for (var k = 0; k < solids.length; k++) {
         var s3 = solids[k];
-        if (!s3.solid || s3.hidden || s3.x0 === undefined || !solidOverlapX(s3)) continue;
+        if (!s3.solid || s3.hidden || s3.x0 === undefined || s3.oneWay || !solidOverlapX(s3)) continue;
         if (head <= s3.y0 + EPS && newHead >= s3.y0 - EPS && s3.y0 < ceil) { ceil = s3.y0; bonk = true; }
       }
       if (bonk) { P.y = ceil - BODY_H; P.vy = 0; } else P.y = newFeet;
@@ -1610,6 +1610,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
 
   // Hush: creeps from the left at hush.creepKLs, on a leash of hush.maxBehindKL, faster (chaseKLs) in a marked chase, frozen by pauseHush.
   function updateHush() {
+    if (S.L.hush && S.L.hush.off) return;   // Level 2 climbs: the fog is the rising suds (an entity), not a front from the left
     if (!S.hush.chase && P.x >= S.chaseX) {
       S.hush.chase = true;
       S.hush.x = Math.max(S.hush.x, P.x - HUSH.chaseGapKL);
@@ -2245,8 +2246,9 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     } else if (e.k === 'nl') {
       if (drawSprite(e.lit ? 'nightlight_lit' : 'nightlight_off', e)) return;
       g.fillStyle = e.lit ? '#ffd27a' : '#c9a98a'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.07);
-      g.fillRect(e.x - 0.18, 0, 0.36, 0.7); g.strokeRect(e.x - 0.18, 0, 0.36, 0.7);
-      g.beginPath(); g.arc(e.x, 0.9, 0.2, 0, Math.PI * 2); g.fill(); g.stroke();
+      var nly = e.y0 || 0;   // a Climb night-light stands on its landing
+      g.fillRect(e.x - 0.18, nly, 0.36, 0.7); g.strokeRect(e.x - 0.18, nly, 0.36, 0.7);
+      g.beginPath(); g.arc(e.x, nly + 0.9, 0.2, 0, Math.PI * 2); g.fill(); g.stroke();
     } else if (e.k === 'box' && e.cube) {
       var cw = e.x1 - e.x0, ch = e.y1 - e.y0;
       g.fillStyle = '#fffaf0'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.07);
@@ -2408,7 +2410,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   }
 
   function drawHush() {
-    if (!S) return;
+    if (!S || (S.L.hush && S.L.hush.off)) return;
     var edge = wx(S.hush.x);
     if (edge <= 0) return;
     var edgeX = Math.min(view.w, edge);

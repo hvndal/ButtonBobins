@@ -429,6 +429,7 @@
       "bunnyHp": 12,
       "usherHp": 24,
       "usherEveryS": 2.6,
+      "usherWingS": 0.6,
       "usherBoltPtS": 380,
       "usherNote": "PLAYTEST: Usher snipers hover at a post and lob a slow bolt along a line every usherEveryS after a 0.6 s wing-up. usherHp 24 is exactly one home-bonus bolt (24 at 2x), two flicks-and-a-half without the gun.",
       "forkBeats": 2,
@@ -477,11 +478,11 @@
       "jet": {
         "everyS": 3.6,
         "telegraphS": 1.0,
-        "speedKLs": 6.0,
-        "widthKL": 2.4,
-        "heightKL": 1.0
+        "speedKLs": 7.0,
+        "widthKL": 2.0,
+        "heightKL": 0.9
       },
-      "note": "v3: the Ladle 750 hp, turns at 50%, weak to the Toothpick Crossbow (1.25x and one stagger per fight), freed it bows into a bridge. PLAYTEST: staggerS 2.0 (how long the stagger cancels its attacks), the swing (a bell swing of swingAmpKL either side over swingBeats beats of 96 BPM), the fling timings and the jet (a pale-aqua surge speedKLs 6.0, 2.4 wide and 1.0 tall, telegraphed 1.0 s by the tap shaking, every 3.6 s; jump it. A Headbutt Dash does not slip it: the hit ignores the dash's dodge window)."
+      "note": "v3: the Ladle 750 hp, turns at 50%, weak to the Toothpick Crossbow (1.25x and one stagger per fight), freed it bows into a bridge. PLAYTEST: staggerS 2.0 (how long the stagger cancels its attacks), the swing (a bell swing of swingAmpKL either side over swingBeats beats of 96 BPM), the fling timings and the jet (a pale-aqua surge speedKLs 7.0, 2.0 wide and 0.9 tall (sized so a plain jump, about 0.5 s above 0.9 KL, clears the 0.4 s it takes to pass), telegraphed 1.0 s by the tap shaking, every 3.6 s; jump it. A Headbutt Dash does not slip it: the hit ignores the dash's dodge window)."
     }
   }
 }

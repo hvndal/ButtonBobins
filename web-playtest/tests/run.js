@@ -1219,12 +1219,12 @@ async function t23(browser) {
   const bpmOk = d.rows.every((r) => r.bpm === d.bpmTable[String(r.id)] && r.bpm > 0);
   rec(bpmOk, `bpm per level comes from tuning beat.bpmByLevel (level 1 ${d.rows[0].bpm}, level 15 ${d.rows[14].bpm})`);
   rec(d.rows.every((r) => typeof r.music === 'string' && r.music.length > 0), `each row names a music track (level 1 "${d.rows[0].music}", level 15 "${d.rows[14].music}")`);
-  const stateOk = d.rows[0].state === 'open' && d.rows.slice(1).every((r) => r.state === 'soon');
-  const btnOk = d.states.every(([id, st, dis]) => (id === 'btn-level-1' ? st === 'open' && dis === false : st === 'soon' && dis === true));
-  rec(stateOk && btnOk && d.soonText, 'shipped build: level 1 open, levels 2 to 15 coming soon (disabled, data-state soon, "coming soon" text)');
+  const stateOk = d.rows[0].state === 'open' && d.rows[1].state === 'locked' && d.rows.slice(2).every((r) => r.state === 'soon');
+  const btnOk = d.states.every(([id, st, dis]) => (id === 'btn-level-1' ? st === 'open' && dis === false : id === 'btn-level-2' ? st === 'locked' : st === 'soon' && dis === true));
+  rec(stateOk && btnOk && d.soonText, 'shipped build: level 1 open, level 2 built and locked until level 1 is cleared, levels 3 to 15 coming soon (disabled, data-state soon, "coming soon" text)');
   // Metadata against the registry: built means a level file registered it; lengthKL is the level's own length.
   const regOk = d.rows.every((r, i) => r.built === d.registered[i]);
-  rec(regOk, `built flags match the level registry (${d.rows.filter((r) => r.built).map((r) => r.id).join(', ') || 'none'} built; the level2.js and level3.js stubs register nothing)`);
+  rec(regOk, `built flags match the level registry (${d.rows.filter((r) => r.built).map((r) => r.id).join(', ') || 'none'} built; the level3.js stub registers nothing)`);
   const len = await page.evaluate(() => BB.levels().filter((r) => r.built).map((r) => ({ id: r.id, meta: r.lengthKL, real: BB.start(r.id, { testMode: true }).level.length, music: BB.audio().music, row: r.music })));
   rec(len.length > 0 && len.every((l) => l.meta === l.real), `lengthKL in the metadata equals the level's own length: ${len.map((l) => `${l.id}: ${l.meta} / ${l.real}`).join('; ')}`);
   rec(len.every((l) => l.music === l.row), 'a started level plays the music track its metadata row names');
@@ -1304,7 +1304,11 @@ async function t25(browser) {
   rec(card.cleared === '1' && card.cogs === String(got.res.cogs) && card.rib === String(got.res.ribbons) && card.text.includes(String(got.res.cogs)), `level 1 card shows cleared, ${card.cogs} cogs, ${card.rib} ribbons: "${card.text}"`);
   await page.click('[data-testid="btn-levels-back"]');
   await page.click('[data-testid="btn-play"]');
-  rec((await screenOf(page)) === 'levels', 'Play with nothing left to clear opens the level select');
+  const nextLv = await page.evaluate(() => ({ screen: BB.state().screen, id: BB.state().level.id }));
+  rec(nextLv.screen === 'play' && nextLv.id === 2, `Play with level 1 cleared starts the next built level, level 2 (screen ${nextLv.screen}, level ${nextLv.id})`);
+  await load(page);
+  await page.click('[data-testid="btn-start"]');
+  await page.click('[data-testid="btn-levels-menu"]');
   // Options persist between visits.
   await page.click('[data-testid="btn-levels-back"]');
   await page.click('[data-testid="btn-options"]:visible');
