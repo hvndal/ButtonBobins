@@ -4,7 +4,8 @@ window.BB_TUNING = Object.freeze({
   "fixedHz": 60,
   "viewWidthKL": 30,
   "viewAspect": 1.7778,
-  "integrator": "trapezoidal average velocity, step 1/60 s",
+  "frameRefHz": 60,
+  "integrator": "trapezoidal average velocity, step 1/fixedHz s",
   "refPxPerKL": 64,
   "pitRestartKL": -6.0,
   "maxFrameS": 0.1

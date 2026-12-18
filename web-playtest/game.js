@@ -20,6 +20,10 @@
   var TU = window.BB_TUNING;
   var FPS = TU.physics.fixedHz;
   var DT = 1 / FPS;
+  // tuning.json counts every *Frames figure in 60 Hz reference frames (physics.frameRefHz), so a retune of the physics rate
+  // never moves a time. rf() turns one into whole fixed steps at the live rate (the identity at 60 Hz).
+  var FR = FPS / TU.physics.frameRefHz;
+  function rf(n) { return Math.round(n * FR); }
   var VIEW_W = TU.physics.viewWidthKL;
   // Manual movement (SPEC, Movement). Every time is whole fixed steps; every speed step is a constant KL/s per step, so a
   // number in tuning.json is exactly what the sim does. A_RATE: 0 to top speed in groundAccelS. D_RATE: top speed to 0 in
@@ -40,13 +44,13 @@
   var FLOAT_VY = TU.jump.apexFloat.vyThresholdKLs;
   var FLOAT_MULT = TU.jump.apexFloat.gravityMult;
   var CUT = TU.jump.cut.factor;
-  var CUT_MIN = TU.jump.cut.minHoldFrames;
-  var COYOTE = TU.jump.coyoteFrames;
-  var BUFFER = TU.jump.bufferFrames;
+  var CUT_MIN = rf(TU.jump.cut.minHoldFrames);
+  var COYOTE = rf(TU.jump.coyoteFrames);
+  var BUFFER = rf(TU.jump.bufferFrames);
   var WK_AWAY = TU.jump.wallKick.awayKLs;
   var WK_LOCK = Math.round(TU.jump.wallKick.lockS * FPS);
   var WK_GRACE = TU.jump.wallKick.graceFramesPx / TU.physics.refPxPerKL;
-  var WK_COYOTE = TU.jump.wallKick.wallCoyoteFrames;
+  var WK_COYOTE = rf(TU.jump.wallKick.wallCoyoteFrames);
   var WK_MIN_H = TU.jump.wallKick.minWallKL;
   var FL_RISE = TU.flutter.riseKL;
   var FL_HOVER = Math.round(TU.flutter.hoverS * FPS);
@@ -54,9 +58,9 @@
   var FL_PER_AIRTIME = TU.flutter.perAirtime;
   var POUNCE_MIN = TU.pounce.minDownStick;
   var POUNCE_ANGLE = Math.tan(TU.pounce.maxAngleDeg * Math.PI / 180);
-  var POUNCE_HANG = TU.pounce.hangFrames;
+  var POUNCE_HANG = rf(TU.pounce.hangFrames);
   var POUNCE_DROP = TU.pounce.dropKLs;
-  var POUNCE_STOP = TU.pounce.hitstopFrames;
+  var POUNCE_STOP = rf(TU.pounce.hitstopFrames);
   var BOUNCE = TU.pounce.bounceKL;
   var BOUNCE_HELD = TU.pounce.bounceHeldKL;
   var THROW_V = TU.throw.forwardKLs;
@@ -67,22 +71,22 @@
   // Headbutt and Purr (tuning.json headbutt, purr). Every number is in frames, KL or KL/s of the fixed step,
   // so the game-speed and extra-hit assists cannot change them.
   var HB = TU.headbutt, PU = TU.purr;
-  var HB_ACTIVE = HB.activeFrames;
+  var HB_ACTIVE = rf(HB.activeFrames);
   var HB_SPEED = HB.speedKLs;
-  var HB_REC = HB.recoverFrames;
+  var HB_REC = rf(HB.recoverFrames);
   var HB_REACH = HB.reachKL;
   var HB_PER_AIR = HB.perAirtime;   // Headbutts per airtime, like Flutter's perAirtime
-  var HB_STOP = HB.hitstopFrames;
-  var HB_SMEAR = HB.smearFrames;
+  var HB_STOP = rf(HB.hitstopFrames);
+  var HB_SMEAR = rf(HB.smearFrames);
   var HB_SHOVE_V = HB.shoveKLs;
-  var HB_SHOVE_F = HB.shoveFrames;
-  var HB_REFUSE = HB.refuseFrames;
+  var HB_SHOVE_F = rf(HB.shoveFrames);
+  var HB_REFUSE = rf(HB.refuseFrames);
   var HB_KICK = HB.kickKL;
-  var HB_KICK_F = HB.kickFrames;
-  var HB_CRUMB_F = HB.crumbFrames;
+  var HB_KICK_F = rf(HB.kickFrames);
+  var HB_CRUMB_F = rf(HB.crumbFrames);
   // The least number of steps from one Headbutt start to the next. It is never shorter than the lunge plus the recover,
   // so a retune that makes repeatFrames small cannot let a Headbutt start inside the last one.
-  var HB_GAP = Math.max(HB.repeatFrames, HB_ACTIVE + HB_REC);
+  var HB_GAP = Math.max(rf(HB.repeatFrames), HB_ACTIVE + HB_REC);
   var PU_STEPS = PU.steps;
   var PU_PER_STEP = PU.actionsPerStep;
   var PU_HOLD = Math.round(PU.longPressS * FPS);
@@ -90,7 +94,7 @@
   var PU_SPEED = RUN * PU.dashSpeedMult;
   var PU_EASE = Math.round(PU.dashEaseOutS * FPS);
   var PU_PUSH = PU.hushPushKL;
-  var PU_AURA = PU.auraFrames;
+  var PU_AURA = rf(PU.auraFrames);
   var DAZED = Math.round(TU.rider.dazedS * FPS);
   var HIT_GRACE = Math.round(TU.rider.hitGraceS * FPS);
   var BODY_H = TU.body.heightKL;
@@ -98,7 +102,7 @@
   var CAM = TU.camera;
   var META = window.BB_LEVEL_META;
   var COG_RING = Math.round(TU.collect.cogRingS * FPS);
-  var DAZED_BOB = TU.rider.dazedBobKL, DAZED_BOB_FRAMES = TU.rider.dazedBobPeriodFrames;
+  var DAZED_BOB = TU.rider.dazedBobKL, DAZED_BOB_FRAMES = rf(TU.rider.dazedBobPeriodFrames);
   var MAX_FRAME_S = TU.physics.maxFrameS;
   var EXTRA_HITS = TU.options.extraHitCount;
   var RIBBONS = TU.collect.ribbonsPerLevel;
@@ -794,7 +798,7 @@
   // ---------- Headbutt (Button leading only) ----------
   // Phases (P.hb.ph): 1 lunge, 2 hit-stop, 3 recover, 0 none. It launches on its first frame with no wind-up
   // (audit "Takeoff response"). The lunge runs HB_ACTIVE moving steps at HB_SPEED, so its distance is
-  // HB_SPEED * HB_ACTIVE / 60. A smash adds HB_STOP frozen steps (the player stands still, the lunge frames do not
+  // HB_SPEED * HB_ACTIVE * DT. A smash adds HB_STOP frozen steps (the player stands still, the lunge frames do not
   // count down); the recover is HB_REC steps, during which no new Headbutt can start. All of it is counted in fixed
   // steps, so the game-speed and extra-hit assists leave every number as it is.
   function hbNotify(type, ent) {
@@ -1833,7 +1837,7 @@
     var sc = view.sc;
     // Smash kick: the picture jolts sideways for a few steps, shrinking. Not drawn under Reduce shake (never set then).
     var kick = 0;
-    if (S.kickUntil > S.frame) { var kl = S.kickUntil - S.frame; kick = (kl % 2 ? 1 : -1) * HB_KICK * kl / HB_KICK_F; }
+    if (S.kickUntil > S.frame) { var kl = S.kickUntil - S.frame; kick = (Math.floor(kl / FR) % 2 ? 1 : -1) * HB_KICK * kl / HB_KICK_F; }
     g.setTransform(sc, 0, 0, -sc, -(view.camX + kick) * sc, view.h + view.camBottom * sc);
     for (var i = 0; i < S.ents.length; i++) {
       var e = S.ents[i];
