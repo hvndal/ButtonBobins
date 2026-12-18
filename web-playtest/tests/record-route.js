@@ -20,15 +20,15 @@ const TESTS_DIR = __dirname;
 const INDEX_URL = pathToFileURL(path.join(PLAYTEST_DIR, 'index.html')).href;
 const ROUTE_PATH = path.join(TESTS_DIR, 'route1.json');
 const SCRATCH = '/tmp/claude-0/s/310881475680/scratchpad';
-const CAP_SECONDS = 600;          // game-time cap (task: 600 s)
-const CAP_FRAMES = CAP_SECONDS * 60;
+const CAP_SECONDS = 330;          // game-time cap (task: 600 s)
+const CAP_FRAMES = CAP_SECONDS * 120;   // one frame is one 120 Hz step
 const CHUNK = 600;                 // frames per page.evaluate call
 const TAIL = 0;                    // the sim freezes on the clear card, so no frames are recorded after it
 
 // Bot tuning only. Game numbers come from tuning/tuning.json; these say when the bot presses inputs.
 const DEFAULT_CFG = {
   trig: 1.2,        // KL before a short obstacle's leading edge to start a jump
-  hold: 28,         // frames of jump held for a short obstacle (about the apex time)
+  hold: 60,         // frames of jump held for a short obstacle (about the apex time)
   longGap: 4,       // gap width (KL) that needs the flutter
   longTrig: 0.3,    // KL before a long gap's leading edge to take off
   longHold: 240,    // frames of jump held through a long-gap flight (apex float, then the fall)
@@ -69,11 +69,24 @@ function routeChunk({ frames, cfg }) {
     if (M.cleared && M.tailLeft <= 0) break;
     const st = BB.state();
     const p = st.player;
-    const input = { ...NONE, right: !M.cleared };   // hold Right (run) until the clear
+    const input = { ...NONE, right: !M.cleared, throwBtn: !M.cleared };   // hold Right (run) and Throw (fire) until the clear
     if (M.cleared) { M.tailLeft--; }
-    else if (cfg.throwOnce && !M.threwOnce && st.held && !p.grounded && p.vy > cfg.throwVy) {
-      // One deliberate forward throw of the first held object. Its sfx and throw event exercise the throw path.
-      input.throwBtn = true; M.threwOnce = true; M.lastThrowFrame = M.frame;
+    else {
+      const w = BB.world();
+      // Aim up while a moth is above the line of fire ahead.
+      for (const o of w.ents) {
+        if (o.k !== 'moth' || o.state !== 'swoop' || o.dead) continue;
+        if (o.x0 > p.x - 0.5 && o.x0 < p.x + 9 && o.y0 > p.y + 1.4) input.up = true;
+      }
+      // Enemies ahead: stand planted facing them and shoot until they are down (a stick at 0.2 plants and faces right).
+      for (const o of w.ents) {
+        if (o.dead || o.hidden || o.x0 < -1e5) continue;
+        if (o.k !== 'dbun' && o.k !== 'moth' && !(o.k === 'sack' && p.x >= 514)) continue;
+        if (o.k === 'sack' ? true : (o.x0 > p.x - 0.4 && o.x0 < p.x + 6.5)) { input.right = false; input.axisX = 0.2; break; }
+      }
+      // Pounce the webbed shaker (a coral pounce wakes it): hold Down while falling over it.
+      const sh = w.ents.find((o) => o.id === 'shaker');
+      if (sh && !p.grounded && p.vy < 0 && p.x > sh.x0 - 0.3 && p.x < sh.x1 + 0.3 && p.y > sh.y1 + 0.2 && !BB.state().gun) input.axisY = 1;
     }
     if (M.cleared) { /* tail */ }
     else if (p.grounded) {

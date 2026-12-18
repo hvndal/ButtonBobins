@@ -120,7 +120,8 @@
   add({ k: 'crackboard', x0: 200, x1: 260, y0: FLOOR_BOTTOM_KL, y1: 0 });
   floor(260, 352);
   add({ k: 'springboard', x0: 352, x1: 372, y0: FLOOR_BOTTOM_KL, y1: 0 });   // the air-Headbutt station (test 48)
-  floor(372, 400);
+  floor(372, 386);
+  floor(389, 400);               // a 3 KL pit at 386 to 389: the coyote test (5) walks off its left edge
   add({ k: 'crust', x0: 360, x1: 361.2, y0: 2.0, y1: 5.0, id: 'crustHigh' });   // overhead: a floor run passes under it
   add({ k: 'crust', x0: 60, x1: 61.2, y0: 0, y1: 1.6, id: 'crust1', revealId: 'cogCrust' });
   cog(62.6, 0.8, 'cogCrust', true);

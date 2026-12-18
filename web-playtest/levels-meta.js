@@ -47,7 +47,7 @@
   };
   // Levels with a file today. Flip a flag when the level file lands and registers its id.
   var BUILT = { 1: true };
-  var LENGTH_KL = { 1: 800 };
+  var LENGTH_KL = { 1: 560 };
 
   var levels = [];
   for (var id = 1; id <= 15; id++) {

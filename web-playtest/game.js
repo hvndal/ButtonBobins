@@ -27,28 +27,39 @@
   // The view is height-locked (design v3 size): physics.viewHeightKL tall, so the pair is 23 percent of the screen height on every
   // device, and as wide as the screen's aspect makes it (view.vw KL, set in resize()).
   var VIEW_H = TU.physics.viewHeightKL;
-  // Manual movement (SPEC, Movement). Every time is whole fixed steps; every speed step is a constant KL/s per step, so a
-  // number in tuning.json is exactly what the sim does. A_RATE: 0 to top speed in groundAccelS. D_RATE: top speed to 0 in
-  // groundDecelS. T_RATE: full speed one way to full speed the other in turnS. R_RATE: letting go in the air, top to 0 in
-  // airReleaseDecelS. In the air the accelerate and turn rates are scaled by airControlRatio.
-  var RUN = TU.run.runKLs, WALK = TU.run.walkKLs, STICK = TU.run.stickThreshold, STICK_REL = TU.run.stickReleaseThreshold;
-  var ACCEL_F = Math.max(1, Math.round(TU.run.groundAccelS * FPS));
-  var DECEL_F = Math.max(1, Math.round(TU.run.groundDecelS * FPS));
+  // Design v3 movement (V2). tuning.json holds design v3 numbers in points (pt) of the 1920 x 1080 frame; the engine's working
+  // unit stays the KL, and PT turns a pt figure into KL once, here (1 KL = v3.size.pairHeightPt / body.heightKL = 185.185 pt, so
+  // the 5.832 KL view is the 1080 pt height and a pt number is used as written). Every time is whole fixed steps; every speed
+  // step is a constant KL/s per step, so a number in tuning.json is exactly what the sim does. A_RATE: 0 to top speed in
+  // fullSpeedS. D_RATE: top speed to 0 in stopS. T_RATE: full speed one way to full speed the other in turnS (0 is one
+  // step: instant). T_AIR: the same in the air, airTurnS. R_RATE: letting go in the air, top to 0 in airReleaseDecelS.
+  var PT = TU.body.heightKL / TU.v3.size.pairHeightPt;      // KL per pt
+  var RUN = TU.run.speedPtS * PT;
+  var STICK_R = TU.run.stickRadiusPt;
+  var STICK = TU.run.runFromPt / STICK_R, STICK_REL = TU.run.runReleaseFromPt / STICK_R;   // plant below, run from here
+  var ACCEL_F = Math.max(1, Math.round(TU.run.fullSpeedS * FPS));
+  var DECEL_F = Math.max(1, Math.round(TU.run.stopS * FPS));
   var TURN_F = Math.max(1, Math.round(TU.run.turnS * FPS));
+  var TURN_AIR_F = Math.max(1, Math.round(TU.run.airTurnS * FPS));
   var AIR_REL_F = Math.max(1, Math.round(TU.run.airReleaseDecelS * FPS));
-  var AIR_CTRL = TU.run.airControlRatio;
-  var A_RATE = RUN / ACCEL_F, D_RATE = RUN / DECEL_F, T_RATE = 2 * RUN / TURN_F, R_RATE = RUN / AIR_REL_F;
+  var AIR_CTRL = TU.run.airAccelRatio;
+  var BOBBIN_MULT = TU.run.bobbinLeadMult;
+  var A_RATE = RUN / ACCEL_F, D_RATE = RUN / DECEL_F, T_RATE = 2 * RUN / TURN_F, T_AIR = 2 * RUN / TURN_AIR_F, R_RATE = RUN / AIR_REL_F;
   var SKID_FRAC = TU.run.skidSpeedFrac;
-  var G_RISE = TU.jump.gRiseKLs2;
-  var G_FALL = TU.jump.gRiseKLs2 * TU.jump.fallGravityMult;
-  var MAX_FALL = TU.jump.maxFallKLs;
-  var V0 = TU.jump.v0KLs;
-  var FLOAT_VY = TU.jump.apexFloat.vyThresholdKLs;
-  var FLOAT_MULT = TU.jump.apexFloat.gravityMult;
-  var CUT = TU.jump.cut.factor;
-  var CUT_MIN = rf(TU.jump.cut.minHoldFrames);
-  var COYOTE = rf(TU.jump.coyoteFrames);
-  var BUFFER = rf(TU.jump.bufferFrames);
+  var G_RISE = TU.jump.gravityRisePtS2 * PT;
+  var G_FALL = G_RISE * TU.jump.fallGravityMult;
+  var MAX_FALL = TU.jump.fallCapPtS * PT, MAX_FALL_DOWN = TU.jump.fallCapHoldingDownPtS * PT;
+  var V0 = TU.jump.launchPtS * PT;
+  var FLOAT_VY = TU.jump.halfGravityUnderPtS * PT;
+  var FLOAT_MULT = TU.jump.halfGravityMult;
+  var CUT = TU.jump.cutFactor;
+  var CUT_MIN = Math.round(TU.jump.cutMinHoldS * FPS);
+  // Coyote and buffer: controller figures by default, the touch pair after a press from the touch layer (inputSrc).
+  var COYOTE_C = Math.round(TU.jump.coyoteS.controller * FPS), COYOTE_T = Math.round(TU.jump.coyoteS.touch * FPS);
+  var BUFFER_C = Math.round(TU.jump.bufferS.controller * FPS), BUFFER_T = Math.round(TU.jump.bufferS.touch * FPS);
+  var inputSrc = 'controller';
+  function COYOTE() { return inputSrc === 'touch' ? COYOTE_T : COYOTE_C; }
+  function BUFFER() { return inputSrc === 'touch' ? BUFFER_T : BUFFER_C; }
   var WK_AWAY = TU.jump.wallKick.awayKLs;
   var WK_LOCK = Math.round(TU.jump.wallKick.lockS * FPS);
   var WK_GRACE = TU.jump.wallKick.graceFramesPx / TU.physics.refPxPerKL;
@@ -73,9 +84,15 @@
   // Headbutt and Purr (tuning.json headbutt, purr). Every number is in frames, KL or KL/s of the fixed step,
   // so the game-speed and extra-hit assists cannot change them.
   var HB = TU.headbutt, PU = TU.purr;
-  var HB_ACTIVE = rf(HB.activeFrames);
-  var HB_SPEED = HB.speedKLs;
-  var HB_REC = rf(HB.recoverFrames);
+  // Special dash (design v3): dashPt in dashS whole steps, so the speed is derived from the distance and it covers exactly
+  // dashPt; then followPtS easing to run speed over followEaseS (the follow phase, HB_REC steps); the first dodgeWindowS
+  // ignore hits; cooldownS between starts.
+  var HB_ACTIVE = Math.max(1, Math.round(HB.dashS * FPS));
+  var HB_SPEED = HB.dashPt * PT / (HB_ACTIVE * DT);
+  var HB_REC = Math.max(1, Math.round(HB.followEaseS * FPS));
+  var HB_FOLLOW = HB.followPtS * PT;
+  var HB_DODGE = Math.round(HB.dodgeWindowS * FPS);
+  var HB_BONK_REC = Math.max(1, Math.round(HB.bonkRecoverS * FPS));
   var HB_REACH = HB.reachKL;
   var HB_PER_AIR = HB.perAirtime;   // Headbutts per airtime, like Flutter's perAirtime
   var HB_STOP = rf(HB.hitstopFrames);
@@ -86,27 +103,24 @@
   var HB_KICK = HB.kickKL;
   var HB_KICK_F = rf(HB.kickFrames);
   var HB_CRUMB_F = rf(HB.crumbFrames);
-  // The least number of steps from one Headbutt start to the next. It is never shorter than the lunge plus the recover,
-  // so a retune that makes repeatFrames small cannot let a Headbutt start inside the last one.
-  var HB_GAP = Math.max(rf(HB.repeatFrames), HB_ACTIVE + HB_REC);
-  var PU_STEPS = PU.steps;
-  var PU_PER_STEP = PU.actionsPerStep;
+  // The least number of steps from one Headbutt start to the next: the cooldown, never shorter than the dash plus its follow.
+  var HB_GAP = Math.max(Math.round(HB.cooldownS * FPS), HB_ACTIVE + HB_REC);
+  var PU_STEPS = PU.pips;
+  var PU_DMG = PU.damagePerPip;
   var PU_HOLD = Math.round(PU.longPressS * FPS);
   var PU_DASH_F = Math.round(PU.dashDurationS * FPS);
   var PU_SPEED = RUN * PU.dashSpeedMult;
   var PU_EASE = Math.round(PU.dashEaseOutS * FPS);
   var PU_PUSH = PU.hushPushKL;
   var PU_AURA = rf(PU.auraFrames);
-  var DAZED = Math.round(TU.rider.dazedS * FPS);
+  var BELLS = TU.rider.bells, BELLS_ASSIST = TU.rider.assistBells;
   var HIT_GRACE = Math.round(TU.rider.hitGraceS * FPS);
   var BODY_H = TU.body.heightKL;
   var BODY_W = TU.body.widthKL;
   var CAM = TU.camera;
   var META = window.BB_LEVEL_META;
   var COG_RING = Math.round(TU.collect.cogRingS * FPS);
-  var DAZED_BOB = TU.rider.dazedBobKL, DAZED_BOB_FRAMES = rf(TU.rider.dazedBobPeriodFrames);
   var MAX_FRAME_S = TU.physics.maxFrameS;
-  var EXTRA_HITS = TU.options.extraHitCount;
   var RIBBONS = TU.collect.ribbonsPerLevel;
   var ITEM_HALF = TU.collect.itemHalfKL;
   var PIT_Y = TU.physics.pitRestartKL;
@@ -117,7 +131,7 @@
   // Both edges of the stick (the dead zone, the walk-to-run step) are Schmitt triggers: enter at the higher figure, leave
   // only below the lower one. A release figure above its entry figure would make the edge a no-op, so refuse to boot.
   if (!(DEADZONE_REL > 0 && DEADZONE_REL <= DEADZONE)) throw new Error('tuning input.deadzoneRelease must be in (0, input.deadzone]');
-  if (!(STICK_REL > 0 && STICK_REL <= STICK)) throw new Error('tuning run.stickReleaseThreshold must be in (0, run.stickThreshold]');
+  if (!(STICK_REL > 0 && STICK_REL <= STICK)) throw new Error('tuning run.runReleaseFromPt must be in (0, run.runFromPt]');
   var LEASH = TU.hush.maxBehindKL, NL_PUSH = TU.hush.nightLightPushKL;
   var TURN_HOLD_F = Math.round(TU.camera.turnHoldS * FPS);
   var HUSH = TU.hush;
@@ -144,7 +158,9 @@
     'button-triumph': 'caption.sfx.triumph', 'unlock-door': 'caption.sfx.door',
     'level-clear-jingle': 'caption.sfx.clear',
     'headbutt-dash': 'caption.sfx.headbutt', 'scissor-crunch': 'caption.sfx.smash', 'purr-meter-full': 'caption.sfx.purr_full',
-    'purr-dash': 'caption.sfx.purr_dash', 'bobbin-bark': 'caption.sfx.refuse'
+    'purr-dash': 'caption.sfx.purr_dash', 'bobbin-bark': 'caption.sfx.refuse',
+    'flick-shot': 'caption.sfx.flick', 'pepper-shot': 'caption.sfx.pepper', 'sneeze-cloud': 'caption.sfx.sneeze',
+    'enemy-pop': 'caption.sfx.pop', 'gun-wake': 'caption.sfx.wake', 'cup-ring': 'caption.sfx.ring'
   };
 
   var OPT_KEYS = ['gameSpeed', 'extraHit', 'autoAim', 'pauseHush', 'outlines', 'reduceFlashing', 'reduceShake',
@@ -319,7 +335,8 @@
   defineKind('box', {
     ahead: function (e) { return (e.state === 'loose' || e.state === 'falling') ? 'pickup' : null; },
     make: function (e) { e.state = e.hidden ? 'hidden' : 'loose'; e.vx = 0; e.vy = 0; e.travel = 0; },
-    touch: function (e, E) { if (e.state === 'loose' && P.carry < 0 && S.frame >= P.rescoopUntil && pickupReach(e)) carry(e); },
+    // A sugar cube (e.cube) is lifted by ducking over it; a matchbox is scooped by running into it.
+    touch: function (e, E) { if (e.state === 'loose' && P.carry < 0 && S.frame >= P.rescoopUntil && pickupReach(e) && (!e.cube || P.duck)) carry(e); },
     style: 'box'
   });
   defineKind('target', {
@@ -375,6 +392,7 @@
       if (best) { vx = THROW_V * best.dx / best.d; vy = THROW_V * best.dy / best.d; }
     }
     e.state = 'flying'; e.vx = vx; e.vy = vy; e.travel = 0;
+    S.fireAt = S.frame + FL_GAP;
     P.rescoopUntil = S.frame + RESCOOP_F;   // no auto-scoop for a moment after a throw (variable-audit, Input conflicts)
     ev('throw', { id: e.id, vx: round3(vx), range: THROW_RANGE });
     playSfx('throw');
@@ -388,6 +406,11 @@
     if (stepKL > left) { sx *= left / stepKL; sy *= left / stepKL; }   // the last step ends exactly at range
     e.x0 += sx; e.x1 += sx; e.y0 += sy; e.y1 += sy;
     e.travel += Math.sqrt(sx * sx + sy * sy);
+    // enemies: a thrown sugar cube hurls 50 damage and is spent
+    if (e.cube) for (var q = 0; q < S.ents.length; q++) {
+      var en = S.ents[q];
+      if (enemyHit(en, e.x0, e.x1, e.y0, e.y1)) { damage(en, CB.cube.damage, 'cube'); e.hidden = true; e.state = 'gone'; ev('cube-spent', { id: e.id }); return; }
+    }
     // targets
     for (var i = 0; i < S.ents.length; i++) {
       var t = S.ents[i];
@@ -485,7 +508,7 @@
       airKind: 'none', airF: 0, airtime: 0, apexY: 0, apexT: 0, bufferUntil: -1,
       wallSide: 0, wallTouchF: -999, lockUntil: 0, swapCool: 0, cutDone: false,
       leader: 'button', fluttersLeft: FL_PER_AIRTIME, hbAirLeft: HB_PER_AIR, flut: 0, hoverLeft: 0, pounce: 0, pounceF: 0,
-      rider: 'together', dazedUntil: 0, rideEnt: -1, graceUntil: 0, carry: -1,
+      rider: 'together', dazedUntil: 0, rideEnt: -1, graceUntil: 0, dodgeUntil: 0, planted: false, duck: false, carry: -1,
       // Headbutt: ph 0 none, 1 lunge, 2 hit-stop, 3 recover. See hbTick.
       hb: { ph: 0, left: 0, rec: 0, stop: 0, stopNext: 0, age: 0, hits: 0, serial: 0, hold: false, speed: HB_SPEED, dir: 1 },
       refuseF: 0, swapAt: -999, swapFrom: 'button', swapHold: 0,
@@ -500,7 +523,8 @@
     var ents = [];
     for (var i = 0; i < S.ents.length; i++) ents.push(cloneObj(S.ents[i]));
     return { idx: idx, x: x, ents: ents, cogs: S.cogs, ribbons: S.ribbons, flags: cloneObj(S.flags),
-      hushX: S.hush.x, hushChase: S.hush.chase, carry: P.carry, leader: P.leader, purr: S.purr.banked };
+      hushX: S.hush.x, hushChase: S.hush.chase, carry: P.carry, leader: P.leader, purr: S.purr.banked,
+      gun: S.gun ? { id: S.gun.id } : null };
   }
 
   function checkpoint(e) {
@@ -510,7 +534,6 @@
     if (!O.pauseHush) S.hush.x = Math.min(S.hush.x, e.x - NL_PUSH);   // Pause Hush freezes the front where it is
     S.hush.slack = 0;
     S.cp = snapshot(e.idx, e.x);
-    S.spare = O.extraHit ? EXTRA_HITS : 0;
     ev('checkpoint', { x: round3(e.x) });
     playSfx('night-light-checkpoint');
   }
@@ -529,6 +552,8 @@
     // Purr: the banked steps come back as they were at the night-light; a chain in progress and a dash end.
     S.purr.banked = cp.purr; S.purr.chain = 0; S.purr.dashLeft = 0;
     S.kickUntil = 0; S.fx = [];
+    S.shots = []; S.clouds = []; S.gun = null; S.fireAt = 0;
+    if (cp.gun) giveGun(cp.gun.id);   // a refill sleeper at every night-light: a retry never costs the gun
     // The hit grace window survives the restart, so a Hush or hazard contact cannot repeat on the spot.
     var keepGrace = P ? P.graceUntil : 0;
     resetPlayer(cp.x);
@@ -536,7 +561,7 @@
     resetCamera();
     P.carry = cp.carry;
     P.leader = cp.leader;
-    S.spare = O.extraHit ? EXTRA_HITS : 0;
+    S.bells = maxBells();
     S.restarts++;
     ev('restart', { reason: reason });
     playSfx('respawn-night-light');
@@ -572,7 +597,7 @@
       chaseX: chases ? L.lengthKL - HUSH.chaseLastKL : Infinity, lengthKL: L.lengthKL, prevMask: 0, prevDown: false,
       beatIdx: 0, apexFloat: (opts && opts.apexFloat !== undefined) ? !!opts.apexFloat : TU.jump.apexFloat.enabled,
       cleared: false, hissed: false, beatS: beatSeconds(levelId), music: runMusic(levelId, L),
-      purr: { banked: 0, chain: 0, dashLeft: 0 }, hbSerial: 0, kickUntil: 0, fx: [],
+      purr: { banked: 0, chain: 0, dmg: 0, dashLeft: 0, serial: 0 }, shots: [], clouds: [], gun: null, fireAt: 0, lastThrowP: -999, bells: 0, hbSerial: 0, kickUntil: 0, fx: [],
       // Which of the moves this level has (level file `moves`, each defaults to on). Level 1 teaches Swap and Flutter only.
       moves: { headbutt: !(L.moves && L.moves.headbutt === false), purr: !(L.moves && L.moves.purr === false) }
     };
@@ -585,6 +610,7 @@
     // in front of what it wants to try without running the whole way. The Hush starts its usual distance behind.
     var sx = (testMode && opts && isFinite(opts.startX)) ? Math.max(0, Math.min(Number(opts.startX), L.lengthKL - 1)) : 0;
     resetPlayer(sx);
+    S.bells = maxBells();
     S.hush.x = sx - HUSH.startBehindKL;
     if (L.onStart) L.onStart(E);
     // Start lamp: no night-light is lit yet, so the restart point is the level start.
@@ -722,6 +748,7 @@
     reveal: function (id) { var e = byId(id); if (e) e.hidden = false; return e; },
     hide: function (e) { e.hidden = true; },
     flag: function (n) { return !!S.flags[n]; },
+    flagVal: function (n) { return S.flags[n]; },
     setFlag: function (n, v) { S.flags[n] = v === undefined ? true : v; },
     sfx: playSfx,
     hazardInk: hazardInk,   // ink width for hazard shapes drawn in level files (Hazard Outlines option)
@@ -741,6 +768,20 @@
     onHeadbutt: function (fn) { if (typeof fn === 'function') HB_LISTEN.push(fn); },
     onPurrDash: function (fn) { if (typeof fn === 'function') PURR_LISTEN.push(fn); },
     purr: function () { return purrInfo(); },
+    damage: damage, dealt: dealt, giveGun: giveGun, refillGun: refillGun,
+    gun: function () { return S.gun; },
+    stalled: function (e) { return (e.stallUntil || 0) > S.frame; },
+    solidAt: solidAt,
+    // Highest solid top at x that is no higher than lim: the ground a light creature walks on (it climbs small ledges).
+    groundAt: function (x, lim) {
+      var best = 0;
+      for (var i = 0; i < S.ents.length; i++) {
+        var s = S.ents[i];
+        if (!s.solid || s.hidden || s.x0 === undefined || x < s.x0 || x > s.x1) continue;
+        if (s.y1 <= lim && s.y1 > best) best = s.y1;
+      }
+      return best;
+    },
     headbutt: function () { return hbInfo(); },
     // Render-only: level kinds draw their sprite through these (false means draw the placeholder).
     sprite: function (name, box) { return drawSprite(name, box); },
@@ -748,27 +789,177 @@
   };
   window.BBENG = { defineKind: defineKind, E: E };
 
-  // ---------- hits and rider ----------
-  function tumble() {
-    P.rider = 'dazed';
-    P.dazedUntil = S.frame + DAZED;
-    playSfx('rider-hit');
-    playSfx('tumble-fall');
+
+  // ---------- v3 combat: the flick, guns, EX, damage ----------
+  // Design v3 "Arsenal": the flick is endless (4 damage, 7 a second, 1600 pt/s); a gun replaces it until its ammo is out.
+  // Hold Throw to fire. Throw with an object in the paws hurls the object. Double-tap Throw with a pip spends it on the
+  // gun's EX (the Pepper Mill's Sneeze Cloud, or the flick's sewing-button volley). Damage dealt fills the Purr meter.
+  var CB = TU.combat, FLK = CB.flick, PPR = CB.pepper;
+  var FL_GAP = Math.round(FPS / FLK.perS);
+  var PP_GAP = Math.round(FPS / PPR.perS);
+  var PP_MAG = Math.round(PPR.magazineS * PPR.perS);   // volleys in a full mill
+  var EX_TAP_F = Math.round(CB.exTapS * FPS);
+  var HB_DAMAGE = HB.damage;
+  function ptl(n) { return n * PT; }
+
+  function gunMuzzle() { return { x: P.x + P.facing * BODY_W * 0.4, y: P.y + BODY_H * 0.5 }; }
+  function aimAngle() {
+    var up = (IN.mask & M_UP) !== 0 || IN.axisY < -0.5;
+    return up ? FLK.upDeg * Math.PI / 180 : 0;
+  }
+  function spawnShot(kind, ang, speedPt, dmg, lifeS, rPt) {
+    var o = gunMuzzle();
+    var s = { kind: kind, x: o.x, y: o.y, x0: o.x, vx: Math.cos(ang) * P.facing * ptl(speedPt), vy: Math.sin(ang) * ptl(speedPt),
+      dmg: dmg, r: ptl(rPt), life: Math.max(1, Math.round(lifeS * FPS)) };
+    S.shots.push(s);
+    return s;
+  }
+  function giveGun(id) {
+    if (id !== 'pepper') return false;
+    S.gun = { id: id, ammo: PP_MAG, max: PP_MAG };
+    ev('gun', { id: id, ammo: PP_MAG });
+    return true;
+  }
+  function refillGun() {
+    if (!S.gun) return;
+    S.gun.ammo = Math.min(S.gun.max, S.gun.ammo + S.gun.max * PPR.refillFrac);
+    ev('gun-refill', { ammo: round3(S.gun.ammo) });
+  }
+  function tryFire() {
+    if (P.carry >= 0 || S.frame < S.fireAt || P.hb.ph !== 0 || P.pounce !== 0 || S.purr.dashLeft > 0) return;
+    var base = aimAngle();
+    if (S.gun) {
+      S.fireAt = S.frame + PP_GAP;
+      var n = PPR.pellets, fan = PPR.fanDeg * Math.PI / 180;
+      for (var i = 0; i < n; i++) {
+        var a = base + (n === 1 ? 0 : (i / (n - 1) - 0.5) * fan);
+        spawnShot('pepper', a, PPR.speedPtS, PPR.damage, PPR.rangePt / PPR.speedPtS, PPR.radiusPt);
+      }
+      S.gun.ammo -= 1;
+      ev('shot', { gun: 'pepper', ammo: round3(S.gun.ammo) });
+      playSfx('pepper-shot');
+      if (S.gun.ammo <= 0) { S.gun = null; ev('gun-empty', {}); }
+    } else {
+      S.fireAt = S.frame + FL_GAP;
+      spawnShot('flick', base, FLK.speedPtS, FLK.damage, FLK.lifeS, FLK.radiusPt);
+      ev('shot', { gun: 'flick' });
+      playSfx('flick-shot');
+    }
+  }
+  function enemyHit(e, x0, x1, y0, y1) {
+    return e.hp > 0 && !e.dead && !e.hidden && e.x0 !== undefined && x1 > e.x0 && x0 < e.x1 && y1 > e.y0 && y0 < e.y1;
+  }
+  // Damage to anything with hp. opt.noPips keeps EX and dash damage from refilling the meter it was paid from.
+  function damage(e, n, why, opt) {
+    if (!(e.hp > 0) || e.dead) return 0;
+    if (why === 'pepper' && e.pepperMult) n *= e.pepperMult;
+    var real = Math.min(n, e.hp);
+    e.hp -= n;
+    e.hurtF = 6;
+    ev('damage', { id: e.id, n: round3(real), hp: round3(Math.max(0, e.hp)), why: why });
+    if (!(opt && opt.noPips)) dealt(real);
+    var def = K[e.k];
+    if (e.hp <= 0) {
+      e.hp = 0; e.dead = true;
+      ev('kill', { id: e.id, kind: e.k });
+      playSfx('enemy-pop');
+      if (def && def.onKill) def.onKill(e, E);
+    } else if (def && def.onDamage) def.onDamage(e, E, n);
+    return real;
+  }
+  function tryEX() {
+    if (!S.moves.purr || S.purr.dashLeft > 0 || S.purr.banked < PU.exCostPips || P.carry >= 0) return false;
+    S.purr.banked -= PU.exCostPips;
+    var o = gunMuzzle();
+    if (S.gun) {
+      var cw = ptl(PPR.cloud.widthPt), ch = ptl(PPR.cloud.heightPt);
+      var cx0 = P.facing > 0 ? P.x + BODY_W * 0.4 : P.x - BODY_W * 0.4 - cw;
+      var cl = { x0: cx0, x1: cx0 + cw, y0: P.y - ch * 0.15, y1: P.y - ch * 0.15 + ch, until: S.frame + Math.round(PPR.cloud.lifeS * FPS) };
+      S.clouds.push(cl);
+      var stall = S.frame + Math.round(PPR.cloud.stallS * FPS);
+      for (var i = 0; i < S.ents.length; i++) {
+        var e = S.ents[i];
+        if (e.hp > 0 && !e.dead && !e.hidden && e.x0 !== undefined && enemyHit(e, cl.x0, cl.x1, cl.y0, cl.y1)) {
+          damage(e, PPR.cloud.damage, 'ex', { noPips: true });
+          if (!e.dead) e.stallUntil = stall;
+        } else if (!e.hidden && e.x0 !== undefined && e.sneezes && e.x1 > cl.x0 && e.x0 < cl.x1 && e.y1 > cl.y0 && e.y0 < cl.y1) {
+          var d = K[e.k];
+          if (d && d.onSneeze) d.onSneeze(e, E);
+        }
+      }
+      ev('ex', { gun: 'pepper', banked: S.purr.banked });
+      playSfx('sneeze-cloud');
+    } else {
+      var n = FLK.ex.buttons;
+      for (var j = 0; j < n; j++) {
+        var a = (n === 1 ? 0 : (j / (n - 1) - 0.5)) * FLK.ex.spreadDeg * 2 * Math.PI / 180;
+        spawnShot('button', a, FLK.ex.speedPtS, FLK.ex.damage, FLK.lifeS, FLK.radiusPt);
+      }
+      ev('ex', { gun: 'flick', banked: S.purr.banked });
+      playSfx('flick-shot');
+    }
+    void o;
+    return true;
+  }
+  // Body attacks: the Headbutt Dash lunge and the Purr Dash hurt what they touch, once per attack.
+  function bodyAttackTick() {
+    var dashing = S.purr.dashLeft > 0, lunge = P.hb.ph === 1 || P.hb.ph === 2;
+    if (!dashing && !lunge) return;
+    var serial = dashing ? 'd' + S.purr.serial : 'h' + P.hb.serial;
+    var x0 = P.x - BODY_W * 0.5, x1 = P.x + BODY_W * 0.5 + (lunge ? P.facing * ptl(40) : 0);
+    if (x1 < x0) { var t = x0; x0 = x1; x1 = t; }
+    for (var i = 0; i < S.ents.length; i++) {
+      var e = S.ents[i];
+      if (!enemyHit(e, x0, x1, P.y, P.y + BODY_H) || e.bodyHit === serial) continue;
+      e.bodyHit = serial;
+      damage(e, dashing ? PU.dashDamage : HB_DAMAGE, dashing ? 'purr-dash' : 'headbutt', { noPips: dashing });
+    }
+  }
+  function solidAt(x, y) {
+    for (var i = 0; i < S.ents.length; i++) {
+      var s = S.ents[i];
+      if (!s.solid || s.hidden || s.x0 === undefined) continue;
+      if (x > s.x0 && x < s.x1 && y > s.y0 && y < s.y1) return true;
+    }
+    return false;
+  }
+  function shotsTick() {
+    var close = ptl(PPR.closePt), range = ptl(PPR.rangePt);
+    for (var i = S.shots.length - 1; i >= 0; i--) {
+      var s = S.shots[i];
+      s.x += s.vx * DT; s.y += s.vy * DT; s.life--;
+      var dead = s.life <= 0 || s.y < -2;
+      for (var j = 0; j < S.ents.length && !dead; j++) {
+        var e = S.ents[j];
+        if (!enemyHit(e, s.x - s.r, s.x + s.r, s.y - s.r, s.y + s.r)) continue;
+        var n = s.dmg;
+        if (s.kind === 'pepper') {
+          var d = Math.abs(s.x - s.x0);
+          if (d > close) n *= 1 - (1 - PPR.farFrac) * Math.min(1, (d - close) / Math.max(1e-6, range - close));
+        }
+        damage(e, n, s.kind === 'button' ? 'ex' : s.kind, { noPips: s.kind === 'button' });
+        dead = true;
+      }
+      if (!dead && solidAt(s.x, s.y)) dead = true;
+      if (dead) S.shots.splice(i, 1);
+    }
+    for (var c = S.clouds.length - 1; c >= 0; c--) if (S.clouds[c].until <= S.frame) S.clouds.splice(c, 1);
   }
 
-  // Together: the first hit tumbles Bobbin off. Alone or dazed: restart at the last night-light.
-  // A scripted hit (Dust Bunny bonk) can tumble Bobbin but never restarts.
+  // ---------- hits and bells ----------
+  // Design v3 health: three silver bells on Bobbin's scarf (four with the Extra hit assist). A hit knocks one off and gives
+  // HIT_GRACE (1.2 s) of safety; the dash's dodge window and a Purr Dash's safe time also ignore hits. The last bell gone
+  // restarts at the last night-light. (The old tumble and dazed rider is gone; Bobbin Breakaway is not built.)
+  function maxBells() { return O.extraHit ? BELLS_ASSIST : BELLS; }
+  function safeNow() { return P.graceUntil > S.frame || P.dodgeUntil > S.frame; }
   function hit(scripted, why) {
-    void why;
-    if (P.graceUntil > S.frame) return;
-    var together = P.rider === 'together';
-    if (scripted && !together) return;
+    void scripted;
+    if (safeNow()) return;
     S.hits++;
-    purrBreak('hit');   // an absorbed hit (extra hit assist) breaks the chain exactly like any other
     P.graceUntil = S.frame + HIT_GRACE;
-    if (together) { ev('hit', { together: true, action: 'tumble' }); tumble(); return; }
-    ev('hit', { together: false, action: 'restart' });
-    if (S.spare > 0) { S.spare--; return; }
+    S.bells--;
+    ev('hit', { why: why || '', bells: S.bells, action: S.bells > 0 ? 'bell' : 'restart' });
+    if (S.bells > 0) { playSfx('rider-hit'); return; }
     restoreCheckpoint('hit');
   }
 
@@ -819,8 +1010,10 @@
     // The next Headbutt may start HB_GAP steps from this one. Nothing that ends this Headbutt early (a Swap, a pounce,
     // a wall-kick, a bonk) gives the time back.
     P.hbNext = S.frame + HB_GAP;
+    // The first HB_DODGE steps ignore hits (design v3 dodge window).
+    P.dodgeUntil = Math.max(P.dodgeUntil, S.frame + HB_DODGE);
     // During a Purr Dash the lunge is no faster than the dash: the pair never beats the audit's 1.6x speed cap.
-    h.speed = S.purr.dashLeft > 0 ? Math.min(HB_SPEED, PU_SPEED) : HB_SPEED;
+    h.speed = HB_SPEED;
     P.flut = 0;
     if (h.hold) P.vy = 0;
     // Full lunge speed on the first step: no ramp, so the distance is exactly speed times frames.
@@ -870,12 +1063,13 @@
     if (h.ph === 2) {
       if (h.stop > 0) {
         h.stop--;
-        if (jumpP) P.bufferUntil = S.frame + BUFFER;   // a jump pressed in the freeze still counts
+        if (jumpP) P.bufferUntil = S.frame + BUFFER();   // a jump pressed in the freeze still counts
         return true;
       }
       h.ph = 1;
     }
-    if (h.ph === 1 && h.left <= 0) { h.ph = 3; h.rec = HB_REC; }
+    // The dash is over: the follow phase carries followPtS and eases it to run speed over HB_REC steps (moveToward's ease).
+    if (h.ph === 1 && h.left <= 0) { h.ph = 3; h.rec = HB_REC; P.vx = h.dir * HB_FOLLOW; P.easeF = HB_REC; }
     if (h.ph === 3) { if (h.rec <= 0) h.ph = 0; else h.rec--; }
     return false;
   }
@@ -945,7 +1139,7 @@
   // A solid that cannot be smashed stops the lunge: a short stumble (the recover) and no hit-stop.
   function hbBonk(s) {
     var h = P.hb;
-    h.ph = 3; h.rec = Math.max(0, HB_REC - 1); h.hold = false; h.stopNext = 0;
+    h.ph = 3; h.rec = Math.max(0, HB_BONK_REC - 1); h.hold = false; h.stopNext = 0;
     P.vx = 0;
     ev('headbutt-bonk', { id: s.id, kind: s.k, x: round3(P.x) });
     playSfx('pounce-land');
@@ -963,26 +1157,22 @@
   }
 
   // ---------- Purr ----------
-  // Air actions in a chain (wall-kick, Flutter, a pounce bounce, a Headbutt hit) each count; every PU_PER_STEP of them
-  // bank one of PU_STEPS steps. Touching the floor or taking a hit ends the chain: the banked steps stay, the
-  // part-way count is lost. A full meter is spent by the Purr Dash.
-  function purrAction(why) {
+  // Purr meter (design v3): PU_STEPS pips. One pip per PU_DMG damage dealt (E.dealt) and one per coral pounce (a pounce on a
+  // surface that reacts to it). The old air-action chain (wall-kick, Flutter, Headbutt hits) no longer fills it, so
+  // purrAction ignores every action but the pounce. EX costs exCostPips, the Purr Dash all PU_STEPS.
+  function addPip(why) {
     var p = S.purr;
     if (!S.moves.purr || p.dashLeft > 0 || p.banked >= PU_STEPS) return;
-    p.chain++;
-    var banked = false;
-    if (p.chain >= PU_PER_STEP) { p.chain -= PU_PER_STEP; p.banked++; banked = true; }
-    ev('purr', { why: why, chain: p.chain, banked: p.banked, value: round3(p.banked / PU_STEPS), step: banked });
-    if (banked && p.banked >= PU_STEPS) {
-      p.chain = 0;
-      ev('purr-full', {});
-      playSfx('purr-meter-full');
-    }
+    p.banked++;
+    ev('purr', { why: why, chain: 0, banked: p.banked, value: round3(p.banked / PU_STEPS), step: true });
+    if (p.banked >= PU_STEPS) { ev('purr-full', {}); playSfx('purr-meter-full'); }
   }
-
-  function purrBreak(why) {
+  function purrAction(why) { if (why === 'pounce') { addPip(why); refillGun(); } }
+  function purrBreak(why) { void why; }
+  function dealt(n) {
     var p = S.purr;
-    if (p.chain > 0) { ev('purr-chain-end', { why: why, lost: p.chain, banked: p.banked }); p.chain = 0; }
+    p.dmg += n;
+    while (p.dmg >= PU_DMG) { p.dmg -= PU_DMG; addPip('damage'); }
   }
 
   // The dash blows the Hush front back, takes the pair to PU_SPEED for PU_DASH_F steps, then eases back over PU_EASE.
@@ -1004,7 +1194,8 @@
     if (Math.abs(P.vx) > PU_SPEED) P.vx = (P.vx < 0 ? -1 : 1) * PU_SPEED;
     // The dash goes the way the brothers face when it starts and cannot be turned (SPEC, Movement rule 11).
     P.easeF = 0;
-    p.banked = 0; p.chain = 0; p.dashLeft = PU_DASH_F;
+    p.banked = 0; p.chain = 0; p.dashLeft = PU_DASH_F; p.serial++;
+    P.dodgeUntil = Math.max(P.dodgeUntil, S.frame + Math.round(PU.dashSafeS * FPS));   // 1.0 s safe
     S.hush.x -= PU_PUSH;
     S.hush.slack += PU_PUSH;   // the leash gives way by as much, or it would pull the front straight back
     ev('purr-dash', { x: round3(P.x), pushKL: PU_PUSH, hushFrom: round3(hushFrom), hushX: round3(S.hush.x), durationS: PU.dashDurationS });
@@ -1069,7 +1260,7 @@
     else if (P.turnTo !== st) P.turnTo = 0;
     if (P.easeF > 0 && sameWay && Math.abs(vx) > Math.abs(vt) + EPS) rate = (Math.abs(vx) - Math.abs(vt)) / P.easeF;
     else if (vt === 0) rate = grounded ? D_RATE : R_RATE;
-    else if (P.turnTo !== 0) rate = grounded ? T_RATE : T_RATE * AIR_CTRL;
+    else if (P.turnTo !== 0) rate = grounded ? T_RATE : T_AIR;
     else if (Math.abs(vt) > Math.abs(vx)) rate = grounded ? A_RATE : A_RATE * AIR_CTRL;
     else rate = grounded ? D_RATE : R_RATE;
     if (P.easeF > 0) P.easeF--;
@@ -1094,6 +1285,8 @@
     P.moving = P.moving ? m >= DEADZONE_REL : m > DEADZONE;
     P.gaitRun = P.moving && (P.gaitRun ? m >= STICK_REL : m >= STICK);
     P.stickX = P.moving ? ax : 0;
+    P.planted = P.moving && !P.gaitRun;
+    P.duck = P.grounded && IN.axisY > 0.5 && P.hb.ph === 0 && P.pounce === 0 && !P.gaitRun;
     P.stick = Math.abs(P.stickX);
     if (P.stickX !== 0 && P.hb.ph === 0 && P.lockUntil <= S.frame && S.purr.dashLeft <= 0) P.facing = P.stickX > 0 ? 1 : -1;
   }
@@ -1141,14 +1334,16 @@
       vt = P.facing * PU_SPEED;
       if (sx !== 0 && (sx > 0) !== (P.facing > 0)) vt = P.facing * RUN;
     } else {
-      vt = sx === 0 ? 0 : (sx > 0 ? 1 : -1) * (P.gaitRun ? RUN : WALK);
+      // Plant (the stick between the dead zone and the run threshold) stands still and only aims; past it the pair runs.
+      // Bobbin leading is 0.9x.
+      vt = sx === 0 || !P.gaitRun ? 0 : (sx > 0 ? 1 : -1) * RUN * (P.leader === 'bobbin' ? BOBBIN_MULT : 1);
     }
 
     // jump starts: buffer on the ground, coyote after a ledge, wall-kick against a wall
-    if (jumpP) P.bufferUntil = f + BUFFER;
+    if (jumpP) P.bufferUntil = f + BUFFER();
     if (P.grounded) {
       if (f <= P.bufferUntil) { takeoff(V0, 'jump'); playSfx('kitten-jump'); }
-    } else if (jumpP && !P.jumpedSince && (f - P.lastGroundF) <= COYOTE) {
+    } else if (jumpP && !P.jumpedSince && (f - P.lastGroundF) <= COYOTE()) {
       takeoff(V0, 'jump'); playSfx('kitten-jump');
     } else if (jumpP && P.wallSide !== 0 && (f - P.wallTouchF) <= WK_COYOTE) {
       var away = -P.wallSide * WK_AWAY;
@@ -1164,7 +1359,7 @@
     }
 
     // pounce: airborne Down past the stick threshold, with no throw held
-    if (downP && !P.grounded && P.pounce === 0 && !throwHeld) {
+    if (downP && !P.grounded && P.pounce === 0 && !(throwHeld && P.carry >= 0)) {   // Throw held only blocks it when an object is in the paws (a throw down)
       P.pounce = 1; P.pounceF = POUNCE_HANG; P.flut = 0;
       cancelHeadbutt();
     }
@@ -1258,7 +1453,7 @@
       else if (vy0 < 0) g = G_FALL;
       else if (P.airKind === 'jump' && jumpH && Math.abs(vy0) < FLOAT_VY && S.apexFloat) g = G_RISE * FLOAT_MULT;
       else g = G_RISE;
-      vy1 = Math.max(vy0 - g * DT, -MAX_FALL);
+      vy1 = Math.max(vy0 - g * DT, -(IN.axisY > 0.5 ? MAX_FALL_DOWN : MAX_FALL));
       if (P.flut === 1 && vy1 <= 0) { P.flut = 2; P.hoverLeft = FL_HOVER; vy1 = -FL_FALL; }
       dy = (vy0 + vy1) * 0.5 * DT;
     }
@@ -1345,6 +1540,7 @@
         else if (e.state === 'falling') fallStep(e);
       }
       if (e.k === 'cog' || e.k === 'ribbon') { if (e.ringF > 0) e.ringF--; }
+      if (e.hurtF > 0) e.hurtF--;
       if (e.shoveLeft > 0) shoveStep(e);
       else if (e.dx && e.shoveSer !== undefined) e.dx = 0;
     }
@@ -1369,7 +1565,8 @@
       playTrack(S.music.chase || S.music.main, true);
     }
     if (!O.pauseHush) {
-      S.hush.x += (S.hush.chase ? HUSH.chaseKLs : HUSH.creepKLs) * DT;
+      // A Stage never lets the Hush creep (design v3: the Hush chases only in marked chases); the leash still drags the front along.
+      if (!(S.L.hush && S.L.hush.creep === false)) S.hush.x += (S.hush.chase ? HUSH.chaseKLs : HUSH.creepKLs) * DT;
       // The leash: the front is never more than maxBehindKL behind the player (plus the Purr Dash pushes banked since
       // the last night-light), so standing still is punished the same way anywhere in the level. Pause Hush freezes the
       // creep and the leash together.
@@ -1492,12 +1689,18 @@
 
     readStick();
     if (throwP && P.carry >= 0) throwCarried(IN.throwDir);
+    else if (throwP) {
+      if (S.frame - S.lastThrowP <= EX_TAP_F && tryEX()) S.lastThrowP = -999; else S.lastThrowP = S.frame;
+    }
+    if (throwHeld) tryFire();
 
     updateEntities();
     if (S.fx.length) S.fx = S.fx.filter(function (c) { return S.frame - c.f0 < HB_CRUMB_F; });
     purrTick();
     stepPlayer(jumpP, jumpH, specP, throwHeld, swapP, downP, swapH, purrP);
     if (P.carry >= 0) carriedPlace(S.ents[P.carry]);
+    bodyAttackTick();
+    shotsTick();
     updateHush();
     touchEntities();
     updateRider();
@@ -1591,12 +1794,15 @@
         airtime: round3(P.airtime), leader: P.leader, together: P.rider === 'together', fluttersLeft: P.fluttersLeft, headbuttsLeft: P.hbAirLeft,
         dazed: P.rider !== 'together', apexY: round3(P.apexY), apexT: round3(P.apexT),
         facing: P.facing < 0 ? 'left' : 'right', dir: P.facing,
-        gait: P.stick === 0 ? 'idle' : (P.gaitRun ? 'run' : 'walk'), stick: round3(P.stick), skid: P.skid,
+        gait: P.stick === 0 ? 'idle' : (P.gaitRun ? 'run' : 'plant'), planted: P.planted, duck: P.duck, stick: round3(P.stick), skid: P.skid,
+        bells: S.bells, maxBells: maxBells(), safe: safeNow(), dodge: P.dodgeUntil > S.frame,
         width: BODY_W, height: BODY_H, pounce: P.pounce, flutter: P.flut,
         action: P.pounce !== 0 ? 'pounce' : (P.hb.ph !== 0 ? 'headbutt' : (P.flut !== 0 ? 'flutter' : 'none')),
         headbutt: hbInfo()
       },
       purr: purrInfo(),
+      gun: S.gun ? { id: S.gun.id, ammo: round3(S.gun.ammo), max: S.gun.max, frac: round3(S.gun.ammo / S.gun.max) } : null,
+      shots: S.shots.length,
       hush: { x: round3(S.hush.x), active: S.hush.chase, gap: round3(P.x - S.hush.x), slack: round3(S.hush.slack) },
       camera: { x: round3(view.camX), lead: round3(view.lead), facing: view.camFacing > 0 ? 'right' : 'left',
         aheadKL: round3((view.camFacing > 0 ? 1 - view.lead : view.lead) * view.vw),
@@ -1864,8 +2070,53 @@
     drawPlayer();
     if (wobbled) g.restore();
     drawRefuseMark();
+    drawCombat();
     g.restore();
     drawHush();
+  }
+
+
+  // Combat drawing (KL units, Y up): shots, the Sneeze Cloud, the gun and its ammo on Bobbin, the bells on his scarf,
+  // and a thin hit-point bar on an enemy that has been hurt.
+  function drawCombat() {
+    var lw = inkW(view.sc * 0.05);
+    for (var i = 0; i < S.shots.length; i++) {
+      var s = S.shots[i];
+      g.lineWidth = lw; g.strokeStyle = '#1c1a2b';
+      g.fillStyle = s.kind === 'pepper' ? '#5a3a2a' : (s.kind === 'button' ? '#f3d27a' : '#ffe9c4');
+      g.beginPath(); g.arc(s.x, s.y, Math.max(s.r, 0.07) * (s.kind === 'flick' ? 1.1 : 1), 0, Math.PI * 2); g.fill(); g.stroke();
+    }
+    for (var c = 0; c < S.clouds.length; c++) {
+      var cl = S.clouds[c], k = Math.max(0, (cl.until - S.frame) / Math.max(1, Math.round(PPR.cloud.lifeS * FPS)));
+      g.globalAlpha = 0.35 + 0.5 * k; g.fillStyle = '#d9b98a'; g.strokeStyle = '#1c1a2b'; g.lineWidth = lw;
+      var cx = (cl.x0 + cl.x1) * 0.5, cy = (cl.y0 + cl.y1) * 0.5, rr = (cl.x1 - cl.x0) * 0.25;
+      for (var n = 0; n < 5; n++) {
+        var a = n * 1.26 + S.frame * 0.05;
+        g.beginPath(); g.arc(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.9, rr * 0.8, 0, Math.PI * 2); g.fill(); g.stroke();
+      }
+      g.globalAlpha = 1;
+    }
+    for (var j = 0; j < S.ents.length; j++) {
+      var e = S.ents[j];
+      if (e.hidden || e.dead || !(e.hp > 0) || e.maxHp === undefined || e.hp >= e.maxHp || e.x0 === undefined) continue;
+      var bw = Math.max(0.8, Math.min(3, (e.x1 - e.x0))), bx = (e.x0 + e.x1) * 0.5 - bw * 0.5, by = e.y1 + 0.12;
+      g.fillStyle = '#1c1a2b'; g.fillRect(bx - 0.04, by - 0.04, bw + 0.08, 0.16);
+      g.fillStyle = '#e0664f'; g.fillRect(bx, by, bw * e.hp / e.maxHp, 0.08);
+    }
+    // Bobbin's bells on his scarf, and the gun in his paws.
+    var fc = P.facing, bx0 = P.x - fc * 0.32, by0 = P.y + BODY_H * 0.74;
+    for (var b = 0; b < S.bells; b++) {
+      var bxx = bx0 + (b - (S.bells - 1) / 2) * 0.17;
+      g.fillStyle = '#d7dde6'; g.strokeStyle = '#1c1a2b'; g.lineWidth = lw;
+      g.beginPath(); g.arc(bxx, by0, 0.065, 0, Math.PI * 2); g.fill(); g.stroke();
+    }
+    if (S.gun) {
+      var gx = P.x + fc * 0.4, gy = P.y + BODY_H * 0.62, frac = S.gun.ammo / S.gun.max;
+      g.fillStyle = '#8a5a34'; g.strokeStyle = '#1c1a2b'; g.lineWidth = lw;
+      g.beginPath(); g.rect(Math.min(gx, gx + fc * 0.5), gy, 0.5, 0.2); g.fill(); g.stroke();
+      g.fillStyle = '#c9a36a'; g.fillRect(gx - 0.2, by0 + 0.5, 0.4 * frac, 0.06);   // ammo: a thin bar above him
+      g.strokeRect(gx - 0.2, by0 + 0.5, 0.4, 0.06);
+    }
   }
 
   // Hazard outlines: thicker ink around hazards when the option is on (KL units, like every line here).
@@ -1918,6 +2169,11 @@
       g.fillStyle = e.lit ? '#ffd27a' : '#c9a98a'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.07);
       g.fillRect(e.x - 0.18, 0, 0.36, 0.7); g.strokeRect(e.x - 0.18, 0, 0.36, 0.7);
       g.beginPath(); g.arc(e.x, 0.9, 0.2, 0, Math.PI * 2); g.fill(); g.stroke();
+    } else if (e.k === 'box' && e.cube) {
+      var cw = e.x1 - e.x0, ch = e.y1 - e.y0;
+      g.fillStyle = '#fffaf0'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.07);
+      g.fillRect(e.x0, e.y0, cw, ch); g.strokeRect(e.x0, e.y0, cw, ch);
+      g.fillStyle = '#e8dcc0'; g.fillRect(e.x0 + cw * 0.15, e.y0 + ch * 0.15, cw * 0.2, ch * 0.2); g.fillRect(e.x0 + cw * 0.55, e.y0 + ch * 0.5, cw * 0.25, ch * 0.2);
     } else if (e.k === 'box') {
       if (drawSprite('matchbox', e)) return;
       g.fillStyle = '#c8443a'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.07);
@@ -2508,6 +2764,7 @@
     function btnDown(btn) { return function (ev2) {
       stop(ev2);
       touchPtr[ev2.pointerId] = { btn: btn };
+      inputSrc = 'touch';
       if (btn === 'jump') { dev.touch |= M_JUMP; pendingMask |= M_JUMP; }
       if (btn === 'special') { dev.touch |= M_SPECIAL; pendingMask |= M_SPECIAL; }
       if (btn === 'swap') { dev.touch |= M_SWAP; pendingMask |= M_SWAP; }   // held too: a long press on Swap is the Purr Dash
@@ -2539,6 +2796,7 @@
     lt.addEventListener('pointerdown', function (e2) {
       stop(e2);
       touchPtr[e2.pointerId] = { btn: 'move', x0: e2.clientX, y0: e2.clientY };
+      inputSrc = 'touch';
       dev.touchAxis = 0; dev.touchAxisY = 0;
       showStick(true, e2.clientX, e2.clientY);
     });
@@ -2592,6 +2850,7 @@
   function bindKeys() {
     window.addEventListener('keydown', function (e) {
       if (!cv) return;
+      inputSrc = 'controller';
       if (!audioState.unlocked) unlockAudio();
       if (e.code === 'Escape' && escapeBack()) { e.preventDefault(); return; }
       var m = KEYMAP[e.code];
@@ -2742,6 +3001,16 @@
       }
     },
     tuningFrozen: true,
+    // Read-only view of every entity with hit points and the loose objects, for tests and the route bot.
+    world: function () {
+      if (!S) return null;
+      var out = [];
+      for (var i = 0; i < S.ents.length; i++) {
+        var e = S.ents[i];
+        out.push({ id: e.id, k: e.k, x0: e.x0, x1: e.x1, y0: e.y0, y1: e.y1, hp: e.hp, maxHp: e.maxHp, dead: !!e.dead, hidden: !!e.hidden, state: e.state, stalled: (e.stallUntil || 0) > S.frame });
+      }
+      return { ents: out, shots: S.shots.map(function (s) { return { kind: s.kind, x: round3(s.x), y: round3(s.y), vx: round3(s.vx), vy: round3(s.vy), dmg: s.dmg }; }), clouds: S.clouds.length, frame: S.frame };
+    },
     // Resolves when every sprite in art.js has loaded or failed (a failed one keeps its placeholder).
     artReady: function () { return ART.ready; },
     live: function (on) { live = !!on; return live; },
