@@ -142,5 +142,14 @@
   "caption.sfx.sneeze": "[Hatschi]",
   "caption.sfx.pop": "[Plopp]",
   "caption.sfx.wake": "[Waffe erwacht]",
-  "caption.sfx.ring": "[Tasse klingt]"
+  "caption.sfx.ring": "[Tasse klingt]",
+  "caption.sfx.crossbow": "[Armbrust schnalzt]",
+  "caption.sfx.peg": "[Bolzen bleibt stecken]",
+  "caption.sfx.jet": "[Wasserstrahl fegt vorbei]",
+  "caption.sfx.splash": "[Tropfen federt hoch]",
+  "caption.sfx.bubble": "[Blase steigt auf]",
+  "caption.sfx.tile": "[Kachel bricht]",
+  "caption.sfx.ladle": "[Schöpfkelle dröhnt]",
+  "caption.sfx.fling": "[Schaum fliegt]",
+  "caption.sfx.tap": "[Hahn schlägt auf]"
 }

@@ -746,5 +746,50 @@
     "key": "caption.sfx.ring",
     "en": "[cup rings]",
     "context": "Sound caption for a cup ringing when hit. Shown in square brackets."
+  },
+  {
+    "key": "caption.sfx.crossbow",
+    "en": "[crossbow twangs]",
+    "context": "Sound caption for the Toothpick Crossbow firing a toothpick bolt. Shown in square brackets."
+  },
+  {
+    "key": "caption.sfx.peg",
+    "en": "[bolt sticks]",
+    "context": "Sound caption for a crossbow bolt lodging in a sponge and becoming a peg to stand on. Shown in square brackets."
+  },
+  {
+    "key": "caption.sfx.jet",
+    "en": "[water jet sweeps]",
+    "context": "Sound caption for the tap's water jet sweeping across the ledge. Shown in square brackets."
+  },
+  {
+    "key": "caption.sfx.splash",
+    "en": "[splash bounces]",
+    "context": "Sound caption for a drip's crown splash bouncing the kittens up. Shown in square brackets."
+  },
+  {
+    "key": "caption.sfx.bubble",
+    "en": "[bubble rises]",
+    "context": "Sound caption for a soap bubble lifting the kittens. Shown in square brackets."
+  },
+  {
+    "key": "caption.sfx.tile",
+    "en": "[tile cracks]",
+    "context": "Sound caption for a cracked tile giving way. Shown in square brackets."
+  },
+  {
+    "key": "caption.sfx.ladle",
+    "en": "[ladle clangs]",
+    "context": "Sound caption for the Ladle swinging like a bell. Shown in square brackets."
+  },
+  {
+    "key": "caption.sfx.fling",
+    "en": "[suds fly]",
+    "context": "Sound caption for the Ladle flinging a glob of suds. Shown in square brackets."
+  },
+  {
+    "key": "caption.sfx.tap",
+    "en": "[tap slams open]",
+    "context": "Sound caption for the tap being slammed open. Shown in square brackets."
   }
 ]

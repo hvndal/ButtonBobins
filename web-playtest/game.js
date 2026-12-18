@@ -767,6 +767,7 @@
     // option by key (pauseHush). event: put an event in BB.events. pos: move the carried pair up by dy (a rising bubble).
     launch: function (hKL) { takeoff(Math.sqrt(2 * G_RISE * hKL), 'bounce'); },
     option: function (k) { return !!O[k]; },
+    bells: function () { return S.bells; },
     event: function (type, data) { ev(type, data); },
     jumpApexKL: function () { return V0 * V0 / (2 * G_RISE); },
     carried: function () { return P.carry >= 0 ? S.ents[P.carry] : null; },
@@ -1760,7 +1761,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
 
     if (P.y < PIT_Y) {
       restoreCheckpoint('fall');
-    } else if (!S.cleared && P.x >= S.lengthKL) {
+    } else if (!S.cleared && P.x >= S.lengthKL && P.y >= (S.L.clearMinY !== undefined ? S.L.clearMinY : -1e9)) {   // a Climb also asks for a height (clearMinY), so the floor cannot reach the exit
       S.cleared = true;
       S.result = commitClear();
       S.screen = 'clear';

@@ -142,5 +142,14 @@
   "caption.sfx.sneeze": "[achís]",
   "caption.sfx.pop": "[pop]",
   "caption.sfx.wake": "[el arma despierta]",
-  "caption.sfx.ring": "[tintinea la taza]"
+  "caption.sfx.ring": "[tintinea la taza]",
+  "caption.sfx.crossbow": "[vibra la ballesta]",
+  "caption.sfx.peg": "[el virote se clava]",
+  "caption.sfx.jet": "[barre un chorro de agua]",
+  "caption.sfx.splash": "[rebota la salpicadura]",
+  "caption.sfx.bubble": "[sube la burbuja]",
+  "caption.sfx.tile": "[se agrieta la baldosa]",
+  "caption.sfx.ladle": "[resuena el cucharón]",
+  "caption.sfx.fling": "[vuela la espuma]",
+  "caption.sfx.tap": "[se abre el grifo de golpe]"
 }

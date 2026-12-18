@@ -142,5 +142,14 @@
   "caption.sfx.sneeze": "[에취]",
   "caption.sfx.pop": "[뻥]",
   "caption.sfx.wake": "[무기가 깨어난다]",
-  "caption.sfx.ring": "[컵이 댕 울린다]"
+  "caption.sfx.ring": "[컵이 댕 울린다]",
+  "caption.sfx.crossbow": "[석궁이 팅 울린다]",
+  "caption.sfx.peg": "[화살이 박힌다]",
+  "caption.sfx.jet": "[물줄기가 휩쓴다]",
+  "caption.sfx.splash": "[물방울이 튀어 오른다]",
+  "caption.sfx.bubble": "[비눗방울이 떠오른다]",
+  "caption.sfx.tile": "[타일이 갈라진다]",
+  "caption.sfx.ladle": "[국자가 댕 울린다]",
+  "caption.sfx.fling": "[거품이 날아간다]",
+  "caption.sfx.tap": "[수도꼭지가 쾅 열린다]"
 }

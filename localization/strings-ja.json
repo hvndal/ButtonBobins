@@ -142,5 +142,14 @@
   "caption.sfx.sneeze": "［ハクション］",
   "caption.sfx.pop": "［ポン］",
   "caption.sfx.wake": "［道具が目を覚ます］",
-  "caption.sfx.ring": "［カップがチリンと鳴る］"
+  "caption.sfx.ring": "［カップがチリンと鳴る］",
+  "caption.sfx.crossbow": "［クロスボウがビョンと鳴る］",
+  "caption.sfx.peg": "［矢がスポンジに刺さる］",
+  "caption.sfx.jet": "［水が勢いよく噴き出す］",
+  "caption.sfx.splash": "［ぴちゃんと跳ね上がる］",
+  "caption.sfx.bubble": "［シャボン玉がふわりと昇る］",
+  "caption.sfx.tile": "［タイルがひび割れる］",
+  "caption.sfx.ladle": "［お玉がゴーンと鳴る］",
+  "caption.sfx.fling": "［泡がびゅんと飛ぶ］",
+  "caption.sfx.tap": "［蛇口がバンと開く］"
 }

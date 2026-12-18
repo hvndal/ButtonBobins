@@ -142,5 +142,14 @@
   "caption.sfx.sneeze": "[atchoum]",
   "caption.sfx.pop": "[pop]",
   "caption.sfx.wake": "[l'arme s'éveille]",
-  "caption.sfx.ring": "[la tasse tinte]"
+  "caption.sfx.ring": "[la tasse tinte]",
+  "caption.sfx.crossbow": "[l'arbalète vibre]",
+  "caption.sfx.peg": "[le carreau se plante]",
+  "caption.sfx.jet": "[le jet d'eau balaie]",
+  "caption.sfx.splash": "[l'éclaboussure rebondit]",
+  "caption.sfx.bubble": "[la bulle monte]",
+  "caption.sfx.tile": "[le carreau craque]",
+  "caption.sfx.ladle": "[la louche résonne]",
+  "caption.sfx.fling": "[la mousse vole]",
+  "caption.sfx.tap": "[le robinet claque]"
 }

@@ -142,5 +142,14 @@
   "caption.sfx.sneeze": "[atchim]",
   "caption.sfx.pop": "[pop]",
   "caption.sfx.wake": "[a arma desperta]",
-  "caption.sfx.ring": "[a xícara tilinta]"
+  "caption.sfx.ring": "[a xícara tilinta]",
+  "caption.sfx.crossbow": "[a besta vibra]",
+  "caption.sfx.peg": "[a flecha crava]",
+  "caption.sfx.jet": "[o jato de água varre]",
+  "caption.sfx.splash": "[o respingo quica]",
+  "caption.sfx.bubble": "[a bolha sobe]",
+  "caption.sfx.tile": "[o azulejo racha]",
+  "caption.sfx.ladle": "[a concha ressoa]",
+  "caption.sfx.fling": "[a espuma voa]",
+  "caption.sfx.tap": "[a torneira abre com tudo]"
 }

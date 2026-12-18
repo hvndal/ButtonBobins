@@ -8880,6 +8880,438 @@
           }
         }
       }
+    },
+    "caption.sfx.crossbow": {
+      "comment": "Sound caption for the Toothpick Crossbow firing a toothpick bolt. Shown in square brackets. Non-English is a machine draft; needs native review.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[crossbow twangs]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "［クロスボウがビョンと鳴る］"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[석궁이 팅 울린다]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[Armbrust schnalzt]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[l'arbalète vibre]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[vibra la ballesta]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[a besta vibra]"
+          }
+        }
+      }
+    },
+    "caption.sfx.peg": {
+      "comment": "Sound caption for a crossbow bolt lodging in a sponge and becoming a peg to stand on. Shown in square brackets. Non-English is a machine draft; needs native review.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[bolt sticks]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "［矢がスポンジに刺さる］"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[화살이 박힌다]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[Bolzen bleibt stecken]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[le carreau se plante]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[el virote se clava]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[a flecha crava]"
+          }
+        }
+      }
+    },
+    "caption.sfx.jet": {
+      "comment": "Sound caption for the tap's water jet sweeping across the ledge. Shown in square brackets. Non-English is a machine draft; needs native review.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[water jet sweeps]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "［水が勢いよく噴き出す］"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[물줄기가 휩쓴다]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[Wasserstrahl fegt vorbei]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[le jet d'eau balaie]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[barre un chorro de agua]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[o jato de água varre]"
+          }
+        }
+      }
+    },
+    "caption.sfx.splash": {
+      "comment": "Sound caption for a drip's crown splash bouncing the kittens up. Shown in square brackets. Non-English is a machine draft; needs native review.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[splash bounces]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "［ぴちゃんと跳ね上がる］"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[물방울이 튀어 오른다]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[Tropfen federt hoch]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[l'éclaboussure rebondit]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[rebota la salpicadura]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[o respingo quica]"
+          }
+        }
+      }
+    },
+    "caption.sfx.bubble": {
+      "comment": "Sound caption for a soap bubble lifting the kittens. Shown in square brackets. Non-English is a machine draft; needs native review.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[bubble rises]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "［シャボン玉がふわりと昇る］"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[비눗방울이 떠오른다]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[Blase steigt auf]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[la bulle monte]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[sube la burbuja]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[a bolha sobe]"
+          }
+        }
+      }
+    },
+    "caption.sfx.tile": {
+      "comment": "Sound caption for a cracked tile giving way. Shown in square brackets. Non-English is a machine draft; needs native review.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[tile cracks]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "［タイルがひび割れる］"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[타일이 갈라진다]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[Kachel bricht]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[le carreau craque]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[se agrieta la baldosa]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[o azulejo racha]"
+          }
+        }
+      }
+    },
+    "caption.sfx.ladle": {
+      "comment": "Sound caption for the Ladle swinging like a bell. Shown in square brackets. Non-English is a machine draft; needs native review.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[ladle clangs]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "［お玉がゴーンと鳴る］"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[국자가 댕 울린다]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[Schöpfkelle dröhnt]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[la louche résonne]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[resuena el cucharón]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[a concha ressoa]"
+          }
+        }
+      }
+    },
+    "caption.sfx.fling": {
+      "comment": "Sound caption for the Ladle flinging a glob of suds. Shown in square brackets. Non-English is a machine draft; needs native review.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[suds fly]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "［泡がびゅんと飛ぶ］"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[거품이 날아간다]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[Schaum fliegt]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[la mousse vole]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[vuela la espuma]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[a espuma voa]"
+          }
+        }
+      }
+    },
+    "caption.sfx.tap": {
+      "comment": "Sound caption for the tap being slammed open. Shown in square brackets. Non-English is a machine draft; needs native review.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[tap slams open]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "［蛇口がバンと開く］"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[수도꼭지가 쾅 열린다]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[Hahn schlägt auf]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[le robinet claque]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[se abre el grifo de golpe]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[a torneira abre com tudo]"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
