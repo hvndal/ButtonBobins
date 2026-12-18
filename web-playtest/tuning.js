@@ -353,7 +353,9 @@ window.BB_TUNING = Object.freeze({
   "cube": {
    "damage": 50,
    "sizePt": 110,
-   "duckToLift": true
+   "duckToLift": true,
+   "flightGravityPtS2": 3000,
+   "gravityNote": "PLAYTEST, not v3: a thrown cube arcs under this gravity (about 16 KL/s2) so a flat throw from the carry height drops onto a ground enemy about 4 KL away instead of sailing over it."
   },
   "enemy": {
    "dustBunny": {
@@ -385,6 +387,14 @@ window.BB_TUNING = Object.freeze({
    "cloudHeightPt": 110,
    "burpEveryS": 4.0,
    "burpEveryTurnS": 2.8,
+   "dune": {
+    "x0": 506,
+    "x1": 518,
+    "riseS": 1.5,
+    "sinkS": 1.2,
+    "heightPt": 90,
+    "note": "SIMPLE VERSION of the turn's flour dune (design v3 L1: 'a flour dune rises as sinking floor'). PLAYTEST: the dune rises over riseS once Old Sack turns; standing on it for sinkS costs a bell (a normal hit) and the sink timer restarts, so the pair must keep moving; it drains at twice the rate off it. It is flat floor to walk on, the sinking is only the timer."
+   },
    "hitStopNote": "none"
   }
  }

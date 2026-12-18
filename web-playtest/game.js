@@ -78,6 +78,7 @@
   var BOUNCE_HELD = TU.pounce.bounceHeldKL;
   var THROW_V = TU.throw.forwardKLs;
   var THROW_RANGE = TU.throw.rangeKL;
+  var CUBE_G = TU.combat.cube.flightGravityPtS2 * (TU.body.heightKL / TU.v3.size.pairHeightPt);   // KL/s2: a thrown cube arcs (PLAYTEST)
   var PICK_MULT = TU.throw.pickupBoxMult;
   var LOB_RAD = TU.throw.lobAngleDeg * Math.PI / 180;
   var SWAP_COOL = Math.round(TU.swap.cooldownS * FPS);
@@ -401,6 +402,7 @@
   function flyStep(e) {
     // Range spent on an earlier step: the object drops from where it stopped (SPEC: range 12 KL).
     if (e.travel >= THROW_RANGE) { e.state = 'falling'; e.vx = 0; e.vy = 0; return; }
+    if (e.cube) e.vy = Math.max(e.vy - CUBE_G * DT, -MAX_FALL);   // a flat throw drops onto what is on the ground
     var sx = e.vx * DT, sy = e.vy * DT;
     var stepKL = Math.sqrt(sx * sx + sy * sy), left = THROW_RANGE - e.travel;
     if (stepKL > left) { sx *= left / stepKL; sy *= left / stepKL; }   // the last step ends exactly at range

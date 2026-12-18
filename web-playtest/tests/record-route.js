@@ -27,7 +27,7 @@ const TAIL = 0;                    // the sim freezes on the clear card, so no f
 
 // Bot tuning only. Game numbers come from tuning/tuning.json; these say when the bot presses inputs.
 const DEFAULT_CFG = {
-  trig: 1.2,        // KL before a short obstacle's leading edge to start a jump
+  trig: 1.0,        // KL before a short obstacle's leading edge to start a jump
   hold: 60,         // frames of jump held for a short obstacle (about the apex time)
   longGap: 4,       // gap width (KL) that needs the flutter
   longTrig: 0.3,    // KL before a long gap's leading edge to take off
@@ -70,6 +70,7 @@ function routeChunk({ frames, cfg }) {
     const st = BB.state();
     const p = st.player;
     const input = { ...NONE, right: !M.cleared, throwBtn: !M.cleared };   // hold Right (run) and Throw (fire) until the clear
+    let hopSack = false;
     if (M.cleared) { M.tailLeft--; }
     else {
       const w = BB.world();
@@ -84,6 +85,9 @@ function routeChunk({ frames, cfg }) {
         if (o.k !== 'dbun' && o.k !== 'moth' && !(o.k === 'sack' && p.x >= 514)) continue;
         if (o.k === 'sack' ? true : (o.x0 > p.x - 0.4 && o.x0 < p.x + 6.5)) { input.right = false; input.axisX = 0.2; break; }
       }
+      // Once Old Sack has turned (half health) a flour dune rises under the arena and sinks whoever stands still on it: keep hopping.
+      const sk = w.ents.find((o) => o.k === 'sack');
+      hopSack = !!sk && !sk.dead && sk.state === 'fight' && sk.hp <= sk.maxHp * 0.5 && p.x >= 506 && p.x <= 518;
       // Pounce the webbed shaker (a coral pounce wakes it): hold Down while falling over it.
       const sh = w.ents.find((o) => o.id === 'shaker');
       if (sh && !p.grounded && p.vy < 0 && p.x > sh.x0 - 0.3 && p.x < sh.x1 + 0.3 && p.y > sh.y1 + 0.2 && !BB.state().gun) input.axisY = 1;
@@ -105,6 +109,7 @@ function routeChunk({ frames, cfg }) {
         const t = isLongGap(o) ? cfg.longTrig : cfg.trig;
         if (d >= -0.3 && d <= t) { near = o; break; }
       }
+      if (!near && hopSack) input.jump = true;   // a hop clears the dune's sink timer
       if (near) {
         const long = isLongGap(near);
         M.flight = long ? { long: true, flutDone: false } : null;

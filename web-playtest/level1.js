@@ -284,8 +284,41 @@
     }
   });
 
+  // Flour dune (the Old Sack turn, SIMPLE VERSION): once he rips, a pale dune rises over the arena floor. Standing on it for
+  // SK.dune.sinkS costs a bell and restarts the timer; off it the timer drains twice as fast. It is level to walk on: the
+  // sinking is the timer, drawn as a dune that sags under the pair. It goes when the Old Sack is down.
+  defineKind('dune', {
+    ahead: function (e) { return e.on ? 'hazard' : null; },
+    make: function (e) { e.on = false; e.age = 0; e.rise = 0; e.sink = 0; e.sinking = 0; },
+    step: function (e, E) {
+      if (E.flag('bossDown')) { e.on = false; e.rise = 0; e.sink = 0; return; }
+      if (!e.on) { if (E.flag('bossTurn')) { e.on = true; e.age = 0; } return; }
+      e.age += DT;
+      e.rise = Math.min(1, e.age / SK.dune.riseS);
+      var P = E.player();
+      var onIt = e.rise >= 1 && P.grounded && P.y < 0.2 && P.x > e.x0 && P.x < e.x1;
+      if (onIt) {
+        e.sink += DT;
+        if (e.sink >= SK.dune.sinkS) { e.sink = 0; E.hit(false, 'dune'); }
+      } else e.sink = Math.max(0, e.sink - 2 * DT);
+    },
+    draw: function (g, e, E) {
+      if (!e.on || e.rise <= 0) return;
+      var h = SK.dune.heightPt * PT * e.rise, w = e.x1 - e.x0, sag = (e.sink / SK.dune.sinkS) * h * 0.6;
+      ink(g, E.hazardInk()); g.fillStyle = '#f4efe6';
+      g.beginPath(); g.moveTo(e.x0, 0);
+      g.quadraticCurveTo(e.x0 + w * 0.5, h * 2 - sag, e.x1, 0);
+      g.closePath(); g.fill(); g.stroke();
+      g.strokeStyle = '#b9a98a'; g.lineWidth = 0.05;   // ripple lines: the dune reads by its pattern, not only its colour
+      for (var i = 1; i <= 3; i++) {
+        g.beginPath(); g.moveTo(e.x0 + w * 0.12 * i + 0.4, h * 0.25 * i * 0.6);
+        g.quadraticCurveTo(e.x0 + w * 0.5, h * (1.5 - 0.3 * i) - sag * 0.5, e.x1 - w * 0.12 * i - 0.4, h * 0.25 * i * 0.6); g.stroke();
+      }
+    }
+  });
+
   // Old Sack: the mid-boss (750 hp). Slumps until the pair is in the arena, then drops flour clouds that hang at head
-  // height and burps out Dust Bunnies. At half health he rips: it all comes faster (the flour dune of the design is NOT built).
+  // height and burps out Dust Bunnies. At half health he rips: it all comes faster and the flour dune rises (a simple version: a sink timer).
   // The Pepper Mill is his weak gun (1.25x). When he is down the gate in the arena wall opens.
   defineKind('sack', {
     make: function (e) {
@@ -397,6 +430,7 @@
   // Section 4, Finale: the Old Sack arena. Flour clouds and burped bunnies; the gate behind opens when he is down.
   nl(490, 5);
   add({ k: 'sack', id: 'sack', x0: 524, x1: 528.5, y0: 0, y1: 3.4, wakeX: 500 });
+  add({ k: 'dune', id: 'dune', x0: SK.dune.x0, x1: SK.dune.x1, y0: 0, y1: SK.dune.heightPt * PT });
   for (var fi = 0; fi < 3; fi++) add({ k: 'flour', id: 'flour' + fi, x: 0, y: 3.8, restY: 1.5, hidden: true });
   for (var bi = 0; bi < 4; bi++) { add({ k: 'dbun', id: 'burp' + bi, x: 520, popId: 'cogB' + bi, burp: true }); cog(0, 0, 'cogB' + bi, true); }
   wall(556, 557, 0, 7, 'gate');
