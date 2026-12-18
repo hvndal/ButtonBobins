@@ -233,7 +233,7 @@ window.BB_TUNING = Object.freeze({
    },
    "throw": {
     "sizePx": 90,
-    "centerRight": 222,
+    "centerRight": 190,
     "centerBottom": 72
    },
    "special": {

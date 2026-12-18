@@ -1798,6 +1798,9 @@
     view.camFacing = P.facing; view.faceHold = 0; view.chaseWas = !!S.hush.chase; view.leadS = CAM.leadEaseS;
     view.lead = camTargetLead();
     view.camX = P.x - view.lead * view.vw;
+    // The floor line is where it belongs from the first frame (no ease down from zero).
+    var base0 = -GROUND_FRAC * view.vh, top0 = base0 + (1 - CAM.vertFreeFrac) * view.vh;
+    view.camBottom = P.y + BODY_H > top0 ? P.y + BODY_H - (1 - CAM.vertFreeFrac) * view.vh : base0;
   }
 
   // Runs in the fixed step, so the frame follows the game-speed assist and a test reads the same camera every time.

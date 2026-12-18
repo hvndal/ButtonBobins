@@ -120,7 +120,7 @@
     "stick": { "ringRadiusPx": 64, "deadPx": 10, "knobRadiusPx": 22, "zoneWidthFrac": 0.4 },
     "buttons": {
       "jump": { "sizePx": 110, "centerRight": 72, "centerBottom": 72 },
-      "throw": { "sizePx": 90, "centerRight": 222, "centerBottom": 72 },
+      "throw": { "sizePx": 90, "centerRight": 190, "centerBottom": 72 },
       "special": { "sizePx": 90, "centerRight": 168, "centerBottom": 187 },
       "swap": { "sizePx": 70, "centerRight": 59, "centerBottom": 221 }
     },

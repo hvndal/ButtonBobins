@@ -858,7 +858,8 @@ async function t13(browser) {
 
 // 14. Multi-touch: a thumb slide on touch-left moves (a short slide walks, a full slide runs), then a second finger jumps on
 // btn-jump while the slide is held. (Rewritten from "sprint drag plus jump": the drag no longer sprints; its deflection picks
-// walk or run. The floating stick of the Controls task will replace the slide; this test then moves with it.)
+// walk or run. V1: the slide is now the floating stick, its ring is tuning touch.stick.ringRadiusPx and the origin is where the
+// thumb lands, so the deflections below are px of that ring.)
 async function t14(browser) {
   const { page, ctx } = await newGame(browser);
   await page.evaluate(({ NONE }) => { BB.setInput({ ...NONE }); BB.advance(window.__HZ); }, { NONE });
@@ -866,8 +867,8 @@ async function t14(browser) {
   const lb = await page.locator('[data-testid="touch-left"]').boundingBox();
   const jb = await page.locator('[data-testid="btn-jump"]').boundingBox();
   if (!lb || !jb) return fail('touch-left or btn-jump has no box (touch layer hidden?)');
-  const tun = await page.evaluate(() => ({ run: BB.tuning.run, span: BB.tuning.touch.slideSpanFrac }));
-  const spanPx = lb.width * tun.span;          // the slide that is a full deflection
+  const tun = await page.evaluate(() => ({ run: BB.tuning.run, stick: BB.tuning.touch.stick }));
+  const spanPx = tun.stick.ringRadiusPx;      // the push that is a full deflection (the ring radius)
   const lx = lb.x + lb.width * 0.3;
   const ly = lb.y + lb.height * 0.5;
   const rx = lx + spanPx * 1.4;                  // past a full deflection
@@ -876,24 +877,28 @@ async function t14(browser) {
   const jy = jb.y + jb.height / 2;
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: lx, y: ly, id: 1 }] });
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: midX, y: ly, id: 1 }] });
-  await page.evaluate(() => BB.advance(30));
+  await page.evaluate(() => BB.advance(30 * window.__K));
+  const ringShown = await page.evaluate(() => { const r = document.querySelector('[data-testid="stick-ring"]'); return !r.hidden; });
   const walk = await page.evaluate(() => { const s = BB.state(); return { vx: s.player.vx, gait: s.player.gait, stick: s.player.stick, grounded: s.player.grounded }; });
   for (let i = 1; i <= 10; i++) {
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: midX + ((rx - midX) * i) / 10, y: ly, id: 1 }] });
   }
-  await page.evaluate(() => BB.advance(30));
+  await page.evaluate(() => BB.advance(30 * window.__K));
   const run = await page.evaluate(() => { const s = BB.state(); return { vx: s.player.vx, gait: s.player.gait, grounded: s.player.grounded, held: s.held }; });
   await cdp.send('Input.dispatchTouchEvent', {
     type: 'touchStart',
     touchPoints: [{ x: rx, y: ly, id: 1 }, { x: jx, y: jy, id: 2 }],
   });
-  await page.evaluate(() => BB.advance(3));
+  await page.evaluate(() => BB.advance(3 * window.__K));
   const both = await page.evaluate(() => { const s = BB.state(); return { vx: s.player.vx, grounded: s.player.grounded, airtime: s.player.airtime, held: s.held }; });
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await page.evaluate(({ NONE }) => { BB.setInput({ ...NONE }); BB.advance(2); }, { NONE });
+  await page.evaluate(({ NONE }) => { BB.setInput({ ...NONE }); BB.advance(2 * window.__K); }, { NONE });
+  const ringGone = await page.evaluate(() => document.querySelector('[data-testid="stick-ring"]').hidden);
   return checkAll([
+    { ok: ringGone, msg: 'the stick ring is hidden again when the finger lifts' },
     { ok: Math.abs(walk.vx - tun.run.walkKLs) <= SPEED_TOL && walk.gait === 'walk' && walk.grounded, msg: `short slide (stick ${walk.stick}): vx ${walk.vx.toFixed(3)} (walk ${tun.run.walkKLs}), gait ${walk.gait}` },
     { ok: Math.abs(run.vx - tun.run.runKLs) <= SPEED_TOL && run.gait === 'run' && run.grounded, msg: `full slide: vx ${run.vx.toFixed(3)} (run ${tun.run.runKLs}), gait ${run.gait}` },
+    { ok: ringShown, msg: 'the stick ring is shown where the thumb landed while the finger is down' },
     { ok: both.grounded === false && both.airtime > 0, msg: `slide + jump finger: airborne (grounded ${both.grounded}, airtime ${both.airtime})` },
     { ok: Math.abs(both.vx - tun.run.runKLs) <= SPEED_TOL, msg: `slide still held: vx ${both.vx.toFixed(3)} (${tun.run.runKLs})` },
     { ok: true, msg: `held after both fingers: ${JSON.stringify(both.held)} (shape not documented; checked via vx and airborne state)` },
@@ -2262,6 +2267,7 @@ async function t39(browser) {
 }
 
 // 40. Input: keyboard, gamepad and touch all reach Headbutt and Purr Dash, and the touch layout follows the leader and the left-handed option.
+// (V1: the Purr Dash disc and the swipe zone are gone, so the touch part checks the Swap long press, the Special disc, no swipes and the mirror.)
 async function t40(browser) {
   const items = [];
   const rec = (ok, msg) => items.push({ ok, msg });
@@ -2321,7 +2327,7 @@ async function t40(browser) {
     rec((await count('purr-dash', n0)) === 1 && (await count('flutter', n0)) === 0, 'gamepad right shoulder and B together (the chord) start the Purr Dash, not a Flutter');
     rec(errors.length === 0, `gamepad: ${errors.length} console errors`);
   }
-  // touch
+  // touch (V1 rewrite: the Purr Dash disc and the swipe zone are gone; Purr Dash is a Swap long press, the Special disc is the move)
   {
     const { page, ctx, errors } = await new99(browser);
     const TU = await tuningOf(page);
@@ -2329,51 +2335,48 @@ async function t40(browser) {
     const count = (type, n0) => page.evaluate(({ type, n0 }) => __t.ev(type, n0).length, { type, n0 });
     const label = (id) => page.evaluate((id) => document.querySelector(`[data-testid="${id}"]`).textContent, id);
     const raf = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
-    const t = await page.evaluate(() => ({ purr: BB_t('move.purr_dash'), hb: BB_t('move.headbutt'), fl: BB_t('move.flutter') }));
+    const t = await page.evaluate(() => ({ hb: BB_t('move.headbutt'), fl: BB_t('move.flutter') }));
     await raf();
-    rec((await label('btn-purr')) === t.purr && t.purr.length > 0, `btn-purr is labelled from the catalog (${JSON.stringify(t.purr)})`);
+    rec((await page.locator('[data-testid="btn-purr"]').count()) === 0, 'there is no Purr Dash disc (the dash is a Swap long press or Swap with Special)');
     rec((await label('btn-special')) === t.hb, `with Button leading the move button reads ${JSON.stringify(t.hb)}`);
     await page.evaluate(() => __t.swapTo('bobbin'));
     await raf();
     rec((await label('btn-special')) === t.fl, `with Bobbin leading it reads ${JSON.stringify(t.fl)}`);
-    const box = await page.locator('[data-testid="btn-purr"]').boundingBox();
-    const sbox = await page.locator('[data-testid="btn-special"]').boundingBox();
-    rec(!!box && box.x > LANDSCAPE.width / 2 && box.width >= 44 && box.height >= 44, `btn-purr sits on the right half, at least 44 px (${box ? Math.round(box.x) + ',' + Math.round(box.y) + ' ' + Math.round(box.width) + 'x' + Math.round(box.height) : 'no box'})`);
-    rec(!!box && !!sbox && (box.x + box.width <= sbox.x + 1 || sbox.x + sbox.width <= box.x + 1 || box.y + box.height <= sbox.y + 1 || sbox.y + sbox.height <= box.y + 1), 'btn-purr does not overlap the move button');
-    const readyBefore = await page.evaluate(() => document.querySelector('[data-testid="btn-purr"]').classList.contains('ready'));
-    // fill the meter, then tap the Purr button
+    const readyBefore = await page.evaluate(() => document.querySelector('[data-testid="btn-swap"]').classList.contains('ready'));
     await page.evaluate(() => { __t.start(); __t.fill(3); });
     await raf();
-    const readyFull = await page.evaluate(() => document.querySelector('[data-testid="btn-purr"]').classList.contains('ready'));
-    rec(readyBefore === false && readyFull === true, `btn-purr shows ready only with a full meter (empty ${readyBefore}, full ${readyFull})`);
-    let n0 = await len();
-    await page.locator('[data-testid="btn-purr"]').tap();
-    await page.evaluate(() => __t.adv(1));
-    rec((await count('purr-dash', n0)) === 1, 'tapping btn-purr with a full meter starts the Purr Dash');
+    const readyFull = await page.evaluate(() => document.querySelector('[data-testid="btn-swap"]').classList.contains('ready'));
+    rec(readyBefore === false && readyFull === true, `the Swap disc rings (class ready) only with a full meter (empty ${readyBefore}, full ${readyFull})`);
     // long press on the Swap button (a touch held)
-    await page.evaluate(() => { __t.start(); __t.fill(3); });
     const cdp = await ctx.newCDPSession(page);
     const sw = await page.locator('[data-testid="btn-swap"]').boundingBox();
-    n0 = await len();
+    let n0 = await len();
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: sw.x + sw.width / 2, y: sw.y + sw.height / 2, id: 5 }] });
     const heldSteps = await page.evaluate(({ n0 }) => { let i = 0; for (; i < 60 * __K && !__t.ev('purr-dash', n0).length; i++) __t.adv(1); return i; }, { n0 });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    rec((await count('purr-dash', n0)) === 1 && heldSteps === longPressFrames(TU), `holding the Swap button for ${heldSteps} steps starts the Purr Dash (want ${longPressFrames(TU)})`);
-    // swipe forward on the right half is the move (the Headbutt for Button)
+    rec((await count('purr-dash', n0)) === 1 && heldSteps === longPressFrames(TU), `holding the Swap disc for ${heldSteps} steps starts the Purr Dash (want ${longPressFrames(TU)})`);
+    // The Special disc is the move (the Headbutt for Button).
     await page.evaluate(() => { __t.start(); __t.runTo(8); });
-    const rb = await page.locator('[data-testid="touch-right"]').boundingBox();
     n0 = await len();
-    const sx = rb.x + rb.width * 0.3, sy = rb.y + rb.height * 0.4;
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: sx, y: sy, id: 7 }] });
-    for (let i = 1; i <= 6; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: sx + i * 14, y: sy, id: 7 }] });
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.locator('[data-testid="btn-special"]').tap();
     await page.evaluate(() => __t.adv(1));
-    rec((await count('headbutt', n0)) === 1, 'a forward swipe on the right half starts a Headbutt');
-    // left-handed layout mirrors the Purr button
+    rec((await count('headbutt', n0)) === 1, 'tapping the Special disc starts a Headbutt');
+    // No swipes: a drag across the right half does nothing at all.
+    await page.evaluate(() => { __t.start(); __t.runTo(8); });
+    n0 = await len();
+    const axBefore = await page.evaluate(() => BB.state().input.axisX);
+    const sx = LANDSCAPE.width * 0.55, sy = LANDSCAPE.height * 0.3;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: sx, y: sy, id: 7 }] });
+    for (let i = 1; i <= 6; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: sx + i * 14, y: sy + i * 14, id: 7 }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.evaluate(() => __t.adv(2));
+    rec((await count('headbutt', n0)) === 0 && (await page.evaluate((ax) => BB.state().input.axisX === ax, axBefore)), 'a drag across the right half starts no move and steers nothing (no swipes)');
+    // left-handed layout mirrors the discs
+    const before = await page.locator('[data-testid="btn-swap"]').boundingBox();
     await page.evaluate(() => BB.options({ leftHanded: true }));
     await raf(); await raf();
-    const lbox = await page.locator('[data-testid="btn-purr"]').boundingBox();
-    rec(!!lbox && lbox.x + lbox.width < LANDSCAPE.width / 2, `left-handed: btn-purr moves to the left half (x ${lbox ? Math.round(lbox.x) : 'n/a'})`);
+    const lbox = await page.locator('[data-testid="btn-swap"]').boundingBox();
+    rec(!!lbox && before.x > LANDSCAPE.width / 2 && lbox.x + lbox.width < LANDSCAPE.width / 2, `left-handed: the Swap disc moves from the right half (x ${Math.round(before.x)}) to the left half (x ${lbox ? Math.round(lbox.x) : 'n/a'})`);
     rec(errors.length === 0, `touch: ${errors.length} console errors ${errors.slice(0, 1).join('')}`);
   }
   return checkAll(items);
@@ -2670,13 +2673,14 @@ async function t45(browser) {
   const raf = () => page.evaluate(() => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(() => res()))));
   await page.evaluate(() => { BB.start(1, { testMode: true }); });
   await raf();
-  const hud1 = { purr: await vis('btn-purr'), specialButton: await vis('btn-special') };
+  const cls = (id, c) => page.evaluate(({ id, c }) => document.querySelector(`[data-testid="${id}"]`).classList.contains(c), { id, c });
+  const hud1 = { purr: await cls('btn-swap', 'ready'), specialButton: await vis('btn-special'), off: await cls('btn-special', 'off') };
   await page.evaluate(() => { __t.set(); __t.swapTo('bobbin'); });
   await raf();
-  const hud1b = { purr: await vis('btn-purr'), specialBobbin: await vis('btn-special') };
+  const hud1b = { purr: await cls('btn-swap', 'ready'), specialBobbin: await vis('btn-special'), off: await cls('btn-special', 'off') };
   await page.evaluate(() => { __t.start(); });
   await raf();
-  const hud99 = { purr: await vis('btn-purr'), special: await vis('btn-special') };
+  const hud99 = { purr: await cls('btn-swap', 'ready'), special: await vis('btn-special'), off: await cls('btn-special', 'off') };
   const items = [
     { ok: l1.moves && l1.moves.headbutt === false && l1.moves.purr === false, msg: `Level 1 reports moves ${JSON.stringify(l1.moves)}` },
     { ok: l99.moves && l99.moves.headbutt === true && l99.moves.purr === true, msg: `a level that says nothing (level 99) has both moves: ${JSON.stringify(l99.moves)}` },
@@ -2686,9 +2690,10 @@ async function t45(browser) {
     { ok: r.button.dashes === 0, msg: `the Purr input starts no dash in Level 1 (${r.button.dashes})` },
     { ok: r.bobbinGround1.grounded && r.bobbinGround1.refused === 0 && r.bobbinGround1.barks === 0 && r.bobbinGround1.refuseFrames === 0 && r.bobbinGround1.flutters === 0 && r.bobbinGround1.started === 0, msg: `Level 1, Bobbin, Special on the ground: ${r.bobbinGround1.refused} refusal, ${r.bobbinGround1.barks} bobbin-bark, refuseFrames ${r.bobbinGround1.refuseFrames}, ${r.bobbinGround1.flutters} Flutter (nothing happens, as before the Headbutt existed)` },
     { ok: r.bobbinGround99.grounded && r.bobbinGround99.refused === 1 && r.bobbinGround99.barks === 1 && r.bobbinGround99.refuseFrames > 0, msg: `control, level 99 (has the Headbutt): the same press is refused (${r.bobbinGround99.refused} refusal, ${r.bobbinGround99.barks} bark, refuseFrames ${r.bobbinGround99.refuseFrames})` },
-    { ok: hud1.purr === false && hud1.specialButton === false, msg: `Level 1 HUD, Button leading: btn-purr visible ${hud1.purr}, btn-special visible ${hud1.specialButton} (neither move exists yet)` },
-    { ok: hud1b.purr === false && hud1b.specialBobbin === true, msg: `Level 1 HUD, Bobbin leading: btn-special visible ${hud1b.specialBobbin} (Flutter), btn-purr visible ${hud1b.purr}` },
-    { ok: hud99.purr === true && hud99.special === true, msg: `level 99 HUD shows both buttons (${JSON.stringify(hud99)})` },
+    // V1: all four discs are always shown (design v3), so a move the level lacks is an inert dashed disc (class off), not a hidden one.
+    { ok: hud1.purr === false && hud1.specialButton === true && hud1.off === true, msg: `Level 1 HUD, Button leading: the Special disc is shown but inert (class off ${hud1.off}), the Swap disc shows no Purr ring (${hud1.purr})` },
+    { ok: hud1b.purr === false && hud1b.specialBobbin === true && hud1b.off === false, msg: `Level 1 HUD, Bobbin leading: the Special disc is live (Flutter; class off ${hud1b.off}), no Purr ring ${hud1b.purr}` },
+    { ok: hud99.special === true && hud99.off === false, msg: `level 99 HUD: the Special disc is live (${JSON.stringify(hud99)})` },
     noErrors(errors),
   ];
   return checkAll(items);
@@ -3386,7 +3391,8 @@ async function newChase(browser, startX, extra) {
 async function t54(browser) {
   const { page, errors } = await new99(browser, { cfg: { stand: true, startX: 60 } });
   const TU = await moveTuningOf(page);
-  const C = TU.camera, W = TU.physics.viewWidthKL;
+  const C = TU.camera;
+  let W = 0;   // the view's width in KL: it follows the screen's aspect now (the view is height-locked), read from the engine below
   const holdF = Math.round(C.turnHoldS * HZ), panF = Math.round(C.turnPanS * HZ);
   const leadR = 1 - C.leadAheadFrac, leadL = C.leadAheadFrac;
   const r = await page.evaluate(() => {
@@ -3411,6 +3417,7 @@ async function t54(browser) {
     out.stand = Object.assign({}, Cm(), { off: P().x - Cm().x });
     return out;
   });
+  W = r.start.viewW;
   const firstLeft = r.held.findIndex((h) => h[1] === 'left') + 1;
   const panStart = r.held[firstLeft - 1][0];
   const atPan = r.held[firstLeft + panF - 1][0];
@@ -3424,6 +3431,17 @@ async function t54(browser) {
     { ok: near(r.heldEnd.lead, leadL, 0.005) && r.heldEnd.facing === 'left' && near(r.heldEnd.aheadKL, C.leadAheadFrac * W, 0.1) && near(r.heldEnd.off, leadL * W, 0.1), msg: `facing left: lead ${r.heldEnd.lead}, ${r.heldEnd.aheadKL} KL ahead, the player ${r.heldEnd.off.toFixed(2)} KL from the left edge (want ${leadL}, ${(C.leadAheadFrac * W).toFixed(1)}, ${(leadL * W).toFixed(1)})` },
     { ok: near(r.stand.lead, r.heldEnd.lead, 0.001) && r.stand.facing === 'left', msg: `standing still keeps the lead: ${r.stand.lead} after 1.5 s (no recentring)` },
   ];
+  // Scale (design v3 size): the view is height-locked, so at every phone and tablet size the pair stands 23 percent of the screen
+  // height (Button alone 18) and the floor line sits in the bottom 12 to 18 percent. Both are read from the engine.
+  const bandLo = TU.camera.groundFromBottomFrac, vH = TU.physics.viewHeightKL;
+  for (const vp of [{ width: 1280, height: 600 }, { width: 844, height: 390 }]) {
+    const sg = await new99(browser, { cfg: { stand: true, startX: 60 }, viewport: vp });
+    const cm = await sg.page.evaluate(() => { __t.adv(90 * window.__K); return BB.state().camera; });
+    const px = await sg.page.evaluate(() => { const c = document.querySelector('canvas'); return { h: c.clientHeight, w: c.clientWidth }; });
+    const pairPx = cm.pairHeightFrac * px.h;
+    items.push({ ok: near(cm.viewH, vH, 0.001) && cm.pairHeightFrac >= 0.18 && cm.pairHeightFrac <= 0.23 + 0.005 && cm.floorFrac >= 0.12 && cm.floorFrac <= 0.18 && near(cm.viewW * px.h / vH, px.w, 1), msg: `${vp.width}x${vp.height}: the view is ${cm.viewH} KL tall x ${cm.viewW} KL wide; the pair is ${(cm.pairHeightFrac * 100).toFixed(1)} percent of the height (${pairPx.toFixed(0)} of ${px.h} px; want 18 to 23), the floor line is ${(cm.floorFrac * 100).toFixed(1)} percent from the bottom (want 12 to 18)` });
+    items.push(noErrors(sg.errors));
+  }
   // The chase frame: 50/50, the same whichever way he faces, eased over leadEaseS.
   const ch = await newChase(browser, 120);
   const c = await ch.page.evaluate(() => {
@@ -3629,29 +3647,78 @@ async function t57(browser) {
   ]);
 }
 
-// 58. The touch buttons never cover the action. The camera keeps the player 0.40 of the way across (facing right) or 0.60
-// (facing left) and shows leadAheadFrac of the view ahead of him, and 0.50 in a marked chase (camera.chaseLead), so a button
-// in the middle of the screen sits on his feet or on the floor and pits he is about to cross. For every button of the touch
-// layer, in both hands, facing both ways, in the lead frame AND the chase frame, at several phone and iPad landscape sizes:
-// its box must not meet the player's box, nor the lane ahead of him (from his front edge, camera.warningS x run.runKLs ahead,
-// the warning distance a hazard needs; from the floor up to the top of a full jump, so the floor strip with the pits is in it).
+// 59. The four verbs (design v3, V1): Jump, Throw, Special, Swap each reach the engine from the keyboard, from a gamepad (A, X, B, right
+// shoulder) and from the touch discs. Level 1, Button holding a box: Throw, then Swap (Bobbin leads), then Jump, then Special in the
+// air (Bobbin's Flutter). The Special verb with Button leading (the Headbutt) is covered in test 40 for the three devices.
+async function t59(browser) {
+  const items = [];
+  const DEV = ['keyboard', 'gamepad', 'touch'];
+  for (const dev of DEV) {
+    const g = await newGame(browser, { start: false, init: T99_INIT + PAD_INIT });
+    const { page, errors } = g;
+    if (dev === 'gamepad') await connectPad(page);
+    await page.evaluate(({ NONE }) => {
+      const set = (o) => BB.setInput(Object.assign({}, NONE, o || {}));
+      BB.start(1, { testMode: true, startX: 236 }); set(); BB.advance(2); set({ right: true });
+      for (let i = 0; i < 120 * window.__K && !BB.state().held; i++) BB.advance(1);
+      set(); BB.advance(15 * window.__K);
+    }, { NONE });
+    const CODE = { jump: 'Space', throw: 'KeyX', special: 'KeyZ', swap: 'KeyQ' };
+    const PADB = { jump: 0, special: 1, throw: 2, swap: 5 };
+    const press = async (verb) => {
+      if (dev === 'keyboard') { await page.keyboard.down(CODE[verb]); await page.evaluate(() => __t.adv(1)); await page.keyboard.up(CODE[verb]); }
+      else if (dev === 'gamepad') { await setPad(page, { btn: [PADB[verb]] }); await page.evaluate(() => __t.adv(1)); await setPad(page, {}); }
+      else { await page.locator(`[data-testid="btn-${verb}"]`).tap(); await page.evaluate(() => __t.adv(1)); }
+    };
+    const evs = (type, n0) => page.evaluate(({ type, n0 }) => __t.ev(type, n0).length, { type, n0 });
+    const len = () => page.evaluate(() => BB.events.length);
+    const settle = (n) => page.evaluate((n) => __t.adv(n * window.__K), n);
+    const held0 = await page.evaluate(() => !!BB.state().held);
+    let n0 = await len();
+    await press('throw'); await settle(2);
+    items.push({ ok: held0 && (await evs('throw', n0)) === 1, msg: `${dev}: Throw throws the held box (held before ${held0}, throw events ${await evs('throw', n0)})` });
+    await settle(40);
+    const lead0 = await page.evaluate(() => BB.state().player.leader);
+    await press('swap'); await settle(2);
+    const lead1 = await page.evaluate(() => BB.state().player.leader);
+    items.push({ ok: lead0 === 'button' && lead1 === 'bobbin', msg: `${dev}: Swap changes who leads (${lead0} to ${lead1})` });
+    await settle(30);
+    n0 = await len();
+    await press('jump'); await settle(3);
+    const air = await page.evaluate(() => !BB.state().player.grounded);
+    items.push({ ok: air, msg: `${dev}: Jump leaves the ground (airborne ${air})` });
+    await settle(8);
+    n0 = await len();
+    await press('special'); await settle(2);
+    items.push({ ok: (await evs('flutter', n0)) === 1, msg: `${dev}: Special in the air with Bobbin leading is a Flutter (${await evs('flutter', n0)} flutter events)` });
+    items.push(noErrors(errors));
+  }
+  return checkAll(items);
+}
+
+// 58. The touch layer (design v3, V1). Exactly four brass discs in an arc on the right: Jump 110, Throw 90, Special 90, Swap 70 CSS px,
+// each at 40 percent opacity (tuning touch), with Pause a small HUD control that is not a disc. For both hands, both facings, the
+// lead frame and the chase frame, at eight phone and iPad landscape sizes: all four discs and Pause lie inside the viewport, none
+// meets another, none covers the player's box (the discs are 40 percent see-through by design, so the floor ahead is not a rule any
+// more), and the left-handed layout is the exact mirror. (Rewrites the old six-button, keep-out-of-the-lane test: the Purr Dash
+// disc, the swipe zone and the lane rule are gone.)
 async function t58(browser) {
   const SIZES = [[844, 390], [812, 375], [896, 414], [932, 430], [667, 375], [1180, 820], [844, 340], [667, 320]];   // the last two: a phone browser tab in landscape is shorter than the device
-  const BUTTONS = ['jump', 'special', 'throw', 'swap', 'purr', 'pause'];
+  const DISCS = ['jump', 'throw', 'special', 'swap'];
+  const WANT = { jump: 110, throw: 90, special: 90, swap: 70 };
   const FRAMES = ['lead', 'chase'];
   const items = [];
   const errs = [];
   for (const [w, h] of SIZES) {
     const bad = [];
     let seen = 0;
-    let band = null;
+    const byHand = {};
     for (const lefty of [false, true]) {
       for (const frame of FRAMES) {
         // The chase frame needs the marked chase (length - hush.chaseLastKL): the one-off 300 KL copy of level 99 from CHASE_INIT.
         const g = await newGame(browser, { start: false, init: frame === 'chase' ? T99_INIT + CHASE_INIT : T99_INIT, viewport: { width: w, height: h } });
         errs.push(...g.errors);
-        const TU = await g.page.evaluate(() => JSON.parse(JSON.stringify({ cam: BB.tuning.camera, run: BB.tuning.run, body: BB.tuning.body })));
-        const lanePx = (TU.cam.warningS * TU.run.runKLs * w) / 30;
+        const TU = await g.page.evaluate(() => JSON.parse(JSON.stringify({ cam: BB.tuning.camera, body: BB.tuning.body })));
         for (const facing of ['right', 'left']) {
           const r = await g.page.evaluate(({ lefty, facing, frame }) => {
             const T = __t;
@@ -3661,43 +3728,53 @@ async function t58(browser) {
             if (facing === 'left') { T.set({ left: true }); T.adv(4 * __K); T.set(); }
             T.adv(150 * __K);                                    // the lead mirrors after turnHoldS and pans over turnPanS: settled long before this
             const s = BB.state();
-            const btn = {};
-            for (const id of ['jump', 'special', 'throw', 'swap', 'purr', 'pause']) {
+            const btn = {}, opa = {};
+            for (const id of ['jump', 'throw', 'special', 'swap', 'pause']) {
               const e = document.querySelector('[data-testid="btn-' + id + '"]');
               const b = e ? e.getBoundingClientRect() : null;
               btn[id] = b && b.width > 0 && b.height > 0 && getComputedStyle(e).visibility !== 'hidden' && !e.hidden ? [b.left, b.top, b.right, b.bottom] : null;
+              opa[id] = e ? Number(getComputedStyle(e).opacity) : null;
             }
-            return { x: s.player.x, bw: s.player.width, grounded: s.player.grounded, cam: s.camera, hush: s.hush, btn, W: innerWidth, H: innerHeight, layer: document.querySelector('[data-testid="touch-layer"]').hidden === false, lefty: document.querySelector('[data-testid="touch-layer"]').classList.contains('lefty') };
+            return { x: s.player.x, bw: s.player.width, grounded: s.player.grounded, cam: s.camera, hush: s.hush, btn, opa, W: innerWidth, H: innerHeight,
+              discs: document.querySelectorAll('#touch-layer .vbtn').length, layer: document.querySelector('[data-testid="touch-layer"]').hidden === false, lefty: document.querySelector('[data-testid="touch-layer"]').classList.contains('lefty') };
           }, { lefty, facing, frame });
-          const kl = r.W / 30;
-          const px = (r.x - r.cam.x) * kl;
-          const feetY = r.H * (1 - TU.cam.groundFromBottomFrac);
-          const dir = facing === 'right' ? 1 : -1;
-          const front = px + dir * (r.bw / 2) * kl;
+          const px = ((r.x - r.cam.x) / r.cam.viewW) * r.W;
+          const feetY = r.H * (1 - r.cam.floorFrac);
+          const kl = r.H / r.cam.viewH;
           const player = [px - (r.bw / 2) * kl, feetY - TU.body.heightKL * kl, px + (r.bw / 2) * kl, feetY];
-          const top = feetY - (JUMP.floatOn.apex + TU.body.heightKL) * kl;
-          const lane = dir > 0 ? [front, top, front + lanePx, r.H] : [front - lanePx, top, front, r.H];
           const wantPx = (frame === 'chase' ? TU.cam.chaseLead : (facing === 'right' ? 1 - TU.cam.leadAheadFrac : TU.cam.leadAheadFrac)) * r.W;
           const tag = `${lefty ? 'left' : 'right'}-hand facing ${facing} ${frame} frame`;
-          if (!r.layer || r.lefty !== lefty || r.cam.facing !== facing || !r.grounded || Math.abs(px - wantPx) > 0.01 * r.W || (frame === 'chase') !== (r.hush.active === true)) bad.push(`${tag}: rig not as intended (layer ${r.layer}, lefty ${r.lefty}, camera ${r.cam.facing}, grounded ${r.grounded}, chase ${r.hush.active}, player at ${px.toFixed(0)} px, want ${wantPx.toFixed(0)})`);
+          if (!r.layer || r.lefty !== lefty || r.cam.facing !== facing || !r.grounded || Math.abs(px - wantPx) > 0.01 * r.W || (frame === 'chase') !== (r.hush.active === true)) bad.push(`${tag}: rig not as intended (layer ${r.layer}, lefty ${r.lefty}, facing ${r.cam.facing}, grounded ${r.grounded}, px ${Math.round(px)} want ${Math.round(wantPx)}, chase ${r.hush.active})`);
+          if (r.discs !== 4) bad.push(`${tag}: ${r.discs} discs (want exactly 4)`);
           const meets = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
-          for (const id of BUTTONS) {
+          for (const id of [...DISCS, 'pause']) {
             const b = r.btn[id];
             if (!b) { bad.push(`${tag}: ${id} has no box`); continue; }
             seen++;
+            if (b[0] < -0.5 || b[1] < -0.5 || b[2] > r.W + 0.5 || b[3] > r.H + 0.5) bad.push(`${tag}: ${id} [${b.map((v) => Math.round(v)).join(',')}] leaves the ${r.W}x${r.H} viewport`);
+            if (DISCS.includes(id)) {
+              if (Math.abs((b[2] - b[0]) - WANT[id]) > 1 || Math.abs((b[3] - b[1]) - WANT[id]) > 1) bad.push(`${tag}: ${id} is ${Math.round(b[2] - b[0])} px (want ${WANT[id]})`);
+              if (Math.abs(r.opa[id] - 0.4) > 0.001) bad.push(`${tag}: ${id} opacity ${r.opa[id]} (want 0.4, flat)`);
+            }
             if (meets(b, player)) bad.push(`${tag}: ${id} [${b.map((v) => Math.round(v)).join(',')}] covers the player [${player.map((v) => Math.round(v)).join(',')}]`);
-            if (meets(b, lane)) bad.push(`${tag}: ${id} [${b.map((v) => Math.round(v)).join(',')}] covers the lane ahead [${lane.map((v) => Math.round(v)).join(',')}]`);
           }
-          // The buttons do not sit on each other either (a moved button must not land on a neighbour).
-          for (let i = 0; i < BUTTONS.length; i++) for (let j = i + 1; j < BUTTONS.length; j++) {
-            const a = r.btn[BUTTONS[i]], b = r.btn[BUTTONS[j]];
-            if (a && b && meets(a, b)) bad.push(`${tag}: ${BUTTONS[i]} [${a.map((v) => Math.round(v)).join(',')}] overlaps ${BUTTONS[j]} [${b.map((v) => Math.round(v)).join(',')}]`);
+          // The discs do not sit on each other, nor on Pause.
+          const all = [...DISCS, 'pause'];
+          for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+            const a = r.btn[all[i]], b = r.btn[all[j]];
+            if (a && b && meets(a, b)) bad.push(`${tag}: ${all[i]} [${a.map((v) => Math.round(v)).join(',')}] overlaps ${all[j]} [${b.map((v) => Math.round(v)).join(',')}]`);
           }
-          band = band ? [Math.min(band[0], player[0], lane[0]), Math.max(band[1], player[2], lane[2])] : [Math.min(player[0], lane[0]), Math.max(player[2], lane[2])];
+          if (frame === 'lead' && facing === 'right') byHand[lefty ? 'L' : 'R'] = { btn: r.btn, W: r.W };
         }
       }
     }
-    items.push({ ok: bad.length === 0 && seen === BUTTONS.length * 8, msg: `${w}x${h}: ${seen} button boxes (6 buttons, right and left hand, facing right and left, lead frame and chase frame) clear of the player and the lane ahead, which together span x ${band ? Math.round(band[0]) : '?'} to ${band ? Math.round(band[1]) : '?'} px${bad.length ? ' | ' + bad.slice(0, 6).join(' | ') : ''}` });
+    // Left-handed is the exact mirror of right-handed.
+    for (const id of [...DISCS, 'pause']) {
+      const R = byHand.R && byHand.R.btn[id], L = byHand.L && byHand.L.btn[id];
+      if (!R || !L) continue;
+      if (Math.abs(L[0] - (byHand.R.W - R[2])) > 1 || Math.abs(L[1] - R[1]) > 1) bad.push(`${id}: left-handed [${L.map((v) => Math.round(v)).join(',')}] is not the mirror of right-handed [${R.map((v) => Math.round(v)).join(',')}]`);
+    }
+    items.push({ ok: bad.length === 0 && seen === 5 * 8, msg: `${w}x${h}: ${seen} boxes (4 discs and Pause, right and left hand, facing right and left, lead and chase frame): four discs at 110/90/90/70 px and opacity 0.4, inside the viewport, clear of each other and of the player, and the left hand is the exact mirror${bad.length ? ' | ' + bad.slice(0, 4).join(' | ') : ''}` });
   }
   items.push(noErrors(errs));
   return checkAll(items);
@@ -3763,7 +3840,8 @@ const TESTS = [
   { n: 55, name: 'Hush as a slow wall: creep, leash, night-light and Purr Dash pushes, the marked chase, Pause Hush', run: t55 },
   { n: 56, name: 'Game speed 50% leaves manual speeds, turns and the Hush creep unchanged step for step', run: t56 },
   { n: 57, name: 'oneThumb is gone; an old save that holds it loads and drops it', run: t57 },
-  { n: 58, name: 'Touch buttons stay out of the player box and the lane ahead (both hands, both facings, lead and chase frames, eight sizes)', run: t58 },
+  { n: 58, name: 'Touch layer: four discs (110/90/90/70, opacity 0.4) in the viewport, clear of each other and the player, mirrored for the left hand (eight sizes)', run: t58 },
+  { n: 59, name: 'The four verbs (Jump, Throw, Special, Swap) reach the engine from keyboard, gamepad and touch', run: t59 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;
@@ -3808,7 +3886,7 @@ async function main() {
     : null;
   const picked = TESTS.filter((t) => !only || only.has(t.n));
   if (!picked.length) {
-    console.error('No tests selected. Use --only with numbers from 1 to 58.');
+    console.error('No tests selected. Use --only with numbers from 1 to 59.');
     process.exitCode = 2;
     return;
   }
