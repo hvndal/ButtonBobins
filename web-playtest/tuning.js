@@ -533,6 +533,12 @@ window.BB_TUNING = Object.freeze({
    "exTeach": {
     "wallHp": 40,
     "lids": 2
+   },
+   "camLockEaseS": 0.6,
+   "cards": {
+    "freedS": 2.4,
+    "cutS": 4.0,
+    "minPressS": 0.5
    }
   }
  }

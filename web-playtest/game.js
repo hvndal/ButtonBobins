@@ -163,12 +163,16 @@
     'flick-shot': 'caption.sfx.flick', 'pepper-shot': 'caption.sfx.pepper', 'sneeze-cloud': 'caption.sfx.sneeze',
     'enemy-pop': 'caption.sfx.pop', 'gun-wake': 'caption.sfx.wake', 'cup-ring': 'caption.sfx.ring',
     'crossbow-shot': 'caption.sfx.crossbow', 'peg-lodge': 'caption.sfx.peg', 'jet-sweep': 'caption.sfx.jet', 'splash-bounce': 'caption.sfx.splash',
-    'bubble-lift': 'caption.sfx.bubble', 'tile-crack': 'caption.sfx.tile', 'ladle-bell': 'caption.sfx.ladle', 'suds-fling': 'caption.sfx.fling', 'tap-open': 'caption.sfx.tap'
+    'bubble-lift': 'caption.sfx.bubble', 'tile-crack': 'caption.sfx.tile', 'ladle-bell': 'caption.sfx.ladle', 'suds-fling': 'caption.sfx.fling', 'tap-open': 'caption.sfx.tap',
+    'toast-mortar': 'caption.sfx.mortar', 'caramel-jam': 'caption.sfx.jam', 'cord-whip': 'caption.sfx.whip', 'burner-on': 'caption.sfx.burner',
+    'egg-cup-spring': 'caption.sfx.eggcup', 'crumb-tray': 'caption.sfx.tray', 'toaster-ding': 'caption.sfx.ding'
   };
 
   // Level 2 sounds that have no recording yet play the nearest finished one (the event and the caption stay the new id).
   var SFX_FILE = { 'crossbow-shot': 'flick-shot', 'peg-lodge': 'pounce-land', 'jet-sweep': 'hush-wave-loop', 'splash-bounce': 'pounce-land',
-    'bubble-lift': 'cup-ring', 'tile-crack': 'scissor-crunch', 'ladle-bell': 'old-tock-chime', 'suds-fling': 'throw', 'tap-open': 'boss-telegraph' };
+    'bubble-lift': 'cup-ring', 'tile-crack': 'scissor-crunch', 'ladle-bell': 'old-tock-chime', 'suds-fling': 'throw', 'tap-open': 'boss-telegraph',
+    'toast-mortar': 'throw', 'caramel-jam': 'scissor-crunch', 'cord-whip': 'headbutt-dash', 'burner-on': 'gun-wake', 'egg-cup-spring': 'cup-ring',
+    'crumb-tray': 'scissor-crunch', 'toaster-ding': 'old-tock-chime' };
   var OPT_KEYS = ['gameSpeed', 'extraHit', 'autoAim', 'pauseHush', 'outlines', 'reduceFlashing', 'reduceShake',
     'captions', 'leftHanded'];
   var OPT_LABEL = { gameSpeed: 'settings.speed', extraHit: 'settings.extra_hit', autoAim: 'settings.auto_aim',
@@ -602,6 +606,7 @@
       cogTotal: 0, ribbonTotal: 0, cp: null, cpIdx: -1, spare: 0, restarts: 0, hits: 0,
       hush: { x: -HUSH.startBehindKL, chase: false, slack: 0 },
       chaseX: chases ? L.lengthKL - HUSH.chaseLastKL : Infinity, lengthKL: L.lengthKL, prevMask: 0, prevDown: false,
+      slick: 1, card: null, cardQueue: [], exitShown: false, pocket: 'flick', lockBlend: 0,
       beatIdx: 0, apexFloat: (opts && opts.apexFloat !== undefined) ? !!opts.apexFloat : TU.jump.apexFloat.enabled,
       cleared: false, hissed: false, beatS: beatSeconds(levelId), music: runMusic(levelId, L),
       purr: { banked: 0, chain: 0, dmg: 0, dashLeft: 0, serial: 0 }, shots: [], clouds: [], gun: null, fireAt: 0, lastThrowP: -999, bells: 0, hbSerial: 0, kickUntil: 0, fx: [],
@@ -630,6 +635,7 @@
     dom.captionText = null;
     acc = 0;
     playTrack(S.music.main, true);
+    if (S.L.titleCard && !(testMode && opts && isFinite(opts.startX))) openCard('title');   // a test standing part-way along skips it
   }
 
   // The clear: ribbon ids come from the ribbons that are done in the entity list right now, so a ribbon lost to a
@@ -763,6 +769,12 @@
     hazardInk: hazardInk,   // ink width for hazard shapes drawn in level files (Hazard Outlines option)
     tuning: TU,
     hit: function (scripted, why, opt) { hit(scripted, why, opt); },
+    hits: function () { return S.hits; },
+    // Slick floor (butter): a kind's step calls E.slick(f) while the pair stands on it; f < 1 scales the ground speed-change
+    // rate for that step, so starting, stopping and turning all slide. Reset every step.
+    slick: function (f) { if (f < S.slick) S.slick = f; },
+    // Cards (title with the Pocket pick, freed, cut, act end) freeze the sim and are drawn over it; see openCard.
+    card: function (kind) { openCard(kind); },
     // Climb hooks (Level 2). launch: send the pair up to a height (KL) from where they are, as a bounce does. option: an assist
     // option by key (pauseHush). event: put an event in BB.events. pos: move the carried pair up by dy (a rising bubble).
     launch: function (hKL) { takeoff(Math.sqrt(2 * G_RISE * hKL), 'bounce'); },
@@ -851,7 +863,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       S.fireAt = S.frame + XB_GAP;
       var bolt = spawnShot('crossbow', base, XB.speedPtS, XB.damage, XB.rangePt / XB.speedPtS, XB.radiusPt);
       bolt.pierce = XB.pierce; bolt.hit = [];
-      S.gun.ammo -= 1;
+      if (!S.L.unlimitedAmmo) S.gun.ammo -= 1;
       ev('shot', { gun: 'crossbow', ammo: round3(S.gun.ammo) });
       playSfx('crossbow-shot');
       if (S.gun.ammo <= 0) { S.gun = null; ev('gun-empty', {}); }
@@ -862,7 +874,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
         var a = base + (n === 1 ? 0 : (i / (n - 1) - 0.5) * fan);
         spawnShot('pepper', a, PPR.speedPtS, PPR.damage, PPR.rangePt / PPR.speedPtS, PPR.radiusPt);
       }
-      S.gun.ammo -= 1;
+      if (!S.L.unlimitedAmmo) S.gun.ammo -= 1;
       ev('shot', { gun: 'pepper', ammo: round3(S.gun.ammo) });
       playSfx('pepper-shot');
       if (S.gun.ammo <= 0) { S.gun = null; ev('gun-empty', {}); }
@@ -1314,6 +1326,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     else if (Math.abs(vt) > Math.abs(vx)) rate = grounded ? A_RATE : A_RATE * AIR_CTRL;
     else rate = grounded ? D_RATE : R_RATE;
     if (P.easeF > 0) P.easeF--;
+    if (grounded && S.slick < 1) rate *= S.slick;
     var d = vt - vx, out;
     if (d > rate) out = vx + rate;
     else if (d < -rate) out = vx - rate;
@@ -1707,6 +1720,64 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     else if (S.screen === 'pause') { S.screen = 'play'; ev('pause', { on: false }); showScreen(); }
   }
 
+  // ---------- cards (Level 3) ----------
+  // A card is a full-screen overlay on the sim clock: it freezes the run (the step only counts the card's frames and reads
+  // its input from the normal input mask, so a test or a recorded route drives it with ordinary presses). Kinds: 'title'
+  // (the boss name card with the Pocket pick), 'freed' (the boss is freed), 'cut' (the Mother's-tail beat, a placeholder
+  // card), 'act' (the end of Act I; the unlock paywall is a later milestone). All text is catalog keys.
+  var CRK = TU.combat.crackle;
+  var CARD_FREED_F = Math.round(CRK.cards.freedS * FPS), CARD_CUT_F = Math.round(CRK.cards.cutS * FPS), CARD_MIN_F = Math.round(CRK.cards.minPressS * FPS);
+  var CAM_LOCK_BLEND = DT / CRK.camLockEaseS;
+  function pocketOptions() {
+    var out = ['flick'];
+    var d = SV ? SV.data : BB_SAVE.defaults();
+    if (testMode || BB_SAVE.isCleared(d, 1)) out.push('pepper');
+    if (testMode || BB_SAVE.isCleared(d, 2)) out.push('crossbow');
+    return out;
+  }
+  function openCard(kind) {
+    if (!S) return;
+    S.card = { kind: kind, f: 0, sel: 0, opts: kind === 'title' ? pocketOptions() : null };
+    ev('card', { kind: kind });
+  }
+  function endCard() {
+    var c = S.card;
+    S.card = null;
+    ev('card-end', { kind: c.kind });
+    if (S.cardQueue.length) openCard(S.cardQueue.shift());
+  }
+  function cardStep(pressed) {
+    var c = S.card;
+    c.f++;
+    var ok = (pressed & (M_JUMP | M_THROW | M_SPECIAL)) !== 0 && c.f >= CARD_MIN_F;
+    if (c.kind === 'title') {
+      if (pressed & M_LEFT) c.sel = (c.sel + c.opts.length - 1) % c.opts.length;
+      if (pressed & M_RIGHT) c.sel = (c.sel + 1) % c.opts.length;
+      if (ok) {
+        S.pocket = c.opts[c.sel];
+        if (S.pocket !== 'flick') giveGun(S.pocket);
+        S.cp = snapshot(-1, P.x, P.y);   // the start point remembers the Pocket
+        ev('pocket', { id: S.pocket });
+        endCard();
+      }
+    } else if (c.kind === 'freed') {
+      if (c.f >= CARD_FREED_F) endCard();
+    } else if (c.kind === 'cut') {
+      if (c.f >= CARD_CUT_F || ok) endCard();
+    } else if (ok) endCard();   // act: waits for a press
+  }
+
+  // The camera's left edge held at a level's world x (flag camLockX; false or unset follows the pair).
+  function camLockStep(snap) {
+    var lk = S.flags.camLockX, on = typeof lk === 'number';
+    if (snap) S.lockBlend = on ? 1 : 0;
+    else S.lockBlend = clamp(S.lockBlend + (on ? CAM_LOCK_BLEND : -CAM_LOCK_BLEND), 0, 1);
+    if (S.lockBlend > 0) {
+      var b = S.lockBlend * S.lockBlend * (3 - 2 * S.lockBlend);
+      view.camX += ((on ? lk : view.camX) - view.camX) * b;
+    }
+  }
+
   function step() {
     if (!S || !S.screen) return;
     if (S.screen === 'pause' || S.screen === 'options') {
@@ -1723,6 +1794,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     var pressed = mask & ~S.prevMask;
     S.prevMask = mask;
     if (pressed & M_PAUSE) { screenPauseToggle(); return; }
+    if (S.card) { cardStep(pressed); return; }
 
     S.frame++;
     S.simT = S.frame * DT;
@@ -1739,6 +1811,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     var downP = downNow && !S.prevDown;
     S.prevDown = downNow;
 
+    S.slick = 1;
     readStick();
     if (throwP && P.carry >= 0) throwCarried(IN.throwDir);
     else if (throwP) {
@@ -1763,6 +1836,10 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     if (P.y < PIT_Y) {
       restoreCheckpoint('fall');
     } else if (!S.cleared && P.x >= S.lengthKL && P.y >= (S.L.clearMinY !== undefined ? S.L.clearMinY : -1e9)) {   // a Climb also asks for a height (clearMinY), so the floor cannot reach the exit
+      if (S.L.exitCards && !S.exitShown) {   // the cut and the act-end card play first, then this same test passes
+        S.exitShown = true; S.cardQueue = S.L.exitCards.slice(1); openCard(S.L.exitCards[0]);
+        return;
+      }
       S.cleared = true;
       S.result = commitClear();
       S.screen = 'clear';
@@ -1826,7 +1903,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       pause: !!(IN.mask & M_PAUSE), purr: !!(IN.mask & M_PURR), axisX: IN.axisX, axisY: IN.axisY };
     if (!S) return { t: 0, screen: optOpen ? 'options' : ui, level: { id: null, length: 0 }, player: null, hush: null,
       cogs: 0, ribbons: 0, checkpoint: null, hits: 0, held: null, thrown: [], options: optsCopy(), events: EVTS,
-      ahead: [], input: inp, cleared: false, results: null, purr: null, camera: null };
+      ahead: [], input: inp, cleared: false, results: null, purr: null, camera: null, card: null, pocket: null };
     var held = null;
     if (P.carry >= 0) { var hb = S.ents[P.carry]; held = { id: hb.id, kind: hb.k }; }
     var thrown = [];
@@ -1874,6 +1951,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       ahead: aheadList(),
       input: inp,
       cleared: S.cleared,
+      card: S.card ? { kind: S.card.kind, frame: S.card.f, sel: S.card.sel, options: S.card.opts ? S.card.opts.slice() : null } : null,
+      pocket: S.pocket,
       results: (S.screen === 'clear' && S.result) ? resultCopy(S.result) : null
     };
   }
@@ -2060,6 +2139,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     view.camFacing = P.facing; view.faceHold = 0; view.chaseWas = !!S.hush.chase; view.leadS = CAM.leadEaseS;
     view.lead = camTargetLead();
     view.camX = P.x - view.lead * view.vw;
+    camLockStep(true);
     // The floor line is where it belongs from the first frame (no ease down from zero).
     var base0 = -GROUND_FRAC * view.vh, top0 = base0 + (1 - CAM.vertFreeFrac) * view.vh;
     view.camBottom = P.y + BODY_H > top0 ? P.y + BODY_H - (1 - CAM.vertFreeFrac) * view.vh : base0;
@@ -2080,6 +2160,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     var k = 1 - Math.exp(-DT * EASE_LOG / Math.max(EPS, view.leadS));
     view.lead += (target - view.lead) * k;
     view.camX = P.x - view.lead * view.vw;
+    camLockStep(false);
     var base = -GROUND_FRAC * view.vh;
     var want = base;
     var topLimit = base + (1 - CAM.vertFreeFrac) * view.vh;
@@ -2535,6 +2616,67 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     dom.btnSwap.classList.toggle('on', S.purr.dashLeft > 0);
   }
 
+  // The card overlay. Laid out in CSS pixels like the HUD. Ink-blue panel, cream text, a drawn marker (not colour alone)
+  // on the chosen Pocket option.
+  var POCKET_KEY = { flick: 'gun.flick', pepper: 'gun.pepper', crossbow: 'gun.crossbow' };
+  function drawCard() {
+    var c = S && S.card;
+    if (!c) return;
+    var k = view.dpr, W = view.w / k, H = view.h / k;
+    g.save();
+    g.setTransform(k, 0, 0, k, 0, 0);
+    g.fillStyle = c.kind === 'cut' ? 'rgba(20,20,34,0.94)' : 'rgba(31,42,77,0.82)';
+    g.fillRect(0, 0, W, H);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineJoin = 'round';
+    var big = Math.max(20, Math.min(46, W * 0.045)), mid = Math.max(14, big * 0.5);
+    var cx = W / 2, y = H * 0.2;
+    g.strokeStyle = '#1c1a2b';
+    if (c.kind === 'cut') {
+      // A grey stripe creeping along a tail: the Hush, so grey is allowed here (placeholder card).
+      var run = Math.min(1, c.f / Math.max(1, CARD_CUT_F * 0.8)), tw = W * 0.6;
+      g.fillStyle = '#d98f4e'; g.fillRect(cx - tw / 2, H * 0.42, tw, 26);
+      g.fillStyle = '#7f8796'; g.fillRect(cx - tw / 2, H * 0.42, tw * run, 26);
+      g.lineWidth = 3; g.strokeRect(cx - tw / 2, H * 0.42, tw, 26);
+      g.fillStyle = '#fff6e0'; g.font = 'bold ' + mid * 1.3 + 'px Trebuchet MS, sans-serif';
+      g.fillText(T('cut.stripe'), cx, H * 0.66);
+    } else if (c.kind === 'title') {
+      g.fillStyle = '#fff6e0'; g.font = 'bold ' + mid + 'px Trebuchet MS, sans-serif';
+      g.fillText(T('level.3'), cx, H * 0.1);
+      g.font = 'bold ' + big + 'px Trebuchet MS, sans-serif';
+      g.lineWidth = 6; g.strokeText(T('card.crackle'), cx, y); g.fillText(T('card.crackle'), cx, y);
+      g.font = 'bold ' + mid * 1.2 + 'px Trebuchet MS, sans-serif';
+      g.fillText(T('pocket.title'), cx, H * 0.4);
+      var n = c.opts.length, bw = Math.min(210, W / (n + 0.6)), gap = bw * 0.12, x0 = cx - (n * bw + (n - 1) * gap) / 2, by = H * 0.5, bh = H * 0.2;
+      for (var i = 0; i < n; i++) {
+        var bx = x0 + i * (bw + gap), on = i === c.sel;
+        g.fillStyle = on ? '#ffd27a' : '#2c3e6b';
+        g.fillRect(bx, by, bw, bh);
+        g.lineWidth = on ? 6 : 3; g.strokeStyle = '#1c1a2b'; g.strokeRect(bx, by, bw, bh);
+        g.fillStyle = on ? '#1c1a2b' : '#fff6e0'; g.font = 'bold ' + mid + 'px Trebuchet MS, sans-serif';
+        g.fillText(T(POCKET_KEY[c.opts[i]]), bx + bw / 2, by + bh / 2);
+        if (on) {   // the marker: a triangle above the chosen box
+          g.fillStyle = '#ffd27a'; g.beginPath(); g.moveTo(bx + bw / 2, by - 4); g.lineTo(bx + bw / 2 - 12, by - 22); g.lineTo(bx + bw / 2 + 12, by - 22); g.closePath(); g.fill(); g.stroke();
+        }
+      }
+      g.fillStyle = '#fff6e0'; g.font = mid + 'px Trebuchet MS, sans-serif';
+      g.fillText(T('title.press_to_start'), cx, H * 0.86);
+    } else if (c.kind === 'freed') {
+      g.fillStyle = '#fff6e0'; g.font = 'bold ' + big * 1.6 + 'px Trebuchet MS, sans-serif';
+      g.lineWidth = 7; g.strokeText(T('card.freed'), cx, H * 0.4); g.fillText(T('card.freed'), cx, H * 0.4);
+      g.font = 'bold ' + mid * 1.4 + 'px Trebuchet MS, sans-serif';
+      g.fillText(T('char.crackle'), cx, H * 0.6);
+    } else {
+      g.fillStyle = '#fff6e0'; g.font = 'bold ' + big + 'px Trebuchet MS, sans-serif';
+      g.lineWidth = 6; g.strokeText(T('unlock.title'), cx, H * 0.3); g.fillText(T('unlock.title'), cx, H * 0.3);
+      g.font = mid * 1.2 + 'px Trebuchet MS, sans-serif';
+      g.fillText(T('unlock.body'), cx, H * 0.5);
+      g.font = 'bold ' + mid + 'px Trebuchet MS, sans-serif';
+      g.fillText(T('menu.continue'), cx, H * 0.78);
+    }
+    g.restore();
+  }
+
   function renderFrame() {
     if (!cv) return;
     g.setTransform(1, 0, 0, 1, 0, 0);
@@ -2544,6 +2686,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       noteLanding();
       drawWorld();
       drawHud();
+      drawCard();
     }
   }
 
