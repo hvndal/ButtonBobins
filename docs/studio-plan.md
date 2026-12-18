@@ -4,6 +4,8 @@ This file overrides the Tech section of older files where they disagree: the gam
 
 ## 1. Platform order and engine
 
+> **SUPERSEDED (Dec 18, 2026):** Herman kept Swift, SpriteKit and SwiftUI as the shipping stack and dropped Android for now. Physics runs at 120 Hz, price is 9.99 USD. The TypeScript/PixiJS/Capacitor stack below is not used; see CLAUDE.md Tech. The browser build is a vanilla JS playtest only.
+
 **Order:** browser first (fast to test, free demo), then Android (released as is, no revenue expected), then iOS as the flagship release that gets the native extras and the Apple featuring push.
 
 **Stack (one codebase for all three):**

@@ -1,17 +1,17 @@
-# Prompt playbook for Claude Code (design v3, browser first)
+# Prompt playbook for Claude Code (design v3; Swift is the shipping stack, browser playtest first)
 
-Read docs/studio-plan.md once: the game is built in TypeScript and PixiJS for the browser, then wrapped with Capacitor for Android and iOS. Phases: A = M0 to M12 (the Act I vertical slice and free demo), B = M13 (one level per session), C = M17 and M18 (Android, iOS), D = M14 to M16 and M19 (extras, polish, stores, Apple checklist).
+Read docs/studio-plan.md once (its section 1 stack is superseded: the shipping game is Swift, SpriteKit and SwiftUI; the vanilla JS build in web-playtest/ is a playtest prototype; Android is dropped for now). Phases: A = M0 to M12 (the Act I vertical slice, played first in web-playtest/), B = M13 (one level per session), C = M18 (the Swift iOS build), D = M14 to M16 and M19 (extras, polish, stores, Apple checklist). Where a milestone below says TypeScript, PixiJS, Vite or Capacitor, read it as the web-playtest prototype plus the Swift port; ask before using that stack.
 
 How to run it cheaply:
 - Open this folder in Claude Code. Run `/model opusplan` once: Opus thinks in plan mode, Sonnet writes the code.
 - Start every milestone in plan mode (Shift+Tab until it says plan mode), paste the prompt, approve the plan, then let it build.
 - The three helper agents in `.claude/agents/` do the rest: `advisor` (Opus) plans and reviews, `builder` (Sonnet) codes, `grunt` (Haiku) does the mechanical jobs. The prompts say which to use.
-- After each milestone: check it runs in the browser (and on your phone's browser), then `/clear`. From M17 on, check the Android and iOS builds too. Use `/compact` if a session gets long.
+- After each milestone: check it runs in the browser (and on your phone's browser), then `/clear`. From M18 on, check the iOS build too. Use `/compact` if a session gets long.
 - Never ask it to "build the whole game". One milestone at a time.
 
 ---
 
-## R. Convert your current build to design v3 (run this first if you already built Act I)
+## R. Convert your current build to design v3 (DONE: see docs/CONVERSION.md)
 ```
 The design changed: docs/design-v3.md now overrides docs/design.md and docs/variable-audit.md for gameplay, layouts, camera, size and numbers. Read CLAUDE.md, then design-v3.md's "What changed and why", "How it plays" and "Spec v3". With the advisor agent, list every part of the current code that assumes an auto-runner (forced forward speed, sprint and trot, the old rider-tumble health, camera look-ahead and 1.2x zoom-out, the Hush as a chasing wall, character scale at 8% of screen height). The stack also changed to TypeScript and PixiJS for the browser (docs/studio-plan.md): list what can be ported (level data, tuning numbers, strings, assets) and what must be rewritten. Write the plan to docs/CONVERSION.md, then stop and show me the plan before changing code.
 ```
@@ -114,14 +114,14 @@ Ask the advisor agent to review the whole project against CLAUDE.md working rule
 First have the advisor agent bring every other appstore/ file in line with appstore/en-US.md (design v3: "action" instead of "runner" in keywords, 15 boss fights, climbing, best played with a controller), translating only the changed lines and following localization/TRANSLATION-RULES.md. Then have the grunt agent prepare App Store Connect and Google Play metadata from appstore/ (one file per language; Spanish has separate keywords for Mexico and Spain), the final icon from the manifest, and a checklist for screenshots and an app preview under 30 seconds: real gameplay in each language with the captions from each appstore file, at the required iPhone, iPad and Play sizes.
 ```
 
-## M17. Android build
+## M17. Android build (dropped for now, skip)
 ```
 Have the builder agent add Capacitor with the Android platform: landscape, immersive full screen, the Gamepad API working, haptics through the Capacitor plugin, Google Play purchases through cordova-plugin-purchase behind the M12 purchase interface (same product ids), back button opens Intermission. Build a release bundle, test on one real Android phone, and fix the worst three performance problems.
 ```
 
 ## M18. iOS build (the flagship)
 ```
-Have the builder agent add the Capacitor iOS platform, then the native extras: Core Haptics through the haptics plugin tuned per event, Game Center (sign-in, about 30 achievements from docs/design-v3.md, leaderboards for Gold Reel times and the boss rush, the access point in the main menu), App Store purchases through cordova-plugin-purchase behind the M12 interface with Family Sharing on, a small native plugin that syncs saves to iCloud key-value storage, safe areas, the silent switch for effects. Test on an iPhone 12, an iPad and as an iPad app on a Mac. Archive for TestFlight.
+Have the builder agent build the SpriteKit and SwiftUI iOS game from tuning/tuning.json and the web-playtest level data, with the native extras: Core Haptics tuned per event, Game Center (sign-in, about 30 achievements from docs/design-v3.md, leaderboards for Gold Reel times and the boss rush, the access point in the main menu), StoreKit 2 purchases behind the M12 purchase interface with Family Sharing on, iCloud key-value save sync, safe areas, the silent switch for effects. Test on an iPhone 12, an iPad and as an iPad app on a Mac. Archive for TestFlight.
 ```
 
 ## M19. Apple featuring check
