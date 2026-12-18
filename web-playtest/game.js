@@ -24,7 +24,9 @@
   // never moves a time. rf() turns one into whole fixed steps at the live rate (the identity at 60 Hz).
   var FR = FPS / TU.physics.frameRefHz;
   function rf(n) { return Math.round(n * FR); }
-  var VIEW_W = TU.physics.viewWidthKL;
+  // The view is height-locked (design v3 size): physics.viewHeightKL tall, so the pair is 23 percent of the screen height on every
+  // device, and as wide as the screen's aspect makes it (view.vw KL, set in resize()).
+  var VIEW_H = TU.physics.viewHeightKL;
   // Manual movement (SPEC, Movement). Every time is whole fixed steps; every speed step is a constant KL/s per step, so a
   // number in tuning.json is exactly what the sim does. A_RATE: 0 to top speed in groundAccelS. D_RATE: top speed to 0 in
   // groundDecelS. T_RATE: full speed one way to full speed the other in turnS. R_RATE: letting go in the air, top to 0 in
@@ -110,8 +112,7 @@
   var PIT_Y = TU.physics.pitRestartKL;
   var AHEAD_RANGE = TU.ahead.rangeKL;
   var CAPTION_FRAMES = Math.round(TU.ui.captionS * FPS);
-  var SWIPE = TU.touch.swipePx;
-  var SLIDE_FRAC = TU.touch.slideSpanFrac;
+  var TSTICK = TU.touch.stick;   // the touch stick's ring, dead zone and knob (px)
   var DEADZONE = TU.input.deadzone, DEADZONE_REL = TU.input.deadzoneRelease;
   // Both edges of the stick (the dead zone, the walk-to-run step) are Schmitt triggers: enter at the higher figure, leave
   // only below the lower one. A release figure above its entry figure would make the edge a no-op, so refuse to boot.
@@ -181,7 +182,7 @@
   var acc = 0;
   var lastNow = 0;
   var pendingMask = 0, pendingDir = -1;
-  var dev = { kb: 0, touch: 0, touchAxis: 0, touchDown: 0, gp: 0, gpX: 0, gpY: 0 };
+  var dev = { kb: 0, touch: 0, touchAxis: 0, touchAxisY: 0, gp: 0, gpX: 0, gpY: 0 };
   var script = { mask: 0, axisX: null, axisY: null, dir: -1 };
   var HB_LISTEN = [];     // level kinds' Headbutt listeners (E.onHeadbutt), registered once when a level file loads
   var PURR_LISTEN = [];   // and their Purr Dash listeners (E.onPurrDash)
@@ -626,7 +627,7 @@
     rec = null; replay = null; replayIdx = 0;
     script = { mask: 0, axisX: null, axisY: null, dir: -1 };
     pendingMask = 0; pendingDir = -1;
-    dev.kb = 0; dev.touch = 0; dev.touchAxis = 0; dev.touchDown = 0; dev.gp = 0;
+    dev.kb = 0; dev.touch = 0; dev.touchAxis = 0; dev.touchAxisY = 0; dev.gp = 0;
     optOpen = false;
     view.airWas = false; view.landF = -999;
   }
@@ -1403,7 +1404,7 @@
       replayIdx++;
       if (entry) {
         IN.mask = entry[0]; IN.axisX = entry[1] / 1000; IN.axisY = entry[2] / 1000; IN.throwDir = entry[3];
-        pendingMask = 0; pendingDir = -1; dev.touchDown = 0;
+        pendingMask = 0; pendingDir = -1;
         return;
       }
       // The log has ended: held inputs clear (SPEC, Test hook).
@@ -1420,18 +1421,19 @@
     var cx = [dev.touchAxis, dev.gpX, script.axisX !== null ? script.axisX : 0, scriptDigX, kbAxX];
     for (c = 0; c < cx.length; c++) if (Math.abs(cx[c]) > Math.abs(axX)) axX = cx[c];
     var scriptDigY = (script.mask & M_DOWN) ? 1 : 0;
-    var cy = [dev.gpY, dev.touchDown, script.axisY !== null ? script.axisY : 0, scriptDigY, (dev.kb & M_DOWN) ? 1 : 0];
+    var cy = [dev.gpY, dev.touchAxisY, script.axisY !== null ? script.axisY : 0, scriptDigY, (dev.kb & M_DOWN) ? 1 : 0];
     for (c = 0; c < cy.length; c++) if (Math.abs(cy[c]) > Math.abs(axY)) axY = cy[c];
     // Left and Right are set by any push past the dead zone; walk and run is decided from the stick value itself.
     if (axX > DEADZONE) mask |= M_RIGHT; else if (axX < -DEADZONE) mask |= M_LEFT;
     if (axY >= POUNCE_MIN) mask |= M_DOWN;
     // ArrowUp is Up; it jumps too unless X is held (X + Up is the lob).
     if ((mask & M_UP) && !(mask & M_THROW)) mask |= M_JUMP;
-    var dir = pendingDir >= 0 ? pendingDir : ((mask & M_UP) ? 1 : ((mask & M_DOWN) ? 2 : 0));
+    var stickUp = axY <= -POUNCE_MIN;   // the stick pushed up when Throw is pressed is the lob, as ArrowUp is
+    var dir = pendingDir >= 0 ? pendingDir : (((mask & M_UP) || stickUp) ? 1 : ((mask & M_DOWN) ? 2 : 0));
     if (script.dir >= 0 && (script.mask & M_THROW)) dir = script.dir;
     IN.mask = mask; IN.axisX = axX; IN.axisY = axY; IN.throwDir = dir;
     if (rec) rec.push([mask, Math.round(axX * 1000), Math.round(axY * 1000), dir]);
-    pendingMask = 0; pendingDir = -1; dev.touchDown = 0;
+    pendingMask = 0; pendingDir = -1;
   }
 
   function setScriptMask(obj) {
@@ -1597,7 +1599,9 @@
       purr: purrInfo(),
       hush: { x: round3(S.hush.x), active: S.hush.chase, gap: round3(P.x - S.hush.x), slack: round3(S.hush.slack) },
       camera: { x: round3(view.camX), lead: round3(view.lead), facing: view.camFacing > 0 ? 'right' : 'left',
-        aheadKL: round3((view.camFacing > 0 ? 1 - view.lead : view.lead) * VIEW_W) },
+        aheadKL: round3((view.camFacing > 0 ? 1 - view.lead : view.lead) * view.vw),
+        viewW: round3(view.vw), viewH: round3(VIEW_H),
+        pairHeightFrac: round3(BODY_H / VIEW_H), floorFrac: round3(-view.camBottom / VIEW_H) },
       cogs: S.cogs,
       ribbons: S.ribbons,
       cogTotal: S.cogTotal,
@@ -1622,7 +1626,7 @@
   var cv = null, g = null;
   // lead: where the player stands across the view, as a fraction of its width from the LEFT edge. camFacing is the
   // facing the camera is framed for (it follows the player's facing after turnHoldS); leadS is the time the current ease takes.
-  var view = { sc: 1, camX: 0, camBottom: 0, w: 1, h: 1, dpr: 1, lead: 1 - CAM.leadAheadFrac, vh: VIEW_W,
+  var view = { sc: 1, camX: 0, camBottom: 0, w: 1, h: 1, dpr: 1, lead: 1 - CAM.leadAheadFrac, vh: VIEW_H, vw: VIEW_H * 16 / 9,
     camFacing: 1, faceHold: 0, leadS: CAM.leadEaseS, chaseWas: false,
     airWas: false, landF: -999 };   // render-only memo: the last landing frame, for the rider_land pose
 
@@ -1699,7 +1703,7 @@
     var a = ART.list.counter_strip;
     if (!a || !a.ok) return false;
     var H = FLOOR_ART_KL, tw = a.w * H / a.h, y0 = e.y1 - H;
-    var xs = Math.max(e.x0, view.camX - tw), xe = Math.min(e.x1, view.camX + VIEW_W + tw);
+    var xs = Math.max(e.x0, view.camX - tw), xe = Math.min(e.x1, view.camX + view.vw + tw);
     g.save();
     g.beginPath(); g.rect(e.x0, y0, e.x1 - e.x0, H); g.clip();
     for (var x = Math.floor(xs / tw) * tw; x < xe; x += tw) blit(a, x, y0, H);
@@ -1775,9 +1779,10 @@
     cv.width = Math.floor(w * dpr); cv.height = Math.floor(h * dpr);
     cv.style.width = w + 'px'; cv.style.height = h + 'px';
     view.w = cv.width; view.h = cv.height;
-    view.sc = cv.width / VIEW_W;
+    view.sc = cv.height / VIEW_H;
     view.dpr = dpr;
-    view.vh = cv.height / view.sc;
+    view.vh = VIEW_H;
+    view.vw = cv.width / view.sc;
   }
 
   // The camera leads in the facing direction: leadAheadFrac of the view lies ahead of the player (SPEC, Camera). Facing
@@ -1792,7 +1797,7 @@
   function resetCamera() {
     view.camFacing = P.facing; view.faceHold = 0; view.chaseWas = !!S.hush.chase; view.leadS = CAM.leadEaseS;
     view.lead = camTargetLead();
-    view.camX = P.x - view.lead * VIEW_W;
+    view.camX = P.x - view.lead * view.vw;
   }
 
   // Runs in the fixed step, so the frame follows the game-speed assist and a test reads the same camera every time.
@@ -1807,7 +1812,7 @@
     var target = camTargetLead();
     var k = 1 - Math.exp(-DT * EASE_LOG / Math.max(EPS, view.leadS));
     view.lead += (target - view.lead) * k;
-    view.camX = P.x - view.lead * VIEW_W;
+    view.camX = P.x - view.lead * view.vw;
     var base = -GROUND_FRAC * view.vh;
     var want = base;
     var topLimit = base + (1 - CAM.vertFreeFrac) * view.vh;
@@ -1842,7 +1847,7 @@
     for (var i = 0; i < S.ents.length; i++) {
       var e = S.ents[i];
       if (e.hidden || e.x0 === undefined) continue;
-      if (e.x1 < view.camX - 2 || e.x0 > view.camX + VIEW_W + 2) continue;
+      if (e.x1 < view.camX - 2 || e.x0 > view.camX + view.vw + 2) continue;
       var def = K[e.k];
       if (def && def.draw) { def.draw(g, e, E, view); continue; }
       drawKindDefault(e);
@@ -2143,7 +2148,7 @@
         var rr = O.reduceFlashing ? 1 : (COG_RING - e.ringF) / COG_RING;
         var sx = wx(e.x), sy = wy(e.y);
         g.strokeStyle = '#ffd27a'; g.lineWidth = 3 + 4 * (1 - rr);
-        g.beginPath(); g.arc(sx, sy, (0.5 + rr * 2.5) * view.sc / VIEW_W * 3, 0, Math.PI * 2); g.stroke();
+        g.beginPath(); g.arc(sx, sy, (0.5 + rr * 2.5) * view.w / 300, 0, Math.PI * 2); g.stroke();
       }
     }
   }
@@ -2183,11 +2188,12 @@
     var k = P.leader === 'button' ? 'move.headbutt' : 'move.flutter';
     if (k !== specialKey) { specialKey = k; setLabel(dom.btnSpecial, k); }
     // A move the level does not have is not offered: no Headbutt button while Button leads in Level 1, no Purr button.
-    dom.btnSpecial.hidden = P.leader === 'button' && !S.moves.headbutt;
-    dom.btnPurr.hidden = !S.moves.purr;
+    // All four discs are always shown (design v3). A move the level does not have leaves its disc inert and dashed.
+    dom.btnSpecial.classList.toggle('off', P.leader === 'button' && !S.moves.headbutt);
     dom.btnSpecial.classList.toggle('cooling', P.leader === 'button' && S.moves.headbutt && hbCooldown() > 0);
-    dom.btnPurr.classList.toggle('ready', S.purr.banked >= PU_STEPS);
-    dom.btnPurr.classList.toggle('on', S.purr.dashLeft > 0);
+    // Purr Dash has no disc of its own: the Swap disc rings when the meter is full (hold it to dash) and while the dash runs.
+    dom.btnSwap.classList.toggle('ready', S.moves.purr && S.purr.banked >= PU_STEPS);
+    dom.btnSwap.classList.toggle('on', S.purr.dashLeft > 0);
   }
 
   function renderFrame() {
@@ -2447,7 +2453,26 @@
     if (dom.options && !dom.options.hidden) refreshOptions();
   }
 
-  function applyLeftHanded() { dom.touch.classList.toggle('lefty', !!O.leftHanded); }
+  function applyLeftHanded() { dom.touch.classList.toggle('lefty', !!O.leftHanded); applyTouchLayout(); }
+
+  // The four discs sit in an arc around the right thumb (numbers: tuning touch.buttons, CSS px). The left-handed layout mirrors
+  // every offset to the left edge. Every disc is drawn at one flat opacity.
+  function applyTouchLayout() {
+    if (!dom.touch) return;
+    var TB = TU.touch.buttons, left = !!O.leftHanded, side = left ? 'left' : 'right', other = left ? 'right' : 'left';
+    [['jump', dom.btnJump], ['throw', dom.btnThrow], ['special', dom.btnSpecial], ['swap', dom.btnSwap]].forEach(function (p) {
+      var b = TB[p[0]], el = p[1], half = b.sizePx / 2;
+      el.style.width = el.style.height = b.sizePx + 'px';
+      el.style[side] = (b.centerRight - half) + 'px'; el.style[other] = 'auto';
+      el.style.bottom = (b.centerBottom - half) + 'px';
+      el.style.opacity = String(TU.touch.opacity);
+    });
+    var pz = TU.touch.pause;
+    dom.btnPause.style.width = dom.btnPause.style.height = pz.sizePx + 'px';
+    dom.btnPause.style[left ? 'right' : 'left'] = pz.inset + 'px'; dom.btnPause.style[left ? 'left' : 'right'] = 'auto';
+    dom.btnPause.style.top = pz.inset + 'px';
+    dom.touchLeft.style.width = (TU.touch.stick.zoneWidthFrac * 100) + '%';
+  }
 
   // Touch discs: the paw disc on Jump and the swap disc on Swap. Only the background changes; the size,
   // the border width (kept, transparent) and the tap area stay as they are. Other buttons keep their fill.
@@ -2470,15 +2495,20 @@
   }
 
   // ---------- touch ----------
+  // Design v3 controls: a floating stick on the left (its ring appears where the thumb lands) and exactly four discs in an
+  // arc on the right: Jump, Throw, Special, Swap. Pause is a small HUD control, not a disc. There are no swipes, and a drag
+  // on the right half does nothing. The stick reads both axes: X is walk and run, Down in the air is the pounce, and Up or
+  // Down when Throw is pressed is the lob or the drop.
   function bindTouch() {
     function anyHeld(btn) { for (var k in touchPtr) if (touchPtr[k].btn === btn) return true; return false; }
+    function stop(ev2) { if (ev2.cancelable) ev2.preventDefault(); }
     function btnDown(btn) { return function (ev2) {
-      ev2.preventDefault();
-      touchPtr[ev2.pointerId] = { btn: btn, x0: ev2.clientX, y0: ev2.clientY };
+      stop(ev2);
+      touchPtr[ev2.pointerId] = { btn: btn };
       if (btn === 'jump') { dev.touch |= M_JUMP; pendingMask |= M_JUMP; }
       if (btn === 'special') { dev.touch |= M_SPECIAL; pendingMask |= M_SPECIAL; }
       if (btn === 'swap') { dev.touch |= M_SWAP; pendingMask |= M_SWAP; }   // held too: a long press on Swap is the Purr Dash
-      if (btn === 'purr') pendingMask |= M_PURR;
+      if (btn === 'throw') pendingMask |= M_THROW;
       if (btn === 'pause') pendingMask |= M_PAUSE;
     }; }
     function btnUp(ev2) {
@@ -2488,46 +2518,40 @@
       if (t.btn === 'jump' && !anyHeld('jump')) dev.touch &= ~M_JUMP;
       if (t.btn === 'special' && !anyHeld('special')) dev.touch &= ~M_SPECIAL;
       if (t.btn === 'swap' && !anyHeld('swap')) dev.touch &= ~M_SWAP;
-      if (t.btn === 'throw') {
-        var dy = ev2.clientY - t.y0;
-        var dir = 0;
-        if (dy < -SWIPE) dir = 1; else if (dy > SWIPE) dir = 2;
-        pendingMask |= M_THROW; pendingDir = dir;
-      }
     }
-    dom.btnJump.addEventListener('pointerdown', btnDown('jump'));
-    dom.btnSpecial.addEventListener('pointerdown', btnDown('special'));
-    dom.btnThrow.addEventListener('pointerdown', btnDown('throw'));
-    dom.btnSwap.addEventListener('pointerdown', btnDown('swap'));
-    dom.btnPurr.addEventListener('pointerdown', btnDown('purr'));
-    dom.btnPause.addEventListener('pointerdown', btnDown('pause'));
-    [dom.btnJump, dom.btnSpecial, dom.btnThrow, dom.btnSwap, dom.btnPurr, dom.btnPause].forEach(function (el) {
-      el.addEventListener('pointerup', btnUp);
-      el.addEventListener('pointercancel', btnUp);
+    [['jump', dom.btnJump], ['special', dom.btnSpecial], ['throw', dom.btnThrow], ['swap', dom.btnSwap], ['pause', dom.btnPause]].forEach(function (p) {
+      p[1].addEventListener('pointerdown', btnDown(p[0]));
+      p[1].addEventListener('pointerup', btnUp);
+      p[1].addEventListener('pointercancel', btnUp);
     });
-    // left thumb: slide for trot and sprint
+    // The floating stick. The origin is where the thumb lands; the axis is the push divided by the ring radius.
     var lt = dom.touchLeft;
-    lt.addEventListener('pointerdown', function (e2) { e2.preventDefault(); touchPtr[e2.pointerId] = { btn: 'move', x0: e2.clientX, y0: e2.clientY, w: lt.getBoundingClientRect().width }; dev.touchAxis = 0; });
+    function showStick(on, x, y) {
+      if (!dom.stickRing) return;
+      dom.stickRing.hidden = !on;
+      if (on) { dom.stickRing.style.left = x + 'px'; dom.stickRing.style.top = y + 'px'; moveKnob(0, 0); }
+    }
+    function moveKnob(dx, dy) { if (dom.stickKnob) dom.stickKnob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; }
+    function axisOf(d) { return Math.abs(d) < TSTICK.deadPx ? 0 : clamp(d / TSTICK.ringRadiusPx, -1, 1); }
+    lt.addEventListener('pointerdown', function (e2) {
+      stop(e2);
+      touchPtr[e2.pointerId] = { btn: 'move', x0: e2.clientX, y0: e2.clientY };
+      dev.touchAxis = 0; dev.touchAxisY = 0;
+      showStick(true, e2.clientX, e2.clientY);
+    });
     lt.addEventListener('pointermove', function (e2) {
       var t = touchPtr[e2.pointerId]; if (!t || t.btn !== 'move') return;
-      var span = Math.max(1, t.w * SLIDE_FRAC);
-      dev.touchAxis = clamp((e2.clientX - t.x0) / span, -1, 1);
-    });
-    var endMove = function (e2) { var t = touchPtr[e2.pointerId]; if (t && t.btn === 'move') { delete touchPtr[e2.pointerId]; dev.touchAxis = 0; } };
-    lt.addEventListener('pointerup', endMove); lt.addEventListener('pointercancel', endMove);
-    // right half: a swipe down within the pounce angle is Down for one step
-    var rt = dom.touchRight;
-    rt.addEventListener('pointerdown', function (e2) { e2.preventDefault(); touchPtr[e2.pointerId] = { btn: 'swipe', x0: e2.clientX, y0: e2.clientY }; });
-    var endSwipe = function (e2) {
-      var t = touchPtr[e2.pointerId];
-      if (!t || t.btn !== 'swipe') return;
-      delete touchPtr[e2.pointerId];
       var dx = e2.clientX - t.x0, dy = e2.clientY - t.y0;
-      if (dy > SWIPE && Math.abs(dx) <= POUNCE_ANGLE * dy) dev.touchDown = 1;
-      // A swipe forward is the special (design.md Controls: "swipe forward (Button's Headbutt)"); the leader decides the move.
-      else if (dx > SWIPE && Math.abs(dy) <= POUNCE_ANGLE * dx) pendingMask |= M_SPECIAL;
+      dev.touchAxis = axisOf(dx); dev.touchAxisY = axisOf(dy);
+      // The knob follows the thumb but stays inside the ring.
+      var m = Math.sqrt(dx * dx + dy * dy), k = m > TSTICK.ringRadiusPx ? TSTICK.ringRadiusPx / m : 1;
+      moveKnob(dx * k, dy * k);
+    });
+    var endMove = function (e2) {
+      var t = touchPtr[e2.pointerId];
+      if (t && t.btn === 'move') { delete touchPtr[e2.pointerId]; dev.touchAxis = 0; dev.touchAxisY = 0; showStick(false); }
     };
-    rt.addEventListener('pointerup', endSwipe); rt.addEventListener('pointercancel', endSwipe);
+    lt.addEventListener('pointerup', endMove); lt.addEventListener('pointercancel', endMove);
   }
 
   // ---------- gamepad and keyboard ----------
@@ -2669,7 +2693,6 @@
     setLabel(dom.btnJump, 'move.jump');
     specialKey = null;
     setLabel(dom.btnSpecial, 'move.headbutt');
-    setLabel(dom.btnPurr, 'move.purr_dash');
     setLabel(dom.btnThrow, 'move.throw');
     setLabel(dom.btnSwap, 'move.swap');
     setLabel(dom.btnPause, 'touch.pause');
@@ -2756,12 +2779,12 @@
     dom.clear = document.getElementById('screen-clear');
     dom.touch = document.getElementById('touch-layer');
     dom.touchLeft = document.getElementById('touch-left');
-    dom.touchRight = document.getElementById('touch-right');
+    dom.stickRing = document.getElementById('stick-ring');
+    dom.stickKnob = document.getElementById('stick-knob');
     dom.btnJump = document.getElementById('btn-jump');
     dom.btnSpecial = document.getElementById('btn-special');
     dom.btnThrow = document.getElementById('btn-throw');
     dom.btnSwap = document.getElementById('btn-swap');
-    dom.btnPurr = document.getElementById('btn-purr');
     dom.btnPause = document.getElementById('btn-pause');
     dom.btnStart = document.getElementById('btn-start');
     dom.btnResume = document.getElementById('btn-resume');
@@ -2822,6 +2845,7 @@
     dom.captionText = null; dom.captionUntil = 0;
 
     applyStaticText();
+    applyTouchLayout();
     bindTouch();
     bindKeys();
     // Title, main menu, level select, how to play.

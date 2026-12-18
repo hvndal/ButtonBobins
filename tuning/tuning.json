@@ -1,8 +1,8 @@
 {
-  "_about": "Single source of gameplay numbers for Button & Bobbin. Units: KL = kitten length (view width / 30), s = seconds, frames = fixed 60 Hz steps. Read by the browser playtest (web-playtest/tools/build_tuning.py generates web-playtest/tuning.js) and to be read by the Swift build from M4 onward (add this file to the app bundle then). Change a number here, not in code. Source: docs/variable-audit.md sections 07 to 10 unless noted. MANUAL MOVEMENT (design change, the game is no longer an auto-runner): run, camera and hush hold the manual-movement numbers, read by the browser engine since the Movement task (docs/BROWSER-TO-SWIFT.md section 12). The touch block is still the old swipe layout and goes when the Controls task lands.",
+  "_about": "Single source of gameplay numbers for Button & Bobbin. Units: KL = kitten length (the view is 5.832 KL tall, so the pair of 1.35 KL is 23 percent of the screen height), s = seconds, frames = 60 Hz REFERENCE frames (physics.frameRefHz), turned into whole steps of the live physics.fixedHz (120). Read by the browser playtest (web-playtest/tools/build_tuning.py generates web-playtest/tuning.js) and to be read by the Swift build from M4 onward (add this file to the app bundle then). Change a number here, not in code. Source: docs/variable-audit.md sections 07 to 10 unless noted. MANUAL MOVEMENT (design change, the game is no longer an auto-runner): run, camera and hush hold the manual-movement numbers, read by the browser engine since the Movement task (docs/BROWSER-TO-SWIFT.md section 12). V1 (design v3 engine): fixedHz 120, the view is height-locked (physics.viewHeightKL), the touch block is the floating stick and four discs, and the v3 block records the Spec v3 numbers (parked: not driving movement yet).",
   "physics": {
     "fixedHz": 120,
-    "viewWidthKL": 30,
+    "viewHeightKL": 5.832,
     "viewAspect": 1.7778,
     "frameRefHz": 60,
     "integrator": "trapezoidal average velocity, step 1/fixedHz s",
@@ -93,9 +93,9 @@
     "turnPanS": 0.6,
     "turnHoldS": 0.2,
     "vertSnapS": 0.25,
-    "vertFreeFrac": 0.30,
+    "vertFreeFrac": 0.05,
     "chaseLead": 0.50,
-    "groundFromBottomFrac": 0.20,
+    "groundFromBottomFrac": 0.15,
     "kittenHeightFrac": 0.08,
     "minKittenHeightFrac": 0.04,
     "warningS": 1.5,
@@ -114,7 +114,32 @@
   "cup": { "swingAmpKL": 0.8, "swingBeats": 2 },
   "ahead": { "rangeKL": 12.0 },
   "ui": { "captionS": 1.5 },
-  "touch": { "swipePx": 40, "slideSpanFrac": 0.25 },
+  "touch": {
+    "note": "V1 controls (design v3). All sizes are CSS px (a reading of the v3 point sizes, see docs/CONVERSION.md): 1 pt = 1 CSS px, 78 pt = 1 cm in the 1920x1080 frame. A floating stick on the left (its ring appears where the thumb lands: ringRadiusPx 64, deadPx 10 which is the 0.15 dead zone of input.deadzone, knobRadiusPx 22) and exactly four brass discs in a right-hand arc, each at opacity 0.4. centerRight and centerBottom are the disc centre's distance from the right and bottom edges (mirrored for the left-handed layout). No swipes: a drag on the right does nothing. Down on the stick in the air is the pounce; the stick up or down when Throw is pressed is the lob or the drop. Purr Dash has no disc: hold Swap, or Swap with Special.",
+    "opacity": 0.4,
+    "stick": { "ringRadiusPx": 64, "deadPx": 10, "knobRadiusPx": 22, "zoneWidthFrac": 0.4 },
+    "buttons": {
+      "jump": { "sizePx": 110, "centerRight": 72, "centerBottom": 72 },
+      "throw": { "sizePx": 90, "centerRight": 222, "centerBottom": 72 },
+      "special": { "sizePx": 90, "centerRight": 168, "centerBottom": 187 },
+      "swap": { "sizePx": 70, "centerRight": 59, "centerBottom": 221 }
+    },
+    "pause": { "sizePx": 44, "inset": 12 }
+  },
   "input": { "deadzone": 0.15, "deadzoneRelease": 0.1, "note": "deadzone 0.15 is the magnitude a stick must exceed to start moving; deadzoneRelease 0.1 (a PROPOSAL, not in the audit) is the magnitude it must drop BELOW to stop again, so a stick resting at the dead-zone edge does not flip between standing and walking every step. Both are applied in the engine's stick reading (readStick), which sees the raw merged axis; run.stickThreshold and run.stickReleaseThreshold do the same for walk and run." },
+  "v3": {
+    "note": "Design v3 Spec v3 numbers, recorded here for the Swift build and read by nothing in the browser engine yet (PARKED). The browser engine keeps its KL movement model (run 5 KL/s, jump 17.6 / 44 KL/s and KL/s^2) until the v3 movement task. LIVE from this block: viewHeightKL (physics) and the touch block. The per-pt values convert to KL with pairHeightPt 250 = body.heightKL 1.35.",
+    "frame": { "widthPt": 1920, "heightPt": 1080, "ptPerCm": 78 },
+    "size": { "pairHeightPt": 250, "buttonHeightPt": 195, "pairHeightFrac": 0.23, "buttonHeightFrac": 0.18, "floorFromBottomFrac": [0.12, 0.18] },
+    "run": { "speedPtS": 520, "fullSpeedS": 0.08, "stopS": 0.06 },
+    "jump": { "heightPt": 340, "topS": 0.42, "gravityRisePtS2": 5085, "gravityFallPtS2": 7630 },
+    "coyoteS": { "controller": 0.10, "touch": 0.12 },
+    "bufferS": { "controller": 0.12, "touch": 0.15 },
+    "special": { "dashPt": 300, "dashS": 0.18, "followPtS": 700, "followEaseS": 0.15, "dodgeWindowS": 0.10 },
+    "bells": 3,
+    "safetyS": 1.2,
+    "unlockPriceUsd": 9.99,
+    "launchWeekPriceUsd": 5.99
+  },
   "options": { "gameSpeeds": [1.0, 0.75, 0.5], "extraHitCount": 1, "coyoteAssistFrames": 9, "beatAssistWindowMs": 200 }
 }

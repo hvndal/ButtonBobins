@@ -80,41 +80,29 @@
   .help-col { background: #2c3e6b; border-radius: 8px; padding: 8px 12px; text-align: left; }
   .help-col h3 { margin: 0 0 4px; color: #ffd27a; }
   .help-body { white-space: pre-line; font-size: 14px; line-height: 1.35; }
-  /* Touch layer: zones are inked and at least 44 px. */
+  /* Touch layer (design v3): a floating stick zone on the left and four brass discs in an arc on the right. Sizes, positions
+     and the flat 0.4 opacity come from tuning.json (touch block) and are set by game.js (applyTouchLayout); this block is the
+     look only. Nothing sits on the right half except the discs: a drag there does nothing. */
   #touch-layer { position: fixed; inset: 0; pointer-events: none; }
-  #touch-left { position: absolute; left: 0; bottom: 0; width: 35%; height: 100%; pointer-events: auto; }
-  #touch-right { position: absolute; right: 0; top: 0; width: 50%; height: 60%; pointer-events: auto; }
-  #touch-layer .vbtn { position: absolute; pointer-events: auto; border-radius: 50%; border: 3px solid #1c1a2b;
-    background: rgba(243, 210, 122, 0.78); color: #1c1a2b; font-size: 16px; min-width: 64px; min-height: 64px;
-    box-shadow: 0 3px 0 #1c1a2b; padding: 0; }
-  /* The thumb cluster is a column hugging the right edge (Jump at the bottom, Special above it, Throw above that) with Purr Dash
-     beside Throw. The camera keeps the player at 40 percent (facing right) or 60 percent (facing left) of the width, and 50
-     percent in the marked chase; the lane ahead of him, floor and pits included, is what has to stay in view. In the chase
-     frame only 24 percent of the width is left to the right of that lane, about 158 px on a 667 px phone, so nothing wider
-     than the column may sit at lane height: Throw and Purr sit above the top of a full jump. Test 58 holds every button out
-     of that player box and lane, both facings, both hands, lead and chase frames, and out of each other. */
-  #btn-jump { right: 4%; bottom: 8%; width: 96px; height: 96px; }
-  #btn-special { right: 4%; bottom: calc(8% + 104px); width: 72px; height: 72px; }
-  /* The Headbutt repeat gap is running: dimmed and dashed (a shape cue as well as a colour). */
-  #btn-special.cooling { opacity: 0.55; border-style: dashed; }
-  #btn-throw { right: 4%; bottom: calc(8% + 184px); width: 76px; height: 76px; }
-  #btn-swap { left: 12px; top: 12px; width: 60px; height: 60px; }
-  /* Purr Dash: beside Throw, a shape cue (a ring) as well as a colour when it is ready or running. */
-  #btn-purr { right: calc(4% + 84px); bottom: calc(8% + 184px); width: 64px; height: 64px; font-size: 11px; line-height: 1.05;
-    overflow: hidden; background: rgba(140, 112, 60, 0.55); }
-  #btn-purr.ready { background: rgba(255, 210, 122, 0.95); outline: 4px double #1c1a2b; outline-offset: 3px; }
-  #btn-purr.on { background: rgba(255, 210, 122, 0.95); box-shadow: 0 3px 0 #1c1a2b, 0 0 0 5px #ffd27a; }
-  /* Pause sits beside Swap along the top edge, on the other side of the screen from the cluster: the column of Jump, Special and
-     Throw is 8 percent plus 260 px tall, so on a short viewport (a phone browser tab) its top button reaches the top-right corner. */
-  #btn-pause { left: calc(12px + 72px); top: 12px; width: 60px; height: 60px; }
+  #touch-left { position: absolute; left: 0; bottom: 0; height: 100%; pointer-events: auto; touch-action: none; }
   #touch-layer.lefty #touch-left { left: auto; right: 0; }
-  #touch-layer.lefty #touch-right { right: auto; left: 0; }
-  #touch-layer.lefty #btn-jump { right: auto; left: 4%; }
-  #touch-layer.lefty #btn-special { right: auto; left: 4%; }
-  #touch-layer.lefty #btn-throw { right: auto; left: 4%; }
-  #touch-layer.lefty #btn-swap { left: auto; right: 12px; }
-  #touch-layer.lefty #btn-purr { right: auto; left: calc(4% + 84px); }
-  #touch-layer.lefty #btn-pause { left: auto; right: calc(12px + 72px); }
+  #touch-layer .vbtn { position: absolute; pointer-events: auto; touch-action: none; border-radius: 50%; border: 3px solid #1c1a2b;
+    background: radial-gradient(circle at 35% 30%, #f3d27a 0, #c99a3c 60%, #8a6422 100%); color: #1c1a2b; font-size: 16px;
+    font-weight: bold; padding: 0; box-shadow: 0 3px 0 #1c1a2b; }
+  #touch-layer .vbtn:active { transform: scale(0.94); }
+  /* Cues are shapes as well as colours: a dashed edge while the Headbutt repeat gap runs or the move is not in this level, a
+     double ring on Swap when the Purr is full (hold to dash), a solid halo while the dash runs. */
+  #btn-special.cooling, #btn-special.off { border-style: dashed; }
+  #btn-swap.ready { outline: 4px double #1c1a2b; outline-offset: 3px; }
+  #btn-swap.on { box-shadow: 0 3px 0 #1c1a2b, 0 0 0 5px #ffd27a; }
+  /* Pause is a small HUD control in the top corner, not a disc. */
+  #btn-pause { position: absolute; pointer-events: auto; touch-action: none; border-radius: 8px; border: 2px solid #1c1a2b;
+    background: rgba(243, 210, 122, 0.4); color: #1c1a2b; font-size: 11px; padding: 0; min-width: 0; min-height: 0; }
+  /* The stick ring appears where the thumb lands. */
+  #stick-ring { position: absolute; width: 128px; height: 128px; margin: -64px 0 0 -64px; border-radius: 50%;
+    border: 3px solid #1c1a2b; background: rgba(243, 210, 122, 0.15); pointer-events: none; opacity: 0.4; }
+  #stick-knob { position: absolute; left: 42px; top: 42px; width: 44px; height: 44px; border-radius: 50%; border: 3px solid #1c1a2b;
+    background: radial-gradient(circle at 35% 30%, #f3d27a 0, #c99a3c 100%); }
   /* Short landscape (phone): the options fit without scrolling, two to a row, with a margin top and bottom. */
   @media (orientation: landscape) and (max-height: 500px) {
     .screen { gap: 6px; padding-top: 10px; padding-bottom: 10px; }
@@ -221,13 +209,12 @@
 
 <div id="touch-layer" data-testid="touch-layer" hidden>
   <div id="touch-left" data-testid="touch-left"></div>
-  <div id="touch-right" data-testid="touch-right"></div>
+  <div id="stick-ring" data-testid="stick-ring" hidden><div id="stick-knob"></div></div>
   <button id="btn-jump" class="vbtn" data-testid="btn-jump"></button>
-  <button id="btn-special" class="vbtn" data-testid="btn-special"></button>
   <button id="btn-throw" class="vbtn" data-testid="btn-throw"></button>
+  <button id="btn-special" class="vbtn" data-testid="btn-special"></button>
   <button id="btn-swap" class="vbtn" data-testid="btn-swap"></button>
-  <button id="btn-purr" class="vbtn" data-testid="btn-purr"></button>
-  <button id="btn-pause" class="vbtn" data-testid="btn-pause"></button>
+  <button id="btn-pause" data-testid="btn-pause"></button>
 </div>
 
 <div id="rotate-prompt" data-testid="rotate-prompt"></div>

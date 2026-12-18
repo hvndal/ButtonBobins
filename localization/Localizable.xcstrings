@@ -8498,49 +8498,49 @@
       }
     },
     "help.touch.body": {
-      "comment": "How-to-play card: touch controls, one per line (\\n). Names match the on-screen buttons (move.jump, move.flutter, move.throw, move.swap, touch.pause). Flutter works only while Bobbin leads. The move button is relabelled by the leader (move.headbutt or move.flutter), so its line names both; the Swap line adds the Purr Dash (hold Swap or tap the Purr Dash button).",
+      "comment": "How-to-play card: touch controls, one per line (\n). Names match the on-screen buttons (move.jump, move.throw, move.swap, touch.pause). The stick is a floating stick on the left; pushing it down in the air is the pounce, up before Throw is the lob. The move button is relabelled by the leader (move.headbutt or move.flutter), so its line names both. Purr Dash has no button of its own: hold Swap when the purr is full. Pause sits top left (top right for the left-handed layout).",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slide your left thumb: trot or sprint.\nJump button: jump (hold for higher).\nSwipe down on the right: pounce.\nThrow button: throw (swipe up to lob).\nMove button, or swipe forward on the right: headbutt when Button leads, flutter when Bobbin leads.\nSwap, top left: swap brothers. Hold it, or tap the Purr Dash button, when the purr is full.\nPause, top right."
+            "value": "Left thumb: push anywhere on the left. A small push walks, a full push runs.\nJump button: jump (hold for higher). Push the stick down in the air: pounce.\nThrow button: throw (push the stick up first to lob).\nMove button: headbutt when Button leads, flutter when Bobbin leads.\nSwap: swap brothers. When the purr is full, hold Swap for the Purr Dash.\nPause, top left."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "左の親指をスライド：トロット／ダッシュ\nジャンプボタン：ジャンプ（長押しで高く）\n右側を下にスワイプ：とびかかり\n投げるボタン：投げる（上にスワイプで山なり）\nわざボタン、または右側を前にスワイプ：頭突き（ボタンが先頭のとき）／パタパタ（ボビンが先頭のとき）\n左上のチェンジ：兄弟を入れ替え。ゴロゴロがたまったら、長押しか ゴロゴロダッシュボタン\n右上のポーズ"
+            "value": "左の親指：左側のどこでも押す。軽く押すと歩き、しっかり押すと走る\nジャンプボタン：ジャンプ（長押しで高く）。空中でスティックを下：とびかかり\n投げるボタン：投げる（先にスティックを上：山なり）\nわざボタン：頭突き（ボタンが先頭のとき）／パタパタ（ボビンが先頭のとき）\nチェンジ：兄弟を入れ替え。ゴロゴロがたまったら、チェンジを長押しでゴロゴロダッシュ\n左上のポーズ"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "왼쪽 엄지로 밀기: 천천히 달리기 / 전력 질주\n점프 버튼: 점프 (길게 누르면 높이)\n오른쪽에서 아래로 쓸기: 덮치기\n던지기 버튼: 던지기 (위로 쓸면 높이 던지기)\n기술 버튼 또는 오른쪽에서 앞으로 쓸기: 박치기 (버튼이 앞에 있을 때), 꼬리 파닥 (보빈이 앞에 있을 때)\n왼쪽 위 교대: 형제 교대. 골골이 가득 차면 길게 누르거나 골골 대시 버튼\n오른쪽 위 일시정지"
+            "value": "왼쪽 엄지: 왼쪽 아무 곳이나 밀기. 살짝 밀면 걷고, 끝까지 밀면 달리기\n점프 버튼: 점프 (길게 누르면 높이). 공중에서 스틱을 아래로: 덮치기\n던지기 버튼: 던지기 (먼저 스틱을 위로 밀면 높이 던지기)\n기술 버튼: 박치기 (버튼이 앞에 있을 때), 꼬리 파닥 (보빈이 앞에 있을 때)\n교대: 형제 교대. 골골이 가득 차면 교대를 길게 눌러 골골 대시\n왼쪽 위 일시정지"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Linken Daumen schieben: Trab oder Sprint.\nSprung-Taste: Sprung (länger halten für höher).\nRechts nach unten wischen: Plumpser.\nWurf-Taste: Wurf (nach oben wischen für Bogenwurf).\nZug-Taste oder rechts nach vorn wischen: Kopfstoß, wenn Button vorne ist, Flattern, wenn Bobbin vorne ist.\nWechsel oben links: Brüder tauschen. Bei vollem Schnurren halten oder die Schnurrsprint-Taste tippen.\nPause oben rechts."
+            "value": "Linker Daumen: irgendwo links schieben. Leicht schieben: gehen. Ganz schieben: rennen.\nSprung-Taste: Sprung (länger halten für höher). Im Flug den Stick nach unten: Plumpser.\nWurf-Taste: Wurf (vorher den Stick nach oben: Bogenwurf).\nZug-Taste: Kopfstoß, wenn Button vorne ist, Flattern, wenn Bobbin vorne ist.\nWechsel: Brüder tauschen. Bei vollem Schnurren Wechsel halten für den Schnurrsprint.\nPause oben links."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Glisse le pouce gauche : trot ou sprint.\nBouton Saut : saut (maintiens pour sauter plus haut).\nGlisse vers le bas à droite : piqué.\nBouton Lancer : lancer (glisse vers le haut pour un lancer en cloche).\nBouton d'action, ou glisse vers l'avant à droite : coup de boule quand Button est en tête, virevolte quand Bobbin est en tête.\nÉchange, en haut à gauche : échange des frères. Quand le ronron est plein, maintiens-le ou touche le bouton Turbo Ronron.\nPause, en haut à droite."
+            "value": "Pouce gauche : pousse n'importe où à gauche. Une petite poussée marche, une poussée complète court.\nBouton Saut : saut (maintiens pour sauter plus haut). Stick vers le bas en l'air : piqué.\nBouton Lancer : lancer (pousse d'abord le stick vers le haut pour un lancer en cloche).\nBouton d'action : coup de boule quand Button est en tête, virevolte quand Bobbin est en tête.\nÉchange : échange des frères. Quand le ronron est plein, maintiens Échange pour le Turbo Ronron.\nPause, en haut à gauche."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desliza el pulgar izquierdo: trote o sprint.\nBotón Saltar: salto (mantén para saltar más alto).\nDesliza hacia abajo a la derecha: pisotón.\nBotón Lanzar: lanzar (desliza hacia arriba para lanzar en arco).\nBotón de acción, o desliza hacia delante a la derecha: cabezazo cuando Button va delante, revoloteo cuando Bobbin va delante.\nCambiar, arriba a la izquierda: cambia de hermano. Con el ronroneo lleno, mantenlo o toca el botón Turbo Ronroneo.\nPausa, arriba a la derecha."
+            "value": "Pulgar izquierdo: empuja en cualquier parte de la izquierda. Un empujón corto camina, uno completo corre.\nBotón Saltar: salto (mantén para saltar más alto). Stick hacia abajo en el aire: pisotón.\nBotón Lanzar: lanzar (antes, stick hacia arriba para lanzar en arco).\nBotón de acción: cabezazo cuando Button va delante, revoloteo cuando Bobbin va delante.\nCambiar: cambia de hermano. Con el ronroneo lleno, mantenlo para el Turbo Ronroneo.\nPausa, arriba a la izquierda."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deslize o polegar esquerdo: trote ou corrida.\nBotão Pular: pulo (segure para pular mais alto).\nDeslize para baixo à direita: bote.\nBotão Arremessar: arremessar (deslize para cima para arremesso em arco).\nBotão de ação, ou deslize para a frente à direita: cabeçada quando o Button está na frente, rabo-hélice quando o Bobbin está na frente.\nTrocar, no alto à esquerda: troca os irmãos. Com o ronrom cheio, segure-o ou toque no botão Disparada Ronrom.\nPausa, no alto à direita."
+            "value": "Polegar esquerdo: empurre em qualquer lugar da esquerda. Um empurrão leve anda, um completo corre.\nBotão Pular: pulo (segure para pular mais alto). Direcional para baixo no ar: bote.\nBotão Arremessar: arremessar (antes, direcional para cima para arremesso em arco).\nBotão de ação: cabeçada quando o Button está na frente, rabo-hélice quando o Bobbin está na frente.\nTrocar: troca os irmãos. Com o ronrom cheio, segure Trocar para a Disparada Ronrom.\nPausa, no alto à esquerda."
           }
         }
       }

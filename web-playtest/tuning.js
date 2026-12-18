@@ -2,7 +2,7 @@
 window.BB_TUNING = Object.freeze({
  "physics": {
   "fixedHz": 120,
-  "viewWidthKL": 30,
+  "viewHeightKL": 5.832,
   "viewAspect": 1.7778,
   "frameRefHz": 60,
   "integrator": "trapezoidal average velocity, step 1/fixedHz s",
@@ -123,9 +123,9 @@ window.BB_TUNING = Object.freeze({
   "turnPanS": 0.6,
   "turnHoldS": 0.2,
   "vertSnapS": 0.25,
-  "vertFreeFrac": 0.3,
+  "vertFreeFrac": 0.05,
   "chaseLead": 0.5,
-  "groundFromBottomFrac": 0.2,
+  "groundFromBottomFrac": 0.15,
   "kittenHeightFrac": 0.08,
   "minKittenHeightFrac": 0.04,
   "warningS": 1.5,
@@ -217,13 +217,93 @@ window.BB_TUNING = Object.freeze({
   "captionS": 1.5
  },
  "touch": {
-  "swipePx": 40,
-  "slideSpanFrac": 0.25
+  "note": "V1 controls (design v3). All sizes are CSS px (a reading of the v3 point sizes, see docs/CONVERSION.md): 1 pt = 1 CSS px, 78 pt = 1 cm in the 1920x1080 frame. A floating stick on the left (its ring appears where the thumb lands: ringRadiusPx 64, deadPx 10 which is the 0.15 dead zone of input.deadzone, knobRadiusPx 22) and exactly four brass discs in a right-hand arc, each at opacity 0.4. centerRight and centerBottom are the disc centre's distance from the right and bottom edges (mirrored for the left-handed layout). No swipes: a drag on the right does nothing. Down on the stick in the air is the pounce; the stick up or down when Throw is pressed is the lob or the drop. Purr Dash has no disc: hold Swap, or Swap with Special.",
+  "opacity": 0.4,
+  "stick": {
+   "ringRadiusPx": 64,
+   "deadPx": 10,
+   "knobRadiusPx": 22,
+   "zoneWidthFrac": 0.4
+  },
+  "buttons": {
+   "jump": {
+    "sizePx": 110,
+    "centerRight": 72,
+    "centerBottom": 72
+   },
+   "throw": {
+    "sizePx": 90,
+    "centerRight": 222,
+    "centerBottom": 72
+   },
+   "special": {
+    "sizePx": 90,
+    "centerRight": 168,
+    "centerBottom": 187
+   },
+   "swap": {
+    "sizePx": 70,
+    "centerRight": 59,
+    "centerBottom": 221
+   }
+  },
+  "pause": {
+   "sizePx": 44,
+   "inset": 12
+  }
  },
  "input": {
   "deadzone": 0.15,
   "deadzoneRelease": 0.1,
   "note": "deadzone 0.15 is the magnitude a stick must exceed to start moving; deadzoneRelease 0.1 (a PROPOSAL, not in the audit) is the magnitude it must drop BELOW to stop again, so a stick resting at the dead-zone edge does not flip between standing and walking every step. Both are applied in the engine's stick reading (readStick), which sees the raw merged axis; run.stickThreshold and run.stickReleaseThreshold do the same for walk and run."
+ },
+ "v3": {
+  "note": "Design v3 Spec v3 numbers, recorded here for the Swift build and read by nothing in the browser engine yet (PARKED). The browser engine keeps its KL movement model (run 5 KL/s, jump 17.6 / 44 KL/s and KL/s^2) until the v3 movement task. LIVE from this block: viewHeightKL (physics) and the touch block. The per-pt values convert to KL with pairHeightPt 250 = body.heightKL 1.35.",
+  "frame": {
+   "widthPt": 1920,
+   "heightPt": 1080,
+   "ptPerCm": 78
+  },
+  "size": {
+   "pairHeightPt": 250,
+   "buttonHeightPt": 195,
+   "pairHeightFrac": 0.23,
+   "buttonHeightFrac": 0.18,
+   "floorFromBottomFrac": [
+    0.12,
+    0.18
+   ]
+  },
+  "run": {
+   "speedPtS": 520,
+   "fullSpeedS": 0.08,
+   "stopS": 0.06
+  },
+  "jump": {
+   "heightPt": 340,
+   "topS": 0.42,
+   "gravityRisePtS2": 5085,
+   "gravityFallPtS2": 7630
+  },
+  "coyoteS": {
+   "controller": 0.1,
+   "touch": 0.12
+  },
+  "bufferS": {
+   "controller": 0.12,
+   "touch": 0.15
+  },
+  "special": {
+   "dashPt": 300,
+   "dashS": 0.18,
+   "followPtS": 700,
+   "followEaseS": 0.15,
+   "dodgeWindowS": 0.1
+  },
+  "bells": 3,
+  "safetyS": 1.2,
+  "unlockPriceUsd": 9.99,
+  "launchWeekPriceUsd": 5.99
  },
  "options": {
   "gameSpeeds": [
