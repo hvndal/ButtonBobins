@@ -666,18 +666,19 @@ async function t10(browser) {
   if (!chase.ok) return fail('Hush never became active during the route replay');
   const r = await page.evaluate(({ log, n, NONE }) => {
     BB.start(1, { testMode: true });
-    BB.replayInputs({ v: log.v, fps: log.fps, frames: n, steps: log.steps.slice(0, n) });
+    const REP = Math.round(__HZ / log.fps);
+    BB.replayInputs({ v: log.v, fps: log.fps, steps: log.steps.slice(0, Math.ceil(n / REP)) });
     for (let i = 0; i < n; i++) BB.advance(1);
     const hits = [];
     const restarts = [];
     let ev = BB.events.length;
     let jumpLeft = 0;
     let steps = 0;
-    for (let i = 1; i <= 3600; i++) {
+    for (let i = 1; i <= 3600 * __K; i++) {
       const s0 = BB.state();
       const p = s0.player;
       const obstacle = (s0.ahead || []).some((a) => a.kind !== 'pickup' && a.kind !== 'target' && a.x - p.x > 0 && a.x - p.x < 2.2);
-      if (obstacle && p.grounded && jumpLeft === 0) jumpLeft = 12;
+      if (obstacle && p.grounded && jumpLeft === 0) jumpLeft = 12 * __K;
       const jump = jumpLeft > 0;
       if (jumpLeft > 0) jumpLeft--;
       BB.setInput({ ...NONE, axisX: 0.3, jump });
@@ -701,7 +702,7 @@ async function t10(browser) {
     { ok: !!h1 && h1.gap <= 1, msg: h1 ? `Hush contact: first hit at step ${h1.i} with the Hush ${h1.gap.toFixed(2)} KL from the player (want <= 1)` : 'GAP: the bot never reached the Hush within 60 s of the chase start' },
     { ok: !!h1 && h1.together === true && h1.action === 'tumble', msg: h1 ? `first hit: together ${h1.together}, action ${h1.action} (want true, tumble)` : 'no first hit' },
     { ok: !!h1 && after.together === false && after.dazed === true, msg: `rider tumble: next step together ${after.together}, dazed ${after.dazed} (want not together, dazed)` },
-    { ok: !!h2 && h2.i - h1.i <= 180 && h2.together === false && h2.action === 'restart' && r.restarts.some((s) => s >= h2.i), msg: h2 ? `second hit at step ${h2.i} (${h2.i - h1.i} steps after the first): together ${h2.together}, action ${h2.action}, restart event ${r.restarts.some((s) => s >= h2.i)} (want within 180, false, restart, true)` : 'no second hit within 60 s of the chase start' },
+    { ok: !!h2 && h2.i - h1.i <= 180 * K && h2.together === false && h2.action === 'restart' && r.restarts.some((s) => s >= h2.i), msg: h2 ? `second hit at step ${h2.i} (${h2.i - h1.i} steps after the first): together ${h2.together}, action ${h2.action}, restart event ${r.restarts.some((s) => s >= h2.i)} (want within 180, false, restart, true)` : 'no second hit within 60 s of the chase start' },
   ]);
 }
 
@@ -3335,12 +3336,12 @@ async function t53(browser) {
     out.same = { ev: BB.events.slice(n0).filter((e) => e.type === 'throw').map((e) => e.data.vx), facing: P().facing };
     // Rescoop lock: a throw straight down in the air lands under the brothers; it is not scooped again until rescoopLockS has run out
     fresh();
-    set({ jump: true }); BB.advance(12); set(); BB.advance(18);
+    set({ jump: true }); BB.advance(12 * __K); set(); BB.advance(18 * __K);
     const air = !P().grounded;
     n0 = BB.events.length; set({ throwBtn: true, throwDir: 2 }); BB.advance(1); set();
     const downEv = BB.events.slice(n0).filter((e) => e.type === 'throw').map((e) => e.data.vx);
     let landedAt = -1, heldAt = -1;
-    for (let i = 1; i <= 90; i++) {
+    for (let i = 1; i <= 90 * __K; i++) {
       BB.advance(1);
       const s = BB.state();
       if (landedAt < 0 && s.thrown.length === 0 && !s.held) landedAt = i;
@@ -3350,7 +3351,7 @@ async function t53(browser) {
     return out;
   }, { NONE });
   const V = TU.throw.forwardKLs;
-  const lockF = Math.round(TU.throw.rescoopLockS * 60);
+  const lockF = Math.round(TU.throw.rescoopLockS * HZ);
   return checkAll([
     { ok: r.facingBefore === 'left' && lunge.length === TU.hb.activeFrames && lunge.every((s) => near(s.vx, -TU.hb.speedKLs, 0.01)), msg: `facing ${r.facingBefore}: Special lunges left, ${lunge.length} lunge steps at vx -${TU.hb.speedKLs} (want activeFrames ${TU.hb.activeFrames})` },
     { ok: near(lastLunge.x - r.x0, -wantDist, 0.005), msg: `left lunge distance ${(lastLunge.x - r.x0).toFixed(4)} KL (want -speedKLs ${TU.hb.speedKLs} x ${TU.hb.activeFrames} / ${HZ} = -${wantDist.toFixed(4)})` },
@@ -3360,7 +3361,7 @@ async function t53(browser) {
     { ok: th.heldR && th.heldR.id === 'mb3' && th.right.ev.length === 1 && th.right.ev[0] === V && th.right.facing === 'right', msg: `facing right: the throw goes right, vx ${th.right.ev[0]} (forwardKLs ${V}); the box in flight: ${th.right.thrown.join(',')}` },
     { ok: th.leftFacing === 'left' && th.left.ev.length === 1 && th.left.ev[0] === -V, msg: `facing left (stick let go): the throw goes left, vx ${th.left.ev[0]} (want ${-V}); the box in flight: ${th.left.thrown.join(',')}` },
     { ok: th.same.ev.length === 1 && th.same.ev[0] === -V && th.same.facing === 'left', msg: `Left and Throw on one step: the facing flips on the input frame and the throw goes left (vx ${th.same.ev[0]})` },
-    { ok: th.down.air && th.down.downEv.length === 1 && th.down.downEv[0] === 0 && th.down.landedAt > 0 && th.down.landedAt < lockF - 5 && Math.abs(th.down.heldAt - lockF) <= 1, msg: `throw down in the air: the box lies under the brothers from step ${th.down.landedAt} but is not scooped until step ${th.down.heldAt} (rescoopLockS ${TU.throw.rescoopLockS} s = ${lockF} steps)` },
+    { ok: th.down.air && th.down.downEv.length === 1 && th.down.downEv[0] === 0 && th.down.landedAt > 0 && th.down.landedAt < lockF - 5 * K && Math.abs(th.down.heldAt - lockF) <= 1, msg: `throw down in the air: the box lies under the brothers from step ${th.down.landedAt} but is not scooped until step ${th.down.heldAt} (rescoopLockS ${TU.throw.rescoopLockS} s = ${lockF} steps)` },
     noErrors([...errors, ...g1.errors, ...sh.errors]),
   ]);
 }
