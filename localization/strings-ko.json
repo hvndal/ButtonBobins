@@ -136,5 +136,11 @@
   "move.climb": "오르기",
   "move.breakaway": "보빈 단독 돌격",
   "settings.auto_breakaway": "단독 돌격 자동",
-  "map.replay": "다시 플레이"
+  "map.replay": "다시 플레이",
+  "caption.sfx.flick": "[탁]",
+  "caption.sfx.pepper": "[후추가 흩날린다]",
+  "caption.sfx.sneeze": "[에취]",
+  "caption.sfx.pop": "[뻥]",
+  "caption.sfx.wake": "[무기가 깨어난다]",
+  "caption.sfx.ring": "[컵이 댕 울린다]"
 }

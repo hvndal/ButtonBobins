@@ -136,5 +136,11 @@
   "move.climb": "Klettern",
   "move.breakaway": "Bobbins Alleingang",
   "settings.auto_breakaway": "Alleingang automatisch",
-  "map.replay": "Nochmal spielen"
+  "map.replay": "Nochmal spielen",
+  "caption.sfx.flick": "[Schnipp]",
+  "caption.sfx.pepper": "[Pfeffer stäubt]",
+  "caption.sfx.sneeze": "[Hatschi]",
+  "caption.sfx.pop": "[Plopp]",
+  "caption.sfx.wake": "[Waffe erwacht]",
+  "caption.sfx.ring": "[Tasse klingt]"
 }

@@ -136,5 +136,11 @@
   "move.climb": "Escalar",
   "move.breakaway": "Escapada do Bobbin",
   "settings.auto_breakaway": "Escapada Automática",
-  "map.replay": "Jogar de Novo"
+  "map.replay": "Jogar de Novo",
+  "caption.sfx.flick": "[peteleco]",
+  "caption.sfx.pepper": "[pimenta voando]",
+  "caption.sfx.sneeze": "[atchim]",
+  "caption.sfx.pop": "[pop]",
+  "caption.sfx.wake": "[a arma desperta]",
+  "caption.sfx.ring": "[a xícara tilinta]"
 }

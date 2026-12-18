@@ -7157,48 +7157,48 @@
       "comment": "Sound caption for the level-clear jingle.",
       "extractionState": "manual",
       "localizations": {
-          "en": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "[level clear]"
-            }
-          },
-          "ja": {
-            "stringUnit": {
-              "state": "new",
-              "value": "[level clear]"
-            }
-          },
-          "ko": {
-            "stringUnit": {
-              "state": "new",
-              "value": "[level clear]"
-            }
-          },
-          "de": {
-            "stringUnit": {
-              "state": "new",
-              "value": "[level clear]"
-            }
-          },
-          "fr": {
-            "stringUnit": {
-              "state": "new",
-              "value": "[level clear]"
-            }
-          },
-          "es": {
-            "stringUnit": {
-              "state": "new",
-              "value": "[level clear]"
-            }
-          },
-          "pt-BR": {
-            "stringUnit": {
-              "state": "new",
-              "value": "[level clear]"
-            }
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[level clear]"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[level clear]"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[level clear]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[level clear]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[level clear]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[level clear]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "new",
+            "value": "[level clear]"
+          }
+        }
       }
     },
     "caption.sfx.door": {
@@ -8589,6 +8589,294 @@
           "stringUnit": {
             "state": "translated",
             "value": "Analógico esquerdo: trote ou corrida.\nA: pulo (segure para pular mais alto).\nAnalógico para baixo no ar: bote.\nX: arremessar.\nB: cabeçada quando o Button está na frente, rabo-hélice quando o Bobbin está na frente.\nBotão superior direito: trocar. Botão superior esquerdo, ou R e B juntos: Disparada Ronrom, quando o ronrom estiver cheio.\nStart: pausa."
+          }
+        }
+      }
+    },
+    "caption.sfx.flick": {
+      "comment": "Sound caption for the Flick Shot (Bobbin flicks a pellet). Shown in square brackets. Non-English is a machine draft; needs native review.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[flick]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "［ピシッ］"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[탁]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[Schnipp]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[pichenette]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[capirotazo]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[peteleco]"
+          }
+        }
+      }
+    },
+    "caption.sfx.pepper": {
+      "comment": "Sound caption for the Pepper Mill gun firing a pepper spray. Shown in square brackets. Non-English is a machine draft; needs native review.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[pepper puffs]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "［コショウがパッと舞う］"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[후추가 흩날린다]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[Pfeffer stäubt]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[le poivre vole]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[sale la pimienta]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[pimenta voando]"
+          }
+        }
+      }
+    },
+    "caption.sfx.sneeze": {
+      "comment": "Sound caption for the EX Sneeze Cloud (a big sneeze). Shown in square brackets. Non-English is a machine draft; needs native review.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[achoo]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "［ハクション］"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[에취]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[Hatschi]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[atchoum]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[achís]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[atchim]"
+          }
+        }
+      }
+    },
+    "caption.sfx.pop": {
+      "comment": "Sound caption for a small enemy popping. Shown in square brackets. Non-English is a machine draft; needs native review.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[pop]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "［ポン］"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[뻥]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[Plopp]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[pop]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[pop]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[pop]"
+          }
+        }
+      }
+    },
+    "caption.sfx.wake": {
+      "comment": "Sound caption for a household-object gun waking up when picked up. Shown in square brackets. Non-English is a machine draft; needs native review.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[gun wakes up]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "［道具が目を覚ます］"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[무기가 깨어난다]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[Waffe erwacht]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[l'arme s'éveille]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[el arma despierta]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[a arma desperta]"
+          }
+        }
+      }
+    },
+    "caption.sfx.ring": {
+      "comment": "Sound caption for a cup ringing when hit. Shown in square brackets. Non-English is a machine draft; needs native review.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[cup rings]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "［カップがチリンと鳴る］"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[컵이 댕 울린다]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[Tasse klingt]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[la tasse tinte]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[tintinea la taza]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[a xícara tilinta]"
           }
         }
       }

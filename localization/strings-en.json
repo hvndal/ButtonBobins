@@ -716,5 +716,35 @@
     "en": "Play Again",
     "context": "Level select button to replay a cleared level.",
     "max_chars": 18
+  },
+  {
+    "key": "caption.sfx.flick",
+    "en": "[flick]",
+    "context": "Sound caption for the Flick Shot (Bobbin flicks a pellet). Shown in square brackets."
+  },
+  {
+    "key": "caption.sfx.pepper",
+    "en": "[pepper puffs]",
+    "context": "Sound caption for the Pepper Mill gun firing a pepper spray. Shown in square brackets."
+  },
+  {
+    "key": "caption.sfx.sneeze",
+    "en": "[achoo]",
+    "context": "Sound caption for the EX Sneeze Cloud (a big sneeze). Shown in square brackets."
+  },
+  {
+    "key": "caption.sfx.pop",
+    "en": "[pop]",
+    "context": "Sound caption for a small enemy popping. Shown in square brackets."
+  },
+  {
+    "key": "caption.sfx.wake",
+    "en": "[gun wakes up]",
+    "context": "Sound caption for a household-object gun waking up when picked up. Shown in square brackets."
+  },
+  {
+    "key": "caption.sfx.ring",
+    "en": "[cup rings]",
+    "context": "Sound caption for a cup ringing when hit. Shown in square brackets."
   }
 ]
