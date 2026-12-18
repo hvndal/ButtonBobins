@@ -151,5 +151,18 @@
   "caption.sfx.tile": "[o azulejo racha]",
   "caption.sfx.ladle": "[a concha ressoa]",
   "caption.sfx.fling": "[a espuma voa]",
-  "caption.sfx.tap": "[a torneira abre com tudo]"
+  "caption.sfx.tap": "[a torneira abre com tudo]",
+  "pocket.title": "O bolso do Bobbin",
+  "gun.flick": "Peteleco",
+  "gun.pepper": "Moedor de pimenta",
+  "gun.crossbow": "Besta de palitos",
+  "card.freed": "Libertado!",
+  "cut.stripe": "Uma listra cinza rasteja pela cauda da Mamãe.",
+  "caption.sfx.mortar": "[a torrada é disparada]",
+  "caption.sfx.jam": "[a abertura emperra com caramelo]",
+  "caption.sfx.whip": "[o fio estala]",
+  "caption.sfx.burner": "[a boca do fogão acende]",
+  "caption.sfx.eggcup": "[o oveiro salta]",
+  "caption.sfx.tray": "[a bandeja de migalhas tilinta]",
+  "caption.sfx.ding": "[a torradeira faz ding]"
 }

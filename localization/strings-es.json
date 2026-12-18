@@ -151,5 +151,18 @@
   "caption.sfx.tile": "[se agrieta la baldosa]",
   "caption.sfx.ladle": "[resuena el cucharón]",
   "caption.sfx.fling": "[vuela la espuma]",
-  "caption.sfx.tap": "[se abre el grifo de golpe]"
+  "caption.sfx.tap": "[se abre el grifo de golpe]",
+  "pocket.title": "El bolsillo de Bobbin",
+  "gun.flick": "Capirotazo",
+  "gun.pepper": "Molinillo de pimienta",
+  "gun.crossbow": "Ballesta de palillos",
+  "card.freed": "¡Liberado!",
+  "cut.stripe": "Una raya gris se arrastra por la cola de Mamá.",
+  "caption.sfx.mortar": "[sale una tostada disparada]",
+  "caption.sfx.jam": "[la ranura se atasca de caramelo]",
+  "caption.sfx.whip": "[el cable restalla]",
+  "caption.sfx.burner": "[el fogón se enciende]",
+  "caption.sfx.eggcup": "[la huevera salta]",
+  "caption.sfx.tray": "[la bandeja de migas resuena]",
+  "caption.sfx.ding": "[la tostadora hace ding]"
 }

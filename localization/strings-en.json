@@ -791,5 +791,83 @@
     "key": "caption.sfx.tap",
     "en": "[tap slams open]",
     "context": "Sound caption for the tap being slammed open. Shown in square brackets."
+  },
+  {
+    "key": "pocket.title",
+    "en": "Bobbin's Pocket",
+    "context": "Title-card heading above the three Pocket choices (Bobbin keeps one cleared gun in his Pocket, pick one before a level). Noun phrase, cinema-programme voice.",
+    "max_chars": 24
+  },
+  {
+    "key": "gun.flick",
+    "en": "Flick",
+    "context": "Name of the starting finger-flick shot, shown as a Pocket choice on a title card. Endless, always available. Noun.",
+    "max_chars": 16
+  },
+  {
+    "key": "gun.pepper",
+    "en": "Pepper Mill",
+    "context": "Name of the Pepper Mill gun (a household object Bobbin shoots), shown as a Pocket choice. Noun.",
+    "max_chars": 20
+  },
+  {
+    "key": "gun.crossbow",
+    "en": "Toothpick Crossbow",
+    "context": "Name of the Toothpick Crossbow gun (toothpicks as bolts), shown as a Pocket choice. Noun.",
+    "max_chars": 24
+  },
+  {
+    "key": "card.freed",
+    "en": "Freed!",
+    "context": "Big card shown when a main boss is rescued from the Hush web. Short exclamation, one word. Glossary: Freed! = 解放！ in Japanese.",
+    "max_chars": 12
+  },
+  {
+    "key": "cut.stripe",
+    "en": "A grey stripe creeps along Mother's tail.",
+    "context": "Placeholder cut-scene card after Act I's boss: a first grey stripe creeps along sleeping Mother's tail (the Hush spreading). Calm, a little ominous, one sentence, no horror.",
+    "max_chars": 48
+  },
+  {
+    "key": "caption.sfx.mortar",
+    "en": "[toast mortar thumps]",
+    "context": "Sound caption: a toast slice is fired from the toaster like a mortar. Shown in square brackets. Non-English is a machine draft; needs native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.jam",
+    "en": "[slot jams with caramel]",
+    "context": "Sound caption: a toaster slot jams with melted caramel. Shown in square brackets. Non-English is a machine draft; needs native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.whip",
+    "en": "[cord cracks]",
+    "context": "Sound caption: a toaster cord cracks like a whip across the counter. Shown in square brackets. Non-English is a machine draft; needs native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.burner",
+    "en": "[burner clicks alight]",
+    "context": "Sound caption: a stove burner clicks alight. Shown in square brackets. Non-English is a machine draft; needs native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.eggcup",
+    "en": "[egg cup springs up]",
+    "context": "Sound caption: an egg cup springs up when stomped. Shown in square brackets. Non-English is a machine draft; needs native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.tray",
+    "en": "[crumb tray clangs]",
+    "context": "Sound caption: a metal crumb tray clangs. Shown in square brackets. Non-English is a machine draft; needs native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.ding",
+    "en": "[toaster dings]",
+    "context": "Sound caption: a toaster bell dings when toast is ready (the golden slice pops up). Shown in square brackets. Non-English is a machine draft; needs native review.",
+    "max_chars": 32
   }
 ]

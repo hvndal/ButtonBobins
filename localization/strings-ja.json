@@ -151,5 +151,18 @@
   "caption.sfx.tile": "［タイルがひび割れる］",
   "caption.sfx.ladle": "［お玉がゴーンと鳴る］",
   "caption.sfx.fling": "［泡がびゅんと飛ぶ］",
-  "caption.sfx.tap": "［蛇口がバンと開く］"
+  "caption.sfx.tap": "［蛇口がバンと開く］",
+  "pocket.title": "ボビンのポケット",
+  "gun.flick": "ピンッ",
+  "gun.pepper": "こしょうミル",
+  "gun.crossbow": "つまようじボウガン",
+  "card.freed": "解放！",
+  "cut.stripe": "おかあさんのしっぽに、灰色のしまが忍び寄る。",
+  "caption.sfx.mortar": "［トーストがボンと飛ぶ］",
+  "caption.sfx.jam": "［スロットがキャラメルで詰まる］",
+  "caption.sfx.whip": "［コードがピシッと鳴る］",
+  "caption.sfx.burner": "［コンロがカチッと点く］",
+  "caption.sfx.eggcup": "［エッグカップがピョンと跳ねる］",
+  "caption.sfx.tray": "［パンくずトレイがガシャンと鳴る］",
+  "caption.sfx.ding": "［トースターがチーンと鳴る］"
 }

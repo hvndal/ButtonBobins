@@ -151,5 +151,18 @@
   "caption.sfx.tile": "[le carreau craque]",
   "caption.sfx.ladle": "[la louche résonne]",
   "caption.sfx.fling": "[la mousse vole]",
-  "caption.sfx.tap": "[le robinet claque]"
+  "caption.sfx.tap": "[le robinet claque]",
+  "pocket.title": "La poche de Bobbin",
+  "gun.flick": "Pichenette",
+  "gun.pepper": "Moulin à poivre",
+  "gun.crossbow": "Arbalète à cure-dents",
+  "card.freed": "Libéré !",
+  "cut.stripe": "Une rayure grise glisse le long de la queue de Maman.",
+  "caption.sfx.mortar": "[une tartine est tirée]",
+  "caption.sfx.jam": "[la fente se coince de caramel]",
+  "caption.sfx.whip": "[le cordon claque]",
+  "caption.sfx.burner": "[le feu s'allume]",
+  "caption.sfx.eggcup": "[le coquetier jaillit]",
+  "caption.sfx.tray": "[le ramasse-miettes cliquette]",
+  "caption.sfx.ding": "[le grille-pain fait ding]"
 }

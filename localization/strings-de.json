@@ -151,5 +151,18 @@
   "caption.sfx.tile": "[Kachel bricht]",
   "caption.sfx.ladle": "[Schöpfkelle dröhnt]",
   "caption.sfx.fling": "[Schaum fliegt]",
-  "caption.sfx.tap": "[Hahn schlägt auf]"
+  "caption.sfx.tap": "[Hahn schlägt auf]",
+  "pocket.title": "Bobbins Tasche",
+  "gun.flick": "Schnipser",
+  "gun.pepper": "Pfeffermühle",
+  "gun.crossbow": "Zahnstocher-Armbrust",
+  "card.freed": "Befreit!",
+  "cut.stripe": "Ein grauer Streifen kriecht über Mutters Schwanz.",
+  "caption.sfx.mortar": "[Toast wird abgefeuert]",
+  "caption.sfx.jam": "[Schlitz klemmt mit Karamell]",
+  "caption.sfx.whip": "[Kabel peitscht]",
+  "caption.sfx.burner": "[Herdplatte zündet]",
+  "caption.sfx.eggcup": "[Eierbecher federt hoch]",
+  "caption.sfx.tray": "[Krümelschublade scheppert]",
+  "caption.sfx.ding": "[Toaster pingt]"
 }

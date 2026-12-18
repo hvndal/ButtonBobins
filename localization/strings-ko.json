@@ -151,5 +151,18 @@
   "caption.sfx.tile": "[타일이 갈라진다]",
   "caption.sfx.ladle": "[국자가 댕 울린다]",
   "caption.sfx.fling": "[거품이 날아간다]",
-  "caption.sfx.tap": "[수도꼭지가 쾅 열린다]"
+  "caption.sfx.tap": "[수도꼭지가 쾅 열린다]",
+  "pocket.title": "보빈의 주머니",
+  "gun.flick": "톡 튕기기",
+  "gun.pepper": "후추 분쇄기",
+  "gun.crossbow": "이쑤시개 석궁",
+  "card.freed": "해방!",
+  "cut.stripe": "엄마의 꼬리에 회색 줄무늬가 스르르 번진다.",
+  "caption.sfx.mortar": "[토스트가 펑 날아간다]",
+  "caption.sfx.jam": "[슬롯이 카라멜로 막힌다]",
+  "caption.sfx.whip": "[전선이 휙 휘둘린다]",
+  "caption.sfx.burner": "[버너가 딸깍 켜진다]",
+  "caption.sfx.eggcup": "[에그컵이 튀어 오른다]",
+  "caption.sfx.tray": "[부스러기 받침이 쨍 울린다]",
+  "caption.sfx.ding": "[토스터가 땡 울린다]"
 }

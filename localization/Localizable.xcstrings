@@ -9312,6 +9312,630 @@
           }
         }
       }
+    },
+    "pocket.title": {
+      "comment": "Title-card heading above the three Pocket choices (Bobbin keeps one cleared gun in his Pocket, pick one before a level). Noun phrase, cinema-programme voice. Max 24 characters.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bobbin's Pocket"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ボビンのポケット"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "보빈의 주머니"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Bobbins Tasche"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "La poche de Bobbin"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "El bolsillo de Bobbin"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "O bolso do Bobbin"
+          }
+        }
+      }
+    },
+    "gun.flick": {
+      "comment": "Name of the starting finger-flick shot, shown as a Pocket choice on a title card. Endless, always available. Noun. Max 16 characters.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flick"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ピンッ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "톡 튕기기"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Schnipser"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pichenette"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Capirotazo"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Peteleco"
+          }
+        }
+      }
+    },
+    "gun.pepper": {
+      "comment": "Name of the Pepper Mill gun (a household object Bobbin shoots), shown as a Pocket choice. Noun. Max 20 characters.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pepper Mill"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "こしょうミル"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "후추 분쇄기"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pfeffermühle"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Moulin à poivre"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Molinillo de pimienta"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Moedor de pimenta"
+          }
+        }
+      }
+    },
+    "gun.crossbow": {
+      "comment": "Name of the Toothpick Crossbow gun (toothpicks as bolts), shown as a Pocket choice. Noun. Max 24 characters.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toothpick Crossbow"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "つまようじボウガン"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "이쑤시개 석궁"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Zahnstocher-Armbrust"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Arbalète à cure-dents"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ballesta de palillos"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Besta de palitos"
+          }
+        }
+      }
+    },
+    "card.freed": {
+      "comment": "Big card shown when a main boss is rescued from the Hush web. Short exclamation, one word. Glossary: Freed! = 解放！ in Japanese. Max 12 characters.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freed!"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "解放！"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "해방!"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Befreit!"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Libéré !"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "¡Liberado!"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Libertado!"
+          }
+        }
+      }
+    },
+    "cut.stripe": {
+      "comment": "Placeholder cut-scene card after Act I's boss: a first grey stripe creeps along sleeping Mother's tail (the Hush spreading). Calm, a little ominous, one sentence, no horror. Max 48 characters.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A grey stripe creeps along Mother's tail."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "おかあさんのしっぽに、灰色のしまが忍び寄る。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "엄마의 꼬리에 회색 줄무늬가 스르르 번진다."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ein grauer Streifen kriecht über Mutters Schwanz."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Une rayure grise glisse le long de la queue de Maman."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Una raya gris se arrastra por la cola de Mamá."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Uma listra cinza rasteja pela cauda da Mamãe."
+          }
+        }
+      }
+    },
+    "caption.sfx.mortar": {
+      "comment": "Sound caption: a toast slice is fired from the toaster like a mortar. Shown in square brackets. Non-English is a machine draft; needs native review. Max 32 characters.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[toast mortar thumps]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "［トーストがボンと飛ぶ］"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[토스트가 펑 날아간다]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[Toast wird abgefeuert]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[une tartine est tirée]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[sale una tostada disparada]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[a torrada é disparada]"
+          }
+        }
+      }
+    },
+    "caption.sfx.jam": {
+      "comment": "Sound caption: a toaster slot jams with melted caramel. Shown in square brackets. Non-English is a machine draft; needs native review. Max 32 characters.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[slot jams with caramel]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "［スロットがキャラメルで詰まる］"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[슬롯이 카라멜로 막힌다]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[Schlitz klemmt mit Karamell]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[la fente se coince de caramel]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[la ranura se atasca de caramelo]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[a abertura emperra com caramelo]"
+          }
+        }
+      }
+    },
+    "caption.sfx.whip": {
+      "comment": "Sound caption: a toaster cord cracks like a whip across the counter. Shown in square brackets. Non-English is a machine draft; needs native review. Max 32 characters.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[cord cracks]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "［コードがピシッと鳴る］"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[전선이 휙 휘둘린다]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[Kabel peitscht]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[le cordon claque]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[el cable restalla]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[o fio estala]"
+          }
+        }
+      }
+    },
+    "caption.sfx.burner": {
+      "comment": "Sound caption: a stove burner clicks alight. Shown in square brackets. Non-English is a machine draft; needs native review. Max 32 characters.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[burner clicks alight]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "［コンロがカチッと点く］"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[버너가 딸깍 켜진다]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[Herdplatte zündet]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[le feu s'allume]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[el fogón se enciende]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[a boca do fogão acende]"
+          }
+        }
+      }
+    },
+    "caption.sfx.eggcup": {
+      "comment": "Sound caption: an egg cup springs up when stomped. Shown in square brackets. Non-English is a machine draft; needs native review. Max 32 characters.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[egg cup springs up]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "［エッグカップがピョンと跳ねる］"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[에그컵이 튀어 오른다]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[Eierbecher federt hoch]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[le coquetier jaillit]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[la huevera salta]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[o oveiro salta]"
+          }
+        }
+      }
+    },
+    "caption.sfx.tray": {
+      "comment": "Sound caption: a metal crumb tray clangs. Shown in square brackets. Non-English is a machine draft; needs native review. Max 32 characters.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[crumb tray clangs]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "［パンくずトレイがガシャンと鳴る］"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[부스러기 받침이 쨍 울린다]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[Krümelschublade scheppert]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[le ramasse-miettes cliquette]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[la bandeja de migas resuena]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[a bandeja de migalhas tilinta]"
+          }
+        }
+      }
+    },
+    "caption.sfx.ding": {
+      "comment": "Sound caption: a toaster bell dings when toast is ready (the golden slice pops up). Shown in square brackets. Non-English is a machine draft; needs native review. Max 32 characters.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[toaster dings]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "［トースターがチーンと鳴る］"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[토스터가 땡 울린다]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[Toaster pingt]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[le grille-pain fait ding]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[la tostadora hace ding]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[a torradeira faz ding]"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
