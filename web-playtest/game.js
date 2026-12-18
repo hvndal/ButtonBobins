@@ -161,9 +161,14 @@
     'headbutt-dash': 'caption.sfx.headbutt', 'scissor-crunch': 'caption.sfx.smash', 'purr-meter-full': 'caption.sfx.purr_full',
     'purr-dash': 'caption.sfx.purr_dash', 'bobbin-bark': 'caption.sfx.refuse',
     'flick-shot': 'caption.sfx.flick', 'pepper-shot': 'caption.sfx.pepper', 'sneeze-cloud': 'caption.sfx.sneeze',
-    'enemy-pop': 'caption.sfx.pop', 'gun-wake': 'caption.sfx.wake', 'cup-ring': 'caption.sfx.ring'
+    'enemy-pop': 'caption.sfx.pop', 'gun-wake': 'caption.sfx.wake', 'cup-ring': 'caption.sfx.ring',
+    'crossbow-shot': 'caption.sfx.crossbow', 'peg-lodge': 'caption.sfx.peg', 'jet-sweep': 'caption.sfx.jet', 'splash-bounce': 'caption.sfx.splash',
+    'bubble-lift': 'caption.sfx.bubble', 'tile-crack': 'caption.sfx.tile', 'ladle-bell': 'caption.sfx.ladle', 'suds-fling': 'caption.sfx.fling', 'tap-open': 'caption.sfx.tap'
   };
 
+  // Level 2 sounds that have no recording yet play the nearest finished one (the event and the caption stay the new id).
+  var SFX_FILE = { 'crossbow-shot': 'flick-shot', 'peg-lodge': 'pounce-land', 'jet-sweep': 'hush-wave-loop', 'splash-bounce': 'pounce-land',
+    'bubble-lift': 'cup-ring', 'tile-crack': 'scissor-crunch', 'ladle-bell': 'old-tock-chime', 'suds-fling': 'throw', 'tap-open': 'boss-telegraph' };
   var OPT_KEYS = ['gameSpeed', 'extraHit', 'autoAim', 'pauseHush', 'outlines', 'reduceFlashing', 'reduceShake',
     'captions', 'leftHanded'];
   var OPT_LABEL = { gameSpeed: 'settings.speed', extraHit: 'settings.extra_hit', autoAim: 'settings.auto_aim',
@@ -263,7 +268,7 @@
     noteSfx(id);
     var a = audioState.pool[id];
     if (!a) {
-      try { a = new Audio('assets/sfx/' + id + '.mp3'); } catch (e) { return; }
+      try { a = new Audio('assets/sfx/' + (SFX_FILE[id] || id) + '.mp3'); } catch (e) { return; }
       audioState.pool[id] = a;
     }
     try { a.currentTime = 0; var p = a.play(); if (p && p.catch) p.catch(noop); } catch (e) { /* cannot play: event still recorded */ }
@@ -504,9 +509,9 @@
     return out;
   }
 
-  function resetPlayer(x) {
+  function resetPlayer(x, y) {
     P = {
-      x: x, y: 0, vx: 0, vy: 0, facing: 1, stick: 0, stickX: 0, moving: false, gaitRun: false, skid: false, skidOn: false, skidPeak: 0, phase: 0, easeF: 0, turnTo: 0, rescoopUntil: 0, grounded: true, lastGroundF: 0, jumpedSince: false,
+      x: x, y: y || 0, vx: 0, vy: 0, facing: 1, stick: 0, stickX: 0, moving: false, gaitRun: false, skid: false, skidOn: false, skidPeak: 0, phase: 0, easeF: 0, turnTo: 0, rescoopUntil: 0, grounded: true, lastGroundF: 0, jumpedSince: false,
       airKind: 'none', airF: 0, airtime: 0, apexY: 0, apexT: 0, bufferUntil: -1,
       wallSide: 0, wallTouchF: -999, lockUntil: 0, swapCool: 0, cutDone: false,
       leader: 'button', fluttersLeft: FL_PER_AIRTIME, hbAirLeft: HB_PER_AIR, flut: 0, hoverLeft: 0, pounce: 0, pounceF: 0,
@@ -521,10 +526,10 @@
     };
   }
 
-  function snapshot(idx, x) {
+  function snapshot(idx, x, y) {
     var ents = [];
     for (var i = 0; i < S.ents.length; i++) ents.push(cloneObj(S.ents[i]));
-    return { idx: idx, x: x, ents: ents, cogs: S.cogs, ribbons: S.ribbons, flags: cloneObj(S.flags),
+    return { idx: idx, x: x, y: y || 0, ents: ents, cogs: S.cogs, ribbons: S.ribbons, flags: cloneObj(S.flags),
       hushX: S.hush.x, hushChase: S.hush.chase, carry: P.carry, leader: P.leader, purr: S.purr.banked,
       gun: S.gun ? { id: S.gun.id } : null };
   }
@@ -535,7 +540,7 @@
     // (a front already farther back stays where it is), and the Purr Dash pushes banked so far are spent.
     if (!O.pauseHush) S.hush.x = Math.min(S.hush.x, e.x - NL_PUSH);   // Pause Hush freezes the front where it is
     S.hush.slack = 0;
-    S.cp = snapshot(e.idx, e.x);
+    S.cp = snapshot(e.idx, e.x, e.y0 || 0);   // a Climb night-light sits at its landing's height (y0)
     ev('checkpoint', { x: round3(e.x) });
     playSfx('night-light-checkpoint');
   }
@@ -558,7 +563,7 @@
     if (cp.gun) giveGun(cp.gun.id);   // a refill sleeper at every night-light: a retry never costs the gun
     // The hit grace window survives the restart, so a Hush or hazard contact cannot repeat on the spot.
     var keepGrace = P ? P.graceUntil : 0;
-    resetPlayer(cp.x);
+    resetPlayer(cp.x, cp.y);
     P.graceUntil = keepGrace;
     resetCamera();
     P.carry = cp.carry;
@@ -611,12 +616,14 @@
     // Test mode only: opts.startX begins the run part-way along the level (clamped to the level), so a test can stand
     // in front of what it wants to try without running the whole way. The Hush starts its usual distance behind.
     var sx = (testMode && opts && isFinite(opts.startX)) ? Math.max(0, Math.min(Number(opts.startX), L.lengthKL - 1)) : 0;
-    resetPlayer(sx);
+    // startY (test mode, a Climb): the height to start at, for a test standing in front of what it wants to try.
+    var sy = (testMode && opts && isFinite(opts.startY)) ? Number(opts.startY) : 0;
+    resetPlayer(sx, sy);
     S.bells = maxBells();
     S.hush.x = sx - HUSH.startBehindKL;
     if (L.onStart) L.onStart(E);
     // Start lamp: no night-light is lit yet, so the restart point is the level start.
-    S.cp = snapshot(-1, sx);
+    S.cp = snapshot(-1, sx, sy);
     S.cpIdx = -1;
     resetCamera();
     dom.captionUntil = 0;
@@ -755,7 +762,13 @@
     sfx: playSfx,
     hazardInk: hazardInk,   // ink width for hazard shapes drawn in level files (Hazard Outlines option)
     tuning: TU,
-    hit: function (scripted, why) { hit(scripted, why); },
+    hit: function (scripted, why, opt) { hit(scripted, why, opt); },
+    // Climb hooks (Level 2). launch: send the pair up to a height (KL) from where they are, as a bounce does. option: an assist
+    // option by key (pauseHush). event: put an event in BB.events. pos: move the carried pair up by dy (a rising bubble).
+    launch: function (hKL) { takeoff(Math.sqrt(2 * G_RISE * hKL), 'bounce'); },
+    option: function (k) { return !!O[k]; },
+    event: function (type, data) { ev(type, data); },
+    jumpApexKL: function () { return V0 * V0 / (2 * G_RISE); },
     carried: function () { return P.carry >= 0 ? S.ents[P.carry] : null; },
     consumeCarried: function () {
       if (P.carry < 0) return;
@@ -796,10 +809,12 @@
   // Design v3 "Arsenal": the flick is endless (4 damage, 7 a second, 1600 pt/s); a gun replaces it until its ammo is out.
   // Hold Throw to fire. Throw with an object in the paws hurls the object. Double-tap Throw with a pip spends it on the
   // gun's EX (the Pepper Mill's Sneeze Cloud, or the flick's sewing-button volley). Damage dealt fills the Purr meter.
-  var CB = TU.combat, FLK = CB.flick, PPR = CB.pepper;
+  var CB = TU.combat, FLK = CB.flick, PPR = CB.pepper, XB = CB.crossbow;
   var FL_GAP = Math.round(FPS / FLK.perS);
   var PP_GAP = Math.round(FPS / PPR.perS);
   var PP_MAG = Math.round(PPR.magazineS * PPR.perS);   // volleys in a full mill
+var XB_GAP = Math.round(FPS / XB.perS);               // Toothpick Crossbow (Level 2): steps between bolts
+var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s magazine
   var EX_TAP_F = Math.round(CB.exTapS * FPS);
   var HB_DAMAGE = HB.damage;
   function ptl(n) { return n * PT; }
@@ -817,20 +832,29 @@
     return s;
   }
   function giveGun(id) {
-    if (id !== 'pepper') return false;
-    S.gun = { id: id, ammo: PP_MAG, max: PP_MAG };
-    ev('gun', { id: id, ammo: PP_MAG });
+    var mag = id === 'pepper' ? PP_MAG : (id === 'crossbow' ? XB_MAG : 0);
+    if (!mag) return false;
+    S.gun = { id: id, ammo: mag, max: mag };
+    ev('gun', { id: id, ammo: mag });
     return true;
   }
   function refillGun() {
     if (!S.gun) return;
-    S.gun.ammo = Math.min(S.gun.max, S.gun.ammo + S.gun.max * PPR.refillFrac);
+    S.gun.ammo = Math.min(S.gun.max, S.gun.ammo + S.gun.max * (S.gun.id === 'crossbow' ? XB.refillFrac : PPR.refillFrac));
     ev('gun-refill', { ammo: round3(S.gun.ammo) });
   }
   function tryFire() {
     if (P.carry >= 0 || S.frame < S.fireAt || P.hb.ph !== 0 || P.pounce !== 0 || S.purr.dashLeft > 0) return;
     var base = aimAngle();
-    if (S.gun) {
+    if (S.gun && S.gun.id === 'crossbow') {
+      S.fireAt = S.frame + XB_GAP;
+      var bolt = spawnShot('crossbow', base, XB.speedPtS, XB.damage, XB.rangePt / XB.speedPtS, XB.radiusPt);
+      bolt.pierce = XB.pierce; bolt.hit = [];
+      S.gun.ammo -= 1;
+      ev('shot', { gun: 'crossbow', ammo: round3(S.gun.ammo) });
+      playSfx('crossbow-shot');
+      if (S.gun.ammo <= 0) { S.gun = null; ev('gun-empty', {}); }
+    } else if (S.gun) {
       S.fireAt = S.frame + PP_GAP;
       var n = PPR.pellets, fan = PPR.fanDeg * Math.PI / 180;
       for (var i = 0; i < n; i++) {
@@ -854,7 +878,9 @@
   // Damage to anything with hp. opt.noPips keeps EX and dash damage from refilling the meter it was paid from.
   function damage(e, n, why, opt) {
     if (!(e.hp > 0) || e.dead) return 0;
-    if (why === 'pepper' && e.pepperMult) n *= e.pepperMult;
+    // Home bonus and weak-gun multipliers: gunMult is per gun id ('pepper', 'crossbow', 'splinter'); pepperMult is Level 1's.
+    var gm = e.gunMult && e.gunMult[why];
+    if (gm) n *= gm; else if (why === 'pepper' && e.pepperMult) n *= e.pepperMult;
     var real = Math.min(n, e.hp);
     e.hp -= n;
     e.hurtF = 6;
@@ -866,14 +892,20 @@
       ev('kill', { id: e.id, kind: e.k });
       playSfx('enemy-pop');
       if (def && def.onKill) def.onKill(e, E);
-    } else if (def && def.onDamage) def.onDamage(e, E, n);
+    } else if (def && def.onDamage) def.onDamage(e, E, n, why);
     return real;
   }
   function tryEX() {
     if (!S.moves.purr || S.purr.dashLeft > 0 || S.purr.banked < PU.exCostPips || P.carry >= 0) return false;
     S.purr.banked -= PU.exCostPips;
     var o = gunMuzzle();
-    if (S.gun) {
+    if (S.gun && S.gun.id === 'crossbow') {
+      // Splinter Bolt (design v3): one bolt, 70 damage, pierces everything in its line. It is an EX, so it pays no pips back.
+      var sp = spawnShot('splinter', aimAngle(), XB.ex.speedPtS, XB.ex.damage, XB.rangePt / XB.ex.speedPtS, XB.radiusPt * 1.4);
+      sp.pierce = 999; sp.hit = [];
+      ev('ex', { gun: 'crossbow', banked: S.purr.banked });
+      playSfx('crossbow-shot');
+    } else if (S.gun) {
       var cw = ptl(PPR.cloud.widthPt), ch = ptl(PPR.cloud.heightPt);
       var cx0 = P.facing > 0 ? P.x + BODY_W * 0.4 : P.x - BODY_W * 0.4 - cw;
       var cl = { x0: cx0, x1: cx0 + cw, y0: P.y - ch * 0.15, y1: P.y - ch * 0.15 + ch, until: S.frame + Math.round(PPR.cloud.lifeS * FPS) };
@@ -917,14 +949,17 @@
       damage(e, dashing ? PU.dashDamage : HB_DAMAGE, dashing ? 'purr-dash' : 'headbutt', { noPips: dashing });
     }
   }
-  function solidAt(x, y) {
+  function solidEntAt(x, y) {
     for (var i = 0; i < S.ents.length; i++) {
       var s = S.ents[i];
       if (!s.solid || s.hidden || s.x0 === undefined) continue;
-      if (x > s.x0 && x < s.x1 && y > s.y0 && y < s.y1) return true;
+      if (x > s.x0 && x < s.x1 && y > s.y0 && y < s.y1) return s;
     }
-    return false;
+    return null;
   }
+  function solidAt(x, y) { return !!solidEntAt(x, y); }
+  // A bolt (Toothpick Crossbow) pierces: s.pierce enemies, each hit once (s.hit holds the ones it has already struck, because
+  // it overlaps one enemy for several steps). A solid stops it, and a solid kind with onBolt (sponge, cork) lodges it as a peg.
   function shotsTick() {
     var close = ptl(PPR.closePt), range = ptl(PPR.rangePt);
     for (var i = S.shots.length - 1; i >= 0; i--) {
@@ -934,15 +969,25 @@
       for (var j = 0; j < S.ents.length && !dead; j++) {
         var e = S.ents[j];
         if (!enemyHit(e, s.x - s.r, s.x + s.r, s.y - s.r, s.y + s.r)) continue;
+        if (s.hit && s.hit.indexOf(e) >= 0) continue;
         var n = s.dmg;
         if (s.kind === 'pepper') {
           var d = Math.abs(s.x - s.x0);
           if (d > close) n *= 1 - (1 - PPR.farFrac) * Math.min(1, (d - close) / Math.max(1e-6, range - close));
         }
-        damage(e, n, s.kind === 'button' ? 'ex' : s.kind, { noPips: s.kind === 'button' });
-        dead = true;
+        damage(e, n, s.kind === 'button' ? 'ex' : s.kind, { noPips: s.kind === 'button' || s.kind === 'splinter' });
+        if (s.hit) s.hit.push(e);
+        s.pierce = (s.pierce || 1) - 1;
+        if (s.pierce <= 0) dead = true;
       }
-      if (!dead && solidAt(s.x, s.y)) dead = true;
+      if (!dead) {
+        var se = solidEntAt(s.x, s.y);
+        if (se) {
+          dead = true;
+          var sd = K[se.k];
+          if (sd && sd.onBolt && (s.kind === 'crossbow' || s.kind === 'splinter')) sd.onBolt(se, s, E);
+        }
+      }
       if (dead) S.shots.splice(i, 1);
     }
     for (var c = S.clouds.length - 1; c >= 0; c--) if (S.clouds[c].until <= S.frame) S.clouds.splice(c, 1);
@@ -954,9 +999,11 @@
   // restarts at the last night-light. (The old tumble and dazed rider is gone; Bobbin Breakaway is not built.)
   function maxBells() { return O.extraHit ? BELLS_ASSIST : BELLS; }
   function safeNow() { return P.graceUntil > S.frame || P.dodgeUntil > S.frame; }
-  function hit(scripted, why) {
+  // opt.ignoreDodge: a hit the Headbutt Dash's 0.10 s dodge window cannot slip (the Ladle's jet: jump it, the dash cannot pass).
+  // The 1.2 s safety after a hit still protects.
+  function hit(scripted, why, opt) {
     void scripted;
-    if (safeNow()) return;
+    if (opt && opt.ignoreDodge ? P.graceUntil > S.frame : safeNow()) return;
     S.hits++;
     P.graceUntil = S.frame + HIT_GRACE;
     S.bells--;
@@ -1301,6 +1348,7 @@
     if (P.grounded && P.rideEnt >= 0) {
       var rd = solids[P.rideEnt];
       if (rd && rd.dx) P.x += rd.dx;
+      if (rd && rd.dy) P.y += rd.dy;   // a rising bubble carries the pair up (the kind sets dy each step)
     }
 
     if (P.refuseF > 0) P.refuseF--;
@@ -1808,7 +1856,7 @@
       hush: { x: round3(S.hush.x), active: S.hush.chase, gap: round3(P.x - S.hush.x), slack: round3(S.hush.slack) },
       camera: { x: round3(view.camX), lead: round3(view.lead), facing: view.camFacing > 0 ? 'right' : 'left',
         aheadKL: round3((view.camFacing > 0 ? 1 - view.lead : view.lead) * view.vw),
-        viewW: round3(view.vw), viewH: round3(VIEW_H),
+        viewW: round3(view.vw), viewH: round3(VIEW_H), bottom: round3(view.camBottom), zoom: round3(view.zoom || 1),
         pairHeightFrac: round3(BODY_H / VIEW_H), floorFrac: round3(-view.camBottom / VIEW_H) },
       cogs: S.cogs,
       ribbons: S.ribbons,
@@ -1996,7 +2044,11 @@
   // The camera leads in the facing direction: leadAheadFrac of the view lies ahead of the player (SPEC, Camera). Facing
   // right the player stands 1 - leadAheadFrac from the left edge, facing left leadAheadFrac from it. A marked chase holds
   // the 50/50 frame and ignores the facing.
+  // A Climb level file sets camera: {climb: true}; the numbers are tuning camera.climb (PLAYTEST: the v3 spec has no Climb camera).
+  function climbCam() { return S.L.camera && S.L.camera.climb ? CAM.climb : null; }
   function camTargetLead() {
+    var cc = climbCam();
+    if (cc) return cc.lead;   // a fixed frame: the shaft is narrow and wall-jumps would otherwise swing the pan
     if (S.hush.chase) return CAM.chaseLead;
     return view.camFacing > 0 ? 1 - CAM.leadAheadFrac : CAM.leadAheadFrac;
   }
@@ -2009,6 +2061,8 @@
     // The floor line is where it belongs from the first frame (no ease down from zero).
     var base0 = -GROUND_FRAC * view.vh, top0 = base0 + (1 - CAM.vertFreeFrac) * view.vh;
     view.camBottom = P.y + BODY_H > top0 ? P.y + BODY_H - (1 - CAM.vertFreeFrac) * view.vh : base0;
+    var cc = climbCam();
+    if (cc) view.camBottom = Math.max(base0, P.y - cc.feetFrac * view.vh);
   }
 
   // Runs in the fixed step, so the frame follows the game-speed assist and a test reads the same camera every time.
@@ -2028,6 +2082,14 @@
     var want = base;
     var topLimit = base + (1 - CAM.vertFreeFrac) * view.vh;
     if (P.y + BODY_H > topLimit) want = P.y + BODY_H - (1 - CAM.vertFreeFrac) * view.vh;
+    var cc = climbCam();
+    if (cc) {
+      // Climb: the feet stay between feetFrac and feetMaxFrac of the view height; the frame follows up and down, never below the floor line.
+      want = view.camBottom;
+      if (P.y - view.camBottom < cc.feetFrac * view.vh) want = P.y - cc.feetFrac * view.vh;
+      else if (P.y - view.camBottom > cc.feetMaxFrac * view.vh) want = P.y - cc.feetMaxFrac * view.vh;
+      want = Math.max(base, want);
+    }
     var kv = 1 - Math.exp(-DT * EASE_LOG / Math.max(EPS, CAM.vertSnapS));
     view.camBottom += (want - view.camBottom) * kv;
   }
@@ -2055,6 +2117,10 @@
     var kick = 0;
     if (S.kickUntil > S.frame) { var kl = S.kickUntil - S.frame; kick = (Math.floor(kl / FR) % 2 ? 1 : -1) * HB_KICK * kl / HB_KICK_F; }
     g.setTransform(sc, 0, 0, -sc, -(view.camX + kick) * sc, view.h + view.camBottom * sc);
+    // Inside the Glass (Level 2, SIMPLE VERSION): render-only scale about the pair for about 3 s. It never touches the sim, and it is
+    // off under Reduce shake so a player who asked for calm gets a still room.
+    var warp = (S.flags.warp && !O.reduceShake) ? S.flags.warp : 0;
+    if (warp) { var wsc = 1 + TU.combat.l2.glass.zoom * warp; g.translate(P.x, P.y + 1); g.scale(wsc, wsc); g.translate(-P.x, -(P.y + 1)); }
     for (var i = 0; i < S.ents.length; i++) {
       var e = S.ents[i];
       if (e.hidden || e.x0 === undefined) continue;
@@ -2085,6 +2151,15 @@
     for (var i = 0; i < S.shots.length; i++) {
       var s = S.shots[i];
       g.lineWidth = lw; g.strokeStyle = '#1c1a2b';
+      if (s.kind === 'crossbow' || s.kind === 'splinter') {   // a toothpick: a long inked stick with a bright tip, pointing along its flight
+        var ang = Math.atan2(s.vy, s.vx), len = s.kind === 'splinter' ? 0.9 : 0.6;
+        g.save(); g.translate(s.x, s.y); g.rotate(ang);
+        g.fillStyle = s.kind === 'splinter' ? '#f3d27a' : '#e8c98c';
+        g.beginPath(); g.rect(-len, -0.045, len, 0.09); g.fill(); g.stroke();
+        g.fillStyle = '#e0664f'; g.beginPath(); g.moveTo(0, -0.07); g.lineTo(0.14, 0); g.lineTo(0, 0.07); g.closePath(); g.fill(); g.stroke();
+        g.restore();
+        continue;
+      }
       g.fillStyle = s.kind === 'pepper' ? '#5a3a2a' : (s.kind === 'button' ? '#f3d27a' : '#ffe9c4');
       g.beginPath(); g.arc(s.x, s.y, Math.max(s.r, 0.07) * (s.kind === 'flick' ? 1.1 : 1), 0, Math.PI * 2); g.fill(); g.stroke();
     }
@@ -2966,6 +3041,10 @@
   }
 
   var api = {
+    // Test mode only: a copy of one entity by id (its fields: hp, state, x0..y1, flags the kind keeps), or null.
+    ent: function (id) { var e = (testMode && S) ? byId(id) : null; return e ? cloneObj(e) : null; },
+    // Test mode only: the ids of every entity of a kind (or all), so a test can count kills and landings.
+    entIds: function (kind) { var out = []; if (testMode && S) for (var i = 0; i < S.ents.length; i++) if ((!kind || S.ents[i].k === kind) && S.ents[i].id !== undefined) out.push(S.ents[i].id); return out; },
     tuning: TU,
     textLog: TEXTLOG,
     events: EVTS,

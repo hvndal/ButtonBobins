@@ -153,7 +153,13 @@
     "kittenHeightFrac": 0.08,
     "minKittenHeightFrac": 0.04,
     "warningS": 1.5,
-    "note": "MANUAL MOVEMENT. Read by web-playtest/game.js since the Movement task (leadRun, leadSprint and leadTrot are deleted). leadAheadFrac is the fraction of the 30 KL view that lies AHEAD of the player in the facing direction, so 0.60 is 18 KL ahead and 12 KL behind (design.md 'leads 60% ahead'): facing right the player sits 0.40 of the way from the left edge, facing left 0.60. (The old leadRun 0.60 put the player 0.60 from the LEFT edge, which was only 12 KL ahead: the same number in a different frame.) A hazard 18 KL away at 5 KL/s gives 3.6 s of sight, over warningS 1.5; at Purr Dash speed 8.0 it gives 2.25 s. turnPanS 0.6 is variable-audit 10.4: on reversal the lead mirrors with a 0.6 s pan. turnHoldS 0.2 is a PROPOSAL: the camera mirrors only after the new facing has been held that long, so quick taps back do not swing the frame. Standing still keeps the last facing's lead (no recentring). chaseLead 0.50 is the 50/50 frame in marked chases and ignores the facing, so there is no pan. leadEaseS 0.4 is the ease into and out of the chase frame. vertSnapS, vertFreeFrac, groundFromBottomFrac, kittenHeightFrac, minKittenHeightFrac and warningS are unchanged. The engine now eases the camera in the fixed step (not once per drawn frame), so the camera follows the game-speed assist and a test can read it from BB.state().camera."
+    "note": "MANUAL MOVEMENT. Read by web-playtest/game.js since the Movement task (leadRun, leadSprint and leadTrot are deleted). leadAheadFrac is the fraction of the 30 KL view that lies AHEAD of the player in the facing direction, so 0.60 is 18 KL ahead and 12 KL behind (design.md 'leads 60% ahead'): facing right the player sits 0.40 of the way from the left edge, facing left 0.60. (The old leadRun 0.60 put the player 0.60 from the LEFT edge, which was only 12 KL ahead: the same number in a different frame.) A hazard 18 KL away at 5 KL/s gives 3.6 s of sight, over warningS 1.5; at Purr Dash speed 8.0 it gives 2.25 s. turnPanS 0.6 is variable-audit 10.4: on reversal the lead mirrors with a 0.6 s pan. turnHoldS 0.2 is a PROPOSAL: the camera mirrors only after the new facing has been held that long, so quick taps back do not swing the frame. Standing still keeps the last facing's lead (no recentring). chaseLead 0.50 is the 50/50 frame in marked chases and ignores the facing, so there is no pan. leadEaseS 0.4 is the ease into and out of the chase frame. vertSnapS, vertFreeFrac, groundFromBottomFrac, kittenHeightFrac, minKittenHeightFrac and warningS are unchanged. The engine now eases the camera in the fixed step (not once per drawn frame), so the camera follows the game-speed assist and a test can read it from BB.state().camera.",
+    "climb": {
+      "lead": 0.5,
+      "feetFrac": 0.3,
+      "feetMaxFrac": 0.55,
+      "note": "PLAYTEST, not v3 (the spec has no Climb camera). A Climb level file sets camera:{climb:true}. The frame is fixed 50/50 across (wall-jumps would swing a leading pan) and follows the feet up and down: it moves only when the feet leave the band from feetFrac to feetMaxFrac of the view height above the frame bottom, and never goes below the floor line. Falling drips from above get warning because the feet sit low in frame."
+    }
   },
   "beat": {
     "bpmByLevel": {
@@ -396,6 +402,86 @@
         "note": "SIMPLE VERSION of the turn's flour dune (design v3 L1: 'a flour dune rises as sinking floor'). PLAYTEST: the dune rises over riseS once Old Sack turns; standing on it for sinkS costs a bell (a normal hit) and the sink timer restarts, so the pair must keep moving; it drains at twice the rate off it. It is flat floor to walk on, the sinking is only the timer."
       },
       "hitStopNote": "none"
+    },
+    "crossbow": {
+      "damage": 12,
+      "perS": 2.6,
+      "pierce": 3,
+      "magazineS": 25,
+      "refillFrac": 0.1,
+      "homeMult": 2,
+      "speedPtS": 1300,
+      "rangePt": 1150,
+      "radiusPt": 14,
+      "pegS": 4,
+      "pegWidthPt": 170,
+      "pegThickPt": 40,
+      "pegPool": 6,
+      "ex": {
+        "damage": 70,
+        "pierce": "all",
+        "speedPtS": 1500
+      },
+      "note": "Design v3 'Arsenal' row 2: 12 damage, 2.6 a second, pierces 3, 25 s of ammo, EX Splinter Bolt 70 piercing all for 1 pip, home bonus 2x against Dust Bunnies and Usher snipers, bolts lodge in sponge as pegs you can stand on for 4 s (pegS). PLAYTEST, not v3: speedPtS 1300, rangePt 1150, radiusPt 14, the peg size (pegWidthPt, pegThickPt), pegPool 6 (at most six pegs at once, the oldest is replaced). refillFrac 0.1 per coral pounce is the Arsenal rule 4 (a jar at every night-light refills it)."
+    },
+    "l2": {
+      "note": "Level 2 'Sink or Swim' numbers. Marked v3 are design v3; every other number here is a PLAYTEST guess (hit points and timings are not in v3 except where said).",
+      "bunnyHp": 12,
+      "usherHp": 24,
+      "usherEveryS": 2.6,
+      "usherBoltPtS": 380,
+      "usherNote": "PLAYTEST: Usher snipers hover at a post and lob a slow bolt along a line every usherEveryS after a 0.6 s wing-up. usherHp 24 is exactly one home-bonus bolt (24 at 2x), two flicks-and-a-half without the gun.",
+      "forkBeats": 2,
+      "forkOutS": 0.4,
+      "forkNote": "PLAYTEST: forks jab on the beat (v3: 'Forks jab on the beat'): out for forkOutS at the top of every second beat of 96 BPM, with a 0.3 s lift tell before.",
+      "tileFallS": 0.5,
+      "tileRespawnS": 5,
+      "tileNote": "v3: cracked tiles fall after standing on them 0.5 s (tileFallS). tileRespawnS is PLAYTEST.",
+      "splashMult": 1.4,
+      "splashNote": "v3: crown splashes bounce you 1.4x (a jump's apex height times splashMult). Drip timings are PLAYTEST: dropS fall time, splashS how long the crown stands.",
+      "dripEveryS": 3.2,
+      "dripFallS": 0.9,
+      "dripSplashS": 0.7,
+      "bubble": {
+        "riseKLs": 1.1,
+        "heightKL": 9,
+        "widthKL": 2.2,
+        "respawnS": 2.5,
+        "note": "PLAYTEST: a bubble lift rises riseKLs from its base for heightKL, pops, and returns after respawnS."
+      },
+      "suds": {
+        "risePtS": 70,
+        "pushUpPt": 200,
+        "startGapKL": 9,
+        "note": "v3: the suds rise at 70 a second (risePtS, in pt like every v3 speed) and a contact costs a bell and pushes the pair up 200 pt (pushUpPt). startGapKL is PLAYTEST: when the finale starts the front is set that far below the pair. Pause Hush freezes it. Levels 2 and 8 are the only places the Hush may rise (design v3)."
+      },
+      "glass": {
+        "durationS": 3,
+        "zoom": 0.3,
+        "note": "v3: Inside the Glass the room warps for about 3 s (durationS). SIMPLE VERSION: a render-only scale about the pair, up to 1.3x (zoom 0.3) eased in and out, off under Reduce shake. The real warp (lens through a tumbler) is not built."
+      },
+      "swapGlyphTries": 2,
+      "swapGlyphNote": "v3: a chalk glyph shows the Swap after 2 failed tries at the wide gap."
+    },
+    "ladle": {
+      "hp": 750,
+      "turnFrac": 0.5,
+      "weakMult": 1.25,
+      "staggerS": 2.0,
+      "swingBeats": 4,
+      "swingAmpKL": 4.5,
+      "flingEveryS": 2.8,
+      "flingEveryTurnS": 2.0,
+      "flingFlightS": 1.1,
+      "flingRadiusKL": 0.9,
+      "jet": {
+        "everyS": 3.6,
+        "telegraphS": 1.0,
+        "speedKLs": 6.0,
+        "widthKL": 2.4,
+        "heightKL": 1.0
+      },
+      "note": "v3: the Ladle 750 hp, turns at 50%, weak to the Toothpick Crossbow (1.25x and one stagger per fight), freed it bows into a bridge. PLAYTEST: staggerS 2.0 (how long the stagger cancels its attacks), the swing (a bell swing of swingAmpKL either side over swingBeats beats of 96 BPM), the fling timings and the jet (a pale-aqua surge speedKLs 6.0, 2.4 wide and 1.0 tall, telegraphed 1.0 s by the tap shaking, every 3.6 s; jump it. A Headbutt Dash does not slip it: the hit ignores the dash's dodge window)."
     }
   }
 }
