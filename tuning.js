@@ -15,34 +15,47 @@ window.BB_TUNING = Object.freeze({
   "widthKL": 0.8
  },
  "run": {
-  "runKLs": 5.0,
-  "walkKLs": 2.5,
-  "stickThreshold": 0.5,
-  "stickReleaseThreshold": 0.4,
-  "groundAccelS": 0.083,
-  "groundDecelS": 0.05,
-  "turnS": 0.1,
-  "airControlRatio": 0.65,
+  "speedPtS": 520,
+  "buttonAlonePtS": 570,
+  "bobbinLeadMult": 0.9,
+  "fullSpeedS": 0.08,
+  "stopS": 0.06,
+  "turnS": 0.0,
+  "airTurnS": 0.1,
+  "airAccelRatio": 0.65,
   "airReleaseDecelS": 0.3,
+  "stickRadiusPt": 64,
+  "plantFromPt": 10,
+  "runFromPt": 22,
+  "runReleaseFromPt": 19,
   "skidSpeedFrac": 0.8,
-  "note": "MANUAL MOVEMENT (owner decision, docs/design.md 'How it plays'): the game is not an auto-runner; the player steers. Read by web-playtest/game.js since the Movement task (the old trotKLs, sprintKLs, groundBlendS, releaseToRunS and the 0.5 airControlRatio are deleted). runKLs 5.0 is the top speed, so every gap budgeted at run pace still holds. stickThreshold 0.5 is the walk-to-run step: stick 0.15 (input.deadzone) to 0.5 walks at walkKLs, 0.5 and up runs at runKLs; keyboard and d-pad are digital and always run. FROM the audit: groundAccelS 0.083 is 0 to top speed in 5 frames (variable-audit 07.3, Celeste); airControlRatio 0.65 is Celeste's figure inside the audit's 0.5 to 0.7 range (08.6). The air has no 'never below trot' floor, so the air can stop or reverse. NOT in the audit, so PROPOSALS to tune by feel: walkKLs (half of top speed; a walking jump is about 1.95 KL, too short for a saucer gap, so a gap reads as run and jump), groundDecelS (top speed to 0 in 3 frames, close to an instant stop so you can stand on a 2.4 KL saucer), turnS (full speed one way to full speed the other in 6 frames; facing flips on the input frame), airReleaseDecelS (letting go of the stick in the air only bleeds speed, top to 0 in 0.3 s, so a drifting touch thumb does not cut a jump short), skidSpeedFrac (a skid pose is drawn only when speed was above this fraction of top speed; render-only). The engine counts every time as whole fixed steps (round(seconds * 60): 5, 3, 6 and 18) and moves speed by a constant step per frame, so the figures above are exact.  stickReleaseThreshold 0.4 is the other half of a Schmitt trigger on the walk-to-run step (NOT in the audit, a PROPOSAL): a stick that has reached run (0.5 or more) stays at run until its magnitude drops BELOW 0.4, so a thumb or a worn stick resting near mid-travel does not flip the target speed between 2.5 and 5.0 on noise alone (it would judder the camera, which is locked to the player). The step is still a step, not a blend. Digital input (1.0) is unaffected. Nothing here has been played."
+  "note": "Design v3 'How it moves'. Run 520 pt/s, full speed in 0.08 s (10 steps at 120 Hz), stop in 0.06 s (7 steps), turning on the ground is instant (turnS 0 is one step), the air turn takes 0.10 s. The stick is a floating ring of radius 64 pt: dead zone to 10 pt, PLANT from 10 to 22 pt (feet planted, the stick only aims), run past 22 pt (there is no walk in v3). The stick axis is normalised to [-1, 1], so the thresholds are plantFromPt/stickRadiusPt and runFromPt/stickRadiusPt. Bobbin leading runs at 0.9x (468). Button alone (570) is not built: the pair always travels together here. NOT in v3 and kept from the Movement task as PROPOSALS: airAccelRatio (air speeding up at 0.65 of the ground rate), airReleaseDecelS (letting go in the air bleeds speed over 0.3 s) and skidSpeedFrac (render-only skid pose)."
  },
  "jump": {
-  "v0KLs": 17.6,
-  "gRiseKLs2": 44.0,
-  "fallGravityMult": 1.6,
-  "maxFallKLs": 18.0,
+  "heightPt": 340,
+  "topS": 0.42,
+  "launchPtS": 1836,
+  "gravityRisePtS2": 5085,
+  "fallGravityMult": 1.5,
+  "halfGravityUnderPtS": 300,
+  "halfGravityMult": 0.5,
+  "tapHeightPt": 140,
+  "cutFactor": 0.45,
+  "cutMinHoldS": 0.05,
+  "fallCapPtS": 1900,
+  "fallCapHoldingDownPtS": 2500,
+  "coyoteS": {
+   "controller": 0.1,
+   "touch": 0.12
+  },
+  "bufferS": {
+   "controller": 0.12,
+   "touch": 0.15
+  },
+  "wallCoyoteS": 0.08,
   "apexFloat": {
-   "enabled": true,
-   "vyThresholdKLs": 2.0,
-   "gravityMult": 0.5
+   "enabled": true
   },
-  "cut": {
-   "factor": 0.45,
-   "minHoldFrames": 3
-  },
-  "coyoteFrames": 6,
-  "bufferFrames": 7,
   "wallKick": {
    "awayKLs": 6.0,
    "lockS": 0.15,
@@ -50,7 +63,8 @@ window.BB_TUNING = Object.freeze({
    "wallCoyoteFrames": 5,
    "minWallKL": 1.5,
    "contactInsetKL": 0.05
-  }
+  },
+  "note": "Design v3 'How it moves'. Jump 340 pt high with the top at 0.42 s: launch 1836 pt/s, rise gravity 5085 pt/s2, and half gravity while Jump is held and the rise speed is under 300 pt/s (check: 322.6 pt to the 300 pt/s mark in 0.302 s, then 17.7 pt in 0.118 s, apex 340.3 pt at 0.420 s). A tap is 140 pt: releasing Jump cuts the rise speed to 45 percent once it has been held cutMinHoldS (0.05 is a PROPOSAL tuned so the tap lands near 140). Fall gravity is 1.5x (7,630), capped at 1,900 pt/s, 2,500 holding Down. Coyote and buffer: controller 0.10 / 0.12 s, touch 0.12 / 0.15 s (the browser uses the touch pair only after a press from the touch layer); wall coyote 0.08 s. wallKick is NOT v3 (v3 wall-jump is 320 up and 300 away): the Movement-task figures in KL are kept until the walls task, and the mantle, Claw Scramble and Close Shave are not built."
  },
  "flutter": {
   "riseKL": 2.0,
@@ -83,13 +97,9 @@ window.BB_TUNING = Object.freeze({
   "cooldownS": 0.2
  },
  "headbutt": {
-  "activeFrames": 10,
-  "speedKLs": 12.0,
-  "recoverFrames": 8,
   "reachKL": 0.6,
   "holdHeightInAir": true,
   "perAirtime": 1,
-  "repeatFrames": 72,
   "hitstopFrames": 3,
   "smearFrames": 2,
   "shoveKLs": 9.0,
@@ -98,24 +108,38 @@ window.BB_TUNING = Object.freeze({
   "kickKL": 0.15,
   "kickFrames": 6,
   "crumbFrames": 24,
-  "note": "Button leading only; the leader decides the move (design.md Moves: 'a short charging dash that smashes sugar crusts, crates and webs'). FROM the audit: it launches on frame 1 with no wind-up (variable-audit 'Takeoff response'), hit-stop 3 frames (typical 2 to 6; same figure as pounce and throw), and 1 to 2 smear frames ('Smear frames'; smearFrames is render-only). NOT in the audit, so these are PROPOSALS to be tuned by feel: activeFrames, speedKLs (lunge distance = speedKLs * activeFrames / 60 = 2.0 KL), recoverFrames (the stumble after a lunge, and after a bonk), repeatFrames (the least steps from one Headbutt start to the next, ground or air; the engine never lets it be below activeFrames + recoverFrames. Chosen by measuring, because with only the recover in the way, pressing Special on every available step covered 9.9 KL/s on flat ground, 10.1 at the old sprint pace (6.5, since removed) and 10.7 hopping with an air Headbutt on every hop, above the Purr Dash (8.0) and the audit's 1.6x cap of 8.0 = run * purr.dashSpeedMult. At 72 the worst measured mash is 7.80 KL/s (old sprint hop); 60 gives 7.97, 48 gives 8.40. During a Purr Dash the lunge is capped at the dash speed, and a lunge already running when the dash starts is brought down to it), reachKL (how far in front of the body a hit lands), holdHeightInAir (gravity is held off for the lunge so an air Headbutt goes straight, as the Level 2 'swap mid-air at the end of a Flutter' beat needs), perAirtime (how many Headbutts one airtime allows, like Flutter's perAirtime; refreshed on landing, wall-kick, a bounce or a jump; without it an air Headbutt could be chained to cross any pit: measured 6 in a row, 20 KL from one jump apex; with repeatFrames it only matters for airtimes longer than the gap), shoveKLs and shoveFrames (a shoved light object starts at shoveKLs and slows to a stop over shoveFrames), refuseFrames (the visible refusal when Bobbin leads; render-only), kickKL and kickFrames (the camera kick on a smash; render-only and skipped under Reduce shake), crumbFrames (how long the smash crumbs show; render-only). The lunge frames do not count down during hit-stop."
+  "dashPt": 300,
+  "dashS": 0.18,
+  "followPtS": 700,
+  "followEaseS": 0.15,
+  "dodgeWindowS": 0.1,
+  "cooldownS": 0.35,
+  "damage": 12,
+  "bossRepeatS": 1.5,
+  "recoilPt": 120,
+  "bonkRecoverS": 0.1,
+  "note": "Special for Button leading (Bobbin leading is Tail-Spin in v3, NOT built: Bobbin is refused, visibly). Design v3: 300 pt in 0.18 s (22 steps at 120 Hz; the speed is derived from the distance, so it covers exactly 300), then 700 pt/s easing to run speed over 0.15 s, the first 0.10 s ignore hits (dodge window), ground cooldown 0.35 s, 12 damage (a boss takes dash damage once per 1.5 s), recoil 120 pt on a hit (NOT built). The air limit (perAirtime) is kept. The old 'mashing never beats 1.6x' repeat gap is superseded by the 0.35 s cooldown. The other keys (reach, hit-stop, shove, refuse, kick, crumb) are the Headbutt-task figures, kept."
  },
  "purr": {
-  "steps": 3,
-  "actionsPerStep": 2,
+  "pips": 5,
+  "exCostPips": 1,
+  "dashCostPips": 5,
+  "damagePerPip": 200,
   "longPressS": 0.3,
-  "dashDurationS": 3.0,
+  "dashDurationS": 1.0,
   "dashSpeedMult": 1.6,
   "dashEaseOutS": 0.4,
+  "dashDamage": 300,
+  "dashSafeS": 1.0,
   "hushPushKL": 10.0,
   "auraFrames": 30,
-  "note": "Chaining actions in the air without touching the floor (a pounce on the plain floor is touching it) or getting hit fills the meter (design.md 'Purr meter'). FROM the audit: the glow fills in 3 visible steps ('Hidden meters': steps = 3), the only long-press anchor is 0.3 s ('Input conflicts': Toss on hold X for 0.3 s; reused for the Swap hold, longPressS), speed eases back to the state speed over 0.4 s after a Purr Dash ('Momentum conservation': dashEaseOutS) and the speed is capped at 1.6x base (dashSpeedMult times runKLs). design.md gives 'a few seconds of golden speed': dashDurationS 3.0 is the reading of that. NOT in the audit, so PROPOSALS: actionsPerStep (air actions that bank one step; wall-kick, Flutter, a pounce bounce and a Headbutt hit each count once. A pounce counts only where the surface it lands on reacts to it (the kind's onPounce, not returning false); a pounce on plain floor ends the chain instead), hushPushKL (how far the Hush front is blown back when the dash starts), auraFrames (render-only pulse period of the glow)."
+  "note": "Design v3 'Purr meter': 5 pips, 1 pip per 200 damage dealt, 1 per coral pounce (a pounce on a surface that reacts to it), 1 per Close Shave (NOT built). EX costs 1, the Purr Dash costs 5 (300 damage, 1.0 s safe). The old air-action chain (3 steps) is gone. NOT in v3, PROPOSALS: dashDurationS 1.0 (the golden charge across the screen), dashSpeedMult 1.6 (the 832 pt/s carrier cap), dashEaseOutS 0.4 and hushPushKL (kept from the Purr task), longPressS 0.3 (audit), auraFrames (render-only)."
  },
  "rider": {
-  "dazedS": 3.0,
-  "hitGraceS": 0.5,
-  "dazedBobKL": 0.04,
-  "dazedBobPeriodFrames": 6
+  "hitGraceS": 1.2,
+  "bells": 3,
+  "assistBells": 4,
+  "note": "Design v3 'Health': three silver bells on Bobbin's scarf; each hit knocks one off and gives 1.2 s of safety; lose all three and restart at the last night-light. The Extra hit assist adds a fourth bell. The old tumble and dazed separation is gone (Bobbin Breakaway is NOT built)."
  },
  "camera": {
   "leadAheadFrac": 0.6,
@@ -194,7 +218,8 @@ window.BB_TUNING = Object.freeze({
   "bounceVyKLs": 6.0,
   "bounceS": 1.5,
   "rollLifeS": 14.0,
-  "hitKL": 0.8
+  "hitKL": 0.8,
+  "_stale": "Legacy v2 Level 1 numbers; unused by the v3 Level 1."
  },
  "moth": {
   "swoopS": 1.6,
@@ -258,7 +283,7 @@ window.BB_TUNING = Object.freeze({
   "note": "deadzone 0.15 is the magnitude a stick must exceed to start moving; deadzoneRelease 0.1 (a PROPOSAL, not in the audit) is the magnitude it must drop BELOW to stop again, so a stick resting at the dead-zone edge does not flip between standing and walking every step. Both are applied in the engine's stick reading (readStick), which sees the raw merged axis; run.stickThreshold and run.stickReleaseThreshold do the same for walk and run."
  },
  "v3": {
-  "note": "Design v3 Spec v3 numbers, recorded here for the Swift build and read by nothing in the browser engine yet (PARKED). The browser engine keeps its KL movement model (run 5 KL/s, jump 17.6 / 44 KL/s and KL/s^2) until the v3 movement task. LIVE from this block: viewHeightKL (physics) and the touch block. The per-pt values convert to KL with pairHeightPt 250 = body.heightKL 1.35.",
+  "note": "Design v3 Spec v3 frame and size numbers, read by the engine for the pt to KL conversion. The movement, jump, Special, bells and purr numbers are in run, jump, headbutt, rider and purr.",
   "frame": {
    "widthPt": 1920,
    "heightPt": 1080,
@@ -274,34 +299,6 @@ window.BB_TUNING = Object.freeze({
     0.18
    ]
   },
-  "run": {
-   "speedPtS": 520,
-   "fullSpeedS": 0.08,
-   "stopS": 0.06
-  },
-  "jump": {
-   "heightPt": 340,
-   "topS": 0.42,
-   "gravityRisePtS2": 5085,
-   "gravityFallPtS2": 7630
-  },
-  "coyoteS": {
-   "controller": 0.1,
-   "touch": 0.12
-  },
-  "bufferS": {
-   "controller": 0.12,
-   "touch": 0.15
-  },
-  "special": {
-   "dashPt": 300,
-   "dashS": 0.18,
-   "followPtS": 700,
-   "followEaseS": 0.15,
-   "dodgeWindowS": 0.1
-  },
-  "bells": 3,
-  "safetyS": 1.2,
   "unlockPriceUsd": 9.99,
   "launchWeekPriceUsd": 5.99
  },
@@ -311,8 +308,84 @@ window.BB_TUNING = Object.freeze({
    0.75,
    0.5
   ],
-  "extraHitCount": 1,
-  "coyoteAssistFrames": 9,
   "beatAssistWindowMs": 200
+ },
+ "combat": {
+  "_note": "Design v3 'Arsenal' and 'Level 1 Shelf Life'. Distances and speeds in pt (1920x1080 frame), converted to KL once in game.js (KL per pt = body.heightKL / v3.size.pairHeightPt). Enemy hit points are NOT in design v3 (only Old Sack 750): dustBunny and moth hp are playtest guesses sized so the flick kills a bunny in 0.4 s and a Pepper Mill volley in 1 shot at close range.",
+  "flick": {
+   "damage": 4,
+   "perS": 7,
+   "speedPtS": 1600,
+   "lifeS": 1.4,
+   "radiusPt": 16,
+   "upDeg": 55,
+   "ex": {
+    "buttons": 5,
+    "damage": 10,
+    "speedPtS": 1500,
+    "spreadDeg": 6
+   }
+  },
+  "exTapS": 0.25,
+  "pepper": {
+   "pellets": 5,
+   "damage": 2.4,
+   "perS": 3,
+   "fanDeg": 40,
+   "speedPtS": 1150,
+   "rangePt": 600,
+   "closePt": 220,
+   "farFrac": 0.39,
+   "radiusPt": 14,
+   "magazineS": 22,
+   "refillFrac": 0.1,
+   "homeMult": 2,
+   "cloud": {
+    "damage": 60,
+    "widthPt": 300,
+    "heightPt": 300,
+    "stallS": 1.0,
+    "lifeS": 0.6
+   },
+   "arrivesAfterS": 1.0,
+   "bunniesAfterS": 20
+  },
+  "cube": {
+   "damage": 50,
+   "sizePt": 110,
+   "duckToLift": true
+  },
+  "enemy": {
+   "dustBunny": {
+    "hp": 12,
+    "walkPtS": 150,
+    "hitPt": 150,
+    "wakeKL": 10,
+    "hopPt": 120,
+    "hopS": 0.5,
+    "cogs": 1
+   },
+   "moth": {
+    "hp": 8,
+    "speedPtS": 420,
+    "hitWPt": 170,
+    "hitHPt": 130,
+    "ampPt": 230,
+    "periodS": 2.2,
+    "cogs": 1
+   }
+  },
+  "sack": {
+   "hp": 750,
+   "turnFrac": 0.5,
+   "weakMult": 1.25,
+   "cloudEveryS": 2.6,
+   "cloudDropPtS": 260,
+   "cloudWidthPt": 380,
+   "cloudHeightPt": 110,
+   "burpEveryS": 4.0,
+   "burpEveryTurnS": 2.8,
+   "hitStopNote": "none"
+  }
  }
 });
