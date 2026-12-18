@@ -23,3 +23,8 @@
 ## 2026-12-15 · Movement: manual movement in the browser engine
 - web-playtest now steers: walk 2.5 and run 5.0 KL/s from the stick, stop, turn, facing, camera lead, Hush as a slow wall; `oneThumb` removed. Tests 1 to 57 pass (2, 10, 12, 14, 15, 43, 46 rewritten, 50 to 57 new, both routes re-recorded). Swift notes: docs/BROWSER-TO-SWIFT.md section 12.
 - Left: Level 1 not retuned (10 sections, listed in web-playtest/SPEC.md "Movement task gaps"); touch is still the old slide (Controls task); `airJumpFlutters`, `moth.followKLs`, pounce cone, hit-stop and dazed locks not built; help strings and the CLAUDE.md genre line are stale. All new numbers are unplayed.
+
+## 2026-12-18 · Browser playtest V2: design v3 combat and Level 1 Shelf Life
+- Bells, flick, Pepper Mill (coral pounce), Purr pips and EX, Headbutt Dash, sugar cube and Old Sack are live in web-playtest; tests 1 to 64 pass (53 run). Caption keys for the six new sounds are in all 7 languages (non-English are drafts, state needs_review).
+- Playtest additions marked in tuning.json and SPEC: the thrown cube arcs under gravity; the Old Sack flour dune is a simple sink timer. Route re-recorded.
+- Left: Close Shave pips, Bobbin Breakaway, Tail-Spin, the real wading dune, other guns; enemy hit points are guesses; V3 next.
