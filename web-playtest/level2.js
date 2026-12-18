@@ -47,6 +47,9 @@
   function flash(e) { return e.hurtF > 0; }
   function onIt(e, P) { return P.grounded && P.x > e.x0 && P.x < e.x1 && Math.abs(P.y - e.y1) < 0.03; }
   var STEEL = '#aab4be', STEEL_DK = '#7f8c99', AQUA = '#bfe9ee', SUDS = 'rgba(128,136,150,0.92)';
+  // The Ladle and its bridge are brass (flat colour, ink outline): grey is only ever the Hush (CLAUDE.md). The rising suds stay grey on
+  // purpose, they carry the Hush; the flung suds and the jet are pale aqua, never pure white.
+  var BRASS = '#d9a63c', BRASS_HIT = '#fff0c0';
 
   // ---------- platforms ----------
   // A rack plate: steel, one-way. Plates ring when stepped on.
@@ -462,7 +465,7 @@
   // the tap open: a jet sweeps the ledge every jetEveryS; jump it (the Headbutt Dash cannot slip it). Down, it bows into a bridge.
   defineKind('ladle', {
     make: function (e) {
-      e.hp = LD.hp; e.maxHp = LD.hp; e.gunMult = { crossbow: LD.weakMult, splinter: LD.weakMult };
+      e.fill = BRASS; e.hp = LD.hp; e.maxHp = LD.hp; e.gunMult = { crossbow: LD.weakMult, splinter: LD.weakMult };
       e.state = 'slump'; e.turned = false; e.staggered = false; e.t = 0; e.flingT = 1.6; e.jetT = LD.jet.everyS; e.n = 0;
       e.w = 2.6; e.h = 1.9; e.x = e.cx; e.y = e.baseY + 0.15; setBox(e, e.w, e.h);
     },
@@ -525,7 +528,7 @@
       if (e.dead) return;
       var cx = (e.x0 + e.x1) / 2, cy = (e.y0 + e.y1) / 2;
       ink(g, 0.1); g.beginPath(); g.moveTo(e.cx, e.baseY + 9); g.lineTo(cx, cy + 0.4); g.stroke();
-      ink(g, E.hazardInk()); g.fillStyle = flash(e) ? '#f4f7fa' : STEEL;
+      ink(g, E.hazardInk()); g.fillStyle = flash(e) ? BRASS_HIT : e.fill;
       g.beginPath(); g.ellipse(cx, cy, 1.3, 0.95, 0, 0, Math.PI * 2); g.fill(); g.stroke();
       g.fillStyle = '#1c1a2b';
       g.beginPath(); g.arc(cx - 0.4, cy + 0.15, 0.1, 0, Math.PI * 2); g.fill(); g.beginPath(); g.arc(cx + 0.4, cy + 0.15, 0.1, 0, Math.PI * 2); g.fill();
@@ -536,6 +539,7 @@
   });
   // Fling: a ball of suds in an arc to where the pair stood (flingFlightS), a hazard while it flies.
   defineKind('fling', {
+    make: function (e) { e.fill = AQUA; },
     step: function (e) {
       e.u += DT / LD.flingFlightS;
       if (e.u >= 1) { e.hidden = true; return; }
@@ -552,6 +556,7 @@
   // Jet: a pale-aqua surge from the tap, jetWidth wide and 1.0 tall, sweeping right at jetSpeed. Jump it. The hit ignores the
   // Headbutt Dash's dodge window (design v3: the dash cannot pass it).
   defineKind('jet', {
+    make: function (e) { e.fill = AQUA; },
     step: function (e) {
       e.x += LD.jet.speedKLs * DT;
       e.x0 = e.x; e.x1 = e.x + LD.jet.widthKL; e.y0 = e.fy; e.y1 = e.fy + LD.jet.heightKL;
@@ -576,9 +581,10 @@
   defineKind('bridge', {
     solid: true,
     ahead: 'ledge',
+    make: function (e) { e.fill = BRASS; },
     draw: function (g, e) {
       var w = e.x1 - e.x0, h = e.y1 - e.y0;
-      ink(g, 0.08); g.fillStyle = STEEL; g.fillRect(e.x0, e.y0, w, h); g.strokeRect(e.x0, e.y0, w, h);
+      ink(g, 0.08); g.fillStyle = e.fill; g.fillRect(e.x0, e.y0, w, h); g.strokeRect(e.x0, e.y0, w, h);
       g.beginPath(); g.ellipse(e.x0 + 0.2, e.y1 - h * 0.5, 1.1, h * 0.9, 0, 0, Math.PI * 2); g.fill(); g.stroke();
       g.fillStyle = '#1c1a2b'; g.fillRect(e.x0 + 0.1, e.y1 - h * 0.5 - 0.1, 0.12, 0.05); g.fillRect(e.x0 + 0.5, e.y1 - h * 0.5 - 0.1, 0.12, 0.05);
     }

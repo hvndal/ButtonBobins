@@ -3246,6 +3246,28 @@ async function t71(browser) {
   ]);
 }
 
+// 72. Colour rule (CLAUDE.md: grey is only ever the Hush): the Ladle and the bridge it becomes are brass, not Hush grey; the flung
+// suds and the jet are pale aqua, never pure white.
+const HUSH_GREY = [0x7f, 0x87, 0x96];
+function hexRgb(h) { const m = /^#([0-9a-f]{6})$/i.exec(h || ''); return m ? [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)) : null; }
+async function t72(browser) {
+  const { page, errors } = await L2_PAGE(browser);
+  const r = await page.evaluate(() => {
+    const T = __l2; T.start(181.4, 34.8);
+    return { ladle: BB.ent('ladle').fill, bridge: BB.ent('bridge').fill, fling: BB.ent('fling0').fill, jet: BB.ent('jet').fill };
+  });
+  const L = hexRgb(r.ladle), B = hexRgb(r.bridge), F = hexRgb(r.fling), J = hexRgb(r.jet);
+  const dist = (c) => Math.hypot(c[0] - HUSH_GREY[0], c[1] - HUSH_GREY[1], c[2] - HUSH_GREY[2]);
+  const chroma = (c) => Math.max(...c) - Math.min(...c);
+  const aqua = (c) => c && c[2] >= c[0] + 25 && !(c[0] === 255 && c[1] === 255 && c[2] === 255);
+  return checkAll([
+    { ok: !!L && dist(L) > 60 && chroma(L) >= 60 && L[0] > L[2], msg: `the Ladle is brass ${r.ladle}, not the Hush grey (distance ${L ? dist(L).toFixed(0) : '?'}, chroma ${L ? chroma(L) : '?'})` },
+    { ok: !!B && dist(B) > 60 && chroma(B) >= 60, msg: `the bridge it becomes is brass too (${r.bridge})` },
+    { ok: aqua(F) && aqua(J), msg: `the flung suds (${r.fling}) and the jet (${r.jet}) stay pale aqua, never pure white` },
+    noErrors(errors),
+  ]);
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -3307,6 +3329,7 @@ const TESTS = [
   { n: 69, name: 'Level 2: the freed Ladle bows into a bridge that is walkable and stays', run: t69 },
   { n: 70, name: 'Level 2 is completable by the recorded route (route2.json) and shows the clear card', run: t70 },
   { n: 71, name: 'Level 2 set pieces: cracked tile (0.5 s), chalk Swap glyph after 2 tries, splash bounce 1.4x', run: t71 },
+  { n: 72, name: 'Colour rule: the Ladle and its bridge are brass, not Hush grey; flung suds and the jet are pale aqua', run: t72 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;
