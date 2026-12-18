@@ -38,11 +38,11 @@
   var lastTouchEnd = 0;
   document.addEventListener('touchend', function (e) {
     var now = e.timeStamp;
-    if (now - lastTouchEnd < 350) e.preventDefault();
+    if (now - lastTouchEnd < 350 && e.cancelable) e.preventDefault();   // cancelable only: a touchend that ends a scroll or drag is not
     lastTouchEnd = now;
   }, { passive: false });
   document.addEventListener('touchmove', function (e) {
-    if (e.touches && e.touches.length > 1) e.preventDefault();
+    if (e.touches && e.touches.length > 1 && e.cancelable) e.preventDefault();
   }, { passive: false });
   document.addEventListener('wheel', function (e) {
     if (e.ctrlKey) e.preventDefault();
