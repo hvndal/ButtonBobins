@@ -3,7 +3,7 @@
 /*
  * Acceptance tests for the browser playtest (web-playtest/SPEC.md, "Acceptance tests").
  *
- *   node web-playtest/tests/run.js            all 58 tests
+ *   node web-playtest/tests/run.js            all 53 tests
  *   node web-playtest/tests/run.js --only 3,4,17
  *
  * Writes tests/report.md and tests/screenshots/*.png. Exit code 1 if any test fails.
@@ -2654,6 +2654,305 @@ async function t58(browser) {
 
 // Runner ----------------------------------------------------------------------------
 
+// ---- V2 combat tests (design v3 Arsenal, Health, Purr meter, Special) --------------------------------------------------------
+// Level 1 is started through the hook; every figure is read from tuning/tuning.json, never typed in.
+const COMBAT = TUNING_JSON.combat;
+
+// 60. The flick: endless, 4 damage, 7 a second (Throw held), no gun in hand.
+async function t60(browser) {
+  const { page, errors } = await newGame(browser, { start: false, init: T99_INIT });
+  const r = await page.evaluate(() => {
+    const T = __t, NONE = T.NONE;
+    BB.start(1, { testMode: true, startX: 50 }); BB.setInput(Object.assign({}, NONE)); BB.advance(4);
+    BB.setInput(Object.assign({}, NONE, { throwBtn: true }));
+    const shots = [], dmg = [];
+    let ev = BB.events.length;
+    for (let i = 1; i <= 3 * __HZ; i++) {
+      BB.advance(1);
+      for (; ev < BB.events.length; ev++) {
+        const e = BB.events[ev];
+        if (e.type === 'shot') shots.push({ i, gun: e.data.gun });
+        if (e.type === 'damage') dmg.push(e.data);
+      }
+    }
+    const gun = BB.state().gun;
+    BB.setInput(Object.assign({}, NONE));
+    return { shots, dmg, gun };
+  });
+  const F = COMBAT.flick;
+  const gaps = r.shots.slice(1).map((s, k) => s.i - r.shots[k].i);
+  const wantGap = Math.round(HZ / F.perS);
+  const rate = (r.shots.length - 1) / ((r.shots[r.shots.length - 1].i - r.shots[0].i) / HZ);
+  const fd = r.dmg.filter((d) => d.why === 'flick');
+  return checkAll([
+    { ok: r.shots.length >= 18 && r.shots.every((s) => s.gun === 'flick') && r.gun === null, msg: `Throw held for 3 s: ${r.shots.length} flick shots, no gun in hand (${JSON.stringify(r.gun)})` },
+    { ok: gaps.every((g) => g === wantGap), msg: `every gap between shots ${wantGap} steps (${gaps.slice(0, 4).join(',')}...): perS ${F.perS} at ${HZ} Hz` },
+    { ok: Math.abs(rate - F.perS) <= 0.1, msg: `rate ${rate.toFixed(3)} shots a second (want ${F.perS} ±0.1)` },
+    { ok: fd.length >= 3 && fd.every((d) => d.raw === F.damage), msg: `flick damage ${fd.slice(0, 3).map((d) => d.raw).join(',')} on ${fd.length} hits (want ${F.damage} each)` },
+    { ok: r.dmg.some((d) => d.why === 'flick' && d.hp === 0), msg: `a Dust Bunny (hp ${COMBAT.enemy.dustBunny.hp}) goes down after ${Math.ceil(COMBAT.enemy.dustBunny.hp / F.damage)} flicks` },
+    noErrors(errors),
+  ]);
+}
+
+// 61. The Pepper Mill: a coral pounce wakes the shaker and puts the mill in paws (full magazine, one pip), a volley is five pellets
+// in the fan, each volley costs one round, a pounce on a surface that answers refills a tenth, and the EX costs one pip.
+async function t61(browser) {
+  const { page, errors } = await newGame(browser, { start: false, init: T99_INIT });
+  const r = await page.evaluate(() => {
+    const T = __t, NONE = T.NONE;
+    const set = (o) => BB.setInput(Object.assign({}, NONE, o || {}));
+    const P = () => BB.state().player, ent = (id) => BB.world().ents.find((e) => e.id === id);
+    const until = (fn, max) => { for (let i = 0; i < max; i++) { if (fn()) return i; BB.advance(1); } return -1; };
+    const out = {};
+    BB.start(1, { testMode: true, startX: 152 }); set(); BB.advance(4);
+    out.gunBefore = BB.state().gun;
+    // up onto the dresser, back to the right spot, then a jump over the shaker with Down held while falling: the coral pounce
+    set({ right: true }); until(() => P().x >= 156.2, 2000);
+    set({ right: true, jump: true }); BB.advance(30); set({ right: true }); BB.advance(60);
+    set({ right: true }); until(() => P().x >= 159.4, 600); set(); BB.advance(30);
+    set({ right: true, jump: true }); BB.advance(1);
+    let down = false;
+    for (let k = 0; k < 400 && !BB.state().gun; k++) {
+      const s = P(), sh = ent('shaker');
+      if (!down && !s.grounded && s.vy < 0 && s.x > sh.x0 - 0.3 && s.x < sh.x1 + 0.3 && s.y > sh.y1 + 0.2) { down = true; set({ right: true, axisY: 1 }); }
+      BB.advance(1);
+    }
+    set(); BB.advance(60);
+    out.gun = BB.state().gun; out.banked0 = BB.state().purr.banked;
+    out.gunEv = BB.events.filter((e) => e.type === 'gun').map((e) => e.data);
+    // one volley, read at the muzzle
+    set({ throwBtn: true }); BB.advance(1);
+    out.volley = BB.world().shots.map((s) => ({ kind: s.kind, vx: s.vx, vy: s.vy, dmg: s.dmg }));
+    // keep Throw held for 4 s: a volley every perS, one round each
+    let ev = BB.events.length; const rounds = [];
+    for (let i = 2; i <= 4 * __HZ; i++) { BB.advance(1); for (; ev < BB.events.length; ev++) if (BB.events[ev].type === 'shot') rounds.push({ i, ammo: BB.events[ev].data.ammo }); }
+    set(); BB.advance(30);
+    out.rounds = rounds; out.ammoDrained = BB.state().gun.ammo;
+    // EX: a second Throw press inside exTapS spends one pip
+    const bankedBefore = BB.state().purr.banked, n0 = BB.events.length;
+    set({ throwBtn: true }); BB.advance(1); set(); BB.advance(2 * __K); set({ throwBtn: true }); BB.advance(1); set(); BB.advance(2);
+    out.bankedBefore = bankedBefore; out.bankedAfterEX = BB.state().purr.banked;
+    out.ex = BB.events.slice(n0).filter((e) => e.type === 'ex').map((e) => e.data); out.clouds = BB.world().clouds;
+    BB.advance(60);
+    // refill: pounce a bowl (it answers), a tenth of the magazine comes back
+    out.ammoBeforeRefill = BB.state().gun.ammo; out.bankedBeforeRefill = BB.state().purr.banked;
+    set({ right: true }); until(() => P().x >= 188.8 && P().grounded, 3000);
+    const n1 = BB.events.length;
+    set({ right: true, jump: true }); BB.advance(1);
+    let dn = false;
+    for (let k = 0; k < 300; k++) {
+      const s = P();
+      if (!dn && !s.grounded && s.vy <= 0.3 && s.y > 1.6 && s.x >= 189.5) { dn = true; set({ axisY: 1 }); }
+      BB.advance(1);
+      if (BB.events.slice(n1).some((e) => e.type === 'gun-refill')) break;
+    }
+    BB.advance(30);
+    out.refill = BB.events.slice(n1).filter((e) => e.type === 'gun-refill').map((e) => e.data);
+    out.ammoAfterRefill = BB.state().gun.ammo; out.bankedAfterRefill = BB.state().purr.banked;
+    return out;
+  });
+  const PP = COMBAT.pepper, PU = TUNING_JSON.purr;
+  const mag = Math.round(PP.magazineS * PP.perS);
+  const angles = r.volley.map((s) => Math.atan2(s.vy, Math.abs(s.vx)) * 180 / Math.PI);
+  const gaps = r.rounds.slice(1).map((s, k) => s.i - r.rounds[k].i);
+  const wantGap = Math.round(HZ / PP.perS);
+  return checkAll([
+    { ok: r.gunBefore === null && !!r.gun && r.gun.id === 'pepper', msg: `no gun at the start (${JSON.stringify(r.gunBefore)}); a coral pounce on the shaker puts the Pepper Mill in paws (${r.gun && r.gun.id})` },
+    { ok: r.gun && r.gun.max === mag && r.gun.ammo === mag && r.gunEv.length === 1, msg: `full magazine ${r.gun && r.gun.ammo}/${r.gun && r.gun.max} (want ${PP.magazineS} s x ${PP.perS} a second = ${mag} rounds)` },
+    { ok: r.banked0 === 1, msg: `the coral pounce also banks one Purr pip (${r.banked0})` },
+    { ok: r.volley.length === PP.pellets && r.volley.every((s) => s.kind === 'pepper' && Math.abs(s.dmg - PP.damage) < 1e-9), msg: `one volley is ${r.volley.length} pepper pellets of ${PP.damage} damage each (want ${PP.pellets})` },
+    { ok: angles.length === PP.pellets && Math.abs(Math.max(...angles) - PP.fanDeg / 2) <= 0.5 && Math.abs(Math.min(...angles) + PP.fanDeg / 2) <= 0.5 && Math.abs(angles[2]) <= 0.5, msg: `fan ${angles.map((a) => a.toFixed(1)).join(', ')} degrees (want ±${PP.fanDeg / 2} with one dead ahead)` },
+    { ok: r.rounds.length >= 11 && gaps.every((g) => g === wantGap), msg: `Throw held 4 s: ${r.rounds.length + 1} volleys, ${wantGap} steps apart (${PP.perS} a second)` },
+    { ok: r.rounds.every((s, k) => Math.abs(s.ammo - (mag - 2 - k)) < 1e-6), msg: `ammo drains one round a volley: ${r.rounds.slice(0, 3).map((s) => s.ammo).join(', ')}... (from ${mag - 1} after the first)` },
+    { ok: r.bankedBefore === 1 && r.bankedAfterEX === r.bankedBefore - PU.exCostPips && r.ex.length === 1 && r.ex[0].gun === 'pepper' && r.clouds === 1, msg: `EX Sneeze Cloud: pips ${r.bankedBefore} -> ${r.bankedAfterEX} (cost ${PU.exCostPips}), ${r.ex.length} ex event, ${r.clouds} cloud` },
+    { ok: r.refill.length === 1 && r.ammoBeforeRefill < mag - 7 && Math.abs((r.ammoAfterRefill - r.ammoBeforeRefill) - mag * PP.refillFrac) < 0.01, msg: `a pounce on a bowl refills ${PP.refillFrac * 100} percent of the magazine: ${r.ammoBeforeRefill} -> ${r.ammoAfterRefill} (want +${(mag * PP.refillFrac).toFixed(1)})` },
+    { ok: r.bankedAfterRefill === r.bankedBeforeRefill + 1, msg: `...and one pip: ${r.bankedBeforeRefill} -> ${r.bankedAfterRefill}` },
+    noErrors(errors),
+  ]);
+}
+
+// 62. Special (Headbutt Dash) and the Purr meter. The dash covers 300 pt, then follows at 700 pt/s easing off; the first 0.10 s
+// ignore hits and a hazard touched inside that window waits for the end of it. Pips: one per coral pounce, one per 200 damage
+// dealt, five fill the meter; the Purr Dash costs all five and lasts a second.
+async function t62(browser) {
+  const H = TUNING_JSON.headbutt, PU = TUNING_JSON.purr;
+  const a = await new99(browser, { cfg: { stand: true, startX: 12 } });
+  const ra = await a.page.evaluate(() => {
+    const T = __t; T.adv(20);
+    const x0 = BB.state().player.x;
+    const snap = () => { const p = BB.state().player; return { x: p.x - x0, vx: p.vx, phase: p.headbutt.phase, dodge: p.dodge }; };
+    T.press({ special: true });
+    const ser = [snap()];
+    for (let i = 0; i < 60; i++) { T.adv(1); ser.push(snap()); }
+    return ser;
+  });
+  const b = await new99(browser, { cfg: { stand: true, startX: 169.1 } });
+  const rb = await b.page.evaluate(() => {
+    const T = __t; T.adv(10);
+    let ev = BB.events.length; const hits = [];
+    T.press({ special: true });
+    for (let i = 1; i <= 40; i++) { for (; ev < BB.events.length; ev++) if (BB.events[ev].type === 'hit') hits.push(i); T.adv(1); }
+    for (; ev < BB.events.length; ev++) if (BB.events[ev].type === 'hit') hits.push(41);
+    return hits;
+  });
+  const c = await new99(browser, { cfg: { startX: 12 } });
+  const rc = await c.page.evaluate(() => {
+    const T = __t, out = { seq: [] };
+    T.fill(4);
+    out.at4 = BB.state().purr.banked;
+    let n0 = BB.events.length; T.press({ purr: true }); T.adv(4);
+    out.dashAt4 = T.ev('purr-dash', n0).length;
+    T.fill(5);
+    out.seq = T.ev('purr').filter((e) => e.data.why === 'pounce').map((e) => e.data.banked);
+    out.full = T.ev('purr-full').length; out.steps = BB.state().purr.steps;
+    n0 = BB.events.length;
+    T.press({ purr: true });
+    out.dash = T.ev('purr-dash', n0).length;
+    const s = BB.state();
+    out.after = { banked: s.purr.banked, dashing: s.purr.dashing, left: s.purr.dashLeftS, safe: s.player.safe };
+    const t0 = BB.state().t;
+    T.until((st) => !st.purr.dashing, 400 * __K);
+    out.lasted = BB.state().t - t0;
+    return out;
+  });
+  // pips from damage: flick at Old Sack from the arena edge until the meter has gained one
+  const d = await newGame(browser, { start: false, init: T99_INIT });
+  const rd = await d.page.evaluate(() => {
+    const T = __t, NONE = T.NONE;
+    BB.start(1, { testMode: true, startX: 514 }); BB.setInput(Object.assign({}, NONE)); BB.advance(4);
+    BB.setInput(Object.assign({}, NONE, { axisX: 0.2, throwBtn: true }));
+    const pips = []; let ev = BB.events.length, dealt = 0, hits = 0;
+    for (let i = 1; i <= 10 * __HZ; i++) {
+      BB.advance(1);
+      for (; ev < BB.events.length; ev++) {
+        const e = BB.events[ev];
+        if (e.type === 'damage' && e.data.why !== 'ex' && e.data.why !== 'purr-dash') dealt += e.data.n;
+        if (e.type === 'purr') pips.push({ why: e.data.why, banked: e.data.banked, dealt });
+        if (e.type === 'hit') hits++;
+      }
+    }
+    BB.setInput(Object.assign({}, NONE));
+    return { pips, dealt, hits };
+  });
+  const lunge = ra.filter((s) => s.phase === 'lunge'), rec = ra.filter((s) => s.phase === 'recover');
+  const dodgeN = ra.filter((s) => s.dodge).length;
+  const want300 = pt(H.dashPt), want700 = pt(H.followPtS);
+  const wantHits = Math.round(H.dodgeWindowS * HZ);
+  const dmgPips = rd.pips.filter((p) => p.why === 'damage');
+  return checkAll([
+    { ok: Math.abs(lunge[lunge.length - 1].x - want300) <= 0.01 && lunge.length === Math.round(H.dashS * HZ), msg: `dash covers ${lunge[lunge.length - 1].x.toFixed(3)} KL in ${lunge.length} steps (want ${H.dashPt} pt = ${want300.toFixed(3)} KL in ${H.dashS} s)` },
+    { ok: rec.length > 0 && rec[0].vx <= want700 + 0.01 && rec[0].vx >= want700 * 0.9 && rec.length === Math.round(H.followEaseS * HZ) && rec.every((s, k) => k === 0 || s.vx <= rec[k - 1].vx + 1e-9), msg: `follow starts at ${rec[0] && rec[0].vx.toFixed(2)} KL/s (${H.followPtS} pt/s = ${want700.toFixed(2)}) and eases off over ${rec.length} steps (want ${Math.round(H.followEaseS * HZ)})` },
+    { ok: dodgeN === wantHits && ra.slice(0, wantHits).every((s) => s.dodge) && !ra[wantHits].dodge, msg: `dodge window ${dodgeN} steps from the press (want ${wantHits} = ${H.dodgeWindowS} s)` },
+    { ok: rb.length >= 1 && rb[0] >= wantHits && rb[0] <= wantHits + 2, msg: `a hazard reached inside the window costs nothing until it ends: first hit on step ${rb[0]} (window ${wantHits}; without it step ~7)` },
+    { ok: rc.at4 === 4 && rc.dashAt4 === 0, msg: `four pips: the Purr Dash does not start (${rc.dashAt4} events at ${rc.at4} pips)` },
+    { ok: rc.seq.length >= 5 && rc.seq.slice(0, 5).join() === '1,2,3,4,5' && rc.steps === PU.pips && rc.full === 1, msg: `one pip per coral pounce: ${rc.seq.join(',')} of ${rc.steps} (want ${PU.pips}), meter-full once (${rc.full})` },
+    { ok: rc.dash === 1 && rc.after.banked === 0 && PU.dashCostPips === PU.pips && rc.after.dashing && rc.after.safe, msg: `five pips start the Purr Dash and spend ${PU.dashCostPips}: ${rc.after.banked} left, dashing ${rc.after.dashing}, safe ${rc.after.safe}` },
+    { ok: Math.abs(rc.lasted - PU.dashDurationS) <= 0.05, msg: `the Purr Dash lasts ${rc.lasted.toFixed(3)} s from the start of the step it began (want ${PU.dashDurationS})` },
+    { ok: dmgPips.length >= 1 && dmgPips[0].banked >= 1 && dmgPips[0].dealt >= PU.damagePerPip && dmgPips[0].dealt < PU.damagePerPip + COMBAT.flick.damage * 4 && rd.hits === 0, msg: `a pip per ${PU.damagePerPip} damage dealt: first one at ${dmgPips[0] && dmgPips[0].dealt.toFixed(1)} dealt (${dmgPips.length} in total, ${rd.dealt.toFixed(0)} dealt)` },
+    noErrors(a.errors), noErrors(b.errors), noErrors(c.errors), noErrors(d.errors),
+  ]);
+}
+
+// 63. Bells: three on the scarf, a hit knocks one off and gives 1.2 s of safety, the third hit restarts at the night-light with
+// all three back.
+async function t63(browser) {
+  const { page, errors } = await new99(browser, { cfg: { startX: 160 } });
+  const r = await page.evaluate(() => {
+    const hits = [], restarts = [];
+    let ev = BB.events.length;
+    const st0 = BB.state();
+    for (let i = 1; i <= 1200 * __K && !restarts.length; i++) {
+      BB.advance(1);
+      for (; ev < BB.events.length; ev++) {
+        const e = BB.events[ev];
+        if (e.type === 'hit') hits.push({ i, bells: e.data.bells, action: e.data.action, safe: BB.state().player.safe });
+        if (e.type === 'restart') restarts.push({ i, x: BB.state().player.x });
+      }
+    }
+    const s = BB.state();
+    return { hits, restarts, start: st0.player.bells, bells: s.player.bells, max: s.player.maxBells, nl: s.checkpoint, restartsN: s.restarts };
+  });
+  const R = TUNING_JSON.rider;
+  const gaps = r.hits.slice(1).map((h, k) => (h.i - r.hits[k].i) / HZ);
+  return checkAll([
+    { ok: r.start === R.bells && r.max === R.bells, msg: `three bells to start (${r.start}, max ${r.max}; tuning ${R.bells})` },
+    { ok: r.hits.length === R.bells && r.hits.map((h) => h.bells).join() === '2,1,0', msg: `each hit takes one bell: ${r.hits.map((h) => h.bells).join(',')} (${r.hits.length} hits)` },
+    { ok: r.hits.slice(0, 2).every((h) => h.safe) && gaps.every((g) => g >= R.hitGraceS - 0.02), msg: `1.2 s of safety after a hit: gaps ${gaps.map((g) => g.toFixed(3)).join(', ')} s (want >= ${R.hitGraceS})` },
+    { ok: r.hits[2] && r.hits[2].action === 'restart' && r.restarts.length === 1 && r.restartsN === 1, msg: `the third hit ends in a restart (${r.hits[2] && r.hits[2].action}, ${r.restarts.length} restart event, restarts ${r.restartsN})` },
+    { ok: r.bells === R.bells && !!r.restarts[0] && Math.abs(r.restarts[0].x - r.nl.x) <= 0.6, msg: `back at the last night-light (x ${r.restarts[0] && r.restarts[0].x}, night-light at ${r.nl.x}) with ${r.bells} bells` },
+    noErrors(errors),
+  ]);
+}
+
+// 64. The sugar cube: lifted by ducking over it (one held), a flat throw drops onto a Dust Bunny on the ground and does 50 damage
+// (the cube is spent), and a throw at nothing comes down on the floor inside its range.
+async function t64(browser) {
+  const { page, errors } = await newGame(browser, { start: false, init: T99_INIT });
+  const r = await page.evaluate(() => {
+    const T = __t, NONE = T.NONE;
+    const set = (o) => BB.setInput(Object.assign({}, NONE, o || {}));
+    const P = () => BB.state().player, ent = (id) => BB.world().ents.find((e) => e.id === id);
+    const out = {};
+    BB.start(1, { testMode: true, startX: 70 }); set(); BB.advance(4);
+    set({ right: true });
+    for (let i = 0; i < 600 && P().x < 76.0; i++) BB.advance(1);
+    set({ axisY: 1 });
+    for (let i = 0; i < 120 && !BB.state().held; i++) BB.advance(1);
+    out.held = BB.state().held; set(); BB.advance(20);
+    // walk on with the cube overhead until a Dust Bunny is about 4.8 KL ahead, then throw flat
+    set({ right: true });
+    let bun = null;
+    for (let i = 0; i < 4000; i++) {
+      BB.advance(1);
+      bun = ent('guard1');
+      if (bun && bun.state === 'hop' && bun.x0 - P().x <= 4.8 && bun.x0 - P().x > 0) break;
+    }
+    out.gap = bun.x0 - P().x; out.y = P().y;
+    set(); const n0 = BB.events.length;
+    set({ throwBtn: true }); BB.advance(1); set();
+    out.thrownAt = BB.state().thrown.length ? BB.state().thrown[0].y : null;
+    for (let i = 0; i < 240; i++) { BB.advance(1); if (BB.events.slice(n0).some((e) => e.type === 'cube-spent')) break; }
+    out.dmg = BB.events.slice(n0).filter((e) => e.type === 'damage' && e.data.why === 'cube').map((e) => e.data);
+    out.spent = BB.events.slice(n0).filter((e) => e.type === 'cube-spent').length;
+    out.guardDead = ent('guard1').dead;
+    return out;
+  });
+  const r2 = await page.evaluate(() => {
+    // a fresh run: lift the first cube again and throw it with the napping bunny 20 KL away, so nothing is in the way; it comes down
+    const T = __t, NONE = T.NONE;
+    const set = (o) => BB.setInput(Object.assign({}, NONE, o || {}));
+    BB.start(1, { testMode: true, startX: 70 }); set(); BB.advance(4);
+    const out = {};
+    set({ right: true });
+    for (let i = 0; i < 600 && BB.state().player.x < 76.0; i++) BB.advance(1);
+    set({ axisY: 1 });
+    for (let i = 0; i < 120 && !BB.state().held; i++) BB.advance(1);
+    set(); BB.advance(20);
+    out.held = BB.state().held;
+    const n0 = BB.events.length, x0 = BB.state().player.x;
+    set({ throwBtn: true }); BB.advance(1); set();
+    let maxY = 0, landedAt = null, travel = 0;
+    for (let i = 0; i < 400; i++) {
+      BB.advance(1);
+      const th = BB.state().thrown[0];
+      if (th) { maxY = Math.max(maxY, th.y); travel = th.distance; }
+      else if (i > 3) { landedAt = i; break; }
+    }
+    out.landedAt = landedAt; out.travel = travel; out.maxY = maxY;
+    out.ev = BB.events.slice(n0).filter((e) => e.type === 'cube-spent' || e.type === 'damage').length;
+    return out;
+  });
+  const CU = COMBAT.cube;
+  return checkAll([
+    { ok: !!r.held && r.held.id === 'cube1', msg: `ducking over the cube lifts it (${JSON.stringify(r.held)})` },
+    { ok: r.gap > 0 && r.gap <= 4.8 + 0.5, msg: `thrown from ${r.gap.toFixed(2)} KL short of the Dust Bunny, flat, from carry height ${r.thrownAt === null ? r.y.toFixed(2) : r.thrownAt}` },
+    { ok: r.dmg.length === 1 && r.dmg[0].raw === CU.damage, msg: `the cube does ${r.dmg[0] && r.dmg[0].raw} damage (want ${CU.damage}); hit ${r.dmg.length}` },
+    { ok: r.spent === 1 && r.guardDead, msg: `the cube is spent (${r.spent} cube-spent) and the bunny is down (${r.guardDead})` },
+    { ok: !!r2.held && r2.landedAt !== null && r2.travel < TUNING_JSON.throw.rangeKL, msg: `a throw at nothing drops to the floor after ${r2.travel.toFixed(2)} KL (range ${TUNING_JSON.throw.rangeKL}), highest point ${r2.maxY.toFixed(2)} KL` },
+    noErrors(errors),
+  ]);
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -2703,6 +3002,11 @@ const TESTS = [
   { n: 57, name: 'oneThumb is gone; an old save that holds it loads and drops it', run: t57 },
   { n: 58, name: 'Touch layer: four discs (110/90/90/70, opacity 0.4) in the viewport, clear of each other and the player, mirrored for the left hand (eight sizes)', run: t58 },
   { n: 59, name: 'The four verbs (Jump, Throw, Special, Swap) reach the engine from keyboard, gamepad and touch', run: t59 },
+  { n: 60, name: 'Flick: endless, 4 damage, 7 a second', run: t60 },
+  { n: 61, name: 'Pepper Mill: coral-pounce pickup, 5-pellet fan, ammo drain, 10 percent refill on a pounce, EX Sneeze Cloud costs 1 pip', run: t61 },
+  { n: 62, name: 'Headbutt Dash (300 pt then 700 pt/s, 0.10 s dodge) and the Purr meter (pips, 5-pip dash)', run: t62 },
+  { n: 63, name: 'Bells: three, one lost per hit, 1.2 s of safety, restart at zero with all three back', run: t63 },
+  { n: 64, name: 'Sugar cube: lifted by a duck, a flat throw drops onto a bunny for 50, a miss lands inside range', run: t64 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;

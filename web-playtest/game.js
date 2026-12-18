@@ -858,7 +858,7 @@
     var real = Math.min(n, e.hp);
     e.hp -= n;
     e.hurtF = 6;
-    ev('damage', { id: e.id, n: round3(real), hp: round3(Math.max(0, e.hp)), why: why });
+    ev('damage', { id: e.id, n: round3(real), raw: round3(n), hp: round3(Math.max(0, e.hp)), why: why });
     if (!(opt && opt.noPips)) dealt(real);
     var def = K[e.k];
     if (e.hp <= 0) {
