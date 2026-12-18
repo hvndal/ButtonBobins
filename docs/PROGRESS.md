@@ -28,3 +28,7 @@
 - Bells, flick, Pepper Mill (coral pounce), Purr pips and EX, Headbutt Dash, sugar cube and Old Sack are live in web-playtest; tests 1 to 64 pass (53 run). Caption keys for the six new sounds are in all 7 languages (non-English are drafts, state needs_review).
 - Playtest additions marked in tuning.json and SPEC: the thrown cube arcs under gravity; the Old Sack flour dune is a simple sink timer. Route re-recorded.
 - Left: Close Shave pips, Bobbin Breakaway, Tail-Spin, the real wading dune, other guns; enemy hit points are guesses; V3 next.
+
+## 2026-12-18 · Browser playtest V3a: Level 2 Sink or Swim and the Ladle
+- Level 2 (Climb, Toothpick Crossbow, rising suds, the Ladle with its 50 percent jet, Freed bridge) plays and is completable by tests/route2.json; tests 1 to 71 pass (60 run). Engine adds Climb hooks, `oneWay` pads, `hush.off`, `clearMinY`, test-mode `BB.giveGun`/`BB.poke`.
+- Left (SPEC "Level 2 gaps"): Tail-Spin and Breakaway not built (Flutter and a high pad stand in), wine-glass ribbon left out, Inside the Glass is a scale warp, level is 3 min and about 20 enemies, HP and timings are playtest guesses.
