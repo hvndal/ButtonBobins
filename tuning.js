@@ -483,6 +483,63 @@ window.BB_TUNING = Object.freeze({
     "heightKL": 0.9
    },
    "note": "v3: the Ladle 750 hp, turns at 50%, weak to the Toothpick Crossbow (1.25x and one stagger per fight), freed it bows into a bridge. PLAYTEST: staggerS 2.0 (how long the stagger cancels its attacks), the swing (a bell swing of swingAmpKL either side over swingBeats beats of 96 BPM), the fling timings and the jet (a pale-aqua surge speedKLs 7.0, 2.0 wide and 0.9 tall (sized so a plain jump, about 0.5 s above 0.9 KL, clears the 0.4 s it takes to pass), telegraphed 1.0 s by the tap shaking, every 3.6 s; jump it. A Headbutt Dash does not slip it: the hit ignores the dash's dodge window)."
+  },
+  "crackle": {
+   "note": "Level 3 boss Ol' Crackle. Marked v3: hp 2400, the slot glows 0.8 s before a volley, a jam stops him 2 s, weak to the Pepper Mill (a burst into the vent: he sneezes away his next volley, once per phase), three phases (Popping Mad, Hot Pursuit, The Lever), the crumb tray shield is lowered by a carried cube. EVERY OTHER NUMBER IS A PLAYTEST GUESS (design v3 gives no hit points or timings for the phases): the phase hp thresholds, volley spacing, mortar flight, blast size, whip timings, timer speed, burner times, egg cup rise, knot damage, tray timings, cube respawn.",
+   "hp": 2400,
+   "phase2Frac": 0.6667,
+   "phase3Frac": 0.3333,
+   "weakMult": 1.25,
+   "sneezeStallS": 1.2,
+   "jamS": 2.0,
+   "transitionS": 1.6,
+   "volley": {
+    "glowS": 0.8,
+    "everyS": 4.4,
+    "slotStaggerS": 0.4,
+    "openAfterFireS": 0.25,
+    "mortarFlightS": 1.3,
+    "blastRadiusKL": 0.95,
+    "blastS": 0.3,
+    "shadowRadiusKL": 0.9
+   },
+   "pursuit": {
+    "timerSpeedKLs": 4.4,
+    "timerLenKL": 5.0,
+    "timerTopKL": 1.3,
+    "gapAheadKL": 7.5,
+    "whipEveryS": 4.2,
+    "whipTellS": 0.9,
+    "whipActiveS": 0.5,
+    "whipReachKL": 9.0,
+    "whipHeightKL": 1.9,
+    "butterPatWKL": 1.1
+   },
+   "butter": {
+    "rateMult": 0.2
+   },
+   "lever": {
+    "burnerOnS": 2.4,
+    "burnerGlowS": 0.8,
+    "burnerGapS": 0.3,
+    "cupRiseKLs": 6.0,
+    "cupHeightKL": 4.0,
+    "cupUpS": 4.0,
+    "trayEveryS": 9.0,
+    "trayUpS": 7.0,
+    "knots": 3
+   },
+   "cubeRespawnS": 6.0,
+   "exTeach": {
+    "wallHp": 40,
+    "lids": 2
+   },
+   "camLockEaseS": 0.6,
+   "cards": {
+    "freedS": 2.4,
+    "cutS": 4.0,
+    "minPressS": 0.5
+   }
   }
  }
 });
