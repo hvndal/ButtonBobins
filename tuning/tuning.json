@@ -1,7 +1,7 @@
 {
   "_about": "Single source of gameplay numbers for Button & Bobbin. Units: KL = kitten length (view width / 30), s = seconds, frames = fixed 60 Hz steps. Read by the browser playtest (web-playtest/tools/build_tuning.py generates web-playtest/tuning.js) and to be read by the Swift build from M4 onward (add this file to the app bundle then). Change a number here, not in code. Source: docs/variable-audit.md sections 07 to 10 unless noted. MANUAL MOVEMENT (design change, the game is no longer an auto-runner): run, camera and hush hold the manual-movement numbers, read by the browser engine since the Movement task (docs/BROWSER-TO-SWIFT.md section 12). The touch block is still the old swipe layout and goes when the Controls task lands.",
   "physics": {
-    "fixedHz": 60,
+    "fixedHz": 120,
     "viewWidthKL": 30,
     "viewAspect": 1.7778,
     "frameRefHz": 60,

@@ -27,7 +27,13 @@ const REPORT_PATH = path.resolve(TESTS_DIR, 'report.md');
 const FALLBACK_EXE = '/opt/pw-browsers/chromium';
 const LANDSCAPE = { width: 844, height: 390 };
 const PORTRAIT = { width: 390, height: 844 };
-const DT = 1 / 60;
+// The physics rate comes from the shared numbers file, never a literal. HZ is fixed steps a second, DT one step in seconds,
+// K the steps in one 60 Hz reference frame (tuning.json counts every *Frames figure in those). Step-exact assertions run on
+// real steps and use K to turn a *Frames figure into the steps it means.
+const TUNING_JSON = JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', '..', 'tuning', 'tuning.json'), 'utf8'));
+const HZ = TUNING_JSON.physics.fixedHz;
+const K = HZ / TUNING_JSON.physics.frameRefHz;
+const DT = 1 / HZ;
 const TEST_TIMEOUT_MS = 120000;
 const ROUTE_TIMEOUT_MS = 480000; // route replays: up to 5 min of steps each, several per test
 
@@ -35,11 +41,13 @@ const ROUTE_TIMEOUT_MS = 480000; // route replays: up to 5 min of steps each, se
 const APEX_TOL = 0.03; // KL
 const TIME_TOL = 0.01; // s
 const SPEED_TOL = 0.05; // KL/s, for run and walk (SPEC Acceptance test 2).
-// SPEC "Jump" table, simulated at 60 Hz with trapezoidal integration (tuning/simulate_jump.py).
+// SPEC "Jump" table, simulated at the physics rate (120 Hz) with trapezoidal integration (tuning/simulate_jump.py).
+// Superseded at 120 Hz: the 60 Hz table read 3.54 / 0.433 / 0.783 (float on), 3.52 / 0.4 / 0.733 (off), 1.37 / 0.2 / 0.417
+// (hop); the shorter step moves the times by under one 60 Hz frame and the engine is unchanged in seconds.
 const JUMP = {
-  floatOn: { apex: 3.54, tApex: 0.433, air: 0.783, frames: 47 },
-  floatOff: { apex: 3.52, tApex: 0.4, air: 0.733, frames: 44 },
-  hop: { apex: 1.37, tApex: 0.2, air: 0.417, frames: 25 },
+  floatOn: { apex: 3.558, tApex: 0.442, air: 0.775, frames: 93 },
+  floatOff: { apex: 3.52, tApex: 0.4, air: 0.725, frames: 87 },
+  hop: { apex: 1.371, tApex: 0.208, air: 0.408, frames: 49 },
 };
 
 const NONE = Object.freeze({
@@ -91,7 +99,7 @@ function logFrames(log) {
   if (typeof log.frames === 'number' && Number.isFinite(log.frames)) return log.frames;
   return null;
 }
-const TAIL_STEPS = 120; // keep replaying 2 s after clear, for sfx and text
+const TAIL_STEPS = 2 * HZ; // keep replaying 2 s after clear, for sfx and text
 
 function loadRoute(file, label) {
   const rpath = file || ROUTE_PATH;
@@ -109,7 +117,10 @@ function loadRoute(file, label) {
   if (frames === null) {
     return { ok: false, error: `${name} has no \`frames\` number, which the log object must carry (SPEC, Test hook)` };
   }
-  return { ok: true, log, len: frames, frames };
+  // A log recorded at 60 Hz is replayed by the engine with each entry held for HZ / log.fps steps (BB.replayInputs), so its
+  // length in steps scales the same way.
+  const steps = Math.round(frames * HZ / (log.fps || HZ));
+  return { ok: true, log, len: steps, frames: steps };
 }
 
 const pass = (detail) => ({ pass: true, detail });
@@ -159,6 +170,7 @@ async function newGame(browser, o = {}) {
     hasTouch: true,
   });
   openCtx.add(ctx);
+  await ctx.addInitScript(`window.__HZ = ${HZ}; window.__K = ${K};`);   // the physics rate, for the page-side helpers
   if (o.init) await ctx.addInitScript(o.init);
   const page = await ctx.newPage();
   const errors = [];
@@ -211,7 +223,7 @@ async function replayUntil(page, route, cond, startOpts) {
 
 // Traces one jump from settled ground. mode 'full' holds jump until landing; 'tap3' holds 3 frames.
 async function jumpProbe(page, mode) {
-  return page.evaluate(({ mode, NONE }) => {
+  return page.evaluate(({ mode, NONE, K }) => {
     let g = 0;
     while (!BB.state().player.grounded && g++ < 900) BB.advance(1);
     for (let i = 0; i < 30; i++) BB.advance(1);
@@ -219,8 +231,8 @@ async function jumpProbe(page, mode) {
     const ev0 = BB.events.length;
     const trace = [];
     BB.setInput({ ...NONE, jump: true });
-    for (let f = 1; f <= 240; f++) {
-      if (mode === 'tap3' && f === 4) BB.setInput({ ...NONE });
+    for (let f = 1; f <= 240 * K; f++) {
+      if (mode === 'tap3' && f === 3 * K + 1) BB.setInput({ ...NONE });   // the tap is 3 reference frames
       BB.advance(1);
       const s = BB.state();
       trace.push({ f, y: s.player.y, vy: s.player.vy, g: s.player.grounded, air: s.player.airtime, apexY: s.player.apexY, apexT: s.player.apexT });
@@ -229,7 +241,7 @@ async function jumpProbe(page, mode) {
     BB.setInput({ ...NONE });
     const bad = BB.events.slice(ev0).filter((e) => e.type === 'hit' || e.type === 'restart').map((e) => e.type);
     return { groundY: pre.player.y, groundedBefore: pre.player.grounded, trace, bad };
-  }, { mode, NONE });
+  }, { mode, NONE, K });
 }
 
 // Time checks use frame counts (frames * DT, apex step * DT), which is the simulate_jump.py
@@ -246,7 +258,7 @@ function jumpItems(label, raw, exp) {
     { ok: raw.bad.length === 0, msg: `${label}: ${raw.bad.length} hit/restart during jump` },
     { ok: Math.abs(landY - raw.groundY) <= 0.01, msg: `${label}: landed at y ${landY.toFixed(3)}, ground ${raw.groundY.toFixed(3)} (want the same, within 0.01; a shelf or ledge would fail here)` },
     { ok: Math.abs(m.frameApexKL - exp.apex) <= APEX_TOL, msg: `${label} apex ${m.frameApexKL.toFixed(3)} KL from the trace (want ${exp.apex} ±0.03); hook apexY ${m.engApexY.toFixed(3)}` },
-    { ok: Math.abs(m.frameApexT - exp.tApex) <= TIME_TOL, msg: `${label} apex time ${m.frameApexT.toFixed(3)} s from ${Math.round(m.frameApexT * 60)} steps (want ${exp.tApex} ±0.01)${hookNote}` },
+    { ok: Math.abs(m.frameApexT - exp.tApex) <= TIME_TOL, msg: `${label} apex time ${m.frameApexT.toFixed(3)} s from ${Math.round(m.frameApexT * HZ)} steps (want ${exp.tApex} ±0.01)${hookNote}` },
     { ok: Math.abs(m.frameAirtime - exp.air) <= TIME_TOL, msg: `${label} airtime ${m.frameAirtime.toFixed(3)} s from ${m.frames} steps (want ${exp.air} ±0.01)${hookNote}` },
   ];
 }
@@ -369,18 +381,18 @@ async function t04(browser) {
 // Run off a ledge (Right held), press jump N steps after the first airborne step.
 async function coyoteProbe(browser, N) {
   const { page } = await newGame(browser);
-  return page.evaluate(({ N, NONE }) => {
+  return page.evaluate(({ N, NONE, K }) => {
     const GO = { ...NONE, right: true };            // manual movement: hold Right to run off the ledge
     BB.setInput(GO);
     let prev = BB.state().player.grounded;
     let off = -1;
-    for (let i = 1; i <= 900; i++) {
+    for (let i = 1; i <= 900 * K; i++) {
       BB.advance(1);
       const s = BB.state();
       if (prev && !s.player.grounded) { off = i; break; }
       prev = s.player.grounded;
     }
-    if (off < 0) return { error: 'no walk-off found within 900 steps' };
+    if (off < 0) return { error: 'no walk-off found within 900 reference frames' };
     for (let k = 1; k < N; k++) BB.advance(1);
     // A jump counts if the player is airborne and rising on the press step or either of the two
     // after it, so a one-step input latency does not hide it.
@@ -396,15 +408,16 @@ async function coyoteProbe(browser, N) {
       if (!st.grounded && st.vy > 0) rising = true;
     }
     return { off, vy: vy0, grounded: st.grounded, rising };
-  }, { N, NONE });
+  }, { N, NONE, K });
 }
 
 // 5. Coyote: 5 frames after leaving a ledge still jumps; 8 frames does not.
 async function t05(browser) {
-  const a = await coyoteProbe(browser, 5);
-  const b = await coyoteProbe(browser, 8);
+  // N counts fixed steps (K per 60 Hz reference frame): coyoteFrames 6 is 12 steps at 120 Hz.
+  const a = await coyoteProbe(browser, 5 * K);
+  const b = await coyoteProbe(browser, 8 * K);
   const items = [];
-  for (const [label, r, wantJump] of [['press at +5', a, true], ['press at +8', b, false]]) {
+  for (const [label, r, wantJump] of [[`press at +5 frames (${5 * K} steps)`, a, true], [`press at +8 frames (${8 * K} steps)`, b, false]]) {
     if (r.error) { items.push({ ok: false, msg: `${label}: ${r.error}` }); continue; }
     const jumped = r.rising;
     items.push({ ok: jumped === wantJump, msg: `${label}: ${jumped ? 'jumped' : 'no jump'} (vy on press step ${r.vy.toFixed(2)}, want ${wantJump ? 'jump' : 'no jump'})` });
@@ -416,19 +429,19 @@ async function t05(browser) {
 // Returns per-step {s, g} rows (s = step from the press, 1-based). pressAt null = reference run.
 async function bufferProbe(browser, pressAt) {
   const { page } = await newGame(browser);
-  return page.evaluate(({ pressAt, NONE }) => {
+  return page.evaluate(({ pressAt, NONE, K }) => {
     let g = 0;
     while (!BB.state().player.grounded && g++ < 900) BB.advance(1);
     for (let i = 0; i < 30; i++) BB.advance(1);
     const rows = [];
     for (let s = 1; s <= 120; s++) {
-      BB.setInput({ ...NONE, jump: s <= 3 || s === pressAt });
+      BB.setInput({ ...NONE, jump: s <= 3 * K || s === pressAt });
       BB.advance(1);
       rows.push({ s, g: !!BB.state().player.grounded });
     }
     BB.setInput({ ...NONE });
     return rows;
-  }, { pressAt, NONE });
+  }, { pressAt, NONE, K });
 }
 
 // 6. Buffer: a jump pressed 5 frames before landing jumps on landing; 9 frames before does not.
@@ -448,11 +461,11 @@ async function t06(browser) {
   const refLand = landOf(ref);
   if (refLand < 0) return fail('reference hop never landed');
   const airborneAt = (rows) => rows.filter((r) => r.s >= refLand && r.s <= refLand + 2).some((r) => !r.g);
-  const p5 = await bufferProbe(browser, refLand - 5);
-  const p9 = await bufferProbe(browser, refLand - 9);
+  const p5 = await bufferProbe(browser, refLand - 5 * K);
+  const p9 = await bufferProbe(browser, refLand - 9 * K);
   return checkAll([
-    { ok: airborneAt(p5) === true, msg: `press 5 before landing (landing step ${refLand}): ${airborneAt(p5) ? 'jumped on landing' : 'no jump'} (want jump)` },
-    { ok: airborneAt(p9) === false, msg: `press 9 before landing: ${airborneAt(p9) ? 'jumped' : 'no jump'} (want no jump)` },
+    { ok: airborneAt(p5) === true, msg: `press 5 frames (${5 * K} steps) before landing (landing step ${refLand}): ${airborneAt(p5) ? 'jumped on landing' : 'no jump'} (want jump)` },
+    { ok: airborneAt(p9) === false, msg: `press 9 frames (${9 * K} steps) before landing: ${airborneAt(p9) ? 'jumped' : 'no jump'} (want no jump)` },
   ]);
 }
 
@@ -749,7 +762,7 @@ async function speedRun(browser, pct) {
     const x0 = BB.state().player.x;
     BB.tickSeconds(1);
     const s = BB.state();
-    const grid = BB.events.every((e) => typeof e.t !== 'number' || Math.abs(e.t * 60 - Math.round(e.t * 60)) < 1e-6);
+    const grid = BB.events.every((e) => typeof e.t !== 'number' || Math.abs(e.t * window.__HZ - Math.round(e.t * window.__HZ)) < 1e-6);
     return { dx: s.player.x - x0, dt: s.t - t0, rate: BB.audio().playbackRate, grid, applied: BB.options().gameSpeed };
   }, { pct, NONE });
 }
@@ -778,7 +791,7 @@ async function t12(browser) {
   items.push({ ok: s100.dx > 0.5, msg: `100%: player moved ${s100.dx.toFixed(3)} KL in 1 s (want > 0.5)` });
   items.push({ ok: Math.abs(s50.dx - s100.dx / 2) <= 0.05, msg: `50%: moved ${s50.dx.toFixed(3)} KL (half of 100%: ${(s100.dx / 2).toFixed(3)})` });
   items.push({ ok: Math.abs(s50.dt - 0.5) <= 0.01, msg: `50%: state.t advanced ${s50.dt.toFixed(3)} s for tickSeconds(1) (want 0.5)` });
-  items.push({ ok: s50.grid, msg: `50%: every event t on the 1/60 s step grid` });
+  items.push({ ok: s50.grid, msg: `50%: every event t on the 1/HZ s step grid` });
   items.push({ ok: s50.rate !== null && Math.abs(s50.rate - 0.5) < 1e-6, msg: `music playbackRate ${s50.rate} at 50% (want 0.5)` });
 
   const control = await hushFreeze(browser, false);
@@ -796,17 +809,17 @@ async function t12(browser) {
 async function t13(browser) {
   const { page } = await newGame(browser);
   const vis = (id) => page.locator(`[data-testid="${id}"]`).isVisible();
-  await page.evaluate(({ NONE }) => { BB.setInput({ ...NONE, right: true }); BB.advance(60); }, { NONE });   // run right, so a restart shows as x falling back
+  await page.evaluate(({ NONE }) => { BB.setInput({ ...NONE, right: true }); BB.advance(window.__HZ); }, { NONE });   // run right, so a restart shows as x falling back
   await page.keyboard.down('p');
   await page.evaluate(() => BB.advance(2));
   await page.keyboard.up('p');
   await page.evaluate(() => BB.advance(2));
   const pausedP = await vis('screen-pause');
-  const frozen = await page.evaluate(() => { const t0 = BB.state().t; BB.advance(60); return BB.state().t === t0; });
+  const frozen = await page.evaluate(() => { const t0 = BB.state().t; BB.advance(window.__HZ); return BB.state().t === t0; });
   await page.keyboard.down('Escape');
   await page.evaluate(() => BB.advance(2));
   await page.keyboard.up('Escape');
-  const resumed = await page.evaluate(() => { const t0 = BB.state().t; BB.advance(60); return +(BB.state().t - t0).toFixed(4); });
+  const resumed = await page.evaluate(() => { const t0 = BB.state().t; BB.advance(window.__HZ); return +(BB.state().t - t0).toFixed(4); });
   const pausedAfterEsc = await vis('screen-pause');
   // Pause with P, then resume by clicking the visible btn-resume.
   await page.keyboard.down('p'); await page.evaluate(() => BB.advance(2)); await page.keyboard.up('p');
@@ -818,10 +831,10 @@ async function t13(browser) {
   }
   await page.evaluate(() => BB.advance(2));
   const pausedAfterClick = await vis('screen-pause');
-  const clickResumed = await page.evaluate(() => { const t0 = BB.state().t; BB.advance(60); return +(BB.state().t - t0).toFixed(4); });
+  const clickResumed = await page.evaluate(() => { const t0 = BB.state().t; BB.advance(window.__HZ); return +(BB.state().t - t0).toFixed(4); });
   // Pause again, then restart from the pause menu.
   await page.keyboard.down('p'); await page.evaluate(() => BB.advance(2)); await page.keyboard.up('p');
-  await page.evaluate(() => BB.advance(60));
+  await page.evaluate(() => BB.advance(window.__HZ));
   const before = await page.evaluate(() => ({ t: BB.state().t, x: BB.state().player.x }));
   // btn-restart exists on more than one screen in the contract, so click the visible one.
   // If no restart button is visible, skip the click: the assertions below then report it as a
@@ -836,8 +849,8 @@ async function t13(browser) {
   return checkAll([
     { ok: pausedP === true, msg: 'P opens the pause screen' },
     { ok: frozen === true, msg: 'time stops while paused' },
-    { ok: pausedAfterEsc === false && Math.abs(resumed - 1.0) < 0.01, msg: `Esc resumes (screen hidden: ${!pausedAfterEsc}, t advanced ${resumed} s in 60 steps)` },
-    { ok: pausedForClick === true && resumeVisible && pausedAfterClick === false && Math.abs(clickResumed - 1.0) < 0.01, msg: `btn-resume click: pause shown ${pausedForClick}, button visible ${resumeVisible}, hidden after click ${!pausedAfterClick}, t advanced ${clickResumed} s in 60 steps` },
+    { ok: pausedAfterEsc === false && Math.abs(resumed - 1.0) < 0.01, msg: `Esc resumes (screen hidden: ${!pausedAfterEsc}, t advanced ${resumed} s in ${HZ} steps (one second))` },
+    { ok: pausedForClick === true && resumeVisible && pausedAfterClick === false && Math.abs(clickResumed - 1.0) < 0.01, msg: `btn-resume click: pause shown ${pausedForClick}, button visible ${resumeVisible}, hidden after click ${!pausedAfterClick}, t advanced ${clickResumed} s in ${HZ} steps (one second)` },
     { ok: pausedAfterRestart === false && after.t < before.t && after.x < before.x, msg: `Restart from pause: t ${before.t.toFixed(2)} -> ${after.t.toFixed(2)}, x ${before.x.toFixed(2)} -> ${after.x.toFixed(2)}` },
   ]);
 }
@@ -847,7 +860,7 @@ async function t13(browser) {
 // walk or run. The floating stick of the Controls task will replace the slide; this test then moves with it.)
 async function t14(browser) {
   const { page, ctx } = await newGame(browser);
-  await page.evaluate(({ NONE }) => { BB.setInput({ ...NONE }); BB.advance(60); }, { NONE });
+  await page.evaluate(({ NONE }) => { BB.setInput({ ...NONE }); BB.advance(window.__HZ); }, { NONE });
   const cdp = await ctx.newCDPSession(page);
   const lb = await page.locator('[data-testid="touch-left"]').boundingBox();
   const jb = await page.locator('[data-testid="btn-jump"]').boundingBox();
@@ -1683,7 +1696,7 @@ const T99_INIT = `(() => {
   // a test that wants to stand still sets __t.base = {}.
   const T = { NONE, slow: false, base: { right: true } };
   T.set = (o) => BB.setInput(Object.assign({}, NONE, T.base, o || {}));
-  T.adv = (n) => { if (!T.slow) BB.advance(n); else for (let i = 0; i < n; i++) BB.tickSeconds(2 / 60); };
+  T.adv = (n) => { if (!T.slow) BB.advance(n); else for (let i = 0; i < n; i++) BB.tickSeconds(2 / window.__HZ); };
   T.hold = (o, n) => { T.set(o); T.adv(n); T.set(); };
   T.press = (o) => T.hold(o, 1);
   T.start = (cfg) => {
@@ -1699,10 +1712,10 @@ const T99_INIT = `(() => {
     T.set();
     return BB.state();
   };
-  T.runTo = (x, max) => { for (let i = 0; i < (max || 6000); i++) { if (BB.state().player.x >= x) return i; T.adv(1); } return -1; };
-  T.until = (fn, max) => { for (let i = 0; i < (max || 600); i++) { if (fn(BB.state())) return i; T.adv(1); } return -1; };
+  T.runTo = (x, max) => { for (let i = 0; i < (max || 6000 * __K); i++) { if (BB.state().player.x >= x) return i; T.adv(1); } return -1; };
+  T.until = (fn, max) => { for (let i = 0; i < (max || 600 * __K); i++) { if (fn(BB.state())) return i; T.adv(1); } return -1; };
   T.ev = (type, from) => BB.events.slice(from || 0).filter((e) => e.type === type);
-  T.swapTo = (who) => { if (BB.state().player.leader !== who) { T.press({ swap: true }); T.adv(14); } return BB.state().player.leader; };
+  T.swapTo = (who) => { if (BB.state().player.leader !== who) { T.press({ swap: true }); T.adv(14 * __K); } return BB.state().player.leader; };
   T.snap = () => {
     const s = BB.state(), p = s.player;
     return { x: p.x, y: p.y, vx: p.vx, vy: p.vy, grounded: p.grounded, action: p.action, phase: p.headbutt.phase, frame: p.headbutt.frame, lunge: p.headbutt.lungeLeft, refuse: p.headbutt.refuseFrames, hits: p.headbutt.hits, purr: s.purr };
@@ -1713,14 +1726,14 @@ const T99_INIT = `(() => {
   // on plain floor ends the chain (test 44). Stops once the meter holds k banked steps.
   T.fill = (k) => {
     T.swapTo('bobbin');
-    T.press({ jump: true }); T.adv(12);
+    T.press({ jump: true }); T.adv(12 * __K);
     for (let c = 0; c < 20 && BB.state().purr.banked < k; c++) {
-      T.press({ special: true }); T.adv(6);
+      T.press({ special: true }); T.adv(6 * __K);
       const nb = T.ev('bounce').length;
       T.set({ down: true });
       let g = 0;
-      while (T.ev('bounce').length === nb && g++ < 300) T.adv(1);
-      T.set(); T.adv(3);
+      while (T.ev('bounce').length === nb && g++ < 300 * __K) T.adv(1);
+      T.set(); T.adv(3 * __K);
     }
     return BB.state();
   };
@@ -1732,13 +1745,17 @@ async function new99(browser, o = {}) {
   await g.page.evaluate((cfg) => { __t.start(cfg); }, o.cfg || {});
   return g;
 }
-const tuningOf = (page) => page.evaluate(() => JSON.parse(JSON.stringify({ hb: BB.tuning.headbutt, pu: BB.tuning.purr, run: BB.tuning.run, jump: BB.tuning.jump, pounce: BB.tuning.pounce, swap: BB.tuning.swap, body: BB.tuning.body })));
+// Every *Frames figure in tuning.json counts 60 Hz reference frames; the engine and the hook count fixed steps. tuningOf hands the
+// tests the figures already turned into steps (times K), so "activeFrames" below always means steps at the live rate.
+const stepsOf = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, /Frames$/.test(k) && typeof v === 'number' ? Math.round(v * K) : v]));
+const tuningRaw = (page) => page.evaluate(() => JSON.parse(JSON.stringify({ hb: BB.tuning.headbutt, pu: BB.tuning.purr, run: BB.tuning.run, jump: BB.tuning.jump, pounce: BB.tuning.pounce, swap: BB.tuning.swap, body: BB.tuning.body })));
+const tuningOf = async (page) => { const t = await tuningRaw(page); for (const k of ['hb', 'pu', 'jump', 'pounce']) t[k] = stepsOf(t[k]); return t; };
 const near = (a, b, tol) => Math.abs(a - b) <= tol;
 const noErrors = (errors) => ({ ok: errors.length === 0, msg: errors.length ? `${errors.length} console errors: ${errors.slice(0, 2).join(' | ')}` : 'no console errors' });
 const countPhase = (samples, ph) => samples.filter((s) => s.phase === ph).length;
-const longPressFrames = (TU) => Math.round(TU.pu.longPressS * 60);
-const dashFrames = (TU) => Math.round(TU.pu.dashDurationS * 60);
-const easeFrames = (TU) => Math.round(TU.pu.dashEaseOutS * 60);
+const longPressFrames = (TU) => Math.round(TU.pu.longPressS * HZ);
+const dashFrames = (TU) => Math.round(TU.pu.dashDurationS * HZ);
+const easeFrames = (TU) => Math.round(TU.pu.dashEaseOutS * HZ);
 
 // 33. Headbutt works for Button only; Bobbin leading gets a visible refusal; the hook shows it all.
 async function t33(browser) {
@@ -1767,12 +1784,12 @@ async function t33(browser) {
     out.bobbinRefuse = after.map((s) => s.refuse);
     out.bobbinActions = after.map((s) => s.action);
     // Bobbin in the air: the special is the Flutter, never a Headbutt.
-    T.start(); T.swapTo('bobbin'); T.press({ jump: true }); T.adv(10);
+    T.start(); T.swapTo('bobbin'); T.press({ jump: true }); T.adv(10 * __K);
     n0 = BB.events.length;
     T.press({ special: true });
     out.bobbinAir = { flutter: T.ev('flutter', n0).length, started: T.ev('headbutt', n0).length, action: BB.state().player.action };
     // Button in the air: an air Headbutt, straight ahead (gravity held for the lunge).
-    T.start(); T.runTo(8); T.press({ jump: true }); T.adv(10);
+    T.start(); T.runTo(8); T.press({ jump: true }); T.adv(10 * __K);
     const y0 = BB.state().player.y;
     n0 = BB.events.length;
     T.press({ special: true });
@@ -1780,16 +1797,16 @@ async function t33(browser) {
     out.buttonAir = { started: T.ev('headbutt', n0).map((e) => e.data.air), ys: air.map((s) => s.y), y0, actions: air.map((s) => s.action) };
     // One Headbutt per airtime (tuning perAirtime), like the Flutter: pressing again after the recover does nothing, and
     // landing or a wall-kick gives it back. Without the limit it chains across any pit (measured: 6 in a row, 20 KL).
-    T.start(); T.runTo(8); T.press({ jump: true }); T.adv(10);
+    T.start(); T.runTo(8); T.press({ jump: true }); T.adv(10 * __K);
     const leftBefore = BB.state().player.headbuttsLeft;
     n0 = BB.events.length;
     T.press({ special: true });
     const leftSpent = BB.state().player.headbuttsLeft;
     const phases = [];
-    for (let i = 0; i < 60 && !BB.state().player.grounded; i++) { T.press({ special: true }); phases.push(BB.state().player.headbutt.phase); }
+    for (let i = 0; i < 60 * __K && !BB.state().player.grounded; i++) { T.press({ special: true }); phases.push(BB.state().player.headbutt.phase); }
     out.airLimit = { leftBefore, leftSpent, total: T.ev('headbutt', n0).length, grounded: BB.state().player.grounded, leftLanded: BB.state().player.headbuttsLeft,
       sawRecover: phases.includes('recover'), sawLungeAgain: phases.slice(phases.indexOf('recover')).includes('lunge') };
-    T.start({ startX: 110 }); T.runTo(116.6); T.press({ jump: true }); T.adv(6);
+    T.start({ startX: 110 }); T.runTo(116.6); T.press({ jump: true }); T.adv(6 * __K);
     n0 = BB.events.length;
     T.press({ special: true });
     const wkSpent = BB.state().player.headbuttsLeft;
@@ -1803,14 +1820,14 @@ async function t33(browser) {
     out.wallRefresh = { spent: wkSpent, afterKick: wkLeft };
     // A swap in mid-lunge hands over to Bobbin, who cannot Headbutt: the lunge ends there.
     T.start(); T.runTo(8);
-    T.press({ special: true }); T.adv(3);
+    T.press({ special: true }); T.adv(3 * __K);
     const mid = BB.state().player.headbutt.phase;
     T.press({ swap: true });
     const sw = BB.state().player;
     out.swapCancel = { mid, leader: sw.leader, phase: sw.headbutt.phase, action: sw.action };
     // And back to Button: it works again, once the repeat gap since that lunge (headbutt.repeatFrames) has run out.
-    T.adv(14); T.swapTo('bobbin'); T.swapTo('button'); T.adv(20);
-    T.until((s) => s.player.headbutt.cooldownFrames === 0, 200);
+    T.adv(14 * __K); T.swapTo('bobbin'); T.swapTo('button'); T.adv(20 * __K);
+    T.until((s) => s.player.headbutt.cooldownFrames === 0, 200 * __K);
     n0 = BB.events.length;
     T.press({ special: true });
     out.backToButton = { leader: BB.state().player.leader, started: T.ev('headbutt', n0).length };
@@ -1853,15 +1870,15 @@ async function t34(browser) {
     T.start(); T.runTo(12);
     n0 = BB.events.length;
     T.press({ special: true });
-    T.adv(12);                               // 1 + 12 = step 13: inside the recover
+    T.adv(12 * __K);                               // 1 + 12 = step 13: inside the recover
     const phaseAt = BB.state().player.headbutt.phase;
     T.press({ special: true });
     const during = T.ev('headbutt', n0).length;
-    T.adv(20);                               // step 35: the recover is over, the repeat gap (headbutt.repeatFrames) is not
+    T.adv(20 * __K);                               // step 35: the recover is over, the repeat gap (headbutt.repeatFrames) is not
     const phaseLater = BB.state().player.headbutt.phase;
     T.press({ special: true });
     const inGap = T.ev('headbutt', n0).length;
-    T.until((s) => s.player.headbutt.cooldownFrames === 0, 200);
+    T.until((s) => s.player.headbutt.cooldownFrames === 0, 200 * __K);
     T.press({ special: true });
     out.recover = { phaseAt, during, phaseLater, inGap, after: T.ev('headbutt', n0).length };
     return out;
@@ -1870,7 +1887,7 @@ async function t34(browser) {
   const lungeN = countPhase(sm, 'lunge'), recN = countPhase(sm, 'recover'), stopN = countPhase(sm, 'hitstop');
   const lastLunge = sm.filter((s) => s.phase === 'lunge').pop();
   const dist = lastLunge.x - r.x0;
-  const wantDist = TU.hb.speedKLs * TU.hb.activeFrames / 60;
+  const wantDist = TU.hb.speedKLs * TU.hb.activeFrames / HZ;
   const firstRec = sm.findIndex((s) => s.phase === 'recover');
   const endNone = sm.findIndex((s, i) => i > firstRec && s.phase === 'none');
   const order = sm.map((s) => s.phase).filter((p, i, a) => i === 0 || p !== a[i - 1]).join('>');
@@ -1878,7 +1895,7 @@ async function t34(browser) {
     { ok: lungeN === TU.hb.activeFrames, msg: `lunge phase ${lungeN} steps (want tuning activeFrames ${TU.hb.activeFrames})` },
     { ok: recN === TU.hb.recoverFrames, msg: `recover phase ${recN} steps (want recoverFrames ${TU.hb.recoverFrames})` },
     { ok: stopN === 0 && order === 'lunge>recover>none', msg: `no hit, so no hit-stop; phase order ${order}` },
-    { ok: near(dist, wantDist, 0.005), msg: `lunge distance ${dist.toFixed(4)} KL (want speedKLs ${TU.hb.speedKLs} x ${TU.hb.activeFrames} / 60 = ${wantDist.toFixed(4)})` },
+    { ok: near(dist, wantDist, 0.005), msg: `lunge distance ${dist.toFixed(4)} KL (want speedKLs ${TU.hb.speedKLs} x ${TU.hb.activeFrames} / ${HZ} = ${wantDist.toFixed(4)})` },
     { ok: sm.filter((s) => s.phase === 'lunge').every((s) => near(s.vx, TU.hb.speedKLs, 0.01)), msg: `speed through the lunge ${TU.hb.speedKLs} KL/s on every step` },
     { ok: sm[0].frame === 1 && sm[TU.hb.activeFrames - 1].frame === TU.hb.activeFrames && sm[0].lunge === TU.hb.activeFrames - 1, msg: `frame counter 1 on the press step, ${sm[TU.hb.activeFrames - 1].frame} on the last lunge step` },
     { ok: endNone - firstRec === TU.hb.recoverFrames, msg: `back to none ${endNone - firstRec} steps after the recover begins` },
@@ -1919,11 +1936,11 @@ async function t35(browser) {
     // 3. walking into the crust without a Headbutt breaks nothing
     T.start({ startX: 50 }); T.runTo(58.5);
     n0 = BB.events.length;
-    T.adv(90);
+    T.adv(90 * __K);
     const wk = BB.state();
     out.walk = { smashes: T.ev('smash', n0).length, crust: wallAt(wk, 60), x: wk.player.x };
     // 4. in the air: a jump, then a Headbutt at the apex into the 6 KL crust column at 140
-    T.start({ startX: 125 }); T.runTo(135.5); T.set({ jump: true }); T.adv(3); T.until((s) => s.player.vy <= 0, 80); T.set();   // a held jump, up to its apex
+    T.start({ startX: 125 }); T.runTo(135.5); T.set({ jump: true }); T.adv(3 * __K); T.until((s) => s.player.vy <= 0, 80 * __K); T.set();   // a held jump, up to its apex
     n0 = BB.events.length;
     T.press({ special: true });
     const as = [T.snap()].concat(T.sample(30));
@@ -1988,10 +2005,10 @@ async function t36(browser) {
   const moved = r.xs.slice(1).filter((x, i) => x !== r.xs[i]).length;
   const final = r.xs[r.xs.length - 1];
   const lungeSteps = countPhase(r.phases.map((ph) => ({ phase: ph })), 'lunge');
-  const want = TU.hb.shoveKLs / 60 * (TU.hb.shoveFrames + 1) / 2;
+  const want = TU.hb.shoveKLs / HZ * (TU.hb.shoveFrames + 1) / 2;
   const items = [
     { ok: r.shoves.length === 1 && r.shoves[0].id === 'dish1' && r.smashes === 0, msg: `${r.shoves.length} shove event (${r.shoves[0] ? r.shoves[0].id : 'none'}), ${r.smashes} smash` },
-    { ok: near(final - r.before, want, 0.01), msg: `dish moved ${(final - r.before).toFixed(3)} KL (want shoveKLs ${TU.hb.shoveKLs} slowing to 0 over ${TU.hb.shoveFrames} steps: ${TU.hb.shoveKLs}/60 x (${TU.hb.shoveFrames}+1)/2 = ${want.toFixed(3)})` },
+    { ok: near(final - r.before, want, 0.01), msg: `dish moved ${(final - r.before).toFixed(3)} KL (want shoveKLs ${TU.hb.shoveKLs} slowing to 0 over ${TU.hb.shoveFrames} steps: ${TU.hb.shoveKLs}/${HZ} x (${TU.hb.shoveFrames}+1)/2 = ${want.toFixed(3)})` },
     { ok: moved === TU.hb.shoveFrames, msg: `it slides on ${moved} steps (want tuning shoveFrames ${TU.hb.shoveFrames})` },
     { ok: r.xs[r.xs.length - 1] === r.xs[r.xs.length - 6], msg: 'it has stopped by the end of the run' },
     // A shoved dish is not a wall (SPEC, Headbutt): the lunge does not bonk on it and does not end early.
@@ -2019,10 +2036,10 @@ async function t37(browser) {
   const a = await page.evaluate(FILL_PROBE);
   const apexProbe = await page.evaluate(() => {
     // A pounce bounce really lifts the pair (the bounce event's height).
-    const T = __t; T.start(); T.runTo(8); T.press({ jump: true }); T.adv(8);
+    const T = __t; T.start(); T.runTo(8); T.press({ jump: true }); T.adv(8 * __K);
     T.set({ down: true });
     const nb = T.ev('bounce').length;
-    let g = 0; while (T.ev('bounce').length === nb && g++ < 300) T.adv(1);
+    let g = 0; while (T.ev('bounce').length === nb && g++ < 300 * __K) T.adv(1);
     T.set();
     let apex = BB.state().player.y;
     for (let i = 0; i < 60; i++) { T.adv(1); apex = Math.max(apex, BB.state().player.y); }
@@ -2031,11 +2048,11 @@ async function t37(browser) {
   const b = await page.evaluate(() => {
     const T = __t;
     // (a) a half chain is lost on landing
-    T.start(); T.swapTo('bobbin'); T.press({ jump: true }); T.adv(12);
+    T.start(); T.swapTo('bobbin'); T.press({ jump: true }); T.adv(12 * __K);
     let n0 = BB.events.length;
     T.press({ special: true });
     const mid = BB.state().purr;
-    T.until((s) => s.player.grounded, 200);
+    T.until((s) => s.player.grounded, 200 * __K);
     const end = BB.state().purr;
     const half = { mid, end, ended: T.ev('purr-chain-end', n0).map((e) => ({ why: e.data.why, lost: e.data.lost, banked: e.data.banked })) };
     // (b) banked steps stay across a landing, the part-way count does not
@@ -2044,7 +2061,7 @@ async function t37(browser) {
     T.press({ special: true });
     const chain1 = BB.state().purr;
     n0 = BB.events.length;
-    T.until((s) => s.player.grounded, 300);
+    T.until((s) => s.player.grounded, 300 * __K);
     const kept = BB.state().purr;
     const keptEnded = T.ev('purr-chain-end', n0).map((e) => e.data.why);
     // (c) a wall-kick counts
@@ -2062,11 +2079,11 @@ async function t37(browser) {
     // (d) a hit ends the chain (the banked step stays); a second hit restarts, and the meter returns to the checkpoint
     T.start({ startX: 150 }); T.swapTo('bobbin');
     T.runTo(166.6);
-    T.press({ jump: true }); T.adv(12);
+    T.press({ jump: true }); T.adv(12 * __K);
     const n0 = BB.events.length;
     T.press({ special: true });
     const afterFlutter = BB.state().purr;
-    T.until((s) => BB.events.slice(n0).some((e) => e.type === 'hit'), 200);
+    T.until((s) => BB.events.slice(n0).some((e) => e.type === 'hit'), 200 * __K);
     const hitState = BB.state();
     const order = BB.events.slice(n0).filter((e) => e.type === 'hit' || e.type === 'purr-chain-end').map((e) => e.type + ':' + (e.data.why || (e.data.action || '')));
     return { afterFlutter, hit: { chain: hitState.purr.chain, banked: hitState.purr.banked }, order, hits: hitState.hits };
@@ -2116,7 +2133,7 @@ async function t38(browser) {
     let holdSteps = 0;
     if (kind === 'long') {
       T.set({ swap: true });
-      for (let i = 1; i <= 60 && !T.ev('purr-dash', n0).length; i++) { T.adv(1); holdSteps = i; }
+      for (let i = 1; i <= 60 * __K && !T.ev('purr-dash', n0).length; i++) { T.adv(1); holdSteps = i; }
       T.set();
     } else if (kind === 'chord') {
       T.press({ swap: true, special: true }); holdSteps = 1;
@@ -2149,13 +2166,13 @@ async function t38(browser) {
     T.start(); T.fill(1);
     const n0 = BB.events.length;
     const l0 = BB.state().player.leader;
-    T.set({ swap: true }); T.adv(40); T.set();
+    T.set({ swap: true }); T.adv(40 * __K); T.set();
     const l1 = BB.state().player.leader;
-    T.adv(20);
+    T.adv(20 * __K);
     T.press({ swap: true, special: true });
-    T.adv(20);
+    T.adv(20 * __K);
     T.press({ purr: true });
-    T.adv(5);
+    T.adv(5 * __K);
     return { dashes: T.ev('purr-dash', n0).length, swapped: l0 !== l1, banked: BB.state().purr.banked };
   });
   const sm = lg.samples;
@@ -2201,7 +2218,7 @@ async function t39(browser) {
     const x0 = BB.state().player.x;
     let n0 = BB.events.length;
     T.press({ special: true });
-    const hs = T.sample(34);
+    const hs = T.sample(34 * __K);
     out.headbutt = { x0, xs: hs.map((s) => s.x), phases: hs.map((s) => s.phase).join(','), events: BB.events.slice(n0).map((e) => e.type + '@' + e.t + (e.data.id ? ':' + e.data.id : '')) };
     // B. the meter and the dash
     T.start(cfg);
@@ -2211,17 +2228,17 @@ async function t39(browser) {
     const hush0 = BB.state().hush.x;
     T.set({ swap: true });
     let holdSteps = 0;
-    for (let i = 1; i <= 60 && !T.ev('purr-dash', n0).length; i++) { T.adv(1); holdSteps = i; }
+    for (let i = 1; i <= 60 * __K && !T.ev('purr-dash', n0).length; i++) { T.adv(1); holdSteps = i; }
     T.set();
     const de = T.ev('purr-dash', n0)[0].data;
-    const dsm = [T.snap()].concat(T.sample(259)).map((s) => [s.purr.dashing ? 1 : 0, Math.round(s.vx * 1000)]);
+    const dsm = [T.snap()].concat(T.sample(260 * __K - 1)).map((s) => [s.purr.dashing ? 1 : 0, Math.round(s.vx * 1000)]);
     out.dash = { holdSteps, hushPush: Math.round((de.hushFrom - de.hushX) * 1000), dashing: dsm.filter((q) => q[0]).length, vxs: dsm.map((q) => q[1]).join(','), t: de.hushX };
     // C. a half chain, then a hit
     T.start(Object.assign({ startX: 150 }, cfg)); T.swapTo('bobbin');
-    T.runTo(166.6); T.press({ jump: true }); T.adv(12);
+    T.runTo(166.6); T.press({ jump: true }); T.adv(12 * __K);
     n0 = BB.events.length;
     T.press({ special: true });
-    T.until((s) => BB.events.slice(n0).some((e) => e.type === 'hit'), 200);
+    T.until((s) => BB.events.slice(n0).some((e) => e.type === 'hit'), 200 * __K);
     out.hit = BB.events.slice(n0).filter((e) => e.type === 'hit' || e.type === 'purr-chain-end' || e.type === 'purr').map((e) => e.type + '@' + e.t + ':' + (e.data.why || e.data.action || ''));
     return out;
   }, cfg);
@@ -2231,7 +2248,7 @@ async function t39(browser) {
   const both = await scenario({ slow: true, extraHit: true });
   const diff = (a, b) => ['headbutt', 'fill', 'dash', 'hit'].filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
   const dSlow = diff(base, slow), dExtra = diff(base, extra), dBoth = diff(base, both);
-  const wantDist = TU.hb.speedKLs * TU.hb.activeFrames / 60;
+  const wantDist = TU.hb.speedKLs * TU.hb.activeFrames / HZ;
   const items = [
     { ok: dSlow.length === 0, msg: `game speed 50%: ${dSlow.length ? 'differs in ' + dSlow.join(', ') : 'headbutt, meter, dash and hit results identical to 100%'}` },
     { ok: dExtra.length === 0, msg: `Extra hit: ${dExtra.length ? 'differs in ' + dExtra.join(', ') : 'identical'}` },
@@ -2276,7 +2293,7 @@ async function t40(browser) {
       await page.evaluate(() => { __t.start(); __t.fill(3); });
       n0 = await len();
       await page.keyboard.down(code);
-      const held = await page.evaluate(({ n0, lp }) => { let i = 0; for (; i < 60 && !__t.ev('purr-dash', n0).length; i++) __t.adv(1); return i; }, { n0 });
+      const held = await page.evaluate(({ n0, lp }) => { let i = 0; for (; i < 60 * __K && !__t.ev('purr-dash', n0).length; i++) __t.adv(1); return i; }, { n0 });
       await page.keyboard.up(code);
       rec((await count('purr-dash', n0)) === 1 && held === longPressFrames(TU), `holding ${code === 'KeyQ' ? 'Q' : 'Shift'} for ${held} steps starts the Purr Dash (want ${longPressFrames(TU)})`);
     }
@@ -2338,7 +2355,7 @@ async function t40(browser) {
     const sw = await page.locator('[data-testid="btn-swap"]').boundingBox();
     n0 = await len();
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: sw.x + sw.width / 2, y: sw.y + sw.height / 2, id: 5 }] });
-    const heldSteps = await page.evaluate(({ n0 }) => { let i = 0; for (; i < 60 && !__t.ev('purr-dash', n0).length; i++) __t.adv(1); return i; }, { n0 });
+    const heldSteps = await page.evaluate(({ n0 }) => { let i = 0; for (; i < 60 * __K && !__t.ev('purr-dash', n0).length; i++) __t.adv(1); return i; }, { n0 });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     rec((await count('purr-dash', n0)) === 1 && heldSteps === longPressFrames(TU), `holding the Swap button for ${heldSteps} steps starts the Purr Dash (want ${longPressFrames(TU)})`);
     // swipe forward on the right half is the move (the Headbutt for Button)
@@ -2373,7 +2390,7 @@ async function t41(browser) {
     const w = BB.state().player.width;
     T.runTo(60 - w / 2 - 1.0);
     let n0 = BB.events.length;
-    T.press({ special: true }); T.adv(12);
+    T.press({ special: true }); T.adv(12 * __K);
     out.smash = caps(n0);
     T.start({ captions: true }); T.swapTo('bobbin'); T.runTo(8);
     n0 = BB.events.length;
@@ -2417,10 +2434,10 @@ async function t42(browser) {
     try { await page.evaluate(fn); await shotTo(page, name, shots); } catch (e) { problems.push(`${name}: ${firstLine(e.message)}`); }
   };
   await grab('headbutt-lunge', () => { const T = __t; T.start(); T.runTo(20); T.press({ special: true }); T.adv(2); });
-  await grab('headbutt-smash', () => { const T = __t; T.start({ startX: 50 }); T.runTo(60 - BB.state().player.width / 2 - 1.0); T.press({ special: true }); T.until((s) => s.player.headbutt.phase === 'hitstop', 30); });
-  await grab('bobbin-refuse', () => { const T = __t; T.start(); T.swapTo('bobbin'); T.runTo(8); T.press({ special: true }); T.adv(4); });
-  await grab('purr-full', () => { const T = __t; T.start(); T.fill(3); T.until((s) => s.player.grounded, 200); T.adv(6); });
-  await grab('purr-dash', () => { const T = __t; T.press({ purr: true }); T.adv(40); });
+  await grab('headbutt-smash', () => { const T = __t; T.start({ startX: 50 }); T.runTo(60 - BB.state().player.width / 2 - 1.0); T.press({ special: true }); T.until((s) => s.player.headbutt.phase === 'hitstop', 30 * __K); });
+  await grab('bobbin-refuse', () => { const T = __t; T.start(); T.swapTo('bobbin'); T.runTo(8); T.press({ special: true }); T.adv(4 * __K); });
+  await grab('purr-full', () => { const T = __t; T.start(); T.fill(3); T.until((s) => s.player.grounded, 200 * __K); T.adv(6 * __K); });
+  await grab('purr-dash', () => { const T = __t; T.press({ purr: true }); T.adv(40 * __K); });
   const missing = names.filter((n) => !fs.existsSync(path.join(SHOT_DIR, `${n}.png`)));
   const bad = await page.evaluate(() => { const ok = new Set(Object.values(window.BB_STRINGS.en)); return [...new Set(BB.textLog.filter((e) => !ok.has(e) && !/^\d+$/.test(e)))]; });
   return {
@@ -2445,9 +2462,9 @@ async function t43(browser) {
     const T = __t;
     const out = {};
     const run = (name, walk, hop) => {
-      T.start({ startX: 270 }); T.adv(30);
+      T.start({ startX: 270 }); T.adv(30 * __K);
       T.base = walk ? { axisX: 0.3 } : { right: true };   // the baseline push: a walk (stick 0.3) or a run (Right held)
-      const x0 = BB.state().player.x, n0 = BB.events.length, N = 600;
+      const x0 = BB.state().player.x, n0 = BB.events.length, N = 600 * __K;   // 10 s
       for (let i = 0; i < N; i++) {
         const p = BB.state().player;
         const o = { special: hop ? (!p.grounded && i % 2 === 0) : i % 2 === 0, jump: hop && p.grounded };
@@ -2455,7 +2472,7 @@ async function t43(browser) {
       }
       T.set();
       const s = BB.state();
-      out[name] = { kls: (s.player.x - x0) / (N / 60), starts: T.ev('headbutt', n0).length, hits: s.hits };
+      out[name] = { kls: (s.player.x - x0) / (N / __HZ), starts: T.ev('headbutt', n0).length, hits: s.hits };
     };
     run('walk', true, false);
     run('run', false, false);
@@ -2466,37 +2483,37 @@ async function t43(browser) {
     T.press({ purr: true });
     const n1 = BB.events.length, x1 = BB.state().player.x;
     let k = 0, maxVx = 0;
-    while (!T.ev('purr-dash-end', n1).length && k < 400) { T.set({ special: k % 2 === 0 }); T.adv(1); maxVx = Math.max(maxVx, BB.state().player.vx); k++; }
+    while (!T.ev('purr-dash-end', n1).length && k < 400 * __K) { T.set({ special: k % 2 === 0 }); T.adv(1); maxVx = Math.max(maxVx, BB.state().player.vx); k++; }
     T.set();
-    out.dash = { kls: (BB.state().player.x - x1) / (k / 60), steps: k, starts: T.ev('headbutt', n1).length, maxVx };
+    out.dash = { kls: (BB.state().player.x - x1) / (k / __HZ), steps: k, starts: T.ev('headbutt', n1).length, maxVx };
     // The other order: Special, then the dash on the next step (on the ground, and in the air). The lunge already running
     // comes down to the dash speed when the dash starts, so the dash never goes faster than the cap.
     out.rev = {};
     for (const mode of ['ground', 'air']) {
-      T.start(); T.fill(3); T.swapTo('button'); T.adv(BB.tuning.headbutt.repeatFrames + 8);
-      if (mode === 'air') { T.press({ jump: true }); T.adv(3); }
+      T.start(); T.fill(3); T.swapTo('button'); T.adv((BB.tuning.headbutt.repeatFrames + 8) * __K);
+      if (mode === 'air') { T.press({ jump: true }); T.adv(3 * __K); }
       const nr = BB.events.length;
       T.press({ special: true }); T.press({ purr: true });
       let top = 0;
-      for (let i = 0; i < 200; i++) { const st = BB.state(); if (st.purr.dashing) top = Math.max(top, st.player.vx); T.adv(1); }
+      for (let i = 0; i < 200 * __K; i++) { const st = BB.state(); if (st.purr.dashing) top = Math.max(top, st.player.vx); T.adv(1); }
       out.rev[mode] = { top, lunges: T.ev('headbutt', nr).length, dashes: T.ev('purr-dash', nr).length };
     }
     // The repeat gap itself: first press, then a press every other step. The second Headbutt starts no sooner than repeatFrames.
-    T.start({ startX: 270 }); T.adv(10);
+    T.start({ startX: 270 }); T.adv(10 * __K);
     const n2 = BB.events.length;
     T.press({ special: true });
     out.cool0 = BB.state().player.headbutt.cooldownFrames;
     let k2 = 1, gap = null;
-    for (; k2 < 200; k2++) {
+    for (; k2 < 200 * __K; k2++) {
       if (k2 % 2 === 0) { T.press({ special: true }); } else T.adv(1);
       if (T.ev('headbutt', n2).length === 2) { gap = k2; break; }
     }
     out.gap = gap;
     // The exact boundary: press, wait w more steps, press again. With 1 step left to wait the press starts nothing and does
     // not spend the air allowance; with 0 left it starts a Headbutt. (Two runs: a press needs a release step before it.)
-    const gapN = BB.tuning.headbutt.repeatFrames;
+    const gapN = Math.round(BB.tuning.headbutt.repeatFrames * __K);
     const edge = (w) => {
-      T.start({ startX: 270 }); T.adv(10);
+      T.start({ startX: 270 }); T.adv(10 * __K);
       T.press({ special: true });
       T.adv(w);
       const left = BB.state().player.headbutt.cooldownFrames;
@@ -2508,11 +2525,11 @@ async function t43(browser) {
     out.ready = edge(gapN - 1);
     // A blocked press in the air does not spend the Headbutt for the airtime: an air Headbutt, land (which gives the
     // airtime's Headbutt back), jump again while the gap is still running, press Special in the air.
-    T.start({ startX: 270 }); T.adv(10);
-    T.press({ jump: true }); T.adv(4);
+    T.start({ startX: 270 }); T.adv(10 * __K);
+    T.press({ jump: true }); T.adv(4 * __K);
     T.press({ special: true });
-    T.until((s) => s.player.grounded, 200); T.adv(1);
-    T.press({ jump: true }); T.adv(4);
+    T.until((s) => s.player.grounded, 200 * __K); T.adv(1);
+    T.press({ jump: true }); T.adv(4 * __K);
     const spentBefore = BB.state().player.headbuttsLeft;
     const na = BB.events.length;
     T.press({ special: true });
@@ -2522,7 +2539,7 @@ async function t43(browser) {
   // The touch Special button shows the gap: class `cooling` while it runs, gone when the next Headbutt can start.
   const raf = () => page.evaluate(() => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(() => res()))));
   const cooling = () => page.evaluate(() => document.querySelector('[data-testid="btn-special"]').classList.contains('cooling'));
-  await page.evaluate(() => { __t.start({ startX: 270 }); __t.adv(10); });
+  await page.evaluate(() => { __t.start({ startX: 270 }); __t.adv(10 * __K); });
   await raf();
   const coolBefore = await cooling();
   await page.evaluate(() => { __t.press({ special: true }); });
@@ -2564,9 +2581,9 @@ async function t44(browser) {
     out.floorHops = { bounces: T.ev('bounce', n0).length, pounceActions: T.ev('purr', n0).filter((e) => e.data.why === 'pounce').length, purrEvents: T.ev('purr', n0).length,
       full: T.ev('purr-full', n0).length, banked: BB.state().purr.banked, chain: BB.state().purr.chain, heights: [...new Set(T.ev('bounce', n0).map((e) => e.data.height))] };
     // (b) Flutter, then a floor pounce: the chain part-way is lost at the impact, and the bounce does not count
-    T.start({ startX: 270 }); T.swapTo('bobbin'); T.press({ jump: true }); T.adv(12);
+    T.start({ startX: 270 }); T.swapTo('bobbin'); T.press({ jump: true }); T.adv(12 * __K);
     n0 = BB.events.length;
-    T.press({ special: true }); T.adv(6);
+    T.press({ special: true }); T.adv(6 * __K);
     const afterFlutter = BB.state().purr.chain;
     const nb = T.ev('bounce', n0).length;
     T.set({ down: true });
@@ -2575,15 +2592,15 @@ async function t44(browser) {
     out.flutterThenFloor = { afterFlutter, ended: T.ev('purr-chain-end', n0).map((e) => ({ why: e.data.why, lost: e.data.lost, banked: e.data.banked })),
       pounceActions: T.ev('purr', n0).filter((e) => e.data.why === 'pounce').length, state: BB.state().purr };
     // (c) a crack pad reacts to the first pounce only: the first bounce chains, the second is a plain landing
-    T.start({ startX: 205 }); T.swapTo('bobbin'); T.press({ jump: true }); T.adv(12);
+    T.start({ startX: 205 }); T.swapTo('bobbin'); T.press({ jump: true }); T.adv(12 * __K);
     n0 = BB.events.length;
     const seq = [];
     for (let c = 0; c < 2; c++) {
-      T.press({ special: true }); T.adv(6);
+      T.press({ special: true }); T.adv(6 * __K);
       const nb2 = T.ev('bounce', n0).length;
       T.set({ down: true });
       for (let g = 0; T.ev('bounce', n0).length === nb2 && g < 300; g++) T.adv(1);
-      T.set(); T.adv(3);
+      T.set(); T.adv(3 * __K);
       seq.push({ chain: BB.state().purr.chain, banked: BB.state().purr.banked });
     }
     out.crack = { seq, pounceActions: T.ev('purr', n0).filter((e) => e.data.why === 'pounce').length, ended: T.ev('purr-chain-end', n0).map((e) => ({ why: e.data.why, lost: e.data.lost })) };
@@ -2611,34 +2628,34 @@ async function t45(browser) {
     const T = __t;
     const out = {};
     BB.start(1, { testMode: true }); T.set();
-    T.adv(40);
+    T.adv(40 * __K);
     let n0 = BB.events.length;
-    T.press({ special: true }); T.adv(4);
+    T.press({ special: true }); T.adv(4 * __K);
     out.ground = { started: T.ev('headbutt', n0).length, refused: T.ev('headbutt-refused', n0).length, action: BB.state().player.action, phase: BB.state().player.headbutt.phase, vx: BB.state().player.vx };
-    T.press({ jump: true }); T.adv(10);
+    T.press({ jump: true }); T.adv(10 * __K);
     n0 = BB.events.length;
-    T.press({ special: true }); T.adv(4);
+    T.press({ special: true }); T.adv(4 * __K);
     out.air = { started: T.ev('headbutt', n0).length, left: BB.state().player.headbuttsLeft, action: BB.state().player.action };
     // Bobbin still flutters; the chain never counts.
-    BB.start(1, { testMode: true }); T.set(); T.swapTo('bobbin'); T.adv(20);
-    T.press({ jump: true }); T.adv(12);
+    BB.start(1, { testMode: true }); T.set(); T.swapTo('bobbin'); T.adv(20 * __K);
+    T.press({ jump: true }); T.adv(12 * __K);
     n0 = BB.events.length;
-    T.press({ special: true }); T.adv(6);
+    T.press({ special: true }); T.adv(6 * __K);
     const nb = T.ev('bounce', n0).length;
     T.set({ down: true });
     for (let g = 0; T.ev('bounce', n0).length === nb && g < 300; g++) T.adv(1);
     T.set();
-    T.adv(20);
+    T.adv(20 * __K);
     out.bobbin = { flutters: T.ev('flutter', n0).length, bounces: T.ev('bounce', n0).length, purrEvents: T.ev('purr', n0).length, ended: T.ev('purr-chain-end', n0).length, state: BB.state().purr };
     T.set({ purr: true }); T.adv(2); T.set();
     out.button = { dashes: T.ev('purr-dash', n0).length };
     // Bobbin on the ground presses Special: with no Headbutt in the level there is nothing to refuse, so nothing happens (no
     // ring-slash mark, no wobble, no bark). On level 99 the same press is the visible refusal (test 33), as a control.
     const groundBobbin = (id) => {
-      BB.start(id, { testMode: true }); T.set(); T.swapTo('bobbin'); T.adv(20);
+      BB.start(id, { testMode: true }); T.set(); T.swapTo('bobbin'); T.adv(20 * __K);
       const g0 = BB.events.length;
       const grounded = BB.state().player.grounded;
-      T.press({ special: true }); T.adv(4);
+      T.press({ special: true }); T.adv(4 * __K);
       const sfx = T.ev('sfx', g0).map((e) => e.data.id);
       return { grounded, refused: T.ev('headbutt-refused', g0).length, barks: sfx.filter((x) => x === 'bobbin-bark').length,
         refuseFrames: BB.state().player.headbutt.refuseFrames, flutters: T.ev('flutter', g0).length, started: T.ev('headbutt', g0).length };
@@ -2684,14 +2701,18 @@ async function t46(browser) {
   const route = loadRoute();
   if (!route.ok) return fail(route.error);
   const { page, errors } = await newGame(browser, { start: false, init: T99_INIT });
-  const r = await page.evaluate(({ steps }) => {
+  const r = await page.evaluate(({ steps, fps }) => {
     const T = __t;
     const res = { combos: [], run: [], pounce: [], kick: [] };
-    BB.start(1, { testMode: true }); BB.replayInputs({ steps });
+    // The log is at `fps`; the engine holds each entry REP steps. n counts engine steps and is rounded up to a whole entry,
+    // so the sliced log ends exactly at n.
+    const REP = Math.round(__HZ / fps);
+    BB.start(1, { testMode: true }); BB.replayInputs({ steps, fps });
     let n = 0;
-    while (BB.state().player.x < 745 && n < steps.length) { BB.advance(1); n++; }
+    while (BB.state().player.x < 745 && n < steps.length * REP) { BB.advance(1); n++; }
+    while (n % REP) { BB.advance(1); n++; }
     const toEdge = () => {
-      BB.start(1, { testMode: true }); BB.replayInputs({ steps: steps.slice(0, n) }); BB.advance(n); BB.advance(1); T.set();
+      BB.start(1, { testMode: true }); BB.replayInputs({ steps: steps.slice(0, n / REP), fps }); BB.advance(n); BB.advance(1); T.set();
     };
     // One try: walk to x0, jump, then do `kind` ('headbutt' at hbAt steps, 'pounce' at hbAt steps, 'kick' near the face).
     const attempt = (kind, x0, hbAt, opt) => {
@@ -2700,17 +2721,18 @@ async function t46(browser) {
       const sp = {};
       const held = opt.hold ? { jump: true } : {};
       T.set(sp);
-      let g = 0; while (BB.state().player.x < x0 && g++ < 900) T.adv(1);
+      let g = 0; while (BB.state().player.x < x0 && g++ < 900 * __K) T.adv(1);
       const fl0 = BB.events.filter((e) => e.type === 'flutter').length;
       const n0 = BB.events.length;
       T.set(Object.assign({ jump: true }, sp)); T.adv(1); T.set(Object.assign({}, held, sp));
       let mx = 0, crossed = false, pounced = false;
-      for (let k = 0; k < (kind === 'kick' ? 200 : 140); k++) {
+      const hb = hbAt * __K;   // hbAt is in 60 Hz reference frames
+      for (let k = 0; k < (kind === 'kick' ? 200 : 140) * __K; k++) {
         const p = BB.state().player;
-        if (kind === 'headbutt' && k === hbAt) T.set(Object.assign({ special: true }, sp));
+        if (kind === 'headbutt' && k === hb) T.set(Object.assign({ special: true }, sp));
         else if (kind === 'headbutt') T.set(sp);
         else if (kind === 'pounce') {
-          if (!pounced && k === hbAt) { T.set(Object.assign({ down: true }, held, sp)); pounced = true; }
+          if (!pounced && k === hb) { T.set(Object.assign({ down: true }, held, sp)); pounced = true; }
           else if (pounced && p.pounce === 0) T.set(Object.assign({}, held, sp));
         } else if (kind === 'kick') {
           T.set(Object.assign(p.y < -0.3 && k % 2 === 0 ? { jump: true } : {}, sp));
@@ -2726,14 +2748,14 @@ async function t46(browser) {
     // 1. Jump and air Headbutt: jump 5 to 9 steps into the coyote window past 770, Headbutt 12 to 24 steps after take-off.
     for (const jd of [5, 6, 7, 8, 9]) for (const hbAt of [12, 16, 20, 24]) {
       toEdge();
-      T.set(); let g = 0; while (BB.state().player.x < 770.0 && g++ < 600) T.adv(1);
-      T.adv(jd);
+      T.set(); let g = 0; while (BB.state().player.x < 770.0 && g++ < 600 * __K) T.adv(1);
+      T.adv(jd * __K);
       const fl0 = BB.events.filter((e) => e.type === 'flutter').length;
       const n0 = BB.events.length;
       T.set({ jump: true }); T.adv(1); T.set();
       let mx = 0, crossed = false;
-      for (let k = 0; k < 120; k++) {
-        if (k === hbAt) T.set({ special: true }); else T.set();
+      for (let k = 0; k < 120 * __K; k++) {
+        if (k === hbAt * __K) T.set({ special: true }); else T.set();
         T.adv(1);
         const q = BB.state().player; mx = Math.max(mx, q.x);
         if (q.grounded && q.x > 776) { crossed = true; break; }
@@ -2748,7 +2770,7 @@ async function t46(browser) {
     // 4. Wall-kick off the far face: fall short, then press Jump below the lip.
     for (const walk of [false, true]) for (const x0 of [768, 769.6, 770.3]) res.kick.push(attempt('kick', x0, 0, { walk }));
     return res;
-  }, { steps: route.log.steps });
+  }, { steps: route.log.steps, fps: route.log.fps || HZ });
   const all = [].concat(r.combos, r.run, r.pounce, r.kick);
   const crossed = all.filter((c) => c.crossed);
   const best = all.reduce((m, c) => Math.max(m, c.mx), 0);
@@ -2875,7 +2897,7 @@ async function t49(browser) {
     T.start();
     T.fill(3);
     // Bobbin leading, in the air (a Flutter is possible), meter full. Land and jump again if the fill left him on the ground.
-    if (BB.state().player.grounded) { T.press({ jump: true }); T.adv(6); }
+    if (BB.state().player.grounded) { T.press({ jump: true }); T.adv(6 * __K); }
     const pre = { leader: BB.state().player.leader, grounded: BB.state().player.grounded, banked: BB.state().purr.banked, full: BB.state().purr.full, dashing: BB.state().purr.dashing };
     const n0 = BB.events.length;
     // Special, held for `gap` more steps, then Swap pressed on top of it (Special still held).
@@ -2897,7 +2919,7 @@ async function t49(browser) {
     const T = __t;
     T.start();
     T.fill(3);
-    if (BB.state().player.grounded) { T.press({ jump: true }); T.adv(6); }
+    if (BB.state().player.grounded) { T.press({ jump: true }); T.adv(6 * __K); }
     const leader0 = BB.state().player.leader;
     const n0 = BB.events.length;
     T.set({ swap: true }); T.adv(1);
@@ -2914,7 +2936,7 @@ async function t49(browser) {
     const T = __t;
     T.start();
     T.fill(3);
-    if (BB.state().player.grounded) { T.press({ jump: true }); T.adv(6); }
+    if (BB.state().player.grounded) { T.press({ jump: true }); T.adv(6 * __K); }
     const n0 = BB.events.length;
     T.set({ special: true }); T.adv(1);
     T.set({ special: true }); T.adv(2);
@@ -2956,16 +2978,17 @@ async function t49(browser) {
 // ===== Manual movement (SPEC "Movement"), tests 50 to 58 ================================================
 // The brothers move only when the player does. Every number below is derived from BB.tuning (tuning/tuning.json) the way
 // the engine derives it, so a retune moves the test with the engine and nothing here types a speed or a time.
-// Frames are Math.max(1, Math.round(seconds * 60)); the per-step rates are constants (RUN / frames), so the stop, start
+// Frames are Math.max(1, Math.round(seconds * HZ)); the per-step rates are constants (RUN / frames), so the stop, start
 // and turn-around distances are exact under the trapezoidal integrator.
 
-const moveTuningOf = (page) => page.evaluate(() => JSON.parse(JSON.stringify({
+const moveTuningRaw = (page) => page.evaluate(() => JSON.parse(JSON.stringify({
   run: BB.tuning.run, hush: BB.tuning.hush, camera: BB.tuning.camera, throw: BB.tuning.throw, body: BB.tuning.body,
   physics: BB.tuning.physics, input: BB.tuning.input, hb: BB.tuning.headbutt, pu: BB.tuning.purr })));
+const moveTuningOf = async (page) => { const t = await moveTuningRaw(page); t.hb = stepsOf(t.hb); t.pu = stepsOf(t.pu); return t; };
 
 function moveNums(TU) {
   const R = TU.run;
-  const F = (s) => Math.max(1, Math.round(s * 60));
+  const F = (s) => Math.max(1, Math.round(s * HZ));
   const accelF = F(R.groundAccelS), decelF = F(R.groundDecelS), turnF = F(R.turnS), airRelF = F(R.airReleaseDecelS);
   return { RUN: R.runKLs, WALK: R.walkKLs, THR: R.stickThreshold, THR_REL: R.stickReleaseThreshold, air: R.airControlRatio, accelF, decelF, turnF, airRelF,
     aRate: R.runKLs / accelF, dRate: R.runKLs / decelF, tRate: (2 * R.runKLs) / turnF, rRate: R.runKLs / airRelF };
@@ -2990,13 +3013,13 @@ async function t50(browser) {
     };
     T.set({ axisX: -0.3 }); T.adv(1);
     const flip = { facing: P().facing, dir: P().dir, gait: P().gait };
-    T.adv(19); T.set(); T.adv(60);
+    T.adv(19); T.set(); T.adv(60 * __K);
     const kept = { facing: P().facing, dir: P().dir, vx: P().vx, gait: P().gait, x: P().x };
-    T.adv(60);
+    T.adv(60 * __K);
     const kept2 = { x: P().x, facing: P().facing };
     T.set({ right: true }); T.adv(1);
     const back = { facing: P().facing, dir: P().dir };
-    T.set(); T.adv(30);
+    T.set(); T.adv(30 * __K);
     return { a, idle, flip, kept, kept2, back };
   });
   // The left edge: holding Left at the very start stops the brothers at the edge of the level (half the body width).
@@ -3005,7 +3028,7 @@ async function t50(browser) {
     const T = __t; const P = () => BB.state().player;
     T.adv(2);
     const x0 = P().x;
-    T.set({ left: true }); T.adv(40);
+    T.set({ left: true }); T.adv(40 * __K);
     return { x0, x: P().x, vx: P().vx, bw: BB.state().player.width };
   });
   return checkAll([
@@ -3028,44 +3051,44 @@ async function t51(browser) {
     const T = __t;
     const P = () => BB.state().player;
     const out = {};
-    T.adv(5);
+    T.adv(5 * __K);
     const x0 = P().x;
     T.set({ right: true });
     out.accel = []; for (let i = 0; i < 12; i++) { T.adv(1); out.accel.push([P().vx, P().x - x0]); }
     const xr = P().x;
     T.set();
     out.stop = []; for (let i = 0; i < 8; i++) { T.adv(1); out.stop.push([P().vx, P().x - xr]); }
-    T.adv(10);
-    T.set({ right: true }); T.adv(12);
+    T.adv(10 * __K);
+    T.set({ right: true }); T.adv(12 * __K);
     const xt = P().x;
     T.set({ left: true });
-    out.turn = []; for (let i = 0; i < 10; i++) { T.adv(1); out.turn.push([P().vx, P().x - xt, P().facing]); }
-    T.set(); T.adv(10);
+    out.turn = []; for (let i = 0; i < 16; i++) { T.adv(1); out.turn.push([P().vx, P().x - xt, P().facing]); }
+    T.set(); T.adv(10 * __K);
     T.set({ axisX: 0.3 });
     out.walk = []; for (let i = 0; i < 6; i++) { T.adv(1); out.walk.push(P().vx); }
-    T.set({ right: true }); T.adv(10);
+    T.set({ right: true }); T.adv(10 * __K);
     T.set({ axisX: 0.3 });
     out.down = []; for (let i = 0; i < 5; i++) { T.adv(1); out.down.push(P().vx); }
     // Air control: a standing jump, then Right held in the air.
     T.start({ startX: 30, stand: true }); T.adv(2);
-    T.set({ jump: true }); T.adv(12); T.set(); T.adv(2);
+    T.set({ jump: true }); T.adv(12 * __K); T.set(); T.adv(2);
     T.set({ right: true });
     out.air = []; for (let i = 0; i < 6; i++) { T.adv(1); out.air.push([P().vx, P().grounded]); }
     // Letting go in the air, and turning in the air, both from a running jump.
     T.start({ startX: 30, stand: true }); T.adv(2);
-    T.set({ right: true }); T.adv(10);
-    T.set({ right: true, jump: true }); T.adv(3); T.set({ right: true }); T.adv(1);
+    T.set({ right: true }); T.adv(10 * __K);
+    T.set({ right: true, jump: true }); T.adv(3 * __K); T.set({ right: true }); T.adv(1);
     out.preRel = [P().vx, P().grounded];
     T.set();
     out.rel = []; for (let i = 0; i < 6; i++) { T.adv(1); out.rel.push([P().vx, P().grounded]); }
     T.start({ startX: 30, stand: true }); T.adv(2);
-    T.set({ right: true }); T.adv(10);
-    T.set({ right: true, jump: true }); T.adv(3); T.set({ right: true }); T.adv(1);
+    T.set({ right: true }); T.adv(10 * __K);
+    T.set({ right: true, jump: true }); T.adv(3 * __K); T.set({ right: true }); T.adv(1);
     T.set({ left: true });
     out.airTurn = []; for (let i = 0; i < 4; i++) { T.adv(1); out.airTurn.push([P().vx, P().grounded]); }
     return out;
   });
-  const tol = 0.002, DT = 1 / 60;
+  const tol = 0.002;   // DT is the module's 1 / HZ
   const seqOk = (got, want) => got.every((v, i) => Math.abs(v - want[i]) <= tol);
   const ks = (n) => Array.from({ length: n }, (_, i) => i + 1);
   // Accelerate: vx_k = min(RUN, k * aRate); the step that reaches RUN is accelF; the distance then is RUN * accelF * DT / 2.
@@ -3078,7 +3101,7 @@ async function t51(browser) {
   const stopAt = r.stop.findIndex((v) => v[0] === 0) + 1;
   const wantStopDist = (N.RUN * N.decelF * DT) / 2;
   // Turn: RUN to -RUN in turnF steps at tRate; the overrun is the furthest forward point of the reversal.
-  const wantTurn = ks(10).map((k) => Math.max(-N.RUN, N.RUN - k * N.tRate));
+  const wantTurn = ks(16).map((k) => Math.max(-N.RUN, N.RUN - k * N.tRate));
   const turnAt = r.turn.findIndex((v) => v[0] <= -N.RUN + 0.001) + 1;
   let overrun = 0; for (let k = 0; k <= N.turnF; k++) overrun = Math.max(overrun, DT * (k * N.RUN - (N.tRate * k * k) / 2));
   const gotOver = Math.max(...r.turn.map((v) => v[1]));
@@ -3091,7 +3114,7 @@ async function t51(browser) {
   const wantAirTurn = ks(4).map((k) => Math.max(-N.RUN, N.RUN - k * N.tRate * N.air));
   return checkAll([
     { ok: seqOk(r.accel.map((v) => v[0]), wantAcc) && topAt === N.accelF, msg: `time to top speed: ${topAt} steps = groundAccelS ${TU.run.groundAccelS} s rounded to ${N.accelF} steps; vx ${r.accel.slice(0, N.accelF + 1).map((v) => v[0]).join(', ')}` },
-    { ok: near(distAcc, wantDistAcc, 0.003), msg: `distance to top speed ${distAcc.toFixed(3)} KL (want RUN x ${N.accelF} steps / 60 / 2 = ${wantDistAcc.toFixed(3)})` },
+    { ok: near(distAcc, wantDistAcc, 0.003), msg: `distance to top speed ${distAcc.toFixed(3)} KL (want RUN x ${N.accelF} steps / ${HZ} / 2 = ${wantDistAcc.toFixed(3)})` },
     { ok: seqOk(r.stop.map((v) => v[0]), wantStop) && stopAt === N.decelF && near(r.stop[7][1], wantStopDist, 0.003), msg: `stop: zero after ${stopAt} steps (groundDecelS ${TU.run.groundDecelS} s = ${N.decelF}), stop distance ${r.stop[7][1].toFixed(3)} KL (want ${wantStopDist.toFixed(3)})` },
     { ok: r.turn[0][2] === 'left' && seqOk(r.turn.map((v) => v[0]), wantTurn) && turnAt === N.turnF, msg: `turn-around: facing left on step 1, from ${N.RUN} to ${-N.RUN} in ${turnAt} steps (turnS ${TU.run.turnS} s = ${N.turnF}); vx ${r.turn.slice(0, N.turnF).map((v) => v[0]).join(', ')}` },
     { ok: near(gotOver, overrun, 0.003), msg: `the turn carries the brothers ${gotOver.toFixed(3)} KL past the press before they come back (want ${overrun.toFixed(3)})` },
@@ -3119,18 +3142,18 @@ async function t52(browser) {
     const P = () => BB.state().player;
     const rows = [];
     for (const a of vals) {
-      T.set(); T.adv(15);
-      T.set({ axisX: a }); T.adv(20);
+      T.set(); T.adv(15 * __K);
+      T.set({ axisX: a }); T.adv(20 * __K);
       const p = P();
       rows.push({ a, vx: p.vx, gait: p.gait, facing: p.facing, stick: p.stick });
     }
     // Digital Left and Right are a full stick.
     const dig = {};
-    T.set({ right: true }); T.adv(20); dig.right = { vx: P().vx, gait: P().gait, ax: BB.state().input.axisX };
-    T.set({ left: true }); T.adv(20); dig.left = { vx: P().vx, gait: P().gait, ax: BB.state().input.axisX, facing: P().facing };
-    T.set({ left: true, right: true }); T.adv(20); dig.both = { vx: P().vx, gait: P().gait, ax: BB.state().input.axisX };
-    T.set({ right: true, axisX: 0.3 }); T.adv(20); dig.mix = { vx: P().vx, gait: P().gait };
-    T.set(); T.adv(20);
+    T.set({ right: true }); T.adv(20 * __K); dig.right = { vx: P().vx, gait: P().gait, ax: BB.state().input.axisX };
+    T.set({ left: true }); T.adv(20 * __K); dig.left = { vx: P().vx, gait: P().gait, ax: BB.state().input.axisX, facing: P().facing };
+    T.set({ left: true, right: true }); T.adv(20 * __K); dig.both = { vx: P().vx, gait: P().gait, ax: BB.state().input.axisX };
+    T.set({ right: true, axisX: 0.3 }); T.adv(20 * __K); dig.mix = { vx: P().vx, gait: P().gait };
+    T.set(); T.adv(20 * __K);
     return { rows, dig };
   }, vals);
   // Hysteresis. Every run starts again at rest on the springboard runway and holds its figures for a fixed number of steps.
@@ -3143,7 +3166,7 @@ async function t52(browser) {
     // One run: feed fn(i) as axisX for n steps from rest at x 30, return the per-step rows.
     const go = (fn, n) => {
       T.start({ stand: true, startX: 30 });
-      T.set(); T.adv(10);
+      T.set(); T.adv(10 * __K);
       const rows = [];
       let prev = P().vx;
       for (let i = 0; i < n; i++) {
@@ -3187,9 +3210,9 @@ async function t52(browser) {
     // figure (0.45) stays a run. After a checkpoint restart (two hits on the wide hazard at x 170 to 182) and after a new start, the
     // same 0.45 from rest is a walk: the walk/run state is not carried over.
     const mid = (thr + thrRel) / 2;
-    const reachRun = () => { T.set({ axisX: thr + 0.05 }); T.adv(40); T.set({ axisX: mid }); T.adv(5); return P().gait; };
+    const reachRun = () => { T.set({ axisX: thr + 0.05 }); T.adv(40 * __K); T.set({ axisX: mid }); T.adv(5 * __K); return P().gait; };
     T.start({ stand: true, startX: 150 });
-    T.set(); T.adv(10);
+    T.set(); T.adv(10 * __K);
     const stays = reachRun();
     const vxBefore = P().vx;
     const n0 = BB.events.length;
@@ -3251,7 +3274,7 @@ async function t53(browser) {
     const P = () => BB.state().player;
     const row = () => ({ x: P().x, vx: P().vx, phase: P().headbutt.phase, facing: P().facing });
     T.adv(2);
-    T.set({ left: true }); T.adv(4); T.set(); T.adv(30);
+    T.set({ left: true }); T.adv(4 * __K); T.set(); T.adv(30 * __K);
     const x0 = P().x;
     const facingBefore = P().facing;
     T.set({ special: true }); T.adv(1);
@@ -3261,7 +3284,7 @@ async function t53(browser) {
     return { x0, facingBefore, rows };
   });
   const lunge = r.rows.filter((s) => s.phase === 'lunge');
-  const wantDist = (TU.hb.speedKLs * TU.hb.activeFrames) / 60;
+  const wantDist = (TU.hb.speedKLs * TU.hb.activeFrames) / HZ;
   const lastLunge = lunge[lunge.length - 1];
   const during = r.rows.filter((s) => s.phase !== 'none');
   const after = r.rows[r.rows.length - 1];
@@ -3275,7 +3298,7 @@ async function t53(browser) {
     T.adv(2);
     T.set({ left: true });
     for (let i = 0; i < 600 && BB.state().player.x > 102.4 + w / 2 + 0.8; i++) T.adv(1);
-    T.set(); T.adv(20);
+    T.set(); T.adv(20 * __K);
     const before = dish(BB.state());
     const facing = BB.state().player.facing;
     const n0 = BB.events.length;
@@ -3288,7 +3311,7 @@ async function t53(browser) {
     }
     return { before, last, facing, minGap, x: BB.state().player.x, w, shoves: T.ev('shove', n0).map((e) => e.data), bonks: T.ev('headbutt-bonk', n0).length, smashes: T.ev('smash', n0).length };
   });
-  const shoveWant = (TU.hb.shoveKLs / 60) * (TU.hb.shoveFrames + 1) / 2;
+  const shoveWant = (TU.hb.shoveKLs / HZ) * (TU.hb.shoveFrames + 1) / 2;
   // Throws on Level 1 (matchbox mb3 at x 240; Level 1 has no Headbutt, so a plain Level 1 start is the throw rig).
   const g1 = await newGame(browser, { opts: { startX: 236 } });
   const th = await g1.page.evaluate(({ NONE }) => {
@@ -3330,7 +3353,7 @@ async function t53(browser) {
   const lockF = Math.round(TU.throw.rescoopLockS * 60);
   return checkAll([
     { ok: r.facingBefore === 'left' && lunge.length === TU.hb.activeFrames && lunge.every((s) => near(s.vx, -TU.hb.speedKLs, 0.01)), msg: `facing ${r.facingBefore}: Special lunges left, ${lunge.length} lunge steps at vx -${TU.hb.speedKLs} (want activeFrames ${TU.hb.activeFrames})` },
-    { ok: near(lastLunge.x - r.x0, -wantDist, 0.005), msg: `left lunge distance ${(lastLunge.x - r.x0).toFixed(4)} KL (want -speedKLs ${TU.hb.speedKLs} x ${TU.hb.activeFrames} / 60 = -${wantDist.toFixed(4)})` },
+    { ok: near(lastLunge.x - r.x0, -wantDist, 0.005), msg: `left lunge distance ${(lastLunge.x - r.x0).toFixed(4)} KL (want -speedKLs ${TU.hb.speedKLs} x ${TU.hb.activeFrames} / ${HZ} = -${wantDist.toFixed(4)})` },
     { ok: during.every((s) => s.facing === 'left') && after.facing === 'right', msg: `Right held through the lunge and recover does not turn him round (facing left on all ${during.length} steps of the move); the facing follows the stick once it is over (${after.facing})` },
     { ok: sl.facing === 'left' && sl.shoves.length === 1 && sl.shoves[0].id === 'dish1' && sl.bonks === 0 && sl.smashes === 0 && sl.before && sl.last && near(sl.last.x - sl.before.x, -shoveWant, 0.01), msg: `facing ${sl.facing}: the left Headbutt shoves the dish ${sl.before && sl.last ? (sl.last.x - sl.before.x).toFixed(3) : 'n/a'} KL (want -${shoveWant.toFixed(3)}: shoveKLs ${TU.hb.shoveKLs} slowing to 0 over ${TU.hb.shoveFrames} steps, away from the brothers); ${sl.shoves.length} shove, ${sl.bonks} bonk, ${sl.smashes} smash` },
     { ok: sl.minGap >= -0.001 && sl.minGap <= 0.05, msg: `the head caught the dish up (closest gap ${sl.minGap.toFixed(3)} KL, want within 0.05 of touching) and was held at its right edge, never past it (never below -0.001); the dish keeps sliding after the lunge, so they end ${(sl.x - sl.w / 2 - (sl.last.x + sl.last.w)).toFixed(3)} KL apart` },
@@ -3363,7 +3386,7 @@ async function t54(browser) {
   const { page, errors } = await new99(browser, { cfg: { stand: true, startX: 60 } });
   const TU = await moveTuningOf(page);
   const C = TU.camera, W = TU.physics.viewWidthKL;
-  const holdF = Math.round(C.turnHoldS * 60), panF = Math.round(C.turnPanS * 60);
+  const holdF = Math.round(C.turnHoldS * HZ), panF = Math.round(C.turnPanS * HZ);
   const leadR = 1 - C.leadAheadFrac, leadL = C.leadAheadFrac;
   const r = await page.evaluate(() => {
     const T = __t;
@@ -3371,19 +3394,19 @@ async function t54(browser) {
     const out = {};
     T.adv(2);
     out.start = Object.assign({}, Cm(), { off: P().x - Cm().x });
-    T.set({ right: true }); T.adv(60);
+    T.set({ right: true }); T.adv(60 * __K);
     out.runR = Object.assign({}, Cm(), { off: P().x - Cm().x });
     // A quick tap the other way (under turnHoldS) and back: the frame does not move.
     const tap = [];
     T.set({ left: true }); for (let i = 0; i < 6; i++) { T.adv(1); tap.push([Cm().lead, Cm().facing]); }
-    T.set({ right: true }); for (let i = 0; i < 40; i++) { T.adv(1); tap.push([Cm().lead, Cm().facing]); }
+    T.set({ right: true }); for (let i = 0; i < 40 * __K; i++) { T.adv(1); tap.push([Cm().lead, Cm().facing]); }
     out.tap = tap;
     // Held left: the frame mirrors after the hold, then pans.
     T.set({ left: true });
-    const held = []; for (let i = 0; i < 100; i++) { T.adv(1); held.push([Cm().lead, Cm().facing, P().facing]); }
+    const held = []; for (let i = 0; i < 100 * __K; i++) { T.adv(1); held.push([Cm().lead, Cm().facing, P().facing]); }
     out.held = held;
     out.heldEnd = Object.assign({}, Cm(), { off: P().x - Cm().x });
-    T.set(); T.adv(90);
+    T.set(); T.adv(90 * __K);
     out.stand = Object.assign({}, Cm(), { off: P().x - Cm().x });
     return out;
   });
@@ -3408,10 +3431,10 @@ async function t54(browser) {
     const out = {};
     T.adv(2);
     out.before = { lead: Cm().lead, active: BB.state().hush.active };
-    T.set({ right: true }); T.adv(150);
+    T.set({ right: true }); T.adv(150 * __K);
     out.right = { lead: Cm().lead, aheadKL: Cm().aheadKL, active: BB.state().hush.active, facing: Cm().facing };
     T.set({ left: true });
-    const l = []; for (let i = 0; i < 40; i++) { T.adv(1); l.push([Cm().lead, Cm().facing, BB.state().hush.gap]); }
+    const l = []; for (let i = 0; i < 40 * __K; i++) { T.adv(1); l.push([Cm().lead, Cm().facing, BB.state().hush.gap]); }
     out.left = l;
     return out;
   });
@@ -3435,26 +3458,26 @@ async function t55(browser) {
     // Standing: the gap closes at creepKLs until contact.
     T.adv(2);
     out.g0 = Hu().gap;
-    T.adv(118); out.g2 = Hu().gap;
+    T.adv(118); out.g2 = Hu().gap;   // 118 real steps
     const n0 = BB.events.length;
     let hitT = -1;
-    for (let i = 0; i < 1200 && hitT < 0; i++) { T.adv(1); const h = BB.events.slice(n0).find((e) => e.type === 'hit'); if (h) hitT = h.t; }
+    for (let i = 0; i < 1200 * __K && hitT < 0; i++) { T.adv(1); const h = BB.events.slice(n0).find((e) => e.type === 'hit'); if (h) hitT = h.t; }
     out.hitT = hitT; out.activeBefore = Hu().active;
     // Moving away on the leash: running and walking keep the gap at maxBehindKL, never more.
     for (const mode of ['run', 'walk']) {
       T.start({ startX: 20, stand: true }); T.adv(2);
       T.set(mode === 'run' ? { right: true } : { axisX: 0.3 });
-      let max = 0; for (let i = 0; i < 480; i++) { T.adv(1); max = Math.max(max, Hu().gap); }
+      let max = 0; for (let i = 0; i < 480 * __K; i++) { T.adv(1); max = Math.max(max, Hu().gap); }
       out[mode] = { max, end: Hu().gap, x: P().x };
-      T.set(); T.adv(180);
+      T.set(); T.adv(180 * __K);
       out[mode].after3s = Hu().gap;
     }
     return out;
   });
   const wantHit = (H.startBehindKL - BW / 2) / H.creepKLs;
   const items = [
-    { ok: near(r.g0, H.startBehindKL - H.creepKLs * 2 / 60, 0.01), msg: `start gap ${r.g0} KL (startBehindKL ${H.startBehindKL}, less two steps of creep)` },
-    { ok: near(r.g0 - r.g2, H.creepKLs * 118 / 60, 0.01), msg: `standing still the gap closes ${(r.g0 - r.g2).toFixed(3)} KL in 118 steps (creepKLs ${H.creepKLs}: ${(H.creepKLs * 118 / 60).toFixed(3)})` },
+    { ok: near(r.g0, H.startBehindKL - H.creepKLs * 2 / HZ, 0.01), msg: `start gap ${r.g0} KL (startBehindKL ${H.startBehindKL}, less two steps of creep)` },
+    { ok: near(r.g0 - r.g2, H.creepKLs * 118 / HZ, 0.01), msg: `standing still the gap closes ${(r.g0 - r.g2).toFixed(3)} KL in 118 steps (creepKLs ${H.creepKLs}: ${(H.creepKLs * 118 / HZ).toFixed(3)})` },
     { ok: r.hitT > 0 && near(r.hitT, wantHit, 0.06) && r.activeBefore === false, msg: `standing still the Hush reaches the brothers at t ${r.hitT} s (want (${H.startBehindKL} - ${BW / 2}) / ${H.creepKLs} = ${wantHit.toFixed(2)} s), with no chase active` },
   ];
   for (const mode of ['run', 'walk']) {
@@ -3470,11 +3493,11 @@ async function t55(browser) {
       T.set(mode === 'run' ? { right: true } : (mode === 'walk' ? { axisX: 0.3 } : {}));
       const out = { gapAtStart: null, startStep: -1, hitStep: -1, gaps: [], light: null };
       const n0 = BB.events.length;
-      for (let i = 1; i <= 1500; i++) {
+      for (let i = 1; i <= 1500 * __K; i++) {
         T.adv(1);
         const s = BB.state();
         if (out.startStep < 0 && s.hush.active) { out.startStep = i; out.gapAtStart = s.hush.gap; }
-        if (out.startStep > 0 && (i - out.startStep) % 60 === 0) out.gaps.push(s.hush.gap);
+        if (out.startStep > 0 && (i - out.startStep) % __HZ === 0) out.gaps.push(s.hush.gap);
         if (!out.light) { const c = BB.events.slice(n0).find((e) => e.type === 'checkpoint'); if (c) out.light = { step: i, x: c.data.x, hushX: s.hush.x, playerX: s.player.x, gap: s.hush.gap, slack: s.hush.slack }; }
         if (BB.events.slice(n0).some((e) => e.type === 'hit')) { out.hitStep = i; break; }
         if (mode === 'run' && out.light && i > out.light.step + 5) break;
@@ -3488,8 +3511,8 @@ async function t55(browser) {
   const runner = await chase('run', 120);
   const wantWalkHit = (H.chaseGapKL - BW / 2) / (H.chaseKLs - N.WALK);
   const wantStandHit = (H.chaseGapKL - BW / 2) / H.chaseKLs;
-  const walkHit = (walker.o.hitStep - walker.o.startStep) / 60;
-  const standHit = (stand.o.hitStep - stand.o.startStep) / 60;
+  const walkHit = (walker.o.hitStep - walker.o.startStep) / HZ;
+  const standHit = (stand.o.hitStep - stand.o.startStep) / HZ;
   items.push({ ok: near(walker.o.gapAtStart, H.chaseGapKL, 0.5) && walker.o.hitStep > 0 && near(walkHit, wantWalkHit, 0.2), msg: `marked chase: front ${walker.o.gapAtStart} KL behind at the start (chaseGapKL ${H.chaseGapKL}); a walker (${N.WALK}) is caught after ${walkHit.toFixed(2)} s (want (${H.chaseGapKL} - ${BW / 2}) / (${H.chaseKLs} - ${N.WALK}) = ${wantWalkHit.toFixed(2)} s)` });
   items.push({ ok: stand.o.hitStep > 0 && near(standHit, wantStandHit, 0.1), msg: `standing in the chase: caught after ${standHit.toFixed(2)} s (want ${wantStandHit.toFixed(2)} s at chaseKLs ${H.chaseKLs})` });
   const grow = (N.RUN - H.chaseKLs);
@@ -3514,12 +3537,12 @@ async function t55(browser) {
     const T = __t;
     const Hu = () => BB.state().hush;
     T.fill(3);
-    T.adv(5);
+    T.adv(5 * __K);
     const before = Hu();
     const n0 = BB.events.length;
     T.press({ purr: true });
     const after = Hu();
-    T.adv(100);
+    T.adv(100 * __K);
     return { before, after, later: Hu(), dashes: T.ev('purr-dash', n0).length };
   });
   const push = TU.pu.hushPushKL;
@@ -3531,9 +3554,9 @@ async function t55(browser) {
     BB.options({ pauseHush: true });
     T.adv(2);
     const a = BB.state().hush.x;
-    T.adv(600);
+    T.adv(600 * __K);
     const stood = BB.state().hush.x;
-    T.set({ right: true }); T.adv(300);
+    T.set({ right: true }); T.adv(300 * __K);
     return { a, stood, moved: BB.state().hush.x, gap: BB.state().hush.gap, hits: BB.state().hits };
   });
   items.push({ ok: pr.a === pr.stood && pr.stood === pr.moved && pr.hits === 0, msg: `Pause Hush: the front stays at ${pr.a} through 10 s of standing and 5 s of running (${pr.moved}), gap ${pr.gap}, ${pr.hits} hits` });
@@ -3551,12 +3574,12 @@ async function t56(browser) {
       const P = () => BB.state().player;
       const snap = (name) => { const s = BB.state(); return { name, x: s.player.x, vx: s.player.vx, gap: s.hush.gap, hushX: s.hush.x, t: s.t, facing: s.player.facing, gait: s.player.gait, lead: s.camera.lead }; };
       const phases = [];
-      T.adv(60); phases.push(snap('stand'));
-      T.set({ right: true }); T.adv(60); phases.push(snap('run'));
-      T.set(); T.adv(30); phases.push(snap('stop'));
-      T.set({ axisX: 0.3 }); T.adv(60); phases.push(snap('walk'));
-      T.set({ left: true }); T.adv(30); phases.push(snap('turn'));
-      T.set(); T.adv(60); phases.push(snap('stand again'));
+      T.adv(60 * __K); phases.push(snap('stand'));
+      T.set({ right: true }); T.adv(60 * __K); phases.push(snap('run'));
+      T.set(); T.adv(30 * __K); phases.push(snap('stop'));
+      T.set({ axisX: 0.3 }); T.adv(60 * __K); phases.push(snap('walk'));
+      T.set({ left: true }); T.adv(30 * __K); phases.push(snap('turn'));
+      T.set(); T.adv(60 * __K); phases.push(snap('stand again'));
       return { phases, opt: BB.options().gameSpeed };
     });
     return { o, errors: g.errors };
@@ -3590,7 +3613,7 @@ async function t57(browser) {
     out.bodyClass = document.body.className + ' ' + document.documentElement.className;
     BB.start(1, {});                                    // a real (not test) start with that save
     BB.setInput({ right: true });
-    BB.advance(60);
+    BB.advance(window.__HZ);
     out.run = { vx: BB.state().player.vx, x: BB.state().player.x, screen: BB.state().screen };
     return out;
   });
@@ -3634,8 +3657,8 @@ async function t58(browser) {
             BB.options({ leftHanded: lefty, pauseHush: frame === 'chase' });   // Pause Hush: the front stays put while the camera settles
             T.start({ stand: true, startX: frame === 'chase' ? 130 : 40 });
             T.adv(2);
-            if (facing === 'left') { T.set({ left: true }); T.adv(4); T.set(); }
-            T.adv(150);                                    // the lead mirrors after turnHoldS and pans over turnPanS: settled long before this
+            if (facing === 'left') { T.set({ left: true }); T.adv(4 * __K); T.set(); }
+            T.adv(150 * __K);                                    // the lead mirrors after turnHoldS and pans over turnPanS: settled long before this
             const s = BB.state();
             const btn = {};
             for (const id of ['jump', 'special', 'throw', 'swap', 'purr', 'pause']) {

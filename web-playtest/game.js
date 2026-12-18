@@ -2732,7 +2732,11 @@
     // or the live loop (SPEC, Test hook). Replay starts from the current run.
     replayInputs: function (log) {
       if (!log || !log.steps || !S) return stateObj();
-      replay = { steps: log.steps };
+      // A log recorded at another rate (log.fps) is held step for step: each entry covers FPS / log.fps fixed steps, so
+      // a press lasts as long in seconds as it did when it was recorded.
+      var steps = log.steps, rep = log.fps && log.fps !== FPS ? Math.max(1, Math.round(FPS / log.fps)) : 1;
+      if (rep > 1) { steps = []; for (var ri = 0; ri < log.steps.length; ri++) for (var rj = 0; rj < rep; rj++) steps.push(log.steps[ri]); }
+      replay = { steps: steps };
       replayIdx = 0;
       acc = 0;
       return stateObj();
