@@ -4095,6 +4095,33 @@ async function t91(browser) {
   return checkAll(items);
 }
 
+// 92. The Cogs panel on a short view (V3d, tuning hud). At 844x390 the panel's bottom is at or above hud.short.maxBottomPx (68 CSS px),
+// above the Level 1 rolling-lid band (top 3.6 KL) and above the top of the three flour discs (3.8 KL) in the Old Sack fight, and the
+// ribbon count and the Purr pips both sit inside it. At 1280x600 the layout is the original: y 2 to 94 with the Purr row.
+async function t92(browser) {
+  const items = [];
+  const HU = TUNING_JSON.hud;
+  for (const [w, h] of [[1280, 600], [844, 390], [667, 375]]) {
+    const { page, errors } = await newGame(browser, { start: false, viewport: { width: w, height: h } });
+    const r = await page.evaluate(async () => {
+      BB.start(1, { testMode: true, startX: 331 }); BB.advance(10); BB.givePips(3);
+      await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+      const s = BB.state(), c = s.camera;
+      const sy = (kl) => innerHeight - (kl - c.bottom) * innerHeight / c.viewH;   // CSS px from the top for a world height
+      return { hud: s.layout.rects.hud, lidTop: sy(BB.ent('lid').y1), discTop: sy(3.8), W: innerWidth, H: innerHeight };
+    });
+    const hb = r.hud.y + r.hud.h;
+    if (h < HU.shortViewBelowPx) {
+      items.push({ ok: r.hud.short && hb <= HU.short.maxBottomPx && hb <= r.lidTop && hb <= r.discTop && r.hud.x >= 0 && r.hud.x + r.hud.w <= w,
+        msg: `${w}x${h}: short layout, panel y ${r.hud.y} to ${hb} (max ${HU.short.maxBottomPx}), lid band top at ${r.lidTop.toFixed(1)}, flour discs top at ${r.discTop.toFixed(1)}, x ${Math.round(r.hud.x)} to ${Math.round(r.hud.x + r.hud.w)} of ${w}` });
+    } else {
+      items.push({ ok: !r.hud.short && r.hud.y === 2 && r.hud.h === 92, msg: `${w}x${h}: the original layout, panel y ${r.hud.y} to ${hb} (want 2 to 94)` });
+    }
+    items.push(noErrors(errors));
+  }
+  return checkAll(items);
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -4176,6 +4203,7 @@ const TESTS = [
   { n: 89, name: "Level 1 spice-rack ribbon r3: counted (3 in all) but hidden and gated, so out of first-play reach; the route takes two", run: t89 },
   { n: 90, name: "Level 1 Old Sack turn: no dune above half health; at 375 of 750 it rises; 1.2 s on it costs a bell; it goes when he is down", run: t90 },
   { n: 91, name: "Title card (V3d): the Pocket labels fit their boxes at 1280x600 and 844x390", run: t91 },
+  { n: 92, name: "Cogs panel on a short view: bottom at or above 68 px, clear of the lid band and the flour discs; 1280x600 unchanged", run: t92 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;

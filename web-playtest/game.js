@@ -1967,6 +1967,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   function layoutCopy() {
     var r = { cardLabels: LAY.cardLabels.map(cloneObj), rects: {} };
     for (var k in LAY.rects) r.rects[k] = cloneObj(LAY.rects[k]);
+    if (S && S.screen !== 'title') { var hl = hudLayout(); r.rects.hud = { x: hl.x, y: hl.top, w: hl.w, h: hl.h, short: hl.short }; }   // the Cogs panel, always live
     return r;
   }
 
@@ -2533,16 +2534,31 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     g.textAlign = 'left';
   }
 
+  // The Cogs panel's frame in CSS px: top centre, clear of the swap and pause corners in both handednesses. A view shorter than
+  // tuning hud.shortViewBelowPx takes the short layout (tuning hud.short) so the panel ends above the Level 1 lid band and bells.
+  function hudLayout() {
+    var k = view.dpr, W = view.w / k, H = view.h / k, purr = !!(S && S.moves.purr), HU = TU.hud;
+    var lay = { purr: purr, short: H < HU.shortViewBelowPx };
+    if (lay.short) {
+      var SH = HU.short;
+      lay.bw = Math.min(SH.widthMaxPx, W * SH.widthFrac); lay.by = SH.textTopPx; lay.top = SH.topPx; lay.h = SH.heightPx;
+    } else {
+      lay.bw = Math.min(200, W * 0.3); lay.by = 8; lay.top = 2; lay.h = purr ? 92 : 68;   // the Purr meter row is left out where the level has no Purr Dash
+    }
+    lay.bx = Math.round((W - lay.bw) / 2);
+    lay.x = lay.bx - 8; lay.w = lay.bw + 16; lay.bottom = lay.top + lay.h;
+    return lay;
+  }
+
   function drawHud() {
     if (!S || S.screen === 'title') return;
     // Laid out in CSS pixels and scaled by the device pixel ratio, so the text is the same size on every phone.
-    // Top centre: clear of the swap and pause corners in both handednesses.
     var k = view.dpr, W = view.w / k;
-    var bw = Math.min(200, W * 0.3), bx = Math.round((W - bw) / 2), by = 8;
+    var hl = hudLayout(), SH = TU.hud.short, bw = hl.bw, bx = hl.bx, by = hl.by;
     g.save();
     g.setTransform(k, 0, 0, k, 0, 0);
     g.fillStyle = 'rgba(31,42,77,0.9)';
-    g.fillRect(bx - 8, by - 6, bw + 16, S.moves.purr ? 92 : 68);   // the Purr meter row is left out where the level has no Purr Dash
+    g.fillRect(hl.x, hl.top, hl.w, hl.h);
     g.fillStyle = '#fff6e0';
     g.font = 'bold 18px Trebuchet MS, sans-serif';
     g.textBaseline = 'top';
@@ -2550,26 +2566,34 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     drawTxt('hud.cogs', bx, by);
     drawCount(S.cogs, S.cogTotal, bx + bw, by);
     var frac = S.cogTotal ? S.cogs / S.cogTotal : 0;
-    g.fillStyle = '#2c3e6b'; g.fillRect(bx, by + 26, bw, 12);
-    g.fillStyle = '#d9a441'; g.fillRect(bx, by + 26, bw * clamp(frac, 0, 1), 12);
-    g.strokeStyle = '#1c1a2b'; g.lineWidth = 2; g.strokeRect(bx, by + 26, bw, 12);
+    var barY = hl.short ? by + SH.barDyPx : by + 26, barH = hl.short ? SH.barHeightPx : 12;
+    g.fillStyle = '#2c3e6b'; g.fillRect(bx, barY, bw, barH);
+    g.fillStyle = '#d9a441'; g.fillRect(bx, barY, bw * clamp(frac, 0, 1), barH);
+    g.strokeStyle = '#1c1a2b'; g.lineWidth = 2; g.strokeRect(bx, barY, bw, barH);
     // ribbons as slots: lit when found, ink-blue when not
+    var rPitch = hl.short ? SH.ribbonPitchPx : 30, rowY = hl.short ? by + SH.rowDyPx : by + 52;
     for (var r = 0; r < RIBBONS; r++) {
-      var rx = bx + r * 30 + 12, ry = by + 52;
+      var rx = bx + r * rPitch + 12, ry = rowY;
       g.fillStyle = r < S.ribbons ? '#ff7a6b' : '#2c3e6b';
       g.strokeStyle = '#1c1a2b'; g.lineWidth = 2;
       g.beginPath(); g.moveTo(rx - 9, ry - 6); g.lineTo(rx + 9, ry - 6); g.lineTo(rx + 5, ry); g.lineTo(rx + 9, ry + 6);
       g.lineTo(rx - 9, ry + 6); g.lineTo(rx - 5, ry); g.closePath(); g.fill(); g.stroke();
     }
     g.fillStyle = '#fff6e0';   // the slot loop leaves the unlit colour set; the count is cream
-    drawCount(S.ribbons, S.ribbonTotal, bx + bw, by + 40);
-    if (S.moves.purr) drawPurrMeter(bx, by + 74, bw);
+    drawCount(S.ribbons, S.ribbonTotal, hl.short ? bx + SH.ribbonCountRightPx : bx + bw, hl.short ? by + SH.countDyPx : by + 40);
+    if (S.moves.purr) {
+      if (hl.short) {
+        // beside the ribbons: the pips close up on a narrow panel, leaving at least purrBarMinPx for the dash bar
+        var pl = SH.purrLeftPx, pw = bw - pl, pitch = Math.min(26, (pw - 12 - SH.purrBarMinPx) / PU_STEPS);
+        drawPurrMeter(bx + pl, rowY, pw, pitch);
+      } else drawPurrMeter(bx, by + 74, bw, 26);
+    }
     // sound captions (captions option): text from the catalog key, under the HUD
     if (O.captions && dom.captionText && S.frame < dom.captionUntil) {
       var txt = T(dom.captionText);
       g.font = 'bold 20px Trebuchet MS, sans-serif';
       g.textAlign = 'center';
-      var cw = g.measureText(txt).width + 24, cy = by + 94;
+      var cw = g.measureText(txt).width + 24, cy = hl.short ? hl.bottom + 8 : by + 94;
       g.fillStyle = 'rgba(20,32,74,0.85)';
       g.fillRect(W * 0.5 - cw / 2, cy, cw, 30);
       g.fillStyle = '#fff6e0';
@@ -2591,11 +2615,11 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
 
   // Purr meter: one pip per step (gold when banked, with an inner dot for a chain part-way to the next step), and during
   // a dash a bar that drains. No text: the pips and the bar are shapes. A full meter pulses (still under Reduce flashing).
-  function drawPurrMeter(x, y, w) {
+  function drawPurrMeter(x, y, w, pitch) {
     var p = S.purr, dashing = p.dashLeft > 0, full = p.banked >= PU_STEPS;
     g.strokeStyle = '#1c1a2b'; g.lineWidth = 2;
     for (var i = 0; i < PU_STEPS; i++) {
-      var cx = x + 12 + i * 26, on = dashing || i < p.banked;
+      var cx = x + 12 + i * pitch, on = dashing || i < p.banked;
       var pr = 8 + ((full && !dashing && !O.reduceFlashing && Math.floor(S.frame / (PU_AURA / 2)) % 2) ? 1.5 : 0);
       g.fillStyle = on ? '#ffd27a' : '#2c3e6b';
       g.beginPath(); g.arc(cx, y, pr, 0, Math.PI * 2); g.fill(); g.stroke();
@@ -2605,7 +2629,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       }
     }
     if (dashing) {
-      var bx0 = x + 12 + PU_STEPS * 26, bw0 = w - (bx0 - x);
+      var bx0 = x + 12 + PU_STEPS * pitch, bw0 = w - (bx0 - x);
       g.fillStyle = '#2c3e6b'; g.fillRect(bx0, y - 5, bw0, 10);
       g.fillStyle = '#ffd27a'; g.fillRect(bx0, y - 5, bw0 * clamp(p.dashLeft / PU_DASH_F, 0, 1), 10);
       g.strokeRect(bx0, y - 5, bw0, 10);
