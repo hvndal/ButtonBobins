@@ -3466,6 +3466,80 @@ async function t76(browser) {
   ]);
 }
 
+// 77. The stove: burners light 1, 2, 3 in turn and no other order, one at a time, each with a 0.8 s glow, a 2.4 s heat and a 0.3 s gap.
+async function t77(browser) {
+  const { page, errors } = await L3_PAGE(browser);
+  const r = await page.evaluate((P3HP) => {
+    const T = __l3, out = {};
+    BB.options({ extraHit: true });
+    T.start(312.5, 0); BB.poke('crackle', { hp: P3HP }); const n0 = BB.events.length;
+    for (let i = 0; i < 4 * __HZ && !T.evs('phase', n0).length; i++) BB.advance(1);
+    const rows = []; let prev = [0, 0, 0], maxLit = 0;
+    for (let i = 0; i < 26 * __HZ; i++) {
+      BB.advance(1);
+      const st = [1, 2, 3].map((k) => BB.ent('burn' + k).st);
+      maxLit = Math.max(maxLit, st.filter((v) => v > 0).length);
+      for (let k = 0; k < 3; k++) if (st[k] !== prev[k]) rows.push({ f: i, b: k + 1, from: prev[k], to: st[k] });
+      prev = st;
+    }
+    out.rows = rows; out.maxLit = maxLit; out.phase = T.evs('phase', n0).map((e) => e.data.phase);
+    out.events = T.evs('burner', n0).map((e) => e.data); out.restarts = T.evs('restart', n0).length;
+    return out;
+  }, P3HP);
+  const glows = r.rows.filter((x) => x.from === 0 && x.to === 1).map((x) => x.b);
+  const orderOk = glows.length >= 7 && glows.every((b, i) => b === (i % 3) + 1);
+  const glowLens = r.rows.filter((x) => x.from === 0 && x.to === 1).map((x) => r.rows.find((y) => y.b === x.b && y.f > x.f && y.from === 1).f - x.f);
+  const hotLens = r.rows.filter((x) => x.from === 1 && x.to === 2).map((x) => (r.rows.find((y) => y.b === x.b && y.f > x.f && y.from === 2) || { f: x.f }).f - x.f);
+  const gapLens = r.rows.filter((x) => x.from === 2 && x.to === 0).map((x) => { const nx = r.rows.find((y) => y.f > x.f && y.from === 0 && y.to === 1); return nx ? nx.f - x.f : 0; });
+  const LVT = CRK.lever;
+  const near = (a, want) => a.length > 0 && a.every((v) => Math.abs(v - want * HZ) <= 2);
+  const evOrder = r.events.filter((e) => e.stage === 'glow').map((e) => e.idx);
+  return checkAll([
+    { ok: r.phase.length === 1 && r.phase[0] === 3, msg: `the stove fight reaches phase 3 (The Lever)` },
+    { ok: orderOk, msg: `burners light in the order ${glows.join(',')} (1, 2, 3, then round again), ${glows.length} lightings in 26 s` },
+    { ok: r.maxLit === 1, msg: `never more than one burner lit at a time (${r.maxLit})` },
+    { ok: evOrder.length >= 7 && evOrder.every((b, i) => b === (i % 3) + 1), msg: `the burner events say the same: ${evOrder.join(',')}` },
+    { ok: near(glowLens, LVT.burnerGlowS) && near(hotLens.slice(0, -1), LVT.burnerOnS) && near(gapLens.slice(0, -1), LVT.burnerGapS), msg: `glow ${(glowLens[0] / HZ).toFixed(2)} s, hot ${(hotLens[0] / HZ).toFixed(2)} s, gap ${(gapLens[0] / HZ).toFixed(2)} s (want ${LVT.burnerGlowS}, ${LVT.burnerOnS}, ${LVT.burnerGapS})` },
+    noErrors(errors),
+  ]);
+}
+
+// 78. Butter: on a butter pat the ground speed-change rate drops to butter.rateMult, for speeding up and for slowing down, and is
+// back to normal off the pat.
+async function t78(browser) {
+  const { page, errors } = await L3_PAGE(browser);
+  const r = await page.evaluate(() => {
+    const T = __l3, out = {};
+    BB.options({ extraHit: true });
+    const P = () => BB.state().player;
+    const run = (x) => {
+      T.start(x, 0); const up = [];
+      T.set({ right: true }); for (let i = 0; i < 6; i++) { BB.advance(1); up.push(P().vx); }
+      for (let i = 0; i < 36; i++) BB.advance(1);
+      const v = P().vx; T.set(); const dn = [];
+      for (let i = 0; i < 4; i++) { BB.advance(1); dn.push(P().vx); }
+      return { up, v, dn, x: P().x, grounded: P().grounded };
+    };
+    out.plain = run(99.0); out.butter = run(103.0); out.second = run(109.0);
+    T.start(106.8, 0); T.set({ right: true }); out.off = []; for (let i = 0; i < 3; i++) { BB.advance(1); out.off.push(P().vx); }
+    out.pads = ['butterA', 'butterB'].map((id) => { const e = BB.ent(id); return { id, x0: e.x0, x1: e.x1 }; });
+    return out;
+  });
+  const BUT = CRK.butter.rateMult;
+  const dropOf = (o) => o.v - o.dn[0];
+  const ratioUp = r.butter.up.map((v, i) => v / r.plain.up[i]);
+  const ratioDn = dropOf(r.butter) / dropOf(r.plain);
+  const ratio2 = r.second.up.map((v, i) => v / r.plain.up[i]);
+  return checkAll([
+    { ok: r.plain.grounded && r.butter.grounded && r.plain.x < 102 && r.butter.x < 106.4, msg: `both runs stayed on their surface (plain to ${r.plain.x.toFixed(2)}, on the first pat to ${r.butter.x.toFixed(2)})` },
+    { ok: ratioUp.every((q) => Math.abs(q - BUT) < 0.005), msg: `speeding up on butter is ${ratioUp.map((q) => q.toFixed(3)).join(', ')} of the plain rate (want rateMult ${BUT}); first step ${r.butter.up[0].toFixed(3)} against ${r.plain.up[0].toFixed(3)} KL/s` },
+    { ok: Math.abs(ratioDn - BUT) < 0.005, msg: `slowing down on butter sheds ${dropOf(r.butter).toFixed(4)} KL/s a step against ${dropOf(r.plain).toFixed(4)}: ${ratioDn.toFixed(3)} of the plain rate` },
+    { ok: ratio2.every((q) => Math.abs(q - BUT) < 0.005), msg: `the second pat (x ${r.pads[1].x0} to ${r.pads[1].x1}) slicks it the same` },
+    { ok: Math.abs(r.off[0] - r.plain.up[0]) < 1e-6, msg: `off the pat (x 106.8) the first step is back to ${r.off[0].toFixed(3)} KL/s` },
+    noErrors(errors),
+  ]);
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -3532,6 +3606,8 @@ const TESTS = [
   { n: 74, name: "Level 3: a cube or an EX into a glowing slot jams it for 2 s; a flick or a Pepper shot does not (BB.givePips)", run: t74 },
   { n: 75, name: "Level 3: the Pepper sneeze fires once per phase, stalls him 1.2 s and cancels his next move", run: t75 },
   { n: 76, name: "Level 3: phase switches at 1,600 and 800 hp (2,400 x 0.6667 and 0.3333)", run: t76 },
+  { n: 77, name: "Level 3: the stove burners light 1, 2, 3 in that order and no other, one at a time", run: t77 },
+  { n: 78, name: "Level 3: butter cuts the ground speed-change rate to butter.rateMult (0.2), up and down", run: t78 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;
