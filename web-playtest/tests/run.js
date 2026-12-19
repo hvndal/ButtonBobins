@@ -3310,6 +3310,162 @@ async function t73(browser) {
   ]);
 }
 
+// ---------------------------------------------------------------------------------------------------------------------
+// Level 3 "Toast of the Town" and Ol' Crackle (V3b). Setup goes through BB.start(3, {testMode, startX}), BB.giveGun, BB.givePips and
+// BB.poke (SPEC, Test hook); the route test (80) and the tests that share its replay play the whole level from the recorded log.
+const L3_INIT = `(() => {
+  const NONE = { left: false, right: false, down: false, up: false, jump: false, special: false, throwBtn: false, swap: false, pause: false, purr: false, axisX: 0 };
+  const T = { NONE };
+  T.set = (o) => BB.setInput(Object.assign({}, NONE, o || {}));
+  T.start = (x, y) => { BB.start(3, { testMode: true, startX: x, startY: y }); T.set(); BB.advance(4); };
+  T.evs = (type, from) => BB.events.slice(from || 0).filter((e) => e.type === type);
+  T.world = (id) => BB.world().ents.find((e) => e.id === id);
+  T.glowing = () => { const c = BB.ent('crackle'); return [c.s0, c.s1, c.s2].some((s) => s === 1); };
+  window.__l3 = T;
+})();`;
+const CRK = TUNING_JSON.combat.crackle;
+const L3_PAGE = (browser) => newGame(browser, { start: false, init: L3_INIT });
+// Layout anchors (level3.js, window.BB_L3): the arena-1 start, the stove arena, the pit.
+const A1 = 205, A3 = 311.6, PIT0 = 322, BODY1 = 211.1, BODY3 = 318;
+const P2HP = Math.round(CRK.hp * CRK.phase2Frac), P3HP = Math.round(CRK.hp * CRK.phase3Frac);
+
+// 74. A jam: a sugar cube or an EX into a glowing slot jams it for 2 s; a flick or a Pepper shot does not. BB.givePips supplies the EX.
+async function t74(browser) {
+  const { page, errors } = await L3_PAGE(browser);
+  const r = await page.evaluate(() => {
+    const T = __l3, out = {};
+    const jams = (n0) => T.evs('jam', n0).map((e) => e.data);
+    const stalledSteps = () => { let n = 0; for (let i = 0; i < 400 && T.world('crackle').stalled; i++) { BB.advance(1); n++; } return n; };
+    BB.options({ extraHit: true });
+    // A: lift a cube, walk to 207.6 (a flat throw from further back drops under the slot band), throw at the first glow.
+    T.start(205.8, 0); const nA = BB.events.length;
+    T.set({ down: true, axisY: 1 }); for (let i = 0; i < 200 && !BB.state().held; i++) BB.advance(1);
+    out.held = BB.state().held; T.set({ right: true });
+    for (let i = 0; i < 400 && BB.state().player.x < 207.6; i++) BB.advance(1);
+    T.set();
+    for (let i = 0; i < 900 && !T.glowing(); i++) BB.advance(1);
+    const c0 = BB.ent('crackle'); out.glowBefore = [c0.s0, c0.s1, c0.s2]; out.jamsBefore = c0.jamN;
+    T.set({ throwBtn: true }); BB.advance(1); T.set();
+    for (let i = 0; i < 120 && !T.evs('jam', nA).length; i++) BB.advance(1);
+    out.cube = jams(nA); out.cubeStall = stalledSteps();
+    const c1 = BB.ent('crackle'); out.cubeSlotState = [c1.s0, c1.s1, c1.s2];
+    BB.advance(120);
+    out.cubeMortars = T.evs('mortar', nA).map((e) => e.data.slot);
+    // B: an EX (pepper cloud, two pips) fired in a jump close to him, at the first glow. A cloud from the floor is centred
+    // 0.57 KL up, under the 0.9 KL slot band; a jump lifts it into the band.
+    T.start(209.7, 0); BB.giveGun('pepper'); BB.givePips(2); const nB = BB.events.length;
+    let jumpF = -1;
+    for (let i = 0; i < 900; i++) {
+      if (jumpF < 0 && T.glowing()) { jumpF = i; T.set({ jump: true }); }
+      if (jumpF >= 0 && i === jumpF + 4) T.set({ jump: true });
+      BB.advance(1);
+      if (jumpF >= 0) { if (i === jumpF + 30) T.set({ throwBtn: true }); if (i === jumpF + 32) T.set(); if (i === jumpF + 40) T.set({ throwBtn: true }); if (i === jumpF + 42) T.set(); if (i > jumpF + 60) break; }
+    }
+    T.set();
+    out.ex = jams(nB); out.exEvents = T.evs('ex', nB).length; out.pipsAfter = BB.state().purr.banked;
+    // C and D: the flick and the Pepper Mill held down through a whole volley: they land, none of them jams.
+    for (const gun of ['flick', 'pepper']) {
+      T.start(209.6, 0); if (gun === 'pepper') BB.giveGun('pepper'); const n = BB.events.length;
+      for (let i = 0; i < 900 && !T.glowing(); i++) BB.advance(1);   // fire only once a slot glows, so the shots meet a glowing slot
+      T.set({ throwBtn: true });
+      let hitsInGlow = 0, seen = BB.events.length;
+      for (let i = 0; i < 3 * __HZ; i++) {
+        const g = T.glowing(); BB.advance(1);
+        for (; seen < BB.events.length; seen++) { const e = BB.events[seen]; if (g && e.type === 'damage' && e.data.id === 'crackle' && e.data.why === gun) hitsInGlow++; }
+      }
+      T.set();
+      out[gun] = { jams: jams(n).length, dmg: BB.events.slice(n).filter((e) => e.type === 'damage' && e.data.id === 'crackle' && e.data.why === gun).length, glows: T.evs('slot-glow', n).length, hitsInGlow };
+    }
+    // The hook is a no-op without test mode: a live start ignores it.
+    BB.start(3, { unlockAll: true }); out.liveLevel = BB.state().level.id; out.liveHook = BB.givePips(5); out.livePips = BB.state().purr.banked;
+    return out;
+  });
+  const slotsOpen = r.glowBefore.findIndex((s) => s === 1);
+  return checkAll([
+    { ok: !!r.held && r.held.id === 'cubeA1' && slotsOpen >= 0 && r.jamsBefore === 0, msg: `a cube is carried and a slot glows (slot ${slotsOpen}) with no jam yet` },
+    { ok: r.cube.length === 1 && r.cube[0].why === 'cube' && r.cube[0].slot === slotsOpen && r.cube[0].cancelled === true, msg: `a thrown cube into the glowing slot jams it: ${JSON.stringify(r.cube[0])}` },
+    { ok: Math.abs(r.cubeStall - CRK.jamS * HZ) <= 3 && r.cubeSlotState[slotsOpen] === 3, msg: `the jam stops him for ${(r.cubeStall / HZ).toFixed(2)} s (want jamS ${CRK.jamS}) and the slot stays jammed (state ${r.cubeSlotState[slotsOpen]})` },
+    { ok: !r.cubeMortars.includes(slotsOpen), msg: `the jammed slot never fires: mortars from slots ${JSON.stringify(r.cubeMortars)}` },
+    { ok: r.ex.length === 1 && r.ex[0].why === 'ex' && r.exEvents === 1 && r.pipsAfter === 1, msg: `an EX (1 of 2 pips spent, ${r.pipsAfter} left) into a glowing slot jams it: ${JSON.stringify(r.ex[0])}` },
+    { ok: r.flick.jams === 0 && r.flick.hitsInGlow >= 2 && r.flick.dmg >= 5, msg: `the flick lands ${r.flick.dmg} times (${r.flick.hitsInGlow} while a slot glowed) and jams nothing` },
+    { ok: r.pepper.jams === 0 && r.pepper.hitsInGlow >= 2 && r.pepper.dmg >= 5, msg: `the Pepper Mill lands ${r.pepper.dmg} pellets (${r.pepper.hitsInGlow} while a slot glowed) and jams nothing` },
+    { ok: r.liveLevel === 3 && r.liveHook === false && r.livePips === 0, msg: `BB.givePips is a no-op outside test mode: on a live Level 3 run it returned ${r.liveHook} and the meter stays at ${r.livePips}` },
+    noErrors(errors),
+  ]);
+}
+
+// 75. The Pepper Mill sneeze: once per phase however long the fire, it stalls him sneezeStallS, and it cancels his next move
+// (the volley in phases 1 and 2, the crumb tray in phase 3).
+async function t75(browser) {
+  const { page, errors } = await L3_PAGE(browser);
+  const r = await page.evaluate((P3HP) => {
+    const T = __l3, out = {};
+    BB.options({ extraHit: true });
+    const run = (label, x, patch, windowS) => {
+      T.start(x, 0); BB.giveGun('pepper'); if (patch) BB.poke('crackle', patch);
+      const n0 = BB.events.length;
+      BB.advance(2 * __HZ); T.set({ throwBtn: true });
+      let stall = 0, sneezeSeen = false, stallDone = false;
+      for (let i = 0; i < windowS * __HZ; i++) {
+        BB.advance(1);
+        if (T.evs('crackle-sneeze', n0).length) sneezeSeen = true;
+        if (sneezeSeen && !stallDone) { if (T.world('crackle').stalled) stall++; else stallDone = true; }
+      }
+      T.set();
+      const ev = (t) => T.evs(t, n0).map((e) => ({ t: e.t, ...e.data }));
+      out[label] = { sneeze: ev('crackle-sneeze'), skipped: ev('crackle-skipped'), volley: ev('volley'), restarts: T.evs('restart', n0).length,
+        pepperHits: BB.events.slice(n0).filter((e) => e.type === 'damage' && e.data.id === 'crackle' && e.data.why === 'pepper').length, stall };
+    };
+    run('p1', 209.6, null, 12);
+    run('p2', 316.2, null, 6);
+    run('p3', 316.2, { hp: P3HP }, 5);
+    return out;
+  }, P3HP);
+  const S1 = r.p1.sneeze, nominal2 = r.p1.volley[0].t + CRK.volley.everyS;
+  const skip1 = r.p1.skipped.find((e) => e.what === 'volley');
+  const nominalCount = Math.floor((12 - r.p1.volley[0].t) / CRK.volley.everyS) + 1;
+  return checkAll([
+    { ok: S1.length === 1 && S1[0].phase === 1 && r.p1.pepperHits >= 20 && r.p1.restarts === 0, msg: `phase 1: ${r.p1.pepperHits} pepper pellets landed in 10 s of fire, yet one sneeze (${S1.length}), none after` },
+    { ok: Math.abs(r.p1.stall - CRK.sneezeStallS * HZ) <= 3, msg: `the sneeze holds him ${(r.p1.stall / HZ).toFixed(2)} s (want sneezeStallS ${CRK.sneezeStallS})` },
+    { ok: !!skip1 && Math.abs(skip1.t - (nominal2 + CRK.sneezeStallS)) <= 0.1 && r.p1.volley.length === nominalCount - 1, msg: `his next volley is cancelled: crackle-skipped at ${skip1 && skip1.t.toFixed(2)} s (the volley due at ${nominal2.toFixed(2)} s plus the ${CRK.sneezeStallS} s stall), ${r.p1.volley.length} volleys in 12 s where ${nominalCount} would fall` },
+    { ok: r.p2.sneeze.length === 1 && r.p2.sneeze[0].phase === 2 && r.p2.skipped.some((e) => e.what === 'volley') && r.p2.pepperHits >= 10, msg: `phase 2 has its own sneeze (${r.p2.sneeze.length}, phase ${r.p2.sneeze[0] && r.p2.sneeze[0].phase}) and the next volley is cancelled too` },
+    { ok: r.p3.sneeze.length === 1 && r.p3.sneeze[0].phase === 3 && r.p3.skipped.some((e) => e.what === 'tray'), msg: `phase 3 has its own sneeze (${r.p3.sneeze.length}) and it cancels the crumb tray's first rise (crackle-skipped what tray)` },
+    noErrors(errors),
+  ]);
+}
+
+// 76. Phase switches: 2,400 hp times phase2Frac 0.6667 and phase3Frac 0.3333, rounded, are 1,600 and 800. His hp is held at the
+// next threshold until the phase ends, so the switch fires at exactly that number.
+async function t76(browser) {
+  const { page, errors } = await L3_PAGE(browser);
+  const r = await page.evaluate(() => {
+    const T = __l3, out = {};
+    BB.options({ extraHit: true });
+    T.start(209.6, 0); BB.poke('crackle', { hp: 1640 }); const n0 = BB.events.length;
+    out.start = { state: BB.ent('crackle').state, phase: BB.ent('crackle').phase, floor: BB.ent('crackle').floorHp };
+    T.set({ throwBtn: true });
+    let before = null;
+    for (let i = 0; i < 6 * __HZ && !T.evs('phase', n0).length; i++) { BB.advance(1); if (!T.evs('phase', n0).length) before = { hp: BB.ent('crackle').hp, phase: BB.ent('crackle').phase }; }
+    T.set(); out.ph1 = T.evs('phase', n0).map((e) => e.data); out.before1 = before; out.after1 = { state: BB.ent('crackle').state, floor: BB.ent('crackle').floorHp, hp: BB.ent('crackle').hp };
+    // phase 2 to 3 at the stove, standing back with the flick
+    T.start(315.2, 0); BB.poke('crackle', { hp: 840 }); const n1 = BB.events.length;
+    out.start2 = { state: BB.ent('crackle').state, phase: BB.ent('crackle').phase, floor: BB.ent('crackle').floorHp };
+    T.set({ throwBtn: true });
+    for (let i = 0; i < 8 * __HZ && !T.evs('phase', n1).length; i++) BB.advance(1);
+    T.set(); out.ph2 = T.evs('phase', n1).map((e) => e.data); out.after2 = { state: BB.ent('crackle').state, floor: BB.ent('crackle').floorHp, hp: BB.ent('crackle').hp };
+    return out;
+  });
+  return checkAll([
+    { ok: P2HP === 1600 && P3HP === 800, msg: `${CRK.hp} hp x phase2Frac ${CRK.phase2Frac} = ${(CRK.hp * CRK.phase2Frac).toFixed(2)} rounds to ${P2HP}; x phase3Frac ${CRK.phase3Frac} = ${(CRK.hp * CRK.phase3Frac).toFixed(2)} rounds to ${P3HP}` },
+    { ok: r.start.state === 'fight' && r.start.phase === 1 && r.start.floor === P2HP, msg: `phase 1 starts as Popping Mad with his hp held at ${r.start.floor}` },
+    { ok: r.ph1.length === 1 && r.ph1[0].phase === 2 && r.ph1[0].hp === P2HP && r.before1 && r.before1.phase === 1 && r.before1.hp >= P2HP, msg: `at ${r.ph1[0] && r.ph1[0].hp} hp the switch to phase 2 (Hot Pursuit) fires once; one step earlier he was at ${r.before1 && r.before1.hp} in phase 1` },
+    { ok: r.after1.state === 'trans' && r.after1.floor === P3HP && r.after1.hp >= P3HP, msg: `after it he is in the transition and the floor moves to ${r.after1.floor}` },
+    { ok: r.start2.state === 'stand' && r.start2.phase === 2, msg: `at the stove the pair meets him in phase 2` },
+    { ok: r.ph2.length === 1 && r.ph2[0].phase === 3 && r.ph2[0].hp === P3HP, msg: `at ${r.ph2[0] && r.ph2[0].hp} hp the switch to phase 3 (The Lever) fires once` },
+    noErrors(errors),
+  ]);
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -3373,6 +3529,9 @@ const TESTS = [
   { n: 71, name: 'Level 2 set pieces: cracked tile (0.5 s), chalk Swap glyph after 2 tries, splash bounce 1.4x', run: t71 },
   { n: 72, name: 'Colour rule: the Ladle and its bridge are brass, not Hush grey; flung suds and the jet are pale aqua', run: t72 },
   { n: 73, name: 'Colour rule: no grey in Level 2 or 3 except the suds (the Hush), source and live fills', run: t73 },
+  { n: 74, name: "Level 3: a cube or an EX into a glowing slot jams it for 2 s; a flick or a Pepper shot does not (BB.givePips)", run: t74 },
+  { n: 75, name: "Level 3: the Pepper sneeze fires once per phase, stalls him 1.2 s and cancels his next move", run: t75 },
+  { n: 76, name: "Level 3: phase switches at 1,600 and 800 hp (2,400 x 0.6667 and 0.3333)", run: t76 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;

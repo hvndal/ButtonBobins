@@ -3197,6 +3197,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     // Test mode only: put a gun in paws ('crossbow' or 'pepper'), and set fields on one entity (a test sets up a fight without
     // playing the whole level: hp, hidden, a timer). Both are no-ops outside test mode.
     giveGun: function (id) { return (testMode && S) ? giveGun(id) : false; },
+    // Test mode only: set the Purr pips banked (0 to the meter size), so a test has an EX in hand without earning it. A no-op outside test mode.
+    givePips: function (n) { if (!(testMode && S && S.moves.purr)) return false; S.purr.banked = Math.max(0, Math.min(PU_STEPS, n | 0)); return true; },
     poke: function (id, patch) { var e = (testMode && S) ? byId(id) : null; if (!e) return false; for (var k in patch) if (Object.prototype.hasOwnProperty.call(patch, k)) e[k] = patch[k]; return true; },
     // Test mode only: the ids of every entity of a kind (or all), so a test can count kills and landings.
     entIds: function (kind) { var out = []; if (testMode && S) for (var i = 0; i < S.ents.length; i++) if ((!kind || S.ents[i].k === kind) && S.ents[i].id !== undefined) out.push(S.ents[i].id); return out; },

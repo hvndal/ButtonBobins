@@ -417,6 +417,7 @@ The engine exposes a deterministic API so tests do not depend on wall-clock time
   - `throw` `{id, vx, range}`, `scoop` `{id}`, `bounce` `{height}` (KL, from pounce), `colour-ring` `{x, y}`.
   - Tests assert events, not sound output.
 - `BB.options()` returns a copy of the options. `BB.options({k: v, ...})` merges and returns the new copy. Keys: gameSpeed, extraHit, autoAim, pauseHush, outlines, reduceFlashing, reduceShake, captions, leftHanded. `oneThumb` is not a key any more: setting it is ignored and a save that holds it loads without it.
+- `BB.givePips(n)` (test mode only): sets the Purr pips banked, clamped to 0 to the meter size, so a test has an EX in hand without earning the pips. It returns true when it set them and false (and does nothing) outside test mode, with no run, or on a level without the Purr. Used with `BB.giveGun` and `BB.poke` to set a fight up (tests 74 to 76).
 - `BB.tuning` is `window.BB_TUNING`, frozen.
 - `BB.artReady()` returns a promise that resolves once every sprite in `art.js` has loaded or failed. A failed sprite keeps its placeholder. Test 20 awaits it before each screenshot.
 - `BB.textLog` (test mode only, enabled by `BB.start(1, {testMode: true})`): every string that reaches the canvas or DOM text, wrapped at `fillText` and DOM text writes. The tests check each entry is a catalog value.
