@@ -1219,12 +1219,12 @@ async function t23(browser) {
   const bpmOk = d.rows.every((r) => r.bpm === d.bpmTable[String(r.id)] && r.bpm > 0);
   rec(bpmOk, `bpm per level comes from tuning beat.bpmByLevel (level 1 ${d.rows[0].bpm}, level 15 ${d.rows[14].bpm})`);
   rec(d.rows.every((r) => typeof r.music === 'string' && r.music.length > 0), `each row names a music track (level 1 "${d.rows[0].music}", level 15 "${d.rows[14].music}")`);
-  const stateOk = d.rows[0].state === 'open' && d.rows[1].state === 'locked' && d.rows.slice(2).every((r) => r.state === 'soon');
-  const btnOk = d.states.every(([id, st, dis]) => (id === 'btn-level-1' ? st === 'open' && dis === false : id === 'btn-level-2' ? st === 'locked' : st === 'soon' && dis === true));
-  rec(stateOk && btnOk && d.soonText, 'shipped build: level 1 open, level 2 built and locked until level 1 is cleared, levels 3 to 15 coming soon (disabled, data-state soon, "coming soon" text)');
+  const stateOk = d.rows[0].state === 'open' && d.rows[1].state === 'locked' && d.rows[2].state === 'locked' && d.rows.slice(3).every((r) => r.state === 'soon');
+  const btnOk = d.states.every(([id, st, dis]) => (id === 'btn-level-1' ? st === 'open' && dis === false : id === 'btn-level-2' || id === 'btn-level-3' ? st === 'locked' : st === 'soon' && dis === true));
+  rec(stateOk && btnOk && d.soonText, 'shipped build: level 1 open, levels 2 and 3 built and locked until the level before is cleared, levels 4 to 15 coming soon (disabled, data-state soon, "coming soon" text)');
   // Metadata against the registry: built means a level file registered it; lengthKL is the level's own length.
   const regOk = d.rows.every((r, i) => r.built === d.registered[i]);
-  rec(regOk, `built flags match the level registry (${d.rows.filter((r) => r.built).map((r) => r.id).join(', ') || 'none'} built; the level3.js stub registers nothing)`);
+  rec(regOk, `built flags match the level registry (${d.rows.filter((r) => r.built).map((r) => r.id).join(', ') || 'none'} built; each built level registers itself)`);
   const len = await page.evaluate(() => BB.levels().filter((r) => r.built).map((r) => ({ id: r.id, meta: r.lengthKL, real: BB.start(r.id, { testMode: true }).level.length, music: BB.audio().music, row: r.music })));
   rec(len.length > 0 && len.every((l) => l.meta === l.real), `lengthKL in the metadata equals the level's own length: ${len.map((l) => `${l.id}: ${l.meta} / ${l.real}`).join('; ')}`);
   rec(len.every((l) => l.music === l.row), 'a started level plays the music track its metadata row names');
@@ -1416,7 +1416,7 @@ async function t27(browser) {
     rec(u.screen === 'play' && u.id === 2, `?level=2&unlock=all starts level 2 (screen ${u.screen}, level ${u.id})`);
     await load(page, '?unlock=all');
     const rows = await page.evaluate(() => BB.levels().slice(0, 4).map((r) => `${r.id}:${r.state}`).join(' '));
-    rec(rows === '1:open 2:open 3:soon 4:soon', `?unlock=all opens every built level and not the unbuilt ones: ${rows}`);
+    rec(rows === '1:open 2:open 3:open 4:soon', `?unlock=all opens every built level (1 to 3) and not the unbuilt ones: ${rows}`);
     await page.click('[data-testid="btn-start"]');
     await page.click('[data-testid="btn-levels-menu"]');
     rec(!(await page.locator('[data-testid="btn-level-2"]').isDisabled()), 'with ?unlock=all the level 2 card is enabled');
@@ -1454,6 +1454,7 @@ async function t27(browser) {
 async function t28(browser) {
   const { page } = await newGame(browser);
   await page.evaluate(synRegister, [SYN_A]);
+  await page.evaluate(() => { window.BB_LEVEL_META.levels[2].built = false; });   // the real level 3 exists now; this test is about a card with no built successor
   const items = [];
   const rec = (ok, msg) => items.push({ ok, msg });
   await page.evaluate(() => BB.start(2, { testMode: true }));
@@ -1472,7 +1473,7 @@ async function t28(browser) {
   rec(a.text.cogs === `${a.text.keys[0]}33` && a.text.ribbons.startsWith(`${a.text.keys[1]}11`) && a.text.time === `${a.text.keys[2]}${mm}${ss}` && a.text.hits === `${a.text.keys[3]}1`,
     `card rows read: ${JSON.stringify(a.text.cogs)} ${JSON.stringify(a.text.ribbons)} ${JSON.stringify(a.text.time)} ${JSON.stringify(a.text.hits)}`);
   rec(a.hush === false, 'a level with hush: {chase: false} never starts the chase');
-  rec((await isVis(page, 'btn-levels')) && (await isVis(page, 'btn-retry')) && (await isVis(page, 'btn-continue')) && (await visCount(page, 'btn-next')) === 0, 'level 3 is not built here: card shows btn-continue, btn-levels, btn-retry (no btn-next)');
+  rec((await isVis(page, 'btn-levels')) && (await isVis(page, 'btn-retry')) && (await isVis(page, 'btn-continue')) && (await visCount(page, 'btn-next')) === 0, 'level 3 is marked unbuilt here: card shows btn-continue, btn-levels, btn-retry (no btn-next)');
   rec((await visCount(page, 'screen-clear')) === 1 && (await page.locator('[data-testid="screen-clear"]').innerText()).includes(await T_(page, 'results.title')), 'screen-clear shows the results title');
   rec(!(await page.locator('[data-testid="screen-clear"]').innerText()).includes(await T_(page, 'results.new_best')), 'the first clear shows no "new best" line');
   // Retry: a fresh run of the same level.

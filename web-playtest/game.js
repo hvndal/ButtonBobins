@@ -420,7 +420,7 @@
     // enemies: a thrown sugar cube hurls 50 damage and is spent
     if (e.cube) for (var q = 0; q < S.ents.length; q++) {
       var en = S.ents[q];
-      if (enemyHit(en, e.x0, e.x1, e.y0, e.y1)) { damage(en, CB.cube.damage, 'cube'); e.hidden = true; e.state = 'gone'; ev('cube-spent', { id: e.id }); return; }
+      if (enemyHit(en, e.x0, e.x1, e.y0, e.y1)) { S.lastHit = { x: (e.x0 + e.x1) * 0.5, y: (e.y0 + e.y1) * 0.5 }; damage(en, CB.cube.damage, 'cube'); e.hidden = true; e.state = 'gone'; ev('cube-spent', { id: e.id }); return; }
     }
     // targets
     for (var i = 0; i < S.ents.length; i++) {
@@ -606,7 +606,7 @@
       cogTotal: 0, ribbonTotal: 0, cp: null, cpIdx: -1, spare: 0, restarts: 0, hits: 0,
       hush: { x: -HUSH.startBehindKL, chase: false, slack: 0 },
       chaseX: chases ? L.lengthKL - HUSH.chaseLastKL : Infinity, lengthKL: L.lengthKL, prevMask: 0, prevDown: false,
-      slick: 1, card: null, cardQueue: [], exitShown: false, pocket: 'flick', lockBlend: 0,
+      slick: 1, lastHit: { x: 0, y: 0 }, card: null, cardQueue: [], exitShown: false, pocket: 'flick', lockBlend: 0,
       beatIdx: 0, apexFloat: (opts && opts.apexFloat !== undefined) ? !!opts.apexFloat : TU.jump.apexFloat.enabled,
       cleared: false, hissed: false, beatS: beatSeconds(levelId), music: runMusic(levelId, L),
       purr: { banked: 0, chain: 0, dmg: 0, dashLeft: 0, serial: 0 }, shots: [], clouds: [], gun: null, fireAt: 0, lastThrowP: -999, bells: 0, hbSerial: 0, kickUntil: 0, fx: [],
@@ -770,6 +770,8 @@
     tuning: TU,
     hit: function (scripted, why, opt) { hit(scripted, why, opt); },
     hits: function () { return S.hits; },
+    // Where the last damage landed ({x, y} in KL): a boss reads it for a weak point or a slot. Set just before each damage call.
+    lastHit: function () { return S.lastHit; },
     // Slick floor (butter): a kind's step calls E.slick(f) while the pair stands on it; f < 1 scales the ground speed-change
     // rate for that step, so starting, stopping and turning all slide. Reset every step.
     slick: function (f) { if (f < S.slick) S.slick = f; },
@@ -927,6 +929,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       for (var i = 0; i < S.ents.length; i++) {
         var e = S.ents[i];
         if (e.hp > 0 && !e.dead && !e.hidden && e.x0 !== undefined && enemyHit(e, cl.x0, cl.x1, cl.y0, cl.y1)) {
+          S.lastHit = { x: (cl.x0 + cl.x1) * 0.5, y: (cl.y0 + cl.y1) * 0.5 };
           damage(e, PPR.cloud.damage, 'ex', { noPips: true });
           if (!e.dead) e.stallUntil = stall;
         } else if (!e.hidden && e.x0 !== undefined && e.sneezes && e.x1 > cl.x0 && e.x0 < cl.x1 && e.y1 > cl.y0 && e.y0 < cl.y1) {
@@ -959,6 +962,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       var e = S.ents[i];
       if (!enemyHit(e, x0, x1, P.y, P.y + BODY_H) || e.bodyHit === serial) continue;
       e.bodyHit = serial;
+      S.lastHit = { x: P.x + P.facing * BODY_W * 0.5, y: P.y + BODY_H * 0.5 };
       damage(e, dashing ? PU.dashDamage : HB_DAMAGE, dashing ? 'purr-dash' : 'headbutt', { noPips: dashing });
     }
   }
@@ -988,6 +992,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
           var d = Math.abs(s.x - s.x0);
           if (d > close) n *= 1 - (1 - PPR.farFrac) * Math.min(1, (d - close) / Math.max(1e-6, range - close));
         }
+        S.lastHit = { x: s.x, y: s.y };
         damage(e, n, s.kind === 'button' ? 'ex' : s.kind, { noPips: s.kind === 'button' || s.kind === 'splinter' });
         if (s.hit) s.hit.push(e);
         s.pierce = (s.pierce || 1) - 1;
