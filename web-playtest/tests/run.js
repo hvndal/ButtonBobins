@@ -2583,6 +2583,7 @@ async function t58(browser) {
   const SIZES = [[844, 390], [812, 375], [896, 414], [932, 430], [667, 375], [1180, 820], [844, 340], [667, 320]];   // the last two: a phone browser tab in landscape is shorter than the device
   const DISCS = ['jump', 'throw', 'special', 'swap'];
   const WANT = { jump: 110, throw: 90, special: 90, swap: 70 };
+  const TS = TUNING_JSON.touch.short;
   const FRAMES = ['lead', 'chase'];
   const items = [];
   const errs = [];
@@ -2630,7 +2631,8 @@ async function t58(browser) {
             seen++;
             if (b[0] < -0.5 || b[1] < -0.5 || b[2] > r.W + 0.5 || b[3] > r.H + 0.5) bad.push(`${tag}: ${id} [${b.map((v) => Math.round(v)).join(',')}] leaves the ${r.W}x${r.H} viewport`);
             if (DISCS.includes(id)) {
-              if (Math.abs((b[2] - b[0]) - WANT[id]) > 1 || Math.abs((b[3] - b[1]) - WANT[id]) > 1) bad.push(`${tag}: ${id} is ${Math.round(b[2] - b[0])} px (want ${WANT[id]})`);
+              const want = h < TS.belowViewHeightPx ? Math.max(TS.minDiscPx, WANT[id] * TS.scale) : WANT[id];   // a short landscape view takes the V3d rule (tuning touch.short)
+              if (Math.abs((b[2] - b[0]) - want) > 1 || Math.abs((b[3] - b[1]) - want) > 1) bad.push(`${tag}: ${id} is ${Math.round(b[2] - b[0])} px (want ${want})`);
               if (Math.abs(r.opa[id] - 0.4) > 0.001) bad.push(`${tag}: ${id} opacity ${r.opa[id]} (want 0.4, flat)`);
             }
             if (meets(b, player)) bad.push(`${tag}: ${id} [${b.map((v) => Math.round(v)).join(',')}] covers the player [${player.map((v) => Math.round(v)).join(',')}]`);
@@ -2651,7 +2653,7 @@ async function t58(browser) {
       if (!R || !L) continue;
       if (Math.abs(L[0] - (byHand.R.W - R[2])) > 1 || Math.abs(L[1] - R[1]) > 1) bad.push(`${id}: left-handed [${L.map((v) => Math.round(v)).join(',')}] is not the mirror of right-handed [${R.map((v) => Math.round(v)).join(',')}]`);
     }
-    items.push({ ok: bad.length === 0 && seen === 5 * 8, msg: `${w}x${h}: ${seen} boxes (4 discs and Pause, right and left hand, facing right and left, lead and chase frame): four discs at 110/90/90/70 px and opacity 0.4, inside the viewport, clear of each other and of the player, and the left hand is the exact mirror${bad.length ? ' | ' + bad.slice(0, 4).join(' | ') : ''}` });
+    items.push({ ok: bad.length === 0 && seen === 5 * 8, msg: `${w}x${h}: ${seen} boxes (4 discs and Pause, right and left hand, facing right and left, lead and chase frame): four discs at ${h < TS.belowViewHeightPx ? `${WANT.jump}/${WANT.throw}/${WANT.special}/${WANT.swap} times ${TS.scale} (none under ${TS.minDiscPx}; the V3d short-view rule)` : '110/90/90/70 px'} and opacity 0.4, inside the viewport, clear of each other and of the player, and the left hand is the exact mirror${bad.length ? ' | ' + bad.slice(0, 4).join(' | ') : ''}` });
   }
   items.push(noErrors(errs));
   return checkAll(items);
@@ -4194,6 +4196,44 @@ async function t94(browser) {
   return checkAll(items);
 }
 
+// 95. Touch discs on a short landscape view (V3d, tuning touch.short): at 844x390 every disc is at least 44 CSS px, the v3 numbers in
+// touch.buttons are unchanged, Throw and Headbutt stand clear of Ol' Crackle's rectangle in phase 3 (right- and left-handed; the
+// left-handed discs are the mirror), and at 1280x600 the discs keep their full v3 sizes.
+async function t95(browser) {
+  const items = [];
+  const TB = TUNING_JSON.touch.buttons, TS = TUNING_JSON.touch.short;
+  items.push({ ok: TB.jump.sizePx === 110 && TB.throw.sizePx === 90 && TB.special.sizePx === 90 && TB.swap.sizePx === 70 && TB.throw.centerRight === 190 && TB.special.centerBottom === 187, msg: `the v3 disc numbers in tuning touch.buttons are unchanged (110, 90, 90, 70)` });
+  for (const [w, h] of [[844, 390], [1280, 600]]) {
+    for (const lefty of [false, true]) {
+      const { page, errors } = await L3_PAGE_AT(browser, w, h);
+      const r = await page.evaluate(async ({ lefty }) => {
+        const T = __l3;
+        BB.options({ extraHit: true, leftHanded: lefty });
+        T.start(315.2, 0); BB.poke('crackle', { hp: 800, floorHp: 0 });
+        T.set({ throwBtn: true }); BB.advance(30); T.set(); BB.advance(300);
+        await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+        const s = BB.state(), c = s.camera, sc = innerHeight / c.viewH, k = BB.ent('crackle');
+        const btn = {};
+        for (const id of ['jump', 'throw', 'special', 'swap']) { const b = document.querySelector('[data-testid="btn-' + id + '"]').getBoundingClientRect(); btn[id] = [b.left, b.top, b.right, b.bottom]; }
+        const boss = [(k.x0 - c.x) * sc, innerHeight - (3.1 - c.bottom) * sc, (k.x1 - c.x) * sc, innerHeight - (0 - c.bottom) * sc];
+        return { btn, boss, W: innerWidth, phase: k.phase };
+      }, { lefty });
+      const meets = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+      const sizes = Object.entries(r.btn).map(([id, b]) => [id, b[2] - b[0]]);
+      const small = sizes.filter(([, v]) => v < 44 - 0.5).map(([id]) => id);
+      const hit = ['throw', 'special'].filter((id) => meets(r.btn[id], r.boss));
+      const full = sizes.every(([id, v]) => Math.abs(v - TB[id].sizePx) <= 1);
+      const short = h < TS.belowViewHeightPx;
+      const mirrorOk = !lefty || ['jump', 'throw', 'special', 'swap'].every((id) => r.btn[id][0] < r.W / 2);
+      // Crackle stands on the right of the view, so only the right-handed discs can meet him; the left-handed ones are the mirror on the other side.
+      items.push({ ok: r.phase === 3 && small.length === 0 && mirrorOk && (short ? (lefty || hit.length === 0) : full),
+        msg: `${w}x${h} ${lefty ? 'left' : 'right'}-handed: discs ${sizes.map(([id, v]) => id + ' ' + Math.round(v)).join(', ')}${short ? `, Throw and Headbutt ${hit.length ? 'meet' : 'clear'} the boss [${r.boss.map(Math.round).join(',')}]` : ' (full v3 sizes)'}${small.length ? ', under 44: ' + small.join(',') : ''}` });
+      items.push(noErrors(errors));
+    }
+  }
+  return checkAll(items);
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -4278,6 +4318,7 @@ const TESTS = [
   { n: 92, name: "Cogs panel on a short view: bottom at or above 68 px, clear of the lid band and the flour discs; 1280x600 unchanged", run: t92 },
   { n: 93, name: "Ol' Crackle's hit-point bar never meets the Cogs panel in phases 1 to 3, at 1280x600 and 844x390", run: t93 },
   { n: 94, name: "Level 3 phase 3: the knots are drawn after the Cogs panel, so the panel never hides one (1280x600 and 844x390)", run: t94 },
+  { n: 95, name: "Touch discs on a short landscape view: at least 44 px, Throw and Headbutt clear Ol' Crackle at 844x390, v3 numbers unchanged", run: t95 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;

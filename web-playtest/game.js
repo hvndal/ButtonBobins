@@ -2145,6 +2145,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     view.dpr = dpr;
     view.vh = VIEW_H;
     view.vw = cv.width / view.sc;
+    applyTouchLayout();   // the short-view rule depends on the window height
   }
 
   // The camera leads in the facing direction: leadAheadFrac of the view lies ahead of the player (SPEC, Camera). Facing
@@ -3027,12 +3028,15 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   function applyTouchLayout() {
     if (!dom.touch) return;
     var TB = TU.touch.buttons, left = !!O.leftHanded, side = left ? 'left' : 'right', other = left ? 'right' : 'left';
+    // A short landscape view (tuning touch.short) pulls the discs in: size and offsets times the scale, no disc under minDiscPx.
+    var TS = TU.touch.short, short = window.innerHeight < TS.belowViewHeightPx, sc = short ? TS.scale : 1;
     [['jump', dom.btnJump], ['throw', dom.btnThrow], ['special', dom.btnSpecial], ['swap', dom.btnSwap]].forEach(function (p) {
-      var b = TB[p[0]], el = p[1], half = b.sizePx / 2;
-      el.style.width = el.style.height = b.sizePx + 'px';
-      el.style[side] = (b.centerRight - half) + 'px'; el.style[other] = 'auto';
-      el.style.bottom = (b.centerBottom - half) + 'px';
+      var b = TB[p[0]], el = p[1], size = short ? Math.max(TS.minDiscPx, b.sizePx * sc) : b.sizePx, half = size / 2;
+      el.style.width = el.style.height = size + 'px';
+      el.style[side] = (b.centerRight * sc - half) + 'px'; el.style[other] = 'auto';
+      el.style.bottom = (b.centerBottom * sc - half) + 'px';
       el.style.opacity = String(TU.touch.opacity);
+      el.style.fontSize = short ? TS.labelPx + 'px' : '';
     });
     var pz = TU.touch.pause;
     dom.btnPause.style.width = dom.btnPause.style.height = pz.sizePx + 'px';
