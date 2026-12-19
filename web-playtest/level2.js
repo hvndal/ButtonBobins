@@ -46,7 +46,9 @@
   function away(e) { e.x0 = -1e6; e.x1 = -1e6 + 1; e.y0 = -1e6; e.y1 = -1e6 + 1; }
   function flash(e) { return e.hurtF > 0; }
   function onIt(e, P) { return P.grounded && P.x > e.x0 && P.x < e.x1 && Math.abs(P.y - e.y1) < 0.03; }
-  var STEEL = '#aab4be', STEEL_DK = '#7f8c99', AQUA = '#bfe9ee', SUDS = 'rgba(128,136,150,0.92)';
+  // Rack plates and pads are warm, flat colours with an ink outline (CLAUDE.md: grey is only ever the Hush). FORK is a bright yellow with tines
+  // (a shape cue as well as colour). The grey suds below are the Hush on purpose.
+  var STEEL = '#f2a65a', STEEL_DK = '#a8602c', RUNG = '#fff0c8', FORK = '#ffd84a', AQUA = '#bfe9ee', SUDS = 'rgba(128,136,150,0.92)';
   // The Ladle and its bridge are brass (flat colour, ink outline): grey is only ever the Hush (CLAUDE.md). The rising suds stay grey on
   // purpose, they carry the Hush; the flung suds and the jet are pale aqua, never pure white.
   var BRASS = '#d9a63c', BRASS_HIT = '#fff0c0';
@@ -55,7 +57,7 @@
   // A rack plate: steel, one-way. Plates ring when stepped on.
   function drawPlate(g, e) {
     var w = e.x1 - e.x0, h = e.y1 - e.y0;
-    ink(g, 0.07); g.fillStyle = e.rung > 0 ? '#e8edf2' : STEEL;
+    ink(g, 0.07); g.fillStyle = e.rung > 0 ? RUNG : STEEL;
     g.fillRect(e.x0, e.y0, w, h); g.strokeRect(e.x0, e.y0, w, h);
     ink(g, 0.04); g.beginPath();
     for (var x = e.x0 + 0.5; x < e.x1 - 0.2; x += 0.8) { g.moveTo(x, e.y0 + 0.07); g.lineTo(x, e.y1 - 0.07); }
@@ -322,7 +324,7 @@
     touch: function (e, E) { if (e.out) E.hit(false, 'fork'); },
     draw: function (g, e, E) {
       var h = e.out ? 1.5 : (e.tell ? 0.55 : 0.25);
-      ink(g, E.hazardInk()); g.fillStyle = STEEL;
+      ink(g, E.hazardInk()); g.fillStyle = FORK;
       g.fillRect(e.x - 0.07, e.base, 0.14, h * 0.8); g.strokeRect(e.x - 0.07, e.base, 0.14, h * 0.8);
       for (var i = -1; i <= 1; i++) { g.fillRect(e.x + i * 0.2 - 0.04, e.base + h * 0.75, 0.08, h * 0.25); g.strokeRect(e.x + i * 0.2 - 0.04, e.base + h * 0.75, 0.08, h * 0.25); }
     }

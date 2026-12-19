@@ -3269,6 +3269,47 @@ async function t72(browser) {
   ]);
 }
 
+// 73. Colour rule, whole levels: no colour in level2.js or level3.js is a grey (low chroma, mid lightness, not warm), except the rising
+// suds, which ARE the Hush (rgba 128,136,150 bound to SUDS). Source literals are scanned, and every entity's fill field is checked live.
+function isGreyRgb(c) {
+  const mx = Math.max(...c), mn = Math.min(...c);
+  return mx - mn <= 28 && mx >= 0x50 && mx <= 0xf6 && c[2] >= c[0] - 4;
+}
+async function t73(browser) {
+  const out = [];
+  let hushUses = 0;
+  for (const f of ['level2.js', 'level3.js']) {
+    const src = fs.readFileSync(path.resolve(PLAYTEST_DIR, f), 'utf8');
+    for (const m of src.matchAll(/'#([0-9a-fA-F]{6})'/g)) {
+      const c = hexRgb('#' + m[1]);
+      if (isGreyRgb(c)) out.push(`${f} ${m[0]}`);
+    }
+    for (const m of src.matchAll(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/g)) {
+      const c = [+m[1], +m[2], +m[3]];
+      if (!isGreyRgb(c)) continue;
+      const isHush = c[0] === 128 && c[1] === 136 && c[2] === 150 && /SUDS\s*=\s*'rgba\(128,136,150/.test(src);
+      if (isHush) hushUses++; else out.push(`${f} ${m[0]})`);
+    }
+  }
+  const { page, errors } = await newGame(browser, { start: false });
+  const live = await page.evaluate(() => {
+    const bad = [];
+    const grey = (h) => { const m = /^#([0-9a-f]{6})$/i.exec(h || ''); if (!m) return false; const c = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)); const mx = Math.max(...c), mn = Math.min(...c); return mx - mn <= 28 && mx >= 0x50 && mx <= 0xf6 && c[2] >= c[0] - 4; };
+    let n = 0;
+    for (const lv of [2, 3]) {
+      BB.start(lv, { testMode: true });
+      for (const e of BB.world().ents) { const f = BB.ent(e.id); if (f && typeof f.fill === 'string') { n++; if (grey(f.fill)) bad.push(`level ${lv} ${e.id} ${f.fill}`); } }
+    }
+    return { bad, n };
+  });
+  return checkAll([
+    { ok: out.length === 0, msg: out.length ? `grey colours in level files: ${out.join(', ')}` : `no grey literal in level2.js or level3.js besides the suds` },
+    { ok: hushUses === 1, msg: `exactly one Hush-grey colour, the rising suds (${hushUses})` },
+    { ok: live.bad.length === 0 && live.n > 20, msg: live.bad.length ? `grey entity fills: ${live.bad.join(', ')}` : `${live.n} entity fills across Levels 2 and 3, none grey` },
+    noErrors(errors),
+  ]);
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -3331,6 +3372,7 @@ const TESTS = [
   { n: 70, name: 'Level 2 is completable by the recorded route (route2.json) and shows the clear card', run: t70 },
   { n: 71, name: 'Level 2 set pieces: cracked tile (0.5 s), chalk Swap glyph after 2 tries, splash bounce 1.4x', run: t71 },
   { n: 72, name: 'Colour rule: the Ladle and its bridge are brass, not Hush grey; flung suds and the jet are pale aqua', run: t72 },
+  { n: 73, name: 'Colour rule: no grey in Level 2 or 3 except the suds (the Hush), source and live fills', run: t73 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;

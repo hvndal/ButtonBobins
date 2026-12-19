@@ -1,8 +1,8 @@
 # Playtest acceptance report
 
-Run started: 2026-12-18T19:46:21.608Z
+Run started: 2026-12-19T05:02:09.125Z
 Engine: file:///home/user/ButtonBobins/web-playtest/index.html
-Result: 61/61 passed
+Result: 62/62 passed
 
 | No | Test | Result | Detail |
 |---|---|---|---|
@@ -24,7 +24,7 @@ Result: 61/61 passed
 | 16 | Portrait shows rotate prompt, landscape hides it | PASS | portrait 390x844: rotate-prompt display flex; landscape 844x390: rotate-prompt display none |
 | 17 | Completability: recorded route clears Level 1 | PASS | clear at frame 29928 of 29928 (x 560.0 KL), assists off, clear card and its continue or next button shown |
 | 18 | Text: every BB.textLog entry is a catalog value | PASS | all 36 entries are catalog values or digits (0 distinct digit-only exempt); 1 distinct caption.* strings reached the text log with captions on |
-| 19 | Frame budget: 600 steps under 4 ms each | PASS | 0.031 ms per step (600 steps, 18.6 ms total; limit 4 ms) |
+| 19 | Frame budget: 600 steps under 4 ms each | PASS | 0.032 ms per step (600 steps, 18.9 ms total; limit 4 ms) |
 | 20 | Screenshots: 8 shots at dsf 2 | PASS | all 8 screenshots written \| finale at x 448.02 KL (80% of level.length 560.00 KL) \| files: title.png, options.png, gameplay-start.png, pepper-mill.png, finale.png, pause.png, touch-overlay.png, portrait-prompt.png |
 | 21 | Audio: mp3 playable; sfx for jump, throw, cog, clear | PASS | canPlayType('audio/mpeg') = "probably"; sfx ids for jump, flick (Throw fires the flick since v3), cog, clear: flick-shot, night-light-checkpoint, cog-pickup, colour-returns, kitten-jump, cup-ring, dust-bunny-wheeze, enemy-pop, gun-wake, pounce-land, pepper-shot, moth-whirr-loop, lost-ribbon-found, rider-hit, boss-telegraph, purr-meter-full, level-clear-jingle (1907 sfx, sfxCount 1907) |
 | 22 | Menu flow: title, menu, options, help, levels, Play, pause > levels | PASS | opens on the title, main menu hidden; Enter on the title with no button focused opens the menu, not a run (title > menu, level null); btn-start goes to the main menu (screen-menu); btn-play "Play" and btn-levels-menu "The House" carry catalog text; menu shows Play, Levels and Options (one visible btn-options); options from the menu (options) and Back returns to the menu; how-to-play card shows the goal and the keyboard, touch and gamepad controls from the catalog; Back from how to play returns to the menu; btn-levels-menu opens screen-levels with btn-level-1; Back from the level select returns to the menu; btn-play starts level 1 (screen play), music "act-i-kitchen-foxtrot" is the level's act loop; pause screen has one btn-levels, labelled "Return to the House"; pause > btn-levels leaves the run for the level select (screen levels, music null, no level running); Escape on the level select returns to the menu; btn-level-1 starts a fresh run (t 0); no console or page errors |
@@ -67,5 +67,6 @@ Result: 61/61 passed
 | 70 | Level 2 is completable by the recorded route (route2.json) and shows the clear card | PASS | the route clears Level 2 at step 21814 (182 s) and the clear card is up; the Ladle is freed on the way (bridge up: true); one stagger, one turn at 375 hp, 9 jets in the fight; suds rose at 0.3780 KL/s over 5 s of the climb (want 0.3780); 19 kills on the way (l2bun 16, usher 2, ladle 1); hits by {"bunny":3,"usher":1}, 1 restarts; no console errors |
 | 71 | Level 2 set pieces: cracked tile (0.5 s), chalk Swap glyph after 2 tries, splash bounce 1.4x | PASS | a cracked tile falls 0.50 s after the pair stands on it (want 0.5); and comes back 5.0 s later (want about 5); chalk Swap glyph: 1 fall shows nothing (1), the 2nd shows it (2; swap-glyph x1); the splash bounces 2.51 KL (want 1.4 x a jump apex = 2.57); no console errors |
 | 72 | Colour rule: the Ladle and its bridge are brass, not Hush grey; flung suds and the jet are pale aqua | PASS | the Ladle is brass #d9a63c, not the Hush grey (distance 131, chroma 157); the bridge it becomes is brass too (#d9a63c); the flung suds (#bfe9ee) and the jet (#bfe9ee) stay pale aqua, never pure white; no console errors |
+| 73 | Colour rule: no grey in Level 2 or 3 except the suds (the Hush), source and live fills | PASS | no grey literal in level2.js or level3.js besides the suds; exactly one Hush-grey colour, the rising suds (1); 45 entity fills across Levels 2 and 3, none grey; no console errors |
 
 Screenshots: `tests/screenshots/` (title, options, gameplay-start, hush-chase, finale, pause, touch-overlay, portrait-prompt, menu, help, results, levels, headbutt-lunge, headbutt-smash, bobbin-refuse, purr-full, purr-dash).
