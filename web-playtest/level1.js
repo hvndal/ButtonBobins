@@ -19,6 +19,7 @@
   var PT = TU.body.heightKL / TU.v3.size.pairHeightPt;   // KL per pt
   var RUN = TU.run.speedPtS * PT;
   var EN_ = TU.combat.enemy, SK = TU.combat.sack, PP = TU.combat.pepper;
+  var POUR = TU.level1.pour;
   var LEVEL_KL = 560;
   var FLOOR_BOTTOM_KL = -20;
   var NL_HALF = 0.5, NL_TOP = 1.3;
@@ -234,13 +235,13 @@
     }
   });
 
-  // Pour: where the teapot's waterfall lands. Drips for 0.4 s, falls for 1.4 s, off for 1.2 s. The stream is drawn full height
+  // Pour: where the teapot's waterfall lands. Off, then a drip, then falls (timings: tuning level1.pour). The stream is drawn full height
   // (pale aqua, ink edge, ripple lines); only its pool at the bottom hurts, so a jump clears it.
   defineKind('pour', {
     ahead: 'hazard',
     make: function (e) { e.on = false; e.phase = 'off'; },
     step: function (e, E) {
-      var cyc = e.cycleS || 3.0, off = 1.2, drip = 0.4;
+      var cyc = e.cycleS || POUR.cycleS, off = POUR.offS, drip = POUR.dripS;
       var u = ((E.t() + (e.offsetS || 0)) % cyc + cyc) % cyc;
       e.phase = u < off ? 'off' : (u < off + drip ? 'drip' : 'on');
       e.on = e.phase === 'on';
@@ -418,9 +419,9 @@
   arc(348, 356, 5, 2.4, 0.5);
   arc(366, 371, 4, 2.4, 0.4);
   add({ k: 'moth', id: 'mD', trig: 352, popId: 'cogMD' }); cog(0, 0, 'cogMD', true);
-  add({ k: 'pour', x0: 382, x1: 382.7, y0: 0, y1: 0.9, id: 'pour1', offsetS: 0 });
-  add({ k: 'pour', x0: 390, x1: 390.7, y0: 0, y1: 0.9, id: 'pour2', offsetS: 1.5 });
-  add({ k: 'pour', x0: 398, x1: 398.7, y0: 0, y1: 0.9, id: 'pour3', offsetS: 0.8 });
+  add({ k: 'pour', x0: 382, x1: 382.7, y0: 0, y1: 0.9, id: 'pour1', offsetS: POUR.offsetsS[0] });
+  add({ k: 'pour', x0: 390, x1: 390.7, y0: 0, y1: 0.9, id: 'pour2', offsetS: POUR.offsetsS[1] });
+  add({ k: 'pour', x0: 398, x1: 398.7, y0: 0, y1: 0.9, id: 'pour3', offsetS: POUR.offsetsS[2] });
   add({ k: 'dbun', id: 'tp1', x: 410, popId: 'cogTP1' }); cog(410, 0.6, 'cogTP1', true);
   add({ k: 'dbun', id: 'tp2', x: 418, popId: 'cogTP2' }); cog(418, 0.6, 'cogTP2', true);
   nl(430, 4);
