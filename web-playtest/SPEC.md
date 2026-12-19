@@ -268,7 +268,8 @@ The Twist is now the teacup alone and the teapot is its own section before the O
 - **Level 3 knot tops are above the view at 1280x600.** The knots stand at 3.9 to 5.0 KL and the view top is about 4.93 KL above the floor, so the top knot (centre 5.05 KL) is mostly off screen. This is a camera gap (the frame is height-locked); the camera was not changed in this pass.
 - **Saucer art (recorded, not changed).** The saucer steps tile a shelf sprite across the collision box and clip it at the box, but the boxes are 0.3 to 3.6 sprite widths wide (saucer2 shows 0.29 of a tile), so the right edge is cut hard. This is the stand-in art against the box (see the shelf-plank stand-in gap); a fix needs a box change or art in the box proportions, so the draw was left alone.
 - **Old saves keep stale Level 1 ribbon ids.** Old r2 and r3 changed meaning in V3c (now the cookie tin and the spice rack), so a local playtest save made before it should be reset (`?reset=1`).
-- **The r1 bow at 844x390 is not missing.** It is drawn just under the panel against the curtain (view culling uses the real width); test 96 pins its place.
+- **The r1 bow at 844x390 is visible in the current build** (measured): about x 372 to 422, y 105 to 155 CSS px, clear of the panel bottom at about 66 px; r1 has no hidden flag. The v3c shot that lacked it was not reproduced, so no cause is claimed. Test 96 pins its place.
+- **Cogs panel text is a second pass.** The panel background, bars and icons draw in `drawHud`, the knots after it, and the text (label, cog and ribbon counts, cream with a thin ink outline) in `drawHudText` after the overlays (`order`: world, hud, overlay:l3knot, hud-text, card), so a knot never hides a word.
 
 ## Level 2 · Sink or Swim and the Ladle (V3a, design v3 "Level 2")
 

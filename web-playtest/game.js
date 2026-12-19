@@ -1985,7 +1985,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   var cv = null, g = null;
   // Render-side layout memo for BB.state().layout (SPEC "Test hook"): rectangles in CSS px, filled while drawing, so a test reads
   // where things were put without reading pixels. Nothing in the sim reads it.
-  var LAY = { cardLabels: [], rects: {}, order: [] };   // order: what the last frame drew, in order ('world', 'hud', 'overlay:<kind>', 'card')
+  var LAY = { cardLabels: [], rects: {}, order: [] };   // order: what the last frame drew, in order ('world', 'hud', 'overlay:<kind>', 'hud-text', 'card')
   // lead: where the player stands across the view, as a fraction of its width from the LEFT edge. camFacing is the
   // facing the camera is framed for (it follows the player's facing after turnHoldS); leadS is the time the current ease takes.
   var view = { sc: 1, camX: 0, camBottom: 0, w: 1, h: 1, dpr: 1, lead: 1 - CAM.leadAheadFrac, vh: VIEW_H, vw: VIEW_H * 16 / 9,
@@ -2555,13 +2555,19 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   }
 
   // "a / b": the numerals are drawn directly and the slash is a stroke, so the separator is a shape, not text.
+  // Cream text with a thin ink outline, so it reads over a knot drawn across the panel.
+  function hudText(s, x, y) {
+    g.save(); g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = '#1c1a2b';
+    g.strokeText(s, x, y); g.restore();
+    g.fillText(s, x, y);
+  }
   function drawCount(a, b, xRight, y) {
     g.textAlign = 'right';
-    g.fillText(String(b), xRight, y);
+    hudText(String(b), xRight, y);
     var xs = xRight - g.measureText(String(b)).width - 8;
     g.save(); g.strokeStyle = '#fff6e0'; g.lineWidth = 2;
     g.beginPath(); g.moveTo(xs - 3, y + 17); g.lineTo(xs + 3, y + 1); g.stroke(); g.restore();
-    g.fillText(String(a), xs - 8, y);
+    hudText(String(a), xs - 8, y);
     g.textAlign = 'left';
   }
 
@@ -2595,8 +2601,6 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     g.font = 'bold 18px Trebuchet MS, sans-serif';
     g.textBaseline = 'top';
     g.textAlign = 'left';
-    drawTxt('hud.cogs', bx, by);
-    drawCount(S.cogs, S.cogTotal, bx + bw, by);
     var frac = S.cogTotal ? S.cogs / S.cogTotal : 0;
     var barY = hl.short ? by + SH.barDyPx : by + 26, barH = hl.short ? SH.barHeightPx : 12;
     g.fillStyle = '#2c3e6b'; g.fillRect(bx, barY, bw, barH);
@@ -2611,8 +2615,6 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       g.beginPath(); g.moveTo(rx - 9, ry - 6); g.lineTo(rx + 9, ry - 6); g.lineTo(rx + 5, ry); g.lineTo(rx + 9, ry + 6);
       g.lineTo(rx - 9, ry + 6); g.lineTo(rx - 5, ry); g.closePath(); g.fill(); g.stroke();
     }
-    g.fillStyle = '#fff6e0';   // the slot loop leaves the unlit colour set; the count is cream
-    drawCount(S.ribbons, S.ribbonTotal, hl.short ? bx + SH.ribbonCountRightPx : bx + bw, hl.short ? by + SH.countDyPx : by + 40);
     if (S.moves.purr) {
       if (hl.short) {
         // beside the ribbons: the pips close up on a narrow panel, leaving at least purrBarMinPx for the dash bar
@@ -2643,6 +2645,25 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
         g.beginPath(); g.arc(sx, sy, (0.5 + rr * 2.5) * view.w / 300, 0, Math.PI * 2); g.stroke();
       }
     }
+  }
+
+  // The Cogs panel's text, a second pass after drawOverlays so a knot drawn over the panel never hides a word.
+  function drawHudText() {
+    if (!S || S.screen === 'title') return;
+    LAY.order.push('hud-text');
+    var k = view.dpr, hl = hudLayout(), SH = TU.hud.short, bw = hl.bw, bx = hl.bx, by = hl.by;
+    g.save();
+    g.setTransform(k, 0, 0, k, 0, 0);
+    g.fillStyle = '#fff6e0';
+    g.font = 'bold 18px Trebuchet MS, sans-serif';
+    g.textBaseline = 'top';
+    g.textAlign = 'left';
+    var lbl = T('hud.cogs');
+    hudText(lbl, bx, by);
+    LAY.rects['hud-label'] = { x: bx, y: by, w: g.measureText(lbl).width, h: 18 };
+    drawCount(S.cogs, S.cogTotal, bx + bw, by);
+    drawCount(S.ribbons, S.ribbonTotal, hl.short ? bx + SH.ribbonCountRightPx : bx + bw, hl.short ? by + SH.countDyPx : by + 40);
+    g.restore();
   }
 
   // Purr meter: one pip per step (gold when banked, with an inner dot for a chain part-way to the next step), and during
@@ -2772,6 +2793,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       drawWorld();
       drawHud();
       drawOverlays();
+      drawHudText();
       drawCard();
     }
   }

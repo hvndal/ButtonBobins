@@ -4184,13 +4184,13 @@ async function t94(browser) {
         const k = BB.ent(id), cx = (k.x0 + k.x1) / 2, cy = (k.y0 + k.y1) / 2;   // the drawn ellipse: 0.38 KL by 0.30 KL about the box centre
         return { id, hidden: !!k.hidden, x: (cx - 0.38 - c.x) * sc, y: innerHeight - (cy + 0.30 - c.bottom) * sc, w: 0.76 * sc, h: 0.6 * sc };
       });
-      return { knots, hud: s.layout.rects.hud, order: s.layout.order, phase: BB.ent('crackle').phase };
+      return { knots, hud: s.layout.rects.hud, label: s.layout.rects['hud-label'], order: s.layout.order, phase: BB.ent('crackle').phase };
     });
     const meets = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
     const under = r.knots.filter((k) => meets(k, r.hud)).map((k) => k.id);
-    const iH = r.order.indexOf('hud'), iK = r.order.indexOf('overlay:l3knot');
-    items.push({ ok: r.phase === 3 && r.knots.every((k) => !k.hidden) && under.length >= 1 && iH >= 0 && iK > iH,
-      msg: `${w}x${h}: phase ${r.phase}, ${r.knots.length} knots, ${under.join(',') || 'none'} on the panel's rectangle, frame order ${r.order.join(' > ')}` });
+    const iH = r.order.indexOf('hud'), iK = r.order.indexOf('overlay:l3knot'), iT = r.order.indexOf('hud-text');
+    items.push({ ok: r.phase === 3 && r.knots.every((k) => !k.hidden) && under.length >= 1 && iH >= 0 && iK > iH && iT > iK && !!r.label && r.label.w > 20,
+      msg: `${w}x${h}: phase ${r.phase}, ${r.knots.length} knots, ${under.join(',') || 'none'} on the panel's rectangle, frame order ${r.order.join(' > ')} (hud-text after the knots), label ${r.label ? Math.round(r.label.w) + ' px wide' : 'missing'}` });
     items.push(noErrors(errors));
   }
   return checkAll(items);
