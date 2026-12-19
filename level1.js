@@ -5,8 +5,9 @@
  *
  * The four beats (design-v3 "Level 1"): in the cutlery drawer a spoon seesaws under you, a napping Dust Bunny teaches the
  * flick and a sugar cube teaches carry and throw; at 1:00 a coral pounce wakes the webbed pepper shaker, who sneezes out
- * the Pepper Mill; bunnies arrive 20 s later and burst at 2x; Moth Ushers swoop (plant and aim up); a teapot (spout bridge,
- * pour waterfall, lid) is the twist; the Old Sack mid-boss ends it.
+ * the Pepper Mill; bunnies arrive 20 s later and burst at 2x; Moth Ushers swoop (plant and aim up); a teacup that tips is the
+ * twist; the teapot (spout bridge, rolling lid you duck or jump, pour waterfall beside stacked saucers) is the finale before
+ * the Old Sack mid-boss.
  */
 (function () {
   'use strict';
@@ -19,6 +20,7 @@
   var PT = TU.body.heightKL / TU.v3.size.pairHeightPt;   // KL per pt
   var RUN = TU.run.speedPtS * PT;
   var EN_ = TU.combat.enemy, SK = TU.combat.sack, PP = TU.combat.pepper;
+  var L1 = TU.level1, POUR = L1.pour, LID = L1.finale.lid, SAUC = L1.finale.saucers;
   var LEVEL_KL = 560;
   var FLOOR_BOTTOM_KL = -20;
   var NL_HALF = 0.5, NL_TOP = 1.3;
@@ -234,13 +236,13 @@
     }
   });
 
-  // Pour: where the teapot's waterfall lands. Drips for 0.4 s, falls for 1.4 s, off for 1.2 s. The stream is drawn full height
+  // Pour: where the teapot's waterfall lands. Off, then a drip, then falls (timings: tuning level1.pour). The stream is drawn full height
   // (pale aqua, ink edge, ripple lines); only its pool at the bottom hurts, so a jump clears it.
   defineKind('pour', {
     ahead: 'hazard',
     make: function (e) { e.on = false; e.phase = 'off'; },
     step: function (e, E) {
-      var cyc = e.cycleS || 3.0, off = 1.2, drip = 0.4;
+      var cyc = e.cycleS || POUR.cycleS, off = POUR.offS, drip = POUR.dripS;
       var u = ((E.t() + (e.offsetS || 0)) % cyc + cyc) % cyc;
       e.phase = u < off ? 'off' : (u < off + drip ? 'drip' : 'on');
       e.on = e.phase === 'on';
@@ -264,6 +266,46 @@
       }
     }
   });
+
+  // Rolling lid: the teapot's lid is an overhead wall that rolls back and forth along a fixed span of the shoulder (tuning
+  // level1.finale.lid: a band bottomAboveKL to bottomAboveKL + heightKL above the walking surface). Its position is a pure
+  // function of sim time, so replays and restarts agree. A standing pair is hit and so is a jump (the apex is below the band's
+  // top); only a ducked pair (Down held, standing still) passes: ducking does not lower the collision box in this build, so the lid
+  // reads the duck flag instead. e.speedKLs and e.phaseKL may be set by a test (BB.poke).
+  defineKind('rollLid', {
+    ahead: 'hazard',
+    make: function (e) {
+      e.w = LID.widthKL; e.h = LID.heightKL; e.lift = LID.bottomAboveKL; e.spanKL = LID.spanKL; e.speedKLs = LID.speedKLs; e.phaseKL = 0; e.dir = 1;
+      e.x = e.spanX0; e.y = e.baseY + LID.bottomAboveKL; e.ang = 0; placeLid(e, 0);
+    },
+    step: function (e, E) {
+      var span = e.spanKL, u = ((E.t() * e.speedKLs + e.phaseKL) % (2 * span) + 2 * span) % (2 * span);
+      var dir = u < span ? 1 : -1;
+      placeLid(e, u < span ? u : 2 * span - u);
+      if (dir !== e.dir) {
+        e.dir = dir;
+        if (Math.abs(E.player().x - e.x) < 12) E.sfx('cup-ring');   // a clink at each turnaround, only when the pair is near
+      }
+    },
+    touch: function (e, E) { if (!E.player().duck) E.hit(false, 'lid'); },
+    draw: function (g, e, E) {
+      var rx = e.w * 0.5, ry = e.h * 0.5, cx = e.x, cy = e.y0 + ry;
+      ink(g, E.hazardInk()); g.fillStyle = '#d9a441';
+      g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); g.fill(); g.stroke();      // the lid seen edge on, warm brass
+      g.fillStyle = '#a8741f';
+      g.beginPath(); g.ellipse(cx, cy, rx * 0.62, ry * 0.8, 0, 0, Math.PI * 2); g.fill();       // a dark ring
+      g.fillStyle = '#d9a441';
+      g.beginPath(); g.ellipse(cx, cy, rx * 0.4, ry * 0.62, 0, 0, Math.PI * 2); g.fill();
+      var ky = cy + Math.sin(e.ang) * ry * 0.4;                                                 // the knob rides round as it rolls
+      g.fillStyle = '#f2cf74'; ink(g, 0.05);
+      g.beginPath(); g.arc(cx, ky, rx * 0.42, 0, Math.PI * 2); g.fill(); g.stroke();
+    }
+  });
+  function placeLid(e, pos) {
+    e.x = e.spanX0 + pos + e.w * 0.5;
+    e.x0 = e.spanX0 + pos; e.x1 = e.x0 + e.w; e.y0 = e.baseY + e.lift; e.y1 = e.y0 + e.h;
+    e.ang = pos / (e.w * 0.5);   // turns as it rolls
+  }
 
   // Flour cloud: hangs at head height and drifts down a little, then thins out. Walking under is safe; jumping into it is not.
   defineKind('flour', {
@@ -408,27 +450,39 @@
   arc(304, 322, 8, 1.6, 0.7);
   nl(330, 3);
 
-  // Section 3, Twist: the teapot. A teacup that rings and tips, the spout bridge up, the lid, then the pour pools.
+  // Section 3, Twist: a teacup that rings and tips as you walk its rim.
   add({ k: 'teacup', x0: 334, x1: 337.4, y0: 0.2, y1: 1.0, id: 'cupT' });
+
+  // Section 4, Finale: the teapot. The spout bridge up, the rolling lid on the shoulder, then the pour waterfalls and the
+  // stacked saucers climbed beside the middle one, then the dust bunnies.
+  nl(338.6, 4);
   ledge(340, 343, 0.8, 0, 'spout1');
   ledge(343, 346, 1.4, 0, 'spout2');
-  ledge(346, 372, 1.4, 0, 'teapot');                          // the teapot's shoulder; the lid sits on it
-  ledge(358, 364, 2.2, 1.4, 'lid');
-  ribbon(361, 3.6, 'r2');
+  ledge(346, 372, 1.4, 0, 'teapot');                          // the teapot's shoulder; the lid rolls on it
+  add({ k: 'rollLid', id: 'lid', spanX0: 356, baseY: 1.4 });   // baseY is the walking surface; the band hangs above it
   arc(348, 356, 5, 2.4, 0.5);
   arc(366, 371, 4, 2.4, 0.4);
   add({ k: 'moth', id: 'mD', trig: 352, popId: 'cogMD' }); cog(0, 0, 'cogMD', true);
-  add({ k: 'pour', x0: 382, x1: 382.7, y0: 0, y1: 0.9, id: 'pour1', offsetS: 0 });
-  add({ k: 'pour', x0: 390, x1: 390.7, y0: 0, y1: 0.9, id: 'pour2', offsetS: 1.5 });
-  add({ k: 'pour', x0: 398, x1: 398.7, y0: 0, y1: 0.9, id: 'pour3', offsetS: 0.8 });
+  add({ k: 'pour', x0: 382, x1: 382.7, y0: 0, y1: 0.9, id: 'pour1', offsetS: POUR.offsetsS[0] });
+  add({ k: 'pour', x0: 390, x1: 390.7, y0: 0, y1: 0.9, id: 'pour2', offsetS: POUR.offsetsS[1] });
+  add({ k: 'pour', x0: 398, x1: 398.7, y0: 0, y1: 0.9, id: 'pour3', offsetS: POUR.offsetsS[2] });
+  // Saucers: floor-up steps rising to the left of the middle stream, whose pool the pair jumps from the top step. The first
+  // step starts clear of pour1's box and the last ends before pour2's.
+  for (var si = 0; si < SAUC.steps; si++) {
+    var sx0 = 383.2 + si * (SAUC.treadKL + SAUC.stepGapKL);
+    ledge(sx0, sx0 + SAUC.treadKL, (si + 1) * SAUC.riseKL, 0, 'saucer' + si);
+  }
+  ribbon(383.2 + (SAUC.steps - 0.5) * SAUC.treadKL, SAUC.steps * SAUC.riseKL + 1.4, 'r2');   // above the top saucer: jump from it
   add({ k: 'dbun', id: 'tp1', x: 410, popId: 'cogTP1' }); cog(410, 0.6, 'cogTP1', true);
   add({ k: 'dbun', id: 'tp2', x: 418, popId: 'cogTP2' }); cog(418, 0.6, 'cogTP2', true);
-  nl(430, 4);
+
+  // Section 5, the run to the arena: a long arc of cogs and the last ribbon.
+  nl(430, 5);
   arc(436, 470, 10, 1.3, 0.8);
   ribbon(468, 2.9, 'r3');
 
-  // Section 4, Finale: the Old Sack arena. Flour clouds and burped bunnies; the gate behind opens when he is down.
-  nl(490, 5);
+  // Section 6, Old Sack: the arena. Flour clouds and burped bunnies; the gate behind opens when he is down.
+  nl(490, 6);
   add({ k: 'sack', id: 'sack', x0: 524, x1: 528.5, y0: 0, y1: 3.4, wakeX: 500 });
   add({ k: 'dune', id: 'dune', x0: SK.dune.x0, x1: SK.dune.x1, y0: 0, y1: SK.dune.heightPt * PT });
   for (var fi = 0; fi < 3; fi++) add({ k: 'flour', id: 'flour' + fi, x: 0, y: 3.8, restY: 1.5, hidden: true });
