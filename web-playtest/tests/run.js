@@ -3757,7 +3757,8 @@ async function t83(browser) {
 }
 
 // 84. Level 1 finale layout: the teacup is the whole Twist, the teapot is its own section before the Old Sack, the pieces come in
-// order, the new night-light sits between the cup and the spout, and the ribbons r1 and r3 have not moved (r2 is on the saucers).
+// order, the new night-light sits between the cup and the spout, and no ribbon is left on the saucers or at x 468 (design v3 puts the
+// Level 1 ribbons atop the cup, in the tin and behind the spice rack: tests 87 to 89).
 async function t84(browser) {
   const { page, errors } = await newGame(browser);
   const r = await page.evaluate(() => {
@@ -3766,9 +3767,9 @@ async function t84(browser) {
     const x0 = {}; for (const id of ids) x0[id] = e(id) ? e(id).x0 : null;
     const nls = BB.world().ents.filter((q) => q.k === 'nl').map((q) => ({ x: (q.x0 + q.x1) / 2, x0: q.x0, x1: q.x1 })).sort((a, b) => a.x - b.x);
     const sauc = []; for (let i = 0; i < 6; i++) if (e('saucer' + i)) sauc.push(e('saucer' + i));
-    const r2 = e('r2'), r1 = e('r1'), r3 = e('r3');
+    const ribbons = BB.world().ents.filter((q) => q.k === 'ribbon').map((q) => ({ id: q.id, x: (q.x0 + q.x1) / 2 }));
     return { x0, nls, cupX1: e('cupT').x1, spoutX0: e('spout1').x0, lidSpan: { x0: e('lid').spanX0, span: e('lid').spanKL, w: e('lid').w }, teapot: { x0: e('teapot').x0, x1: e('teapot').x1 },
-      sauc: sauc.map((s) => ({ x0: s.x0, x1: s.x1, y1: s.y1 })), r1: { x: r1.x, y: r1.y }, r2: { x: r2.x, y: r2.y }, r3: { x: r3.x, y: r3.y }, lenKL: window.BB_LEVELS[1].lengthKL };
+      sauc: sauc.map((s) => ({ x0: s.x0, x1: s.x1, y1: s.y1 })), ribbons, lenKL: window.BB_LEVELS[1].lengthKL };
   });
   const order = ['cupT', 'spout1', 'spout2', 'teapot', 'lid', 'pour1', 'pour2', 'pour3', 'sack'];
   const inOrder = order.every((id, i) => i === 0 || (r.x0[id] !== null && r.x0[order[i - 1]] !== null && r.x0[id] > r.x0[order[i - 1]]));
@@ -3779,8 +3780,8 @@ async function t84(browser) {
     { ok: inOrder, msg: `section order by x0: ${order.map((id) => id + ' ' + r.x0[id]).join(' < ')}` },
     { ok: r.nls.length === 7 && r.nls[4].x0 > r.cupX1 && r.nls[4].x1 < r.spoutX0, msg: `seven night-lights (${nlX.join(', ')}); the teapot's sits between the cup (ends ${r.cupX1}) and the spout (starts ${r.spoutX0})` },
     { ok: r.lidSpan.x0 >= r.teapot.x0 && r.lidSpan.x0 + r.lidSpan.span + r.lidSpan.w <= r.teapot.x1, msg: `the lid's span ${r.lidSpan.x0} to ${r.lidSpan.x0 + r.lidSpan.span + r.lidSpan.w} stays on the shoulder (${r.teapot.x0} to ${r.teapot.x1})` },
-    { ok: r.sauc.length === SAUC.steps && top && r.r2.x > top.x0 && r.r2.x < top.x1 && r.r2.y > top.y1, msg: `ribbon r2 moved off the lid onto the top saucer: (${r.r2.x.toFixed(1)}, ${r.r2.y.toFixed(1)}) over ${top && top.x0} to ${top && top.x1}, top ${top && top.y1}` },
-    { ok: r.r1.x === 36 && r.r1.y === 2.9 && r.r3.x === 468 && r.r3.y === 2.9, msg: `r1 and r3 have not moved: r1 (${r.r1.x}, ${r.r1.y}), r3 (${r.r3.x}, ${r.r3.y})` },
+    { ok: r.sauc.length === SAUC.steps && top && !r.ribbons.some((q) => q.x > r.sauc[0].x0 && q.x < top.x1), msg: `${r.sauc.length} saucers (${r.sauc[0] && r.sauc[0].x0} to ${top && top.x1}) and no ribbon over them: ribbons at ${r.ribbons.map((q) => q.id + ' x ' + q.x).join(', ')}` },
+    { ok: r.ribbons.length === 3 && r.ribbons.map((q) => q.id).sort().join() === 'r1,r2,r3' && !r.ribbons.some((q) => q.x === 36 || q.x === 468), msg: `three ribbons r1, r2, r3 and none at the old seesaw (36) or x 468 spots` },
     { ok: r.lenKL === 560, msg: `level length ${r.lenKL} KL` },
     noErrors(errors),
   ]);
@@ -3888,6 +3889,132 @@ async function t86(browser) {
   ]);
 }
 
+// 87. The cup ribbon r1 (design v3: atop the highest swinging cup; the tipping teacup stands in for it). It hangs at a fixed height above
+// the idle rim, out of reach of a pair standing on the rim, in reach of a hop from it while the cup is idle (before it tips).
+async function t87(browser) {
+  const CUPR = TUNING_JSON.level1.teacupRibbon, apexKL = pt(TUNING_JSON.jump.heightPt), bodyH = TUNING_JSON.body.heightKL;
+  const { page, errors } = await newGame(browser, { opts: { startX: 331 } });
+  const r = await page.evaluate(({ NONE }) => {
+    const out = {};
+    const cup = BB.ent('cupT'), rib = BB.ent('r1');
+    out.cup = { x0: cup.x0, x1: cup.x1, top: cup.y1 }; out.rib = { x0: rib.x0, x1: rib.x1, y0: rib.y0, y1: rib.y1, hidden: !!rib.hidden };
+    const run = (stayOnRim, hop) => {
+      BB.start(1, { testMode: true, startX: 331 }); BB.setInput(NONE);
+      let landed = -1, jumped = 0, picked = null, minTop = 9;
+      for (let i = 0; i < 6 * __HZ && !picked; i++) {
+        const s = BB.state(), p = s.player, c = BB.ent('cupT');
+        const nearCup = p.grounded && p.y < 0.1 && c.x0 - p.x < 1.0 && p.x < c.x0;
+        const onRim = p.grounded && Math.abs(p.y - cup.y1) < 0.03 && p.x > c.x0 && p.x < c.x1;
+        if (onRim && landed < 0) landed = i;
+        minTop = Math.min(minTop, c.y1);
+        let inp = { ...NONE, right: !(stayOnRim && onRim) };
+        if (nearCup && jumped < 60) { jumped = 60; }
+        if (jumped > 0 && !onRim) { inp.jump = true; jumped--; }
+        if (onRim && hop && i - landed < 40) inp.jump = true;
+        BB.setInput(inp); BB.advance(1);
+        if (BB.state().ribbons > 0) picked = { i, cup: BB.ent('cupT').state, cupY: BB.ent('cupT').y1, x: BB.state().player.x, y: BB.state().player.y, sinceLand: landed < 0 ? -1 : i - landed };
+        if (stayOnRim && landed >= 0 && i - landed > 90) break;   // stood on the rim long enough to see it is out of reach
+      }
+      return { picked, landed, minTop, ribbons: BB.state().ribbons, hits: BB.state().hits, cupState: BB.ent('cupT').state };
+    };
+    out.stand = run(true, false);      // land on the rim and stand still (cup rings, then tips): no ribbon
+    out.hop = run(false, true);        // land on the rim and hop at once, cup idle
+    return out;
+  }, { NONE });
+  const rib = r.rib, c = r.cup, tipS = 0.5;
+  const hopMs = r.hop.picked ? (r.hop.picked.sinceLand / HZ) : null;
+  return checkAll([
+    { ok: rib.y0 > c.top + bodyH && rib.hidden === false && rib.x0 > c.x0 && rib.x1 < c.x1 + 0.5 && Math.abs(((rib.y0 + rib.y1) / 2) - (c.top + CUPR.aboveRimKL)) < 1e-6, msg: `r1 (${((rib.x0 + rib.x1) / 2).toFixed(1)}, ${((rib.y0 + rib.y1) / 2).toFixed(1)}) hangs ${CUPR.aboveRimKL} KL over the idle rim (${c.top}, ${c.x0} to ${c.x1}); its foot ${rib.y0.toFixed(1)} is above a pair standing on it (${(c.top + bodyH).toFixed(2)})` },
+    { ok: c.top + apexKL + bodyH > rib.y0, msg: `a full jump from the rim reaches it: feet apex ${(c.top + apexKL).toFixed(2)}, head ${(c.top + apexKL + bodyH).toFixed(2)}, ribbon foot ${rib.y0.toFixed(2)}` },
+    { ok: r.stand.ribbons === 0 && r.stand.landed >= 0, msg: `standing on the rim takes nothing: ${r.stand.ribbons} ribbons after ${r.stand.landed >= 0 ? 'landing on it' : 'never reaching it'}` },
+    { ok: r.stand.minTop < c.top - 0.3 && r.stand.minTop + apexKL + bodyH > rib.y0, msg: `once the cup has tipped (rim down to ${r.stand.minTop.toFixed(2)}) a full jump from it still reaches the fixed ribbon (head ${(r.stand.minTop + apexKL + bodyH).toFixed(2)} over its foot ${rib.y0.toFixed(2)})` },
+    { ok: r.hop.landed >= 0 && !!r.hop.picked && r.hop.picked.cup !== 'tip' && r.hop.ribbons === 1 && hopMs < tipS, msg: `from the floor a jump onto the rim and a hop takes it${r.hop.picked ? ' ' + hopMs.toFixed(2) + ' s after landing with the cup ' + r.hop.picked.cup + ' (rim ' + r.hop.picked.cupY.toFixed(2) + '; it tips after ' + tipS + ' s)' : ' (not taken)'}` },
+    noErrors(errors),
+  ]);
+}
+
+// 88. The cookie tin: it sits on the floor, a pounce from the ground jump dents it, the second pops the lid and shows the ribbon r2;
+// one pounce shows nothing. The count is level1.tin.pounces. A pounce on the open tin changes nothing.
+async function t88(browser) {
+  const TIN = TUNING_JSON.level1.tin;
+  const { page, errors } = await newGame(browser, { opts: { startX: 320 } });
+  const r = await page.evaluate(({ NONE }) => {
+    const out = { log: [] };
+    const tin0 = BB.ent('tin'), rib0 = BB.ent('r2');
+    out.tin0 = { x0: tin0.x0, x1: tin0.x1, y0: tin0.y0, y1: tin0.y1, open: !!tin0.open }; out.rib0 = { hidden: !!rib0.hidden };
+    out.startGrounded = BB.state().player.grounded; out.startY = BB.state().player.y;
+    const ev0 = BB.events.length;
+    let stage = 'walk', after1 = null, after2 = null, openN = null;
+    for (let i = 0; i < 40 * __HZ; i++) {
+      const s = BB.state(), p = s.player, t = BB.ent('tin');
+      const over = p.x > t.x0 + 0.1 && p.x < t.x1 - 0.1;
+      let inp = { ...NONE };
+      if (stage === 'walk') {
+        if (p.grounded && p.y < 0.05) { inp.right = true; if (t.x0 - p.x < 1.0) { inp.jump = true; stage = 'work'; } }
+      } else if (stage === 'work') {
+        if (p.y >= t.y1 - 0.01 && over) {
+          if (p.grounded) inp.jump = true;
+          else if (p.vy < 0) inp.axisY = 1;
+        } else inp.right = !(p.x > t.x1);
+        if (!p.grounded && p.vy < 0 && over && p.y > t.y1 + 0.2) inp.axisY = 1;
+        if (!p.grounded && p.y < t.y1 && !over) inp.right = true;
+        inp.jump = inp.jump || (!p.grounded && p.vy > 0 && i < 400);
+      }
+      BB.setInput(inp); BB.advance(1);
+      const q = BB.ent('tin');
+      if (q.n === 1 && !after1) { after1 = { n: q.n, open: !!q.open, ribHidden: !!BB.ent('r2').hidden, ribbons: BB.state().ribbons, y: BB.state().player.y }; for (let k = 0; k < 6; k++) { BB.setInput({ ...NONE }); BB.advance(1); } after1.ribHiddenLater = !!BB.ent('r2').hidden; after1.ribbonsLater = BB.state().ribbons; }
+      if (q.n >= 2 && !after2) { after2 = { n: q.n, open: !!q.open, ribHidden: !!BB.ent('r2').hidden }; for (let k = 0; k < 12; k++) { BB.setInput({ ...NONE }); BB.advance(1); } after2.ribbons = BB.state().ribbons; after2.done = !!BB.ent('r2').done; break; }
+    }
+    out.after1 = after1; out.after2 = after2;
+    // A pounce on the open tin: drop onto it again with Down held; the count stays.
+    let extra = 0;
+    for (let i = 0; i < 6 * __HZ; i++) {
+      const p = BB.state().player, t = BB.ent('tin');
+      const inp = { ...NONE };
+      if (p.grounded) inp.jump = true; else if (p.vy < 0) inp.axisY = 1;
+      BB.setInput(inp); BB.advance(1);
+      if (BB.events.slice(ev0).filter((e) => e.type === 'bounce').length > 2) { extra++; break; }
+    }
+    BB.setInput(NONE); BB.advance(20);
+    out.openN = BB.ent('tin').n; out.openAfter = !!BB.ent('tin').open; out.hits = BB.state().hits;
+    out.bounces = BB.events.slice(ev0).filter((e) => e.type === 'bounce').length;
+    return out;
+  }, { NONE });
+  const a1 = r.after1, a2 = r.after2;
+  return checkAll([
+    { ok: r.tin0.y0 === 0 && r.startGrounded && r.startY === 0 && !r.tin0.open && r.rib0.hidden && r.tin0.x0 > 305, msg: `the tin stands on the floor (${r.tin0.x0} to ${r.tin0.x1}, up to ${r.tin0.y1}) and the pair starts on the floor, the tin closed and ribbon r2 hidden; pounces needed ${TIN.pounces}` },
+    { ok: TIN.pounces === 2 && !!a1 && a1.n === 1 && !a1.open && a1.ribHidden && a1.ribHiddenLater && a1.ribbonsLater === 0, msg: `after one pounce: ${a1 ? 'count ' + a1.n + ', open ' + a1.open + ', r2 hidden ' + a1.ribHiddenLater + ', ribbons ' + a1.ribbonsLater : 'no pounce landed on the tin'}` },
+    { ok: !!a2 && a2.n === TIN.pounces && a2.open && a2.ribHidden === false && a2.done && a2.ribbons === 1, msg: `after the second: ${a2 ? 'count ' + a2.n + ', open ' + a2.open + ', r2 shown ' + !a2.ribHidden + ', taken ' + a2.done + ', ribbons ' + a2.ribbons : 'the lid never opened'}` },
+    { ok: r.openN === TIN.pounces && r.openAfter === true && r.hits === 0, msg: `pouncing the open tin again leaves the count at ${r.openN} and costs no bell (${r.hits} hits, ${r.bounces} bounces in all)` },
+    noErrors(errors),
+  ]);
+}
+
+// 89. The spice-rack ribbon r3 needs Bobbin's gap (after Level 2), which is not built: it is kept so the level counts three, hidden and
+// gated on a flag nothing sets, so it cannot be seen or taken on a first play. The recorded route takes the cup and tin ribbons only.
+async function t89(browser) {
+  const route = loadRoute();
+  if (!route.ok) return fail(route.error);
+  const { page, errors } = await newGame(browser, { opts: { startX: 544 } });
+  const a = await page.evaluate(({ NONE }) => {
+    const r3 = BB.ent('r3'), s0 = BB.state();
+    const out = { total: s0.ribbonTotal, hidden: !!r3.hidden, gate: r3.gate, x: r3.x, y: r3.y, flagBefore: !!(s0.flags && s0.flags[r3.gate]) };
+    out.aheadPickup = s0.ahead.filter((o) => o.kind === 'pickup' && Math.abs(o.x - (r3.x - 0.4)) < 0.5).length;
+    // Stand on the spot and hop through it for 4 s.
+    for (let i = 0; i < 4 * __HZ; i++) { const p = BB.state().player; BB.setInput({ ...NONE, right: p.x < r3.x - 0.5, left: p.x > r3.x + 0.5, jump: p.grounded }); BB.advance(1); }
+    out.after = { ribbons: BB.state().ribbons, done: !!BB.ent('r3').done, hidden: !!BB.ent('r3').hidden, x: BB.state().player.x };
+    return out;
+  }, { NONE });
+  const r = await replayUntil(page, route, { kind: 'none' });
+  const b = await page.evaluate(() => { const s = BB.state(); return { ribbons: s.ribbons, total: s.ribbonTotal, r1: !!BB.ent('r1').done, r2: !!BB.ent('r2').done, r3: !!BB.ent('r3').done, hits: s.hits, restarts: s.restarts, cogs: s.cogs, t: s.t, cleared: s.cleared }; });
+  return checkAll([
+    { ok: a.total === 3 && a.hidden && a.gate === 'spiceRack' && !a.flagBefore, msg: `the level counts ${a.total} ribbons; r3 (the spice rack, needs Bobbin's gap after Level 2) is hidden and gated on '${a.gate}', a flag nothing in Level 1 sets` },
+    { ok: a.after.ribbons === 0 && !a.after.done && a.after.hidden && Math.abs(a.after.x - a.x) < 1.5 && a.aheadPickup === 0, msg: `hopping through its spot (x ${a.after.x.toFixed(1)} of ${a.x}) for 4 s takes nothing (${a.after.ribbons} ribbons), it stays hidden and is not in the ahead list` },
+    { ok: r.ok && b.cleared && b.ribbons === 2 && b.r1 && b.r2 && !b.r3 && b.total === 3, msg: `the recorded route clears with ${b.ribbons} of ${b.total} ribbons: cup ${b.r1}, tin ${b.r2}, spice rack ${b.r3}; ${b.cogs} cogs, ${b.hits} hits, ${b.restarts} restarts, ${b.t.toFixed(1)} s` },
+    noErrors(errors),
+  ]);
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -3961,9 +4088,12 @@ const TESTS = [
   { n: 81, name: "Level 3 ribbons: No bells lost (at Freed) and jam three slots in one volley; Expert is not built", run: t81 },
   { n: 82, name: "Colour rule on the live boss: Ol' Crackle's fill and the fight's parts are never Hush grey, in every phase", run: t82 },
   { n: 83, name: "Level 3 cards in BB.state().card: title with the Pocket pick, Freed (2.4 s, no skip), cut and act", run: t83 },
-  { n: 84, name: "Level 1 finale layout: the teacup is the Twist, the teapot is its own section before the Old Sack, r2 on the saucers", run: t84 },
+  { n: 84, name: "Level 1 finale layout: the teacup is the Twist, the teapot is its own section before the Old Sack, no ribbon on the saucers", run: t84 },
   { n: 85, name: "Level 1 rolling lid: rolls on time, an overhead wall: hits a standing pair (lid) and a jump, passes a ducked one", run: t85 },
   { n: 86, name: "Level 1 saucer stack: every step reachable, bottom outside the pours, top in frame and beside the stream, climbable", run: t86 },
+  { n: 87, name: "Level 1 cup ribbon r1: hangs above the idle rim, out of reach standing, taken by a hop from the rim before the cup tips", run: t87 },
+  { n: 88, name: "Level 1 cookie tin: one pounce dents it, the second pops the lid and shows the ribbon r2, an open tin counts nothing", run: t88 },
+  { n: 89, name: "Level 1 spice-rack ribbon r3: counted (3 in all) but hidden and gated, so out of first-play reach; the route takes two", run: t89 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;

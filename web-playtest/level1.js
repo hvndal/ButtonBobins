@@ -20,7 +20,7 @@
   var PT = TU.body.heightKL / TU.v3.size.pairHeightPt;   // KL per pt
   var RUN = TU.run.speedPtS * PT;
   var EN_ = TU.combat.enemy, SK = TU.combat.sack, PP = TU.combat.pepper;
-  var L1 = TU.level1, POUR = L1.pour, LID = L1.finale.lid, SAUC = L1.finale.saucers;
+  var L1 = TU.level1, TIN = L1.tin, CUPR = L1.teacupRibbon, POUR = L1.pour, LID = L1.finale.lid, SAUC = L1.finale.saucers;
   var LEVEL_KL = 560;
   var FLOOR_BOTTOM_KL = -20;
   var NL_HALF = 0.5, NL_TOP = 1.3;
@@ -161,6 +161,36 @@
       if (E.sprite(e.cracked ? 'bowl_cracked' : 'bowl', e)) return;
       ink(g, 0.07); g.fillStyle = e.cracked ? '#f7e7b5' : '#f3a58a';
       boxPath(g, e); g.fill(); g.stroke();
+    }
+  });
+
+  // Cookie tin (design v3 Level 1: a ribbon inside it, pop the lid with two pounces). Each coral pounce on the lid dents it and gives the
+  // usual bounce; the TIN.pounces-th one pops the lid and shows the ribbon named in e.reveals. A pounce on an open tin is plain touching down.
+  defineKind('tin', {
+    solid: true,
+    ahead: 'ledge',
+    make: function (e) { e.n = 0; e.open = 0; e.dentF = 0; },
+    step: function (e) { if (e.dentF > 0) e.dentF--; },
+    onPounce: function (e, E) {
+      if (e.open) return false;
+      e.n++; e.dentF = Math.round(0.25 * FPS);
+      E.sfx('pounce-land');
+      if (e.n >= TIN.pounces) {
+        e.open = 1;
+        for (var i = 0; e.reveals && i < e.reveals.length; i++) E.reveal(e.reveals[i]);
+      }
+    },
+    draw: function (g, e, E) {
+      var squash = e.dentF > 0 ? 0.12 : 0, cx = (e.x0 + e.x1) / 2, top = e.y1 - squash;
+      var drawn = E.sprite('tin_cookie', { x0: e.x0, x1: e.x1, y0: e.y0, y1: top });
+      if (!drawn) { ink(g, 0.07); g.fillStyle = '#e9b86a'; g.beginPath(); g.rect(e.x0, e.y0, e.x1 - e.x0, top - e.y0); g.fill(); g.stroke(); }
+      if (!e.open) return;
+      // The lid is off: a dark mouth on the top and the round lid tipped aside, so the open tin reads without a second sprite.
+      var w = e.x1 - e.x0;
+      ink(g, 0.06); g.fillStyle = '#3a2a22';
+      g.beginPath(); g.ellipse(cx, e.y1 - 0.12, w * 0.34, 0.14, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = '#e9b86a';
+      g.beginPath(); g.ellipse(e.x1 - 0.1, e.y1 + 0.12, w * 0.3, 0.1, -0.7, 0, Math.PI * 2); g.fill(); g.stroke();
     }
   });
 
@@ -417,7 +447,6 @@
   nl(18, 0);
   add({ k: 'seesaw', x0: 30, x1: 34, y0: 0, y1: 0.8, id: 'spoonL', mate: 'spoonR' });
   add({ k: 'seesaw', x0: 34, x1: 38, y0: 0, y1: 0.8, id: 'spoonR', mate: 'spoonL' });
-  ribbon(36, 2.9, 'r1');                                     // above the rising end: tip the seesaw, then jump
   arc(28, 40, 6, 1.5, 0.6);
   var nap = add({ k: 'dbun', id: 'nap', x: 58, popId: 'cogNap' });
   cog(58, 0.6, 'cogNap', true);
@@ -448,10 +477,17 @@
   cog(297.5, 2.4, 'ta', true); cog(298.7, 2.2, 'tb', true);
   for (var wb = 0; wb < 3; wb++) { add({ k: 'dbun', id: 'wave' + (4 + wb), x: 300 + wb * 3, wave: true, slot: wb, popId: 'cogW' + (4 + wb) }); cog(0, 0, 'cogW' + (4 + wb), true); }
   arc(304, 322, 8, 1.6, 0.7);
+  // The cookie tin (design v3 ribbon: pounce the lid twice). It stands on the floor after the second crust and the cog arc, clear of
+  // every moth trigger and wave; its ribbon r2 is hidden until the second pounce pops the lid. 1.8 x 1.4 KL matches the art (337 x 263).
+  add({ k: 'tin', x0: 323.5, x1: 325.3, y0: 0, y1: 1.4, id: 'tin', reveals: ['r2'] });
+  ribbon(324.4, 2.2, 'r2', true);
   nl(330, 3);
 
   // Section 3, Twist: a teacup that rings and tips as you walk its rim.
   add({ k: 'teacup', x0: 334, x1: 337.4, y0: 0.2, y1: 1.0, id: 'cupT' });
+  // Ribbon r1 hangs above the idle rim (the swinging cups are not built; this tipping cup stands in for the highest one). Its height is
+  // fixed, not tied to the dip: a hop from the rim takes it inside the 0.5 s before the cup tips, and it stays in reach while it is down.
+  ribbon(335.7, 1.0 + CUPR.aboveRimKL, 'r1');
 
   // Section 4, Finale: the teapot. The spout bridge up, the rolling lid on the shoulder, then the pour waterfalls and the
   // stacked saucers climbed beside the middle one, then the dust bunnies.
@@ -472,14 +508,15 @@
     var sx0 = 383.2 + si * (SAUC.treadKL + SAUC.stepGapKL);
     ledge(sx0, sx0 + SAUC.treadKL, (si + 1) * SAUC.riseKL, 0, 'saucer' + si);
   }
-  ribbon(383.2 + (SAUC.steps - 0.5) * SAUC.treadKL, SAUC.steps * SAUC.riseKL + 1.4, 'r2');   // above the top saucer: jump from it
   add({ k: 'dbun', id: 'tp1', x: 410, popId: 'cogTP1' }); cog(410, 0.6, 'cogTP1', true);
   add({ k: 'dbun', id: 'tp2', x: 418, popId: 'cogTP2' }); cog(418, 0.6, 'cogTP2', true);
 
-  // Section 5, the run to the arena: a long arc of cogs and the last ribbon.
+  // Section 5, the run to the arena: a long arc of cogs.
   nl(430, 5);
   arc(436, 470, 10, 1.3, 0.8);
-  ribbon(468, 2.9, 'r3');
+  // Ribbon r3 (behind the spice rack) needs Bobbin's gap, which opens after Level 2. It is kept so the level still counts three, but it
+  // stays hidden and gated on a flag nothing sets here: it cannot be seen or taken on a first play.
+  add({ k: 'ribbon', x: 548, y: 1.2, id: 'r3', hidden: true, gate: 'spiceRack' });
 
   // Section 6, Old Sack: the arena. Flour clouds and burped bunnies; the gate behind opens when he is down.
   nl(490, 6);

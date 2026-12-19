@@ -101,6 +101,18 @@ function routeChunk({ frames, cfg }) {
       const sh = w.ents.find((o) => o.id === 'shaker');
       if (sh && !p.grounded && p.vy < 0 && p.x > sh.x0 - 0.3 && p.x < sh.x1 + 0.3 && p.y > sh.y1 + 0.2 && !BB.state().gun) input.axisY = 1;
     }
+    // The cookie tin: pounce its lid twice (a jump, Down held while falling over it, then again after the bounce). Planted (no Right) so
+    // the bounce does not carry the pair off the lid. The cup ribbon: from the rim, hop once and take it.
+    let tinWork = false, cupHop = false;
+    if (!M.cleared) {
+      const tin = BB.ent('tin');
+      if (tin && !tin.open && p.x > tin.x0 - 0.1 && p.x < tin.x1 + 0.1 && p.y >= tin.y1 - 0.01) {
+        tinWork = true; input.right = false; input.axisX = 0; input.throwBtn = false;
+        if (!p.grounded && p.vy < 0) input.axisY = 1;
+      }
+      const cup = BB.ent('cupT'), rb = BB.ent('r1');
+      if (cup && rb && !rb.done && p.grounded && p.x > cup.x0 && p.x < cup.x1 && p.x < rb.x + 0.5) cupHop = true;
+    }
     if (M.cleared) { /* tail */ }
     else if (p.grounded) {
       M.flight = null;               // landed (or never left): the flight is over
@@ -121,6 +133,7 @@ function routeChunk({ frames, cfg }) {
         if (d >= -0.3 && d <= t) { near = o; break; }
       }
       if (lidWait) near = null;
+      if (tinWork || cupHop) { near = null; input.jump = true; M.jumpLeft = cfg.hold - 1; }
       if (!near && hopSack) input.jump = true;   // a hop clears the dune's sink timer
       if (near) {
         const long = isLongGap(near);
