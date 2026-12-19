@@ -49,6 +49,6 @@
 
 ## 2026-12-19 · Browser playtest V3d: layout defect pass
 - Fixed from the v3c screenshots, UI and render only: the Crossbow title label fits its box; the Cogs panel is compact on short views (ends y 66); the Crackle bar rides below it and the phase 3 knots draw over it; the touch discs pull in on short landscape views.
-- Tests 91 to 96 added, 1 to 96 pass (85 run); routes unchanged. r1 bow visible at 844x390 in the current build (measured); the v3c shot that lacked it was not reproduced; saucer hard edges are the stand-in art (SPEC).
+- Tests 91 to 96 added, 1 to 96 pass (85 run); routes unchanged. r1 bow visible at 844x390 (start frame x 625 to 679, y 104 to 158; teacup shot is a later frame); v3c shot not reproduced; saucer hard edges are the stand-in art (SPEC).
 - Left: the Level 3 knot tops are above the view at 1280x600 (camera); reset old local saves (stale ribbon ids).
 
