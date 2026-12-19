@@ -46,3 +46,9 @@
 - Ribbons follow design-v3: r1 atop the teacup rim, r2 in the new cookie tin (two coral pounces, `level1.tin.pounces`), r3 (spice rack, needs Bobbin's gap after Level 2) hidden and gated so the count stays 3. Old Sack turn (dune at half HP, bell after 1.2 s, gone when he is down) now has test 90.
 - Route 4:17 (30,838 steps, 52 cogs, 2 of 3 ribbons, 2 hits, 0 restarts) is inside 3:24 to 4:36, nothing trimmed; tests 1 to 90 pass (79 run).
 - Left (SPEC "Level 1 finale gaps"): no swinging cups, raft or scale moment, no spice-rack ribbon, ducking does not halve the box, pour2 is a playtest question.
+
+## 2026-12-19 · Browser playtest V3d: layout defect pass
+- Fixed from the v3c screenshots, UI and render only: the Crossbow title label fits its box; the Cogs panel is compact on short views (ends y 66); the Crackle bar rides below it and the phase 3 knots draw over it; the touch discs pull in on short landscape views.
+- Tests 91 to 96 added, 1 to 96 pass (85 run); routes unchanged. r1 bow was not missing; saucer hard edges are the stand-in art (SPEC).
+- Left: the Level 3 knot tops are above the view at 1280x600 (camera); reset old local saves (stale ribbon ids).
+

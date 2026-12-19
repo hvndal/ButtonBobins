@@ -262,6 +262,14 @@ The Twist is now the teacup alone and the teapot is its own section before the O
 1. Pour2 is a playtest question: should it sit on the main route? Now the saucer stack is the main route (design v3: "its pour a waterfall you climb on stacked saucers") and the pair leaves the top step over pour2's pool, so pour2 never hurts. Options: leave it, move the pool under the stack's far side, or make the climb optional.
 
 
+### V3d layout pass (render and UI only; no gameplay change)
+
+- **Short-view HUD rule.** A view under `hud.shortViewBelowPx` (430 CSS px) takes a compact Cogs panel (ribbons and Purr pips share a row), y 2 to 66, so it clears the lid band, the flour discs and the cup bow; taller views keep y 2 to 94. The Ol' Crackle bar is held `hud.clearGapPx` below the panel (same x and marks); the phase 3 knots draw after the panel through a per-kind `overlay` hook. Discs under `touch.short.belowViewHeightPx` take `touch.short.scale` (0.6, none under 44 px) so Throw and Headbutt clear him at 844x390; the v3 numbers in `touch.buttons` are untouched. All PLAYTEST. Test hook: `BB.state().layout` ({cardLabels, rects: hud and crackle-hp, order}).
+- **Level 3 knot tops are above the view at 1280x600.** The knots stand at 3.9 to 5.0 KL and the view top is about 4.93 KL above the floor, so the top knot (centre 5.05 KL) is mostly off screen. This is a camera gap (the frame is height-locked); the camera was not changed in this pass.
+- **Saucer art (recorded, not changed).** The saucer steps tile a shelf sprite across the collision box and clip it at the box, but the boxes are 0.3 to 3.6 sprite widths wide (saucer2 shows 0.29 of a tile), so the right edge is cut hard. This is the stand-in art against the box (see the shelf-plank stand-in gap); a fix needs a box change or art in the box proportions, so the draw was left alone.
+- **Old saves keep stale Level 1 ribbon ids.** Old r2 and r3 changed meaning in V3c (now the cookie tin and the spice rack), so a local playtest save made before it should be reset (`?reset=1`).
+- **The r1 bow at 844x390 is not missing.** It is drawn just under the panel against the curtain (view culling uses the real width); test 96 pins its place.
+
 ## Level 2 · Sink or Swim and the Ladle (V3a, design v3 "Level 2")
 
 A Climb: `lengthKL` 218, `clearMinY` 30 (the exit needs height as well as x), `camera: {climb: true}`, the horizontal Hush is off (`hush.off`; the grey fog here is the rising suds). A diagonal staircase of pads, four landings, then the arena. Gun: the Toothpick Crossbow. Numbers: `combat.crossbow`, `combat.l2` and `combat.ladle` in `tuning/tuning.json`.
@@ -298,7 +306,7 @@ A Stage, `lengthKL` 340, Hush off. Entered through a title card that doubles as 
 - **Phase 3, The Lever.** Burners 1, 2, 3 light in turn (glow 0.8 s, heat 2.4 s, gap 0.3 s). The crumb tray rises 2 s after the burners and shields him; a carried cube lowers it. Egg cups rise and block ground shots from about x 312.5; three knots (jar-lid wall) hold the lever.
 - **Freed.** hp is clamped to the phase floor until the phase ends, so the switches fire at exactly 1600 and 800. The Freed card (2.4 s, no skip) then shows, the slice becomes a standable floor over the shaft (tested with a hidden-slice control), and the exit follows the cut card (4 s, or a press after 0.5 s) and the act card.
 - **Ribbons (3 in the design, 2 built).** Revealed at Freed: `r_nobells` if no bell was lost, `r_jam3` if `jam3` was set. The Expert ribbon needs Expert, which is not built.
-- **Cards.** `BB.state().card` is `{kind, frame, sel, options}` (`title`, `freed`, `cut`, `act`) or null; `BB.state().pocket` is the pick. Test hook `BB.givePips(n)` banks Purr pips in test mode only.
+- **Cards.** `BB.state().card` is `{kind, frame, sel, options}` (`title`, `freed`, `cut`, `act`) or null; `BB.state().pocket` is the pick. Test hook `BB.givePips(n)` banks Purr pips in test mode only. `BB.state().layout` reports where the last frame drew the card labels, the Cogs panel, the Crackle bar and the draw order (CSS px).
 - **PLAYTEST guesses (not in design v3, marked in `tuning.json`):** phase thresholds, volley spacing, mortar flight and blast size, whip and timer timings, burner times, egg-cup rise, knot damage, tray timings, cube respawn.
 
 ### Level 3 gaps (open, none hidden by a test)
