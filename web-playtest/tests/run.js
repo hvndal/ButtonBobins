@@ -3325,6 +3325,7 @@ const L3_INIT = `(() => {
 })();`;
 const CRK = TUNING_JSON.combat.crackle;
 const L3_PAGE = (browser) => newGame(browser, { start: false, init: L3_INIT });
+const L3_PAGE_AT = (browser, w, h) => newGame(browser, { start: false, init: L3_INIT, viewport: { width: w, height: h } });
 // Layout anchors (level3.js, window.BB_L3): the arena-1 start, the stove arena, the pit.
 const A1 = 205, A3 = 311.6, PIT0 = 322, BODY1 = 211.1, BODY3 = 318;
 const CRK_FREED_STEPS = Math.round(TUNING_JSON.combat.crackle.cards.freedS * HZ);
@@ -4122,6 +4123,77 @@ async function t92(browser) {
   return checkAll(items);
 }
 
+// 93. Ol' Crackle's hit-point bar keeps clear of the Cogs panel (V3d): in every phase, at 1280x600 and 844x390, the bar's screen
+// rectangle (BB.state().layout.rects['crackle-hp'], from the draw) never meets the panel's, and it stays on screen. The bar rides
+// below the panel (render only; the boss and the sim are untouched).
+async function t93(browser) {
+  const items = [];
+  for (const [w, h] of [[1280, 600], [844, 390]]) {
+    const { page, errors } = await L3_PAGE_AT(browser, w, h);
+    const rows = [];
+    for (const ph of [1, 2, 3]) {
+      const r = await page.evaluate(async ({ ph, A1, A3 }) => {
+        const T = __l3, out = [];
+        BB.options({ extraHit: true });
+        T.start(ph === 3 ? 315.2 : 207.6, 0);
+        BB.poke('crackle', ph === 1 ? { hp: 2300 } : ph === 2 ? { hp: 1500 } : { hp: 800, floorHp: 0 });
+        T.set({ throwBtn: true }); BB.advance(20); T.set();
+        for (let i = 0; i < 14; i++) {
+          BB.advance(40);
+          await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+          const s = BB.state(), c = s.camera, L = s.layout.rects, k = BB.ent('crackle');
+          out.push({ phase: k.phase, x: k.x0, hud: L.hud, bar: L['crackle-hp'], W: innerWidth, H: innerHeight });
+        }
+        return out;
+      }, { ph, A1, A3 });
+      rows.push({ ph, r });
+    }
+    const meets = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    const bad = [], seen = new Set();
+    let n = 0;
+    for (const { ph, r } of rows) for (const q of r) {
+      seen.add(q.phase);
+      if (!q.bar) { bad.push(`phase ${ph}: no bar rect at boss x ${q.x}`); continue; }
+      n++;
+      if (meets(q.bar, q.hud)) bad.push(`phase ${q.phase} boss x ${q.x}: bar ${JSON.stringify(q.bar)} meets the panel ${JSON.stringify(q.hud)}`);
+      if (q.bar.y < 0 || q.bar.y + q.bar.h > q.H) bad.push(`phase ${q.phase}: bar leaves the view vertically`);
+    }
+    items.push({ ok: bad.length === 0 && n >= 30 && [1, 2, 3].every((p) => seen.has(p)), msg: `${w}x${h}: ${n} samples across phases ${[...seen].join(',')}, the bar never meets the panel${bad.length ? ': ' + bad.slice(0, 3).join(' | ') : ''}` });
+    items.push(noErrors(errors));
+  }
+  return checkAll(items);
+}
+
+// 94. The Level 3 knots under the HUD (V3d): in phase 3 at 1280x600 and 844x390 the knots are all there, at least one sits where the Cogs
+// panel is, and the frame draws them after the panel (BB.state().layout.order has 'hud' before 'overlay:l3knot') so the panel never
+// hides one. Where the knots stand and the camera are unchanged: the tops above the view at 1280x600 are a camera gap (SPEC).
+async function t94(browser) {
+  const items = [];
+  for (const [w, h] of [[1280, 600], [844, 390]]) {
+    const { page, errors } = await L3_PAGE_AT(browser, w, h);
+    const r = await page.evaluate(async () => {
+      const T = __l3;
+      BB.options({ extraHit: true });
+      T.start(315.2, 0); BB.poke('crackle', { hp: 800, floorHp: 0 });
+      T.set({ throwBtn: true }); BB.advance(30); T.set(); BB.advance(500);
+      await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+      const s = BB.state(), c = s.camera, sc = innerHeight / c.viewH;
+      const knots = ['knot0', 'knot1', 'knot2'].map((id) => {
+        const k = BB.ent(id), cx = (k.x0 + k.x1) / 2, cy = (k.y0 + k.y1) / 2;   // the drawn ellipse: 0.38 KL by 0.30 KL about the box centre
+        return { id, hidden: !!k.hidden, x: (cx - 0.38 - c.x) * sc, y: innerHeight - (cy + 0.30 - c.bottom) * sc, w: 0.76 * sc, h: 0.6 * sc };
+      });
+      return { knots, hud: s.layout.rects.hud, order: s.layout.order, phase: BB.ent('crackle').phase };
+    });
+    const meets = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    const under = r.knots.filter((k) => meets(k, r.hud)).map((k) => k.id);
+    const iH = r.order.indexOf('hud'), iK = r.order.indexOf('overlay:l3knot');
+    items.push({ ok: r.phase === 3 && r.knots.every((k) => !k.hidden) && under.length >= 1 && iH >= 0 && iK > iH,
+      msg: `${w}x${h}: phase ${r.phase}, ${r.knots.length} knots, ${under.join(',') || 'none'} on the panel's rectangle, frame order ${r.order.join(' > ')}` });
+    items.push(noErrors(errors));
+  }
+  return checkAll(items);
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -4204,6 +4276,8 @@ const TESTS = [
   { n: 90, name: "Level 1 Old Sack turn: no dune above half health; at 375 of 750 it rises; 1.2 s on it costs a bell; it goes when he is down", run: t90 },
   { n: 91, name: "Title card (V3d): the Pocket labels fit their boxes at 1280x600 and 844x390", run: t91 },
   { n: 92, name: "Cogs panel on a short view: bottom at or above 68 px, clear of the lid band and the flour discs; 1280x600 unchanged", run: t92 },
+  { n: 93, name: "Ol' Crackle's hit-point bar never meets the Cogs panel in phases 1 to 3, at 1280x600 and 844x390", run: t93 },
+  { n: 94, name: "Level 3 phase 3: the knots are drawn after the Cogs panel, so the panel never hides one (1280x600 and 844x390)", run: t94 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;

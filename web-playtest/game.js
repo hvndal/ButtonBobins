@@ -815,7 +815,15 @@
     headbutt: function () { return hbInfo(); },
     // Render-only: level kinds draw their sprite through these (false means draw the placeholder).
     sprite: function (name, box) { return drawSprite(name, box); },
-    spriteOk: artOk
+    spriteOk: artOk,
+    // Render-only. hudClearKL: the highest world y (KL) a screen-space label may reach so that it stays below the Cogs panel; a kind
+    // that draws such a label (the Crackle hit-point bar) holds its top at or under it. noteRect: record a world box as a CSS px
+    // rectangle in BB.state().layout.rects[name] for the tests.
+    hudClearKL: function () { var hl = hudLayout(); return view.camBottom + (view.h - (hl.bottom + TU.hud.clearGapPx) * view.dpr) / view.sc; },
+    noteRect: function (name, x0, y0, x1, y1) {
+      var sc = view.sc, d = view.dpr;
+      LAY.rects[name] = { x: round3((x0 - view.camX) * sc / d), y: round3((view.h - (y1 - view.camBottom) * sc) / d), w: round3((x1 - x0) * sc / d), h: round3((y1 - y0) * sc / d) };
+    }
   };
   window.BBENG = { defineKind: defineKind, E: E };
 
@@ -1965,7 +1973,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
 
   // Where the last frame put things, in CSS px. cardLabels: the card's option labels, their measured width and their box.
   function layoutCopy() {
-    var r = { cardLabels: LAY.cardLabels.map(cloneObj), rects: {} };
+    var r = { cardLabels: LAY.cardLabels.map(cloneObj), rects: {}, order: LAY.order.slice() };
     for (var k in LAY.rects) r.rects[k] = cloneObj(LAY.rects[k]);
     if (S && S.screen !== 'title') { var hl = hudLayout(); r.rects.hud = { x: hl.x, y: hl.top, w: hl.w, h: hl.h, short: hl.short }; }   // the Cogs panel, always live
     return r;
@@ -1977,7 +1985,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   var cv = null, g = null;
   // Render-side layout memo for BB.state().layout (SPEC "Test hook"): rectangles in CSS px, filled while drawing, so a test reads
   // where things were put without reading pixels. Nothing in the sim reads it.
-  var LAY = { cardLabels: [], rects: {} };
+  var LAY = { cardLabels: [], rects: {}, order: [] };   // order: what the last frame drew, in order ('world', 'hud', 'overlay:<kind>', 'card')
   // lead: where the player stands across the view, as a fraction of its width from the LEFT edge. camFacing is the
   // facing the camera is framed for (it follows the player's facing after turnHoldS); leadS is the time the current ease takes.
   var view = { sc: 1, camX: 0, camBottom: 0, w: 1, h: 1, dpr: 1, lead: 1 - CAM.leadAheadFrac, vh: VIEW_H, vw: VIEW_H * 16 / 9,
@@ -2209,9 +2217,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
 
   function inkW(px) { return px / view.sc; }
 
-  function drawWorld() {
-    if (!S) return;
-    g.save();
+  // Puts the world transform on the canvas (the caller saves and restores): KL units, Y up, with the smash kick and the Glass warp.
+  function beginWorld() {
     var sc = view.sc;
     // Smash kick: the picture jolts sideways for a few steps, shrinking. Not drawn under Reduce shake (never set then).
     var kick = 0;
@@ -2221,6 +2228,29 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     // off under Reduce shake so a player who asked for calm gets a still room.
     var warp = (S.flags.warp && !O.reduceShake) ? S.flags.warp : 0;
     if (warp) { var wsc = 1 + TU.combat.l2.glass.zoom * warp; g.translate(P.x, P.y + 1); g.scale(wsc, wsc); g.translate(-P.x, -(P.y + 1)); }
+  }
+
+  // Kinds with an overlay hook are drawn here, after the Cogs panel and before any card, so the panel never hides them: a part
+  // the player must reach (the Level 3 knots) stays visible under the HUD. Render only.
+  function drawOverlays() {
+    if (!S || S.screen === 'title') return;
+    g.save();
+    beginWorld();
+    for (var i = 0; i < S.ents.length; i++) {
+      var e = S.ents[i], def = K[e.k];
+      if (!def || !def.overlay || e.hidden || e.x0 === undefined) continue;
+      if (e.x1 < view.camX - 2 || e.x0 > view.camX + view.vw + 2) continue;
+      if (LAY.order.indexOf('overlay:' + e.k) < 0) LAY.order.push('overlay:' + e.k);
+      def.overlay(g, e, E, view);
+    }
+    g.restore();
+  }
+
+  function drawWorld() {
+    if (!S) return;
+    LAY.order.push('world');
+    g.save();
+    beginWorld();
     for (var i = 0; i < S.ents.length; i++) {
       var e = S.ents[i];
       if (e.hidden || e.x0 === undefined) continue;
@@ -2552,6 +2582,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
 
   function drawHud() {
     if (!S || S.screen === 'title') return;
+    LAY.order.push('hud');
     // Laid out in CSS pixels and scaled by the device pixel ratio, so the text is the same size on every phone.
     var k = view.dpr, W = view.w / k;
     var hl = hudLayout(), SH = TU.hud.short, bw = hl.bw, bx = hl.bx, by = hl.by;
@@ -2669,6 +2700,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   function drawCard() {
     var c = S && S.card;
     if (!c) return;
+    LAY.order.push('card');
     var k = view.dpr, W = view.w / k, H = view.h / k;
     g.save();
     g.setTransform(k, 0, 0, k, 0, 0);
@@ -2733,10 +2765,12 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     g.setTransform(1, 0, 0, 1, 0, 0);
     if (S) refreshTouchLabels();
     drawBackground();
+    LAY.rects = {}; LAY.order = [];
     if (S) {
       noteLanding();
       drawWorld();
       drawHud();
+      drawOverlays();
       drawCard();
     }
   }
