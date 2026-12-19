@@ -224,7 +224,7 @@ Music: M2 "Kitchen Foxtrot" (`assets/music/act-i-kitchen-foxtrot.mp3`) loops for
 
 ### Level 1 finale (V3c, design v3 "Level 1" beats 3 and 4)
 
-The Twist is now the teacup alone and the teapot is its own section before the Old Sack. The layout stays in `level1.js` (x and y in KL); every number the finale needs is in the `level1` block of `tuning/tuning.json`, marked PLAYTEST. Seven night-lights now (idx 0 to 6): the new idx 4 sits at x 338.6 between the cup and the spout, and the old idx 4 and 5 are idx 5 (x 430) and 6 (x 490). `LEVEL_KL` stays 560.
+The Twist is now the teacup alone and the teapot is its own section before the Old Sack. The layout stays in `level1.js` (x and y in KL); every number the finale needs is in the `level1` block of `tuning/tuning.json`, marked PLAYTEST. Seven night-lights now (idx 0 to 6): the new idx 4 sits at x 338.6 between the cup and the spout, and the old idx 4 and 5 are idx 5 (x 430) and 6 (x 490). Every section start has a night-light (18, 150, 240, 330, 338.6, 430, 490). The renumbering is safe: checkpoint indices are scoped to the run, never saved. `LEVEL_KL` stays 560.
 
 | Section | x | What is there |
 |---|---|---|
@@ -234,19 +234,24 @@ The Twist is now the teacup alone and the teapot is its own section before the O
 | 6 Old Sack | 490 on | the arena, unchanged |
 
 - **Pour.** Timing is `level1.pour`: cycle 3.0 s, off 1.2 s, drip 0.4 s, on for the rest; each pour starts `offsetsS` (0, 1.5, 0.8) into the cycle. The three values were hard-coded before and are carried over unchanged.
-- **Rolling lid (`rollLid`).** A 0.7 by 0.7 KL box standing on the shoulder (base 1.4), drawn as a brass disc with an ink outline and an off-centre knob. It rolls back and forth along a 9 KL span from x 356 (`finale.lid`, 1.6 KL/s). Its position is a pure function of sim time, so replays and restarts agree. It is listed in `BB.state().ahead` as a `hazard`. A standing pair is hit (`why: lid`); a ducked pair (Down held, standing still, grounded) passes through it, because the lid reads `E.player().duck`. A full jump keeps the feet above 0.7 KL for about 0.57 s, which clears a lid rolling toward the pair (overlap about 0.34 s) but not one that rolls away or stands still: wait behind it, or duck. It clinks (`cup-ring`) at each turnaround while the pair is within 12 KL.
+- **Rolling lid (`rollLid`).** An overhead wall, 0.7 KL wide and 1.3 KL tall, hanging 0.9 KL above the walking surface (`finale.lid`: `bottomAboveKL` 0.9, `heightKL` 1.3), so on the shoulder (1.4) its box is y 2.3 to 3.6. Drawn as a brass oval with an ink outline and a knob that rides round as it rolls. It rolls back and forth along a 9 KL span from x 356 at 1.6 KL/s. Its position is a pure function of sim time, so replays and restarts agree. It is listed in `BB.state().ahead` as a `hazard`. A standing pair is hit (`why: lid`) and so is a jump (the feet top out at 3.24, under the band's top), so only a duck gets past: a ducked pair (Down held, standing still, grounded) passes because the lid reads `E.player().duck`. Design v3: "its lid a rolling wall you duck". It clinks (`cup-ring`) at each turnaround while the pair is within 12 KL.
 - **Saucer stack.** Three floor-up steps (`finale.saucers`: rise 0.8, tread 2.2, no gaps, top 2.4 KL, limit 2.6) climbed on the left of the middle stream; the top ends 0.2 KL before it, and the pair jumps off the top over the pool. The bottom step starts at 383.2, outside `pour1`'s box (ends 382.7), and no saucer overlaps a pour's box. A step's rise is at most `maxRiseKL` 1.2 against a jump of 1.84.
 - **Ribbon r2** moved from the old static lid ledge to above the top saucer (388.7, 3.8): jump from the top step. r1 (36, 2.9) and r3 (468, 2.9) did not move.
-- **Tests 84 to 86:** section order and night-lights; the lid (time function, standing hit, ducked pass, a jump window head-on); the saucers (reachability from tuning, bottom outside the pours, top in frame, climbed by a scripted pair). `tests/route1.json` was re-recorded (30,835 steps; the bot stops and ducks while the lid passes, `lidReach` 4 KL in `record-route.js`); cogs 52 and ribbons 1 as before.
+- **Tests 84 to 86:** section order and night-lights; the lid (time function, standing hit, ducked pass, a full jump head-on hits at every takeoff step); the saucers (reachability from tuning, bottom outside the pours, top in frame, climbed by a scripted pair). `tests/route1.json` was re-recorded (30,835 steps; the bot stops and ducks while the lid passes, `lidReach` 4 KL in `record-route.js`); cogs 52, ribbons 1, hits 2 (pour, flour), 0 restarts.
 
 ### Level 1 finale gaps (open, none hidden by a test)
 
 - **Ducking does not halve the collision box.** Design v3 ("ducking halves the height") is not built: the pair's box is the same height ducked or standing. The lid honours the duck flag instead, so the duck dodge is a rule, not geometry.
 - **Not built from design v3 beat 3:** the teacup's sugar-cube raft that dissolves in 6 s, the swinging cups, and the scale moment (the whole dresser). The teacup only rings and tips.
 - **Ribbon spots do not match v3.** r1 is on the seesaw, r2 on the saucers and r3 at 468; v3 wants the swinging cup, the cookie tin and the spice rack after Level 2. The retune step moves them.
-- **The jump does not always clear the lid** (see above); the guarantee is the duck. A pair that walks into the lid from behind has to wait.
-- **The middle pour is a hill, not a hazard you can fail:** the pair crosses it from the top saucer, so only `pour1` and `pour3` still hurt on the usual route.
+- **The duck is the only way past the lid.** A pair that meets it from behind or in front has to duck or wait out of its span; nothing else clears it.
+- **The middle pour is passed over, not jumped:** the saucers are the main route and the pair leaves the top step over the pool, so on the usual route only `pour1` and `pour3` hurt.
 - **All finale numbers are PLAYTEST guesses** (lid speed, span and size, saucer rise and tread, the night-light position); v3 gives none of them. The pacing around the finale was not retuned.
+
+#### Design questions for the owner
+
+1. Should pour2 sit on the main route? Now the saucer stack is the main route (design v3: "its pour a waterfall you climb on stacked saucers") and the pair leaves the top step over pour2's pool, so pour2 never hurts. Options: leave it, move the pool under the stack's far side, or make the climb optional.
+
 
 ## Level 2 · Sink or Swim and the Ladle (V3a, design v3 "Level 2")
 
