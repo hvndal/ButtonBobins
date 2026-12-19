@@ -3540,6 +3540,73 @@ async function t78(browser) {
   ]);
 }
 
+// The recorded route (route3.json) replayed once from a fresh run and shared by the route tests (79, 80, 81, 83): it clears Level 3
+// and the page keeps what the tests read. Collected inside the page through the BB API only.
+let L3_REPLAY = null;
+function l3Replay(browser) {
+  if (L3_REPLAY) return L3_REPLAY;
+  L3_REPLAY = (async () => {
+    const route = loadRoute(path.resolve(TESTS_DIR, 'route3.json'), 'route3.json');
+    if (!route.ok) return { error: route.error };
+    const { page, errors } = await L3_PAGE(browser);
+    const r = await page.evaluate(({ log, len, pit0 }) => {
+      BB.start(3, { testMode: true }); BB.replayInputs(log);
+      const KEEP = ['phase', 'jam', 'jam3', 'crackle-sneeze', 'crackle-skipped', 'crackle-freed', 'hit', 'restart', 'card', 'card-end', 'pocket', 'knot-cut', 'tray-up', 'tray-down', 'clear', 'ribbon', 'crackle-wake', 'pursuit-go', 'pursuit-end', 'whip', 'burner', 'volley'];
+      const out = { ev: [], pit: [], fills: {}, cards: [], sliceStart: BB.ent('slice'), ribbonStart: { nobells: BB.ent('r_nobells').hidden, jam3: BB.ent('r_jam3').hidden } };
+      let seen = 0, freedF = -1, clearF = -1, freedEndF = -1, cardOpen = null;
+      for (let f = 0; f < len + 400; f++) {
+        BB.advance(1);
+        for (; seen < BB.events.length; seen++) {
+          const e = BB.events[seen];
+          if (KEEP.includes(e.type)) out.ev.push({ f, t: e.t, type: e.type, data: e.data });
+          if (e.type === 'crackle-freed' && freedF < 0) { freedF = f; out.atFreed = { card: BB.state().card, slice: BB.ent('slice'), crackle: BB.ent('crackle').state }; }
+          if (e.type === 'card') cardOpen = { kind: e.data.kind, f0: f };
+          if (e.type === 'card-end' && cardOpen) { out.cards.push({ kind: cardOpen.kind, f0: cardOpen.f0, f1: f }); if (cardOpen.kind === 'freed') { freedEndF = f; out.afterFreed = { slice: BB.ent('slice'), card: BB.state().card }; } cardOpen = null; }
+          if (e.type === 'clear' && clearF < 0) clearF = f;
+        }
+        if (f % 240 === 0) for (const id of ['crackle', 'tray', 'whip', 'timer', 'slice', 'mortar0', 'burn1', 'knot0', 'cupA']) { const en = BB.ent(id); if (en && typeof en.fill === 'string') (out.fills[id] = out.fills[id] || {})[en.fill] = (out.fills[id][en.fill] || 0) + 1; }
+        if (freedEndF >= 0 && f % 4 === 0) { const P = BB.state().player; if (P.x > pit0 - 2 && P.x < pit0 + 14) out.pit.push({ f, x: P.x, y: P.y, g: P.grounded }); }
+        if (clearF >= 0 && f > clearF + 240) break;
+      }
+      const st = BB.state();
+      out.freedF = freedF; out.freedEndF = freedEndF; out.clearF = clearF; out.screen = st.screen; out.hits = st.hits; out.bells = st.player.bells; out.ribbons = st.ribbons;
+      out.ribbonTotal = st.ribbonTotal; out.restarts = st.restarts; out.pocket = st.pocket; out.cleared = st.cleared;
+      out.ribbonEnd = { nobells: BB.ent('r_nobells').hidden, jam3: BB.ent('r_jam3').hidden }; out.sliceEnd = BB.ent('slice'); out.x = st.player.x;
+      return out;
+    }, { log: route.log, len: route.len, pit0: PIT0 });
+    const cardUp = await page.locator('[data-testid="screen-clear"]').isVisible();
+    return { r, cardUp, errors, len: route.len };
+  })();
+  return L3_REPLAY;
+}
+
+// 79. The Freed floor: once Ol' Crackle is freed the golden slice (kind l3slice, hidden until then) appears over the dumbwaiter
+// shaft and can be stood on. Reached by real play: the recorded route does the whole of Phase 3 (cube, egg cup, the knots) and walks over it.
+async function t79(browser) {
+  const g = await l3Replay(browser);
+  if (g.error) return fail(g.error);
+  const { r, errors } = g;
+  const sl = r.afterFreed && r.afterFreed.slice, s0 = r.sliceStart;
+  const over = r.pit.filter((p) => p.x > PIT0 + 0.8 && p.x < PIT0 + 12 - 0.8);
+  const off = r.pit.filter((p) => p.y < -0.02 || !p.g);
+  // Control, no replay: with the slice hidden the shaft is a drop; with it shown (the Freed state) the same spot is standable.
+  const { page, errors: e2 } = await L3_PAGE(browser);
+  const c = await page.evaluate((pit0) => {
+    const T = __l3, out = {};
+    T.set(); BB.start(3, { testMode: true, startX: pit0 + 3, startY: 0 }); BB.advance(30); out.fell = BB.state().player.y;
+    BB.start(3, { testMode: true, startX: pit0 + 3, startY: 0 }); BB.poke('slice', { hidden: false }); BB.advance(60); out.stand = BB.state().player.y; out.standG = BB.state().player.grounded;
+    return out;
+  }, PIT0);
+  return checkAll([
+    { ok: s0.hidden === true && s0.k === 'l3slice', msg: `before the fight the slice (${s0.k}) is hidden` },
+    { ok: !!r.atFreed && r.atFreed.crackle === 'freed' && r.atFreed.slice.hidden === false && r.atFreed.card && r.atFreed.card.kind === 'freed', msg: `on crackle-freed (step ${r.freedF}) the Freed card is up and the slice is shown` },
+    { ok: !!sl && sl.hidden === false && sl.x0 === PIT0 && sl.x1 - sl.x0 === 12 && sl.y1 === 0, msg: `after the card the slice spans x ${sl && sl.x0} to ${sl && sl.x1} with its top at y ${sl && sl.y1}, over the shaft the floor leaves open` },
+    { ok: over.length >= 20 && off.length === 0, msg: `the route walked over it: ${over.length} samples across the shaft, all grounded at y 0 (${off.length} off the top)` },
+    { ok: c.fell < -1 && c.stand === 0 && c.standG === true, msg: `control: the same spot with the slice hidden is a drop (y ${c.fell.toFixed(2)} after 0.25 s); with it shown the pair stands at y ${c.stand}` },
+    noErrors(errors), noErrors(e2),
+  ]);
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -3608,9 +3675,10 @@ const TESTS = [
   { n: 76, name: "Level 3: phase switches at 1,600 and 800 hp (2,400 x 0.6667 and 0.3333)", run: t76 },
   { n: 77, name: "Level 3: the stove burners light 1, 2, 3 in that order and no other, one at a time", run: t77 },
   { n: 78, name: "Level 3: butter cuts the ground speed-change rate to butter.rateMult (0.2), up and down", run: t78 },
+  { n: 79, name: "Level 3: after the Freed card the golden slice (l3slice) is solid, over the shaft, and the route stands on it", run: t79 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
-for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;
+for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;
 
 function printTable(results) {
   const rows = results.map((r) => [String(r.n), r.name, r.pass ? 'PASS' : 'FAIL', oneLine(r.detail, 200)]);
