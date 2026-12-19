@@ -1957,15 +1957,26 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       input: inp,
       cleared: S.cleared,
       card: S.card ? { kind: S.card.kind, frame: S.card.f, sel: S.card.sel, options: S.card.opts ? S.card.opts.slice() : null } : null,
+      layout: layoutCopy(),
       pocket: S.pocket,
       results: (S.screen === 'clear' && S.result) ? resultCopy(S.result) : null
     };
+  }
+
+  // Where the last frame put things, in CSS px. cardLabels: the card's option labels, their measured width and their box.
+  function layoutCopy() {
+    var r = { cardLabels: LAY.cardLabels.map(cloneObj), rects: {} };
+    for (var k in LAY.rects) r.rects[k] = cloneObj(LAY.rects[k]);
+    return r;
   }
 
   function optsCopy() { var r = {}; for (var i = 0; i < OPT_KEYS.length; i++) r[OPT_KEYS[i]] = O[OPT_KEYS[i]]; return r; }
 
   // ---------- rendering ----------
   var cv = null, g = null;
+  // Render-side layout memo for BB.state().layout (SPEC "Test hook"): rectangles in CSS px, filled while drawing, so a test reads
+  // where things were put without reading pixels. Nothing in the sim reads it.
+  var LAY = { cardLabels: [], rects: {} };
   // lead: where the player stands across the view, as a fraction of its width from the LEFT edge. camFacing is the
   // facing the camera is framed for (it follows the player's facing after turnHoldS); leadS is the time the current ease takes.
   var view = { sc: 1, camX: 0, camBottom: 0, w: 1, h: 1, dpr: 1, lead: 1 - CAM.leadAheadFrac, vh: VIEW_H, vw: VIEW_H * 16 / 9,
@@ -2624,6 +2635,13 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   // The card overlay. Laid out in CSS pixels like the HUD. Ink-blue panel, cream text, a drawn marker (not colour alone)
   // on the chosen Pocket option.
   var POCKET_KEY = { flick: 'gun.flick', pepper: 'gun.pepper', crossbow: 'gun.crossbow' };
+  // The largest bold size, no bigger than px, at which the text is at most maxW wide (Trebuchet MS bold, as the cards use).
+  function fitFontPx(text, px, maxW) {
+    g.font = 'bold ' + px + 'px Trebuchet MS, sans-serif';
+    var w = g.measureText(text).width;
+    return w > maxW ? Math.max(8, Math.floor(px * maxW / w * 10) / 10) : px;
+  }
+
   function drawCard() {
     var c = S && S.card;
     if (!c) return;
@@ -2637,6 +2655,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     var big = Math.max(20, Math.min(46, W * 0.045)), mid = Math.max(14, big * 0.5);
     var cx = W / 2, y = H * 0.2;
     g.strokeStyle = '#1c1a2b';
+    LAY.cardLabels.length = 0;
     if (c.kind === 'cut') {
       // A grey stripe creeping along a tail: the Hush, so grey is allowed here (placeholder card).
       var run = Math.min(1, c.f / Math.max(1, CARD_CUT_F * 0.8)), tw = W * 0.6;
@@ -2658,8 +2677,11 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
         g.fillStyle = on ? '#ffd27a' : '#2c3e6b';
         g.fillRect(bx, by, bw, bh);
         g.lineWidth = on ? 6 : 3; g.strokeStyle = '#1c1a2b'; g.strokeRect(bx, by, bw, bh);
-        g.fillStyle = on ? '#1c1a2b' : '#fff6e0'; g.font = 'bold ' + mid + 'px Trebuchet MS, sans-serif';
-        g.fillText(T(POCKET_KEY[c.opts[i]]), bx + bw / 2, by + bh / 2);
+        g.fillStyle = on ? '#1c1a2b' : '#fff6e0';
+        var lbl = T(POCKET_KEY[c.opts[i]]), lp = fitFontPx(lbl, mid, bw - 12);   // shrink to the box, never wrap: the text stays one catalog string
+        g.font = 'bold ' + lp + 'px Trebuchet MS, sans-serif';
+        g.fillText(lbl, bx + bw / 2, by + bh / 2);
+        LAY.cardLabels[i] = { key: POCKET_KEY[c.opts[i]], w: round3(g.measureText(lbl).width), boxW: round3(bw), px: round3(lp) };
         if (on) {   // the marker: a triangle above the chosen box
           g.fillStyle = '#ffd27a'; g.beginPath(); g.moveTo(bx + bw / 2, by - 4); g.lineTo(bx + bw / 2 - 12, by - 22); g.lineTo(bx + bw / 2 + 12, by - 22); g.closePath(); g.fill(); g.stroke();
         }

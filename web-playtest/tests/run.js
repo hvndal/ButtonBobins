@@ -4075,6 +4075,26 @@ async function t90(browser) {
   ]);
 }
 
+// 91. Title card labels (V3d): the Pocket pick's three labels each fit inside their box, at 1280x600 and 844x390. The width is the one
+// the card measured while drawing (BB.state().layout.cardLabels); "Toothpick Crossbow" used to run past its box at 1280x600.
+async function t91(browser) {
+  const items = [];
+  for (const [w, h] of [[1280, 600], [844, 390]]) {
+    const { page, errors } = await newGame(browser, { start: false, viewport: { width: w, height: h } });
+    const r = await page.evaluate(async () => {
+      BB.start(3, { testMode: true }); BB.advance(2);
+      await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+      const s = BB.state();
+      return { card: s.card && s.card.kind, labels: s.layout.cardLabels, crossbow: window.BB_t('gun.crossbow') };
+    });
+    const bad = r.labels.filter((l) => !(l.w > 0 && l.w <= l.boxW));
+    items.push({ ok: r.card === 'title' && r.labels.length === 3 && bad.length === 0,
+      msg: `${w}x${h}: the title card's ${r.labels.length} labels fit their boxes (${r.labels.map((l) => `${l.key} ${l.w}/${l.boxW} at ${l.px} px`).join('; ')})` });
+    items.push(noErrors(errors));
+  }
+  return checkAll(items);
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -4155,6 +4175,7 @@ const TESTS = [
   { n: 88, name: "Level 1 cookie tin: one pounce dents it, the second pops the lid and shows the ribbon r2, an open tin counts nothing", run: t88 },
   { n: 89, name: "Level 1 spice-rack ribbon r3: counted (3 in all) but hidden and gated, so out of first-play reach; the route takes two", run: t89 },
   { n: 90, name: "Level 1 Old Sack turn: no dune above half health; at 375 of 750 it rises; 1.2 s on it costs a bell; it goes when he is down", run: t90 },
+  { n: 91, name: "Title card (V3d): the Pocket labels fit their boxes at 1280x600 and 844x390", run: t91 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;
