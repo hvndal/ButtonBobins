@@ -36,3 +36,8 @@
 ## 2026-12-19 · Browser playtest V3b: Level 3 Toast of the Town and Ol' Crackle
 - Level 3 (Pocket pick, three-phase Ol' Crackle: jam the slots, Hot Pursuit, The Lever, Freed floor and cards) plays and is completable by tests/route3.json; tests 1 to 83 pass (72 run). Adds test hook `BB.givePips`.
 - Left (SPEC "Level 3 gaps"): Expert ribbon unreachable, the route takes 3.5 min not 1:49, all knots fall to one dash, boss music and the tail stripe are stand-ins, phase HP and timings are guesses.
+
+## 2026-12-19 · Browser playtest V3c: Level 1 teapot finale and the rolling lid
+- Section 3 is the teacup alone; the teapot is its own section (new night-light at 338.6): spout bridge, a rolling lid you duck or jump, three saucers beside the middle pour, r2 on the saucers. Tests 1 to 86 pass (75 run); route1 re-recorded.
+- Numbers (lid, saucers, pour timing) are in tuning.json `level1`, marked PLAYTEST.
+- Left (SPEC "Level 1 finale gaps"): ducking does not halve the box (the lid reads the duck flag), no sugar-cube raft, swinging cups or scale moment, ribbon spots and pacing wait for the retune step.
