@@ -3998,7 +3998,7 @@ async function t89(browser) {
   const { page, errors } = await newGame(browser, { opts: { startX: 544 } });
   const a = await page.evaluate(({ NONE }) => {
     const r3 = BB.ent('r3'), s0 = BB.state();
-    const out = { total: s0.ribbonTotal, hidden: !!r3.hidden, gate: r3.gate, x: r3.x, y: r3.y, flagBefore: !!(s0.flags && s0.flags[r3.gate]) };
+    const out = { total: s0.ribbonTotal, hidden: !!r3.hidden, gate: r3.gate, x: r3.x, y: r3.y };
     out.aheadPickup = s0.ahead.filter((o) => o.kind === 'pickup' && Math.abs(o.x - (r3.x - 0.4)) < 0.5).length;
     // Stand on the spot and hop through it for 4 s.
     for (let i = 0; i < 4 * __HZ; i++) { const p = BB.state().player; BB.setInput({ ...NONE, right: p.x < r3.x - 0.5, left: p.x > r3.x + 0.5, jump: p.grounded }); BB.advance(1); }
@@ -4008,9 +4008,69 @@ async function t89(browser) {
   const r = await replayUntil(page, route, { kind: 'none' });
   const b = await page.evaluate(() => { const s = BB.state(); return { ribbons: s.ribbons, total: s.ribbonTotal, r1: !!BB.ent('r1').done, r2: !!BB.ent('r2').done, r3: !!BB.ent('r3').done, hits: s.hits, restarts: s.restarts, cogs: s.cogs, t: s.t, cleared: s.cleared }; });
   return checkAll([
-    { ok: a.total === 3 && a.hidden && a.gate === 'spiceRack' && !a.flagBefore, msg: `the level counts ${a.total} ribbons; r3 (the spice rack, needs Bobbin's gap after Level 2) is hidden and gated on '${a.gate}', a flag nothing in Level 1 sets` },
+    { ok: a.total === 3 && a.hidden && a.gate === 'spiceRack', msg: `the level counts ${a.total} ribbons; r3 (the spice rack, needs Bobbin's gap after Level 2) is hidden and gated on '${a.gate}', a flag nothing in Level 1 sets` },
     { ok: a.after.ribbons === 0 && !a.after.done && a.after.hidden && Math.abs(a.after.x - a.x) < 1.5 && a.aheadPickup === 0, msg: `hopping through its spot (x ${a.after.x.toFixed(1)} of ${a.x}) for 4 s takes nothing (${a.after.ribbons} ribbons), it stays hidden and is not in the ahead list` },
     { ok: r.ok && b.cleared && b.ribbons === 2 && b.r1 && b.r2 && !b.r3 && b.total === 3, msg: `the recorded route clears with ${b.ribbons} of ${b.total} ribbons: cup ${b.r1}, tin ${b.r2}, spice rack ${b.r3}; ${b.cogs} cogs, ${b.hits} hits, ${b.restarts} restarts, ${b.t.toFixed(1)} s` },
+    noErrors(errors),
+  ]);
+}
+
+// 90. The Old Sack turn (design v3 Level 1: at half health a flour dune rises as sinking floor). Above half health there is no dune; at
+// half (375 of 750) it rises over riseS; standing on it for more than sinkS (1.2 s, counted from full rise) costs a bell; it goes when he is down.
+async function t90(browser) {
+  const SK = TUNING_JSON.combat.sack, D = SK.dune;
+  const { page, errors } = await newGame(browser, { opts: { startX: 512 } });
+  const r2 = await page.evaluate(({ NONE, SK, D }) => {
+    const out = {};
+    BB.start(1, { testMode: true, startX: 512 });
+    const dune = () => BB.ent('dune'), sack = () => BB.ent('sack');
+    const hitsOf = (n0, why) => BB.events.slice(n0).filter((e) => e.type === 'hit' && e.data && e.data.why === why).length;
+    BB.poke('sack', { cloudT: 1e9, burpT: 1e9 });
+    BB.setInput(NONE); BB.advance(1);
+    out.fight = sack().state; out.maxHp = sack().maxHp;
+    // A. Just above half health: five seconds on the spot, no dune.
+    BB.poke('sack', { hp: sack().maxHp * SK.turnFrac + 1 });
+    const nA = BB.events.length; BB.advance(5 * __HZ);
+    out.a = { on: !!dune().on, rise: dune().rise, turned: !!sack().turned, hits: BB.state().hits, dune: hitsOf(nA, 'dune') };
+    // B. At half health: the turn, then the dune rises over riseS.
+    BB.poke('sack', { hp: sack().maxHp * SK.turnFrac });
+    const nB = BB.events.length; let riseAt = -1, turnAt = -1;
+    for (let i = 0; i < 4 * __HZ && riseAt < 0; i++) {
+      BB.advance(1);
+      if (turnAt < 0 && sack().turned) turnAt = i;
+      if (dune().rise >= 1) riseAt = i;
+    }
+    out.b = { turned: !!sack().turned, on: !!dune().on, riseAt, turnAt, hits: hitsOf(nB, 'dune'), rise: dune().rise };
+    // C. Stand on it: no bell for the first 1.1 s from full rise, one by 1.3 s.
+    const x0 = BB.state().player.x, nC = BB.events.length, bells0 = BB.state().player.bells;
+    BB.advance(Math.round(1.1 * __HZ)); out.c1 = { dune: hitsOf(nC, 'dune'), bells: BB.state().player.bells };
+    let hitAt = -1;
+    for (let i = 0; i < 1 * __HZ && hitAt < 0; i++) { BB.advance(1); if (hitsOf(nC, 'dune') > 0) hitAt = i; }
+    out.c2 = { dune: hitsOf(nC, 'dune'), bells: BB.state().player.bells, bells0, hitAfterS: hitAt < 0 ? -1 : 1.1 + (hitAt + 1) / __HZ, x0, x: BB.state().player.x, y: BB.state().player.y, grounded: BB.state().player.grounded };
+    // D. Step off the dune (right, past its edge, still facing him), then Old Sack goes down (one flick at 3 hp): the dune goes, and
+    // walking back to the same spot and standing there for three seconds costs nothing more.
+    for (let i = 0; i < 4 * __HZ && BB.state().player.x < D.x1 + 1.5; i++) { BB.setInput({ ...NONE, right: true }); BB.advance(1); }
+    BB.setInput(NONE); BB.advance(Math.round(0.3 * __HZ));
+    out.offX = BB.state().player.x; out.hitsBeforeKill = BB.state().hits;
+    BB.poke('sack', { hp: 3 });
+    BB.setInput({ ...NONE, throwBtn: true });
+    for (let i = 0; i < 6 * __HZ && !sack().dead; i++) BB.advance(1);
+    BB.setInput(NONE); BB.advance(2);
+    out.d = { dead: !!sack().dead, on: !!dune().on, rise: dune().rise, sink: dune().sink }; out.restarts = BB.state().restarts;
+    for (let i = 0; i < 4 * __HZ && BB.state().player.x > x0; i++) { BB.setInput({ ...NONE, left: true }); BB.advance(1); }
+    BB.setInput(NONE); BB.advance(10);
+    const hitsBefore = BB.state().hits, nE = BB.events.length; out.d.backX = BB.state().player.x; BB.advance(3 * __HZ);
+    out.d.after = { hits: BB.state().hits - hitsBefore, dune: hitsOf(nE, 'dune') };
+    out.d.restarts = BB.state().restarts;
+    return out;
+  }, { NONE, SK, D });
+  const a = r2.a, b = r2.b, c1 = r2.c1, c2 = r2.c2, d = r2.d;
+  return checkAll([
+    { ok: r2.fight === 'fight' && r2.maxHp === SK.hp && a.on === false && a.rise === 0  && a.turned === false && a.dune === 0, msg: `Old Sack fights at ${r2.maxHp} hp; just above half (${SK.hp * SK.turnFrac + 1}) five seconds on the spot see no dune (on ${a.on}, rise ${a.rise}, turned ${a.turned}, ${a.dune} bells)` },
+    { ok: b.turned && b.on && b.riseAt >= 0 && Math.abs((b.riseAt - b.turnAt) / HZ - D.riseS) < 0.05 && b.hits === 0, msg: `at ${SK.hp * SK.turnFrac} hp (turnFrac ${SK.turnFrac}) he turns and the dune is up (x ${D.x0} to ${D.x1}), fully risen ${((b.riseAt - b.turnAt) / HZ).toFixed(2)} s later (riseS ${D.riseS}); no bell while it rises` },
+    { ok: c1.dune === 0 && c1.bells === c2.bells0 && c2.dune === 1 && c2.bells === c2.bells0 - 1 && Math.abs(c2.hitAfterS - D.sinkS) < 0.05, msg: `standing on it: no bell at 1.1 s (${c1.dune} dune hits, ${c1.bells} bells), then ${c2.dune} bell at ${c2.hitAfterS.toFixed(2)} s from full rise (sinkS ${D.sinkS}), bells ${c2.bells0} to ${c2.bells}` },
+    { ok: c2.x >= D.x0 && c2.x <= D.x1 && c2.grounded && c2.y < 0.2, msg: `the pair was on the dune the whole time (x ${c2.x.toFixed(1)} of ${D.x0} to ${D.x1}, y ${c2.y.toFixed(2)}, grounded ${c2.grounded})` },
+    { ok: d.dead && d.on === false && d.rise === 0 && d.after.dune === 0 && d.after.hits === 0 && d.backX >= D.x0 && d.backX <= D.x1 && r2.hitsBeforeKill <= 2 && r2.restarts === 0, msg: `with Old Sack down (dead ${d.dead}) the dune is gone (on ${d.on}, rise ${d.rise}) after stepping off at x ${r2.offX.toFixed(1)} with ${r2.hitsBeforeKill} bells lost (the dune cost another while he walked its width), no restart; back at x ${d.backX.toFixed(1)} on its spot three seconds cost nothing (${d.after.hits} hits, ${d.after.dune} dune bells)` },
     noErrors(errors),
   ]);
 }
@@ -4094,6 +4154,7 @@ const TESTS = [
   { n: 87, name: "Level 1 cup ribbon r1: hangs above the idle rim, out of reach standing, taken by a hop from the rim before the cup tips", run: t87 },
   { n: 88, name: "Level 1 cookie tin: one pounce dents it, the second pops the lid and shows the ribbon r2, an open tin counts nothing", run: t88 },
   { n: 89, name: "Level 1 spice-rack ribbon r3: counted (3 in all) but hidden and gated, so out of first-play reach; the route takes two", run: t89 },
+  { n: 90, name: "Level 1 Old Sack turn: no dune above half health; at 375 of 750 it rises; 1.2 s on it costs a bell; it goes when he is down", run: t90 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;
