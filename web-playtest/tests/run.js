@@ -3607,6 +3607,25 @@ async function t79(browser) {
   ]);
 }
 
+// 80. Completable: the recorded route (route3.json) clears Level 3 from a fresh start, through all three phases, the Freed card and the
+// exit cards, and the clear card shows.
+async function t80(browser) {
+  const g = await l3Replay(browser);
+  if (g.error) return fail(g.error);
+  const { r, cardUp, errors, len } = g;
+  const evs = (t) => r.ev.filter((e) => e.type === t);
+  const phases = evs('phase').map((e) => `${e.data.phase}@${e.data.hp}`);
+  const cards = r.cards.map((c) => c.kind);
+  return checkAll([
+    { ok: r.clearF >= 0 && r.screen === 'clear' && r.cleared === true && cardUp, msg: `the route clears Level 3 at step ${r.clearF} of ${len} (${(r.clearF / HZ).toFixed(0)} s) and the clear card is up` },
+    { ok: phases.join() === `2@${P2HP},3@${P3HP}`, msg: `it goes through Popping Mad, Hot Pursuit and The Lever: phase switches ${phases.join(', ')}` },
+    { ok: evs('crackle-freed').length === 1 && evs('knot-cut').length === 3 && evs('pursuit-go').length === 1 && evs('pursuit-end').length === 1, msg: `one pursuit (${evs('whip').length} whips jumped), three knots cut, Ol' Crackle freed once` },
+    { ok: cards.join() === 'title,freed,cut,act' && r.pocket === 'pepper', msg: `the cards play in order: ${cards.join(', ')}; the Pocket picked was ${r.pocket}` },
+    { ok: r.restarts === 0, msg: `${r.hits} hits and ${r.restarts} restarts on the way` },
+    noErrors(errors),
+  ]);
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -3676,9 +3695,10 @@ const TESTS = [
   { n: 77, name: "Level 3: the stove burners light 1, 2, 3 in that order and no other, one at a time", run: t77 },
   { n: 78, name: "Level 3: butter cuts the ground speed-change rate to butter.rateMult (0.2), up and down", run: t78 },
   { n: 79, name: "Level 3: after the Freed card the golden slice (l3slice) is solid, over the shaft, and the route stands on it", run: t79 },
+  { n: 80, name: "Level 3 is completable by the recorded route (route3.json) and shows the clear card", run: t80 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
-for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;
+for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;
 
 function printTable(results) {
   const rows = results.map((r) => [String(r.n), r.name, r.pass ? 'PASS' : 'FAIL', oneLine(r.detail, 200)]);

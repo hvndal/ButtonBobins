@@ -1,8 +1,8 @@
 # Playtest acceptance report
 
-Run started: 2026-12-19T05:27:57.424Z
+Run started: 2026-12-19T05:30:07.142Z
 Engine: file:///home/user/ButtonBobins/web-playtest/index.html
-Result: 68/68 passed
+Result: 69/69 passed
 
 | No | Test | Result | Detail |
 |---|---|---|---|
@@ -24,7 +24,7 @@ Result: 68/68 passed
 | 16 | Portrait shows rotate prompt, landscape hides it | PASS | portrait 390x844: rotate-prompt display flex; landscape 844x390: rotate-prompt display none |
 | 17 | Completability: recorded route clears Level 1 | PASS | clear at frame 29928 of 29928 (x 560.0 KL), assists off, clear card and its continue or next button shown |
 | 18 | Text: every BB.textLog entry is a catalog value | PASS | all 36 entries are catalog values or digits (0 distinct digit-only exempt); 1 distinct caption.* strings reached the text log with captions on |
-| 19 | Frame budget: 600 steps under 4 ms each | PASS | 0.028 ms per step (600 steps, 17.0 ms total; limit 4 ms) |
+| 19 | Frame budget: 600 steps under 4 ms each | PASS | 0.038 ms per step (600 steps, 22.6 ms total; limit 4 ms) |
 | 20 | Screenshots: 8 shots at dsf 2 | PASS | all 8 screenshots written \| finale at x 448.02 KL (80% of level.length 560.00 KL) \| files: title.png, options.png, gameplay-start.png, pepper-mill.png, finale.png, pause.png, touch-overlay.png, portrait-prompt.png |
 | 21 | Audio: mp3 playable; sfx for jump, throw, cog, clear | PASS | canPlayType('audio/mpeg') = "probably"; sfx ids for jump, flick (Throw fires the flick since v3), cog, clear: flick-shot, night-light-checkpoint, cog-pickup, colour-returns, kitten-jump, cup-ring, dust-bunny-wheeze, enemy-pop, gun-wake, pounce-land, pepper-shot, moth-whirr-loop, lost-ribbon-found, rider-hit, boss-telegraph, purr-meter-full, level-clear-jingle (1907 sfx, sfxCount 1907) |
 | 22 | Menu flow: title, menu, options, help, levels, Play, pause > levels | PASS | opens on the title, main menu hidden; Enter on the title with no button focused opens the menu, not a run (title > menu, level null); btn-start goes to the main menu (screen-menu); btn-play "Play" and btn-levels-menu "The House" carry catalog text; menu shows Play, Levels and Options (one visible btn-options); options from the menu (options) and Back returns to the menu; how-to-play card shows the goal and the keyboard, touch and gamepad controls from the catalog; Back from how to play returns to the menu; btn-levels-menu opens screen-levels with btn-level-1; Back from the level select returns to the menu; btn-play starts level 1 (screen play), music "act-i-kitchen-foxtrot" is the level's act loop; pause screen has one btn-levels, labelled "Return to the House"; pause > btn-levels leaves the run for the level select (screen levels, music null, no level running); Escape on the level select returns to the menu; btn-level-1 starts a fresh run (t 0); no console or page errors |
@@ -74,5 +74,6 @@ Result: 68/68 passed
 | 77 | Level 3: the stove burners light 1, 2, 3 in that order and no other, one at a time | PASS | the stove fight reaches phase 3 (The Lever); burners light in the order 1,2,3,1,2,3,1 (1, 2, 3, then round again), 7 lightings in 26 s; never more than one burner lit at a time (1); the burner events say the same: 1,2,3,1,2,3,1; glow 0.80 s, hot 2.41 s, gap 0.31 s (want 0.8, 2.4, 0.3); no console errors |
 | 78 | Level 3: butter cuts the ground speed-change rate to butter.rateMult (0.2), up and down | PASS | both runs stayed on their surface (plain to 99.93, on the first pat to 103.49); speeding up on butter is 0.199, 0.199, 0.200, 0.200, 0.200, 0.200 of the plain rate (want rateMult 0.2); first step 0.056 against 0.281 KL/s; slowing down on butter sheds 0.0810 KL/s a step against 0.4010: 0.202 of the plain rate; the second pat (x 108 to 111) slicks it the same; off the pat (x 106.8) the first step is back to 0.281 KL/s; no console errors |
 | 79 | Level 3: after the Freed card the golden slice (l3slice) is solid, over the shaft, and the route stands on it | PASS | before the fight the slice (l3slice) is hidden; on crackle-freed (step 23897) the Freed card is up and the slice is shown; after the card the slice spans x 322 to 334 with its top at y 0, over the shaft the floor leaves open; the route walked over it: 111 samples across the shaft, all grounded at y 0 (0 off the top); control: the same spot with the slice hidden is a drop (y -1.18 after 0.25 s); with it shown the pair stands at y 0; no console errors; no console errors |
+| 80 | Level 3 is completable by the recorded route (route3.json) and shows the clear card | PASS | the route clears Level 3 at step 25364 of 25365 (211 s) and the clear card is up; it goes through Popping Mad, Hot Pursuit and The Lever: phase switches 2@1600, 3@800; one pursuit (4 whips jumped), three knots cut, Ol' Crackle freed once; the cards play in order: title, freed, cut, act; the Pocket picked was pepper; 2 hits and 0 restarts on the way; no console errors |
 
 Screenshots: `tests/screenshots/` (title, options, gameplay-start, hush-chase, finale, pause, touch-overlay, portrait-prompt, menu, help, results, levels, headbutt-lunge, headbutt-smash, bobbin-refuse, purr-full, purr-dash).
