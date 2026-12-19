@@ -32,3 +32,7 @@
 ## 2026-12-18 · Browser playtest V3a: Level 2 Sink or Swim and the Ladle
 - Level 2 (Climb, Toothpick Crossbow, rising suds, the Ladle with its 50 percent jet, Freed bridge) plays and is completable by tests/route2.json; tests 1 to 71 pass (60 run). Engine adds Climb hooks, `oneWay` pads, `hush.off`, `clearMinY`, test-mode `BB.giveGun`/`BB.poke`.
 - Left (SPEC "Level 2 gaps"): Tail-Spin and Breakaway not built (Flutter and a high pad stand in), wine-glass ribbon left out, Inside the Glass is a scale warp, level is 3 min and about 20 enemies, HP and timings are playtest guesses.
+
+## 2026-12-19 · Browser playtest V3b: Level 3 Toast of the Town and Ol' Crackle
+- Level 3 (Pocket pick, three-phase Ol' Crackle: jam the slots, Hot Pursuit, The Lever, Freed floor and cards) plays and is completable by tests/route3.json; tests 1 to 83 pass (72 run). Adds test hook `BB.givePips`.
+- Left (SPEC "Level 3 gaps"): Expert ribbon unreachable, the route takes 3.5 min not 1:49, all knots fall to one dash, boss music and the tail stripe are stand-ins, phase HP and timings are guesses.

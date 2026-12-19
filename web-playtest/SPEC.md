@@ -39,7 +39,7 @@ Scope: the multi-level shell and Level 1, played from the title through the main
 Source of truth:
 
 - Numbers: `tuning/tuning.json` at the repo root. The Swift build must read this same file from M4 onward (add it to the app bundle then). Tuning done in the browser carries over only if the numbers come from this file, so never hard-code a gameplay number in `game.js` or `level1.js`.
-- Text: `localization/Localizable.xcstrings`. It is the catalog the app uses. `localization/strings-*.json` are older duplicates; do not edit them.
+- Text: the source is `localization/strings-<lang>.json` (7 languages: en, ja, ko, de, fr, es, pt-BR). `web-playtest/tools/build_strings.py` compiles them into `localization/Localizable.xcstrings` (the catalog the app uses) and `web-playtest/strings.js`. Edit the JSON, then run the tool; never edit the compiled files by hand.
 
 ## Units and timing
 
@@ -249,6 +249,35 @@ A Climb: `lengthKL` 218, `clearMinY` 30 (the exit needs height as well as x), `c
 - **No real Crossbow art or audio.** Drawn procedurally; sounds alias existing mp3s.
 - **Every HP and timing listed under PLAYTEST above is a guess.**
 
+## Level 3 · Toast of the Town and Ol' Crackle (V3b, design v3 "Level 3")
+
+A Stage, `lengthKL` 340, Hush off. Entered through a title card that doubles as the Pocket pick (flick, Pepper Mill or Toothpick Crossbow; the pick sets the opening gun, `BB.state().pocket`). Layout anchors (`window.BB_L3`): arena x 205 to 311.6, pit from 322, golden slice (12 KL wide) over the shaft at the end. Numbers: `combat.crackle` in `tuning/tuning.json`, 2400 HP, phases at 1600 and 800.
+
+- **Phase 1, Popping Mad.** Three slots in the toaster glow 0.8 s, then fire a volley of mortars (flight 1.3 s, blast 0.95 KL). A cube thrown into a lit slot, or an EX, jams it: Crackle is stunned 2.0 s. Three jams in one volley set the `jam3` flag. Pepper into the vent makes him sneeze once per phase: 1.2 s stall and the next move is skipped (event `crackle-skipped`). Flick and Pepper shots never jam.
+- **Phase 2, Hot Pursuit.** A pursuit: a whip every 4.2 s (0.9 s tell), a timer wall at 4.4 KL/s, butter pats (`E.slick`, speed-change rate x0.2 on the pat). Ends at the phase floor.
+- **Phase 3, The Lever.** Burners 1, 2, 3 light in turn (glow 0.8 s, heat 2.4 s, gap 0.3 s). The crumb tray rises 2 s after the burners and shields him; a carried cube lowers it. Egg cups rise and block ground shots from about x 312.5; three knots (jar-lid wall) hold the lever.
+- **Freed.** hp is clamped to the phase floor until the phase ends, so the switches fire at exactly 1600 and 800. The Freed card (2.4 s, no skip) then shows, the slice becomes a standable floor over the shaft (tested with a hidden-slice control), and the exit follows the cut card (4 s, or a press after 0.5 s) and the act card.
+- **Ribbons (3 in the design, 2 built).** Revealed at Freed: `r_nobells` if no bell was lost, `r_jam3` if `jam3` was set. The Expert ribbon needs Expert, which is not built.
+- **Cards.** `BB.state().card` is `{kind, frame, sel, options}` (`title`, `freed`, `cut`, `act`) or null; `BB.state().pocket` is the pick. Test hook `BB.givePips(n)` banks Purr pips in test mode only.
+- **PLAYTEST guesses (not in design v3, marked in `tuning.json`):** phase thresholds, volley spacing, mortar flight and blast size, whip and timer timings, burner times, egg-cup rise, knot damage, tray timings, cube respawn.
+
+### Level 3 gaps (open, none hidden by a test)
+
+- **The Expert ribbon is unreachable.** Expert is not built; only two ribbons exist.
+- **The bot route takes about 3.5 minutes, not 1:49** (`tests/route3.json`, 25365 steps, clears on the last step 25364: re-record with `record-route3.js` after any Level 3 timing change). The route loses bells, so it never earns `r_nobells`.
+- **All three knots fall to one dash.**
+- **Retry cannot change the Pocket;** the pick is made once on the title card.
+- **Cards are drawn on canvas,** so VoiceOver cannot read them (menus milestone M9).
+- **Boss music is a stand-in.**
+- **The Mother's-tail stripe is a placeholder card.**
+- **The unlock paywall is a later milestone.**
+- **The Hush is off on Level 3.**
+- **An EX only jams from a jump close to him.** From the floor the pepper cloud is centred 0.57 KL up, under the 0.9 KL slot band. Owner decision: move the band or the cloud.
+- **The phase 3 sneeze cancels the tray rise, not a volley.** Pepper range (about 3.2 KL) means those shots are reachable only from the burner area.
+- **Freed floor:** tested for real through the route replay (no fallback needed).
+- **HP and every timing not in v3 are PLAYTEST guesses.** Art is procedural.
+- **The HawkScan scan was not run** (no key, no running target).
+
 ## Controls
 
 | Action | Keyboard | Gamepad | Touch (landscape) |
@@ -403,7 +432,7 @@ The engine exposes a deterministic API so tests do not depend on wall-clock time
 - `BB.state().screen` is `title`, `menu`, `levels`, `help` or `options` when no run exists (`options` whenever the options overlay is up), and `play`, `pause` or `clear` in a run. `level.id` is null and `player` is null when there is no run. `BB.state().results` is the results object while the card is up, otherwise null.
 - `BB.levels()` returns one row per level 1 to 15: `{id, act, titleKey, music, boss, bpm, lengthKL, built, unlocked, playable, state, cleared, bestCogs, ribbons, bestTimeS, hits}`, where `state` is `soon`, `locked` or `open`. It reads the save in force.
 - `BB.save.get()` returns a copy of the save JSON in force (the real one in a live session or with `save: true`, the in-memory one in test mode). `BB.save.reset()` clears its levels and options and returns the fresh copy.
-- `BB.state()` returns `{t, screen, level:{id,length,moves:{headbutt,purr}}, player:{x,y,vx,vy,width,grounded,airtime,leader,together,fluttersLeft,dazed,apexY,apexT,facing,dir,gait,stick,skid}, hush:{x,active,gap,slack}, camera:{x,lead,facing,aheadKL}, cogs, ribbons, checkpoint, hits, held, thrown, options, events, ahead, purr}`.
+- `BB.state()` returns `{t, screen, level:{id,length,moves:{headbutt,purr}}, player:{x,y,vx,vy,width,grounded,airtime,leader,together,fluttersLeft,dazed,apexY,apexT,facing,dir,gait,stick,skid}, hush:{x,active,gap,slack}, camera:{x,lead,facing,aheadKL}, cogs, ribbons, checkpoint, hits, held, thrown, options, events, ahead, purr, card, pocket}`. `card` is `{kind, frame, sel, options}` while a Level 3 card is up (otherwise null) and `pocket` is the Pocket pick (`flick`, `pepper` or `crossbow`).
   - `player.action` is `pounce`, `headbutt`, `flutter` or `none`. `player.headbuttsLeft` is the air Headbutts left this airtime (like `fluttersLeft`). `player.headbutt` is `{phase, frame, hits, lungeLeft, refuseFrames, cooldownFrames}`: `phase` is `none`, `lunge`, `hitstop` or `recover`, `frame` counts steps since the press (the press step is 1), `hits` is smashes and shoves in this Headbutt, `lungeLeft` is lunge steps still to run, `refuseFrames` counts down the Bobbin refusal, `cooldownFrames` is the steps still to wait before the next Headbutt can start (0: the next press starts one; it is 71 on the step a Headbutt starts with `repeatFrames` 72). `purr` is `{value, steps, banked, chain, full, dashing, dashLeftS, dashFramesLeft}`: `value` is `banked / steps` (0 to 1), or the remaining share of the dash while it runs. `input.purr` echoes the held Purr input.
   - Movement fields: `player.facing` is `right` or `left`, `player.dir` is 1 or -1, `player.stick` is the stick magnitude after the dead zone (0 to 1), `player.gait` is `idle` (stick 0), `walk` or `run` (the sticky walk-or-run state: run from 0.5, back to walk only under `run.stickReleaseThreshold` 0.4), and `player.skid` is true while the skid pose is drawn. `hush.gap` is KL between the front and the player and `hush.slack` is the Purr Dash push still banked on the leash. `camera.x` is the left edge in KL, `camera.lead` is the fraction of the view that lies to the left of the player (0.40 facing right, 0.60 facing left, 0.50 in a marked chase), `camera.facing` is the facing the frame has settled on, and `camera.aheadKL` is the KL of view ahead of the player. State read before the first `advance` shows x 0: the player is placed on step 1.
   - `player.together` is true while Bobbin rides Button. `player.width` is the body width in KL; the scoop box is 1.5x that. `held` is null or `{id, kind}`. `thrown` lists objects in flight as `{id, kind, x, y, vx, vy, distance}`, where `distance` is KL travelled since release.
