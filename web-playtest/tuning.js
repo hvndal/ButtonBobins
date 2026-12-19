@@ -317,7 +317,7 @@ window.BB_TUNING = Object.freeze({
   "beatAssistWindowMs": 200
  },
  "level1": {
-  "note": "PLAYTEST, not v3 (design v3 Level 1 only says the teapot tips, its spout becomes a bridge, its pour a waterfall you climb on stacked saucers and its lid a rolling wall you duck). Layout x and y stay in web-playtest/level1.js. pour: the waterfall pool at the foot of the teapot, as before: off for offS, a drip for dripS, then on until cycleS ends; each pour starts offsetsS seconds into the cycle (pour1, pour2, pour3). finale.lid: the rolling lid rolls back and forth along a fixed span on the teapot's shoulder at speedKLs; its box is widthKL by heightKL standing on the shoulder, so a standing pair is hit. A full jump keeps the pair's feet above 0.7 KL for about 0.57 s, which clears a lid that rolls toward the pair (the overlap lasts (widthKL + body width) / (run + lid speed), about 0.34 s) but not one that rolls away or stands still: wait behind it or duck. A ducked pair passes: the lid reads the duck flag (ducking does not lower the collision box here, a known gap with design v3 'ducking halves the height'). finale.saucers: steps stacked beside the last pour's stream, each riseKL higher than the last and treadKL deep, no gap between treads; the top must stay at or under maxTopKL above the floor so the frame keeps it, and a jump (apex jump.heightPt) clears a rise of at most maxRiseKL with margin.",
+  "note": "PLAYTEST, not v3 (design v3 Level 1 only says the teapot tips, its spout becomes a bridge, its pour a waterfall you climb on stacked saucers and its lid a rolling wall you duck). Layout x and y stay in web-playtest/level1.js. pour: the waterfall pool at the foot of the teapot, as before: off for offS, a drip for dripS, then on until cycleS ends; each pour starts offsetsS seconds into the cycle (pour1, pour2, pour3). finale.lid: the rolling lid rolls back and forth along a fixed span on the teapot's shoulder at speedKLs; its box is widthKL wide and heightKL tall, hanging bottomAboveKL above the walking surface (0.9 to 2.2 KL above it, on the shoulder y 2.3 to 3.6), an overhead rolling wall: a standing pair is hit and so is a jump (the apex is 1.84 KL), so only a duck gets past. A ducked pair passes: the lid reads the duck flag (ducking does not lower the collision box here, a known gap with design v3 'ducking halves the height'). finale.saucers: steps stacked beside the last pour's stream, each riseKL higher than the last and treadKL deep, no gap between treads; the top must stay at or under maxTopKL above the floor so the frame keeps it, and a jump (apex jump.heightPt) clears a rise of at most maxRiseKL with margin.",
   "pour": {
    "cycleS": 3.0,
    "offS": 1.2,
@@ -333,7 +333,8 @@ window.BB_TUNING = Object.freeze({
     "speedKLs": 1.6,
     "spanKL": 9,
     "widthKL": 0.7,
-    "heightKL": 0.7
+    "bottomAboveKL": 0.9,
+    "heightKL": 1.3
    },
    "saucers": {
     "steps": 3,

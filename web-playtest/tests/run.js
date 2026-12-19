@@ -3786,10 +3786,11 @@ async function t84(browser) {
   ]);
 }
 
-// 85. The rolling lid: a pure function of sim time inside its span; a standing pair is hit (why lid), a ducked pair (Down held,
-// standing still) passes through; a full jump clears a lid rolling toward the pair, with a window to spare; BB.state().ahead lists it.
+// 85. The rolling lid: an overhead wall (bottomAboveKL to bottomAboveKL + heightKL above the shoulder), a pure function of sim time
+// inside its span; a standing pair is hit (why lid), a ducked pair (Down held, standing still) passes through, and a full jump
+// head-on still hits at every takeoff step (the apex is below the band); BB.state().ahead lists it.
 async function t85(browser) {
-  const LID = TUNING_JSON.level1.finale.lid, BODY_W = TUNING_JSON.body.widthKL;
+  const LID = TUNING_JSON.level1.finale.lid, apexKL = pt(TUNING_JSON.jump.heightPt);
   const { page, errors } = await newGame(browser, { opts: { startX: 352, startY: 1.4 } });
   const r = await page.evaluate(({ LID, NONE }) => {
     const out = {};
@@ -3833,17 +3834,14 @@ async function t85(browser) {
     out.sweep = { tried, clear, hit: hitAt };
     return out;
   }, { LID, NONE });
-  // Takeoff steps whose jump cleared the lid, excluding the very early ones that land before it arrives and the late ones after it has passed.
-  const win = r.sweep.clear.filter((k) => k >= 60 && k <= 200);
-  const clearMin = (LID.widthKL + BODY_W) / (RUN_KL + LID.speedKLs);
   return checkAll([
-    { ok: r.start.spanX0 + LID.spanKL + LID.widthKL <= 372 && Math.abs(r.start.w - LID.widthKL) < 0.001 && Math.abs(r.start.h - LID.heightKL) < 0.001 && Math.abs(r.start.base - 1.4) < 0.001, msg: `the lid is ${r.start.w} x ${r.start.h} KL (tuning ${LID.widthKL} x ${LID.heightKL}) on the shoulder at ${r.start.base} KL` },
+    { ok: r.start.spanX0 + LID.spanKL + LID.widthKL <= 372 && Math.abs(r.start.w - LID.widthKL) < 0.001 && Math.abs(r.start.h - LID.heightKL) < 0.001 && Math.abs(r.start.base - (1.4 + LID.bottomAboveKL)) < 0.001 && r.start.base + r.start.h > 1.4 + apexKL, msg: `the lid is ${r.start.w} x ${r.start.h.toFixed(2)} KL, its band ${r.start.base.toFixed(2)} to ${(r.start.base + r.start.h).toFixed(2)} KL: a jump's feet top out at ${(1.4 + apexKL).toFixed(2)}, below its top` },
     { ok: r.pos.length === 0 && r.range.lo >= r.start.spanX0 - 0.01 && r.range.hi <= r.start.spanX0 + LID.spanKL + LID.widthKL + 0.01 && r.range.hi - r.range.lo > LID.spanKL, msg: `it rolls as a pure function of time over ${(r.range.hi - r.range.lo).toFixed(2)} KL of its ${LID.spanKL} + ${LID.widthKL} span at ${LID.speedKLs} KL/s (${r.pos.length} samples off the formula in 40 s)` },
     { ok: r.ahead >= 1, msg: `BB.state().ahead lists it as a hazard (${r.ahead} entries)` },
     { ok: r.standHits >= 1, msg: `a standing pair with the lid on it is hit with why lid (${r.standHits} hits in 30 steps)` },
     { ok: r.duck === true && r.duckOverlap && r.duckHits === 0, msg: `holding Down: the duck flag is ${r.duck}, the lid overlaps the pair (${r.duckOverlap}) and ${r.duckHits} hits in 60 steps` },
     { ok: r.rollPassed && r.rollDuckHits === 0 && r.rollStandHits >= 1, msg: `the rolling lid goes over a ducked pair with ${r.rollDuckHits} hits (it passed: ${r.rollPassed}) and hits a standing one (${r.rollStandHits})` },
-    { ok: win.length >= 4, msg: `a full jump clears a lid rolling toward the pair: ${win.length} of the takeoff steps (every 4th, ${win[0]} to ${win[win.length - 1]}) clear it, want 4 or more (about ${(win.length * 4 / HZ).toFixed(2)} s of window; the overlap lasts ${clearMin.toFixed(2)} s at its closing speed)` },
+    { ok: r.sweep.clear.length === 0 && r.sweep.tried > 50, msg: `a full jump head-on into the lid hits at every takeoff step: ${r.sweep.hit} of ${r.sweep.tried} tries (every 4th step from 0 to 240) hit, ${r.sweep.clear.length} clear it` },
     noErrors(errors),
   ]);
 }
@@ -3964,7 +3962,7 @@ const TESTS = [
   { n: 82, name: "Colour rule on the live boss: Ol' Crackle's fill and the fight's parts are never Hush grey, in every phase", run: t82 },
   { n: 83, name: "Level 3 cards in BB.state().card: title with the Pocket pick, Freed (2.4 s, no skip), cut and act", run: t83 },
   { n: 84, name: "Level 1 finale layout: the teacup is the Twist, the teapot is its own section before the Old Sack, r2 on the saucers", run: t84 },
-  { n: 85, name: "Level 1 rolling lid: rolls on time, hits a standing pair (lid), passes a ducked one, a jump clears it head-on", run: t85 },
+  { n: 85, name: "Level 1 rolling lid: rolls on time, an overhead wall: hits a standing pair (lid) and a jump, passes a ducked one", run: t85 },
   { n: 86, name: "Level 1 saucer stack: every step reachable, bottom outside the pours, top in frame and beside the stream, climbable", run: t86 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.

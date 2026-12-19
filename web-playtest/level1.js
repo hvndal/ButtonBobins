@@ -267,15 +267,16 @@
     }
   });
 
-  // Rolling lid: the teapot's lid rolls back and forth along a fixed span of the shoulder (tuning level1.finale.lid). Its
-  // position is a pure function of sim time, so replays and restarts agree. A standing pair is hit; a jump clears it, and a
-  // ducked pair (Down held, standing still) passes: ducking does not lower the collision box in this build, so the lid
+  // Rolling lid: the teapot's lid is an overhead wall that rolls back and forth along a fixed span of the shoulder (tuning
+  // level1.finale.lid: a band bottomAboveKL to bottomAboveKL + heightKL above the walking surface). Its position is a pure
+  // function of sim time, so replays and restarts agree. A standing pair is hit and so is a jump (the apex is below the band's
+  // top); only a ducked pair (Down held, standing still) passes: ducking does not lower the collision box in this build, so the lid
   // reads the duck flag instead. e.speedKLs and e.phaseKL may be set by a test (BB.poke).
   defineKind('rollLid', {
     ahead: 'hazard',
     make: function (e) {
-      e.w = LID.widthKL; e.h = LID.heightKL; e.spanKL = LID.spanKL; e.speedKLs = LID.speedKLs; e.phaseKL = 0; e.dir = 1;
-      e.x = e.spanX0; e.y = e.baseY; e.ang = 0; placeLid(e, 0);
+      e.w = LID.widthKL; e.h = LID.heightKL; e.lift = LID.bottomAboveKL; e.spanKL = LID.spanKL; e.speedKLs = LID.speedKLs; e.phaseKL = 0; e.dir = 1;
+      e.x = e.spanX0; e.y = e.baseY + LID.bottomAboveKL; e.ang = 0; placeLid(e, 0);
     },
     step: function (e, E) {
       var span = e.spanKL, u = ((E.t() * e.speedKLs + e.phaseKL) % (2 * span) + 2 * span) % (2 * span);
@@ -288,24 +289,22 @@
     },
     touch: function (e, E) { if (!E.player().duck) E.hit(false, 'lid'); },
     draw: function (g, e, E) {
-      var r = e.w * 0.5, cx = e.x, cy = e.y0 + (e.y1 - e.y0) * 0.5;
-      g.save(); g.translate(cx, cy); g.rotate(-e.ang);
+      var rx = e.w * 0.5, ry = e.h * 0.5, cx = e.x, cy = e.y0 + ry;
       ink(g, E.hazardInk()); g.fillStyle = '#d9a441';
-      g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill(); g.stroke();          // the lid, face on, warm brass
+      g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); g.fill(); g.stroke();      // the lid seen edge on, warm brass
       g.fillStyle = '#a8741f';
-      g.beginPath(); g.arc(0, 0, r * 0.68, 0, Math.PI * 2); g.fill();               // a dark ring so the roll reads
+      g.beginPath(); g.ellipse(cx, cy, rx * 0.62, ry * 0.8, 0, 0, Math.PI * 2); g.fill();       // a dark ring
       g.fillStyle = '#d9a441';
-      g.beginPath(); g.arc(0, 0, r * 0.52, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(cx, cy, rx * 0.4, ry * 0.62, 0, 0, Math.PI * 2); g.fill();
+      var ky = cy + Math.sin(e.ang) * ry * 0.4;                                                 // the knob rides round as it rolls
       g.fillStyle = '#f2cf74'; ink(g, 0.05);
-      g.beginPath(); g.arc(r * 0.18, 0, r * 0.2, 0, Math.PI * 2); g.fill(); g.stroke();   // the knob, off centre so it turns
-      g.beginPath(); g.moveTo(-r * 0.5, 0); g.lineTo(-r * 0.9, 0); g.stroke();       // a spoke mark that turns with it
-      g.restore();
+      g.beginPath(); g.arc(cx, ky, rx * 0.42, 0, Math.PI * 2); g.fill(); g.stroke();
     }
   });
   function placeLid(e, pos) {
     e.x = e.spanX0 + pos + e.w * 0.5;
-    e.x0 = e.spanX0 + pos; e.x1 = e.x0 + e.w; e.y0 = e.baseY; e.y1 = e.baseY + e.h;
-    e.ang = pos / (e.w * 0.5);
+    e.x0 = e.spanX0 + pos; e.x1 = e.x0 + e.w; e.y0 = e.baseY + e.lift; e.y1 = e.y0 + e.h;
+    e.ang = pos / (e.w * 0.5);   // turns as it rolls
   }
 
   // Flour cloud: hangs at head height and drifts down a little, then thins out. Walking under is safe; jumping into it is not.
@@ -460,7 +459,7 @@
   ledge(340, 343, 0.8, 0, 'spout1');
   ledge(343, 346, 1.4, 0, 'spout2');
   ledge(346, 372, 1.4, 0, 'teapot');                          // the teapot's shoulder; the lid rolls on it
-  add({ k: 'rollLid', id: 'lid', spanX0: 356, baseY: 1.4 });
+  add({ k: 'rollLid', id: 'lid', spanX0: 356, baseY: 1.4 });   // baseY is the walking surface; the band hangs above it
   arc(348, 356, 5, 2.4, 0.5);
   arc(366, 371, 4, 2.4, 0.4);
   add({ k: 'moth', id: 'mD', trig: 352, popId: 'cogMD' }); cog(0, 0, 'cogMD', true);
