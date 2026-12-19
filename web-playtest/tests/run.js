@@ -3756,6 +3756,140 @@ async function t83(browser) {
   ]);
 }
 
+// 84. Level 1 finale layout: the teacup is the whole Twist, the teapot is its own section before the Old Sack, the pieces come in
+// order, the new night-light sits between the cup and the spout, and the ribbons r1 and r3 have not moved (r2 is on the saucers).
+async function t84(browser) {
+  const { page, errors } = await newGame(browser);
+  const r = await page.evaluate(() => {
+    const e = (id) => BB.ent(id);
+    const ids = ['cupT', 'spout1', 'spout2', 'teapot', 'lid', 'pour1', 'pour2', 'pour3', 'sack'];
+    const x0 = {}; for (const id of ids) x0[id] = e(id) ? e(id).x0 : null;
+    const nls = BB.world().ents.filter((q) => q.k === 'nl').map((q) => ({ x: (q.x0 + q.x1) / 2, x0: q.x0, x1: q.x1 })).sort((a, b) => a.x - b.x);
+    const sauc = []; for (let i = 0; i < 6; i++) if (e('saucer' + i)) sauc.push(e('saucer' + i));
+    const r2 = e('r2'), r1 = e('r1'), r3 = e('r3');
+    return { x0, nls, cupX1: e('cupT').x1, spoutX0: e('spout1').x0, lidSpan: { x0: e('lid').spanX0, span: e('lid').spanKL, w: e('lid').w }, teapot: { x0: e('teapot').x0, x1: e('teapot').x1 },
+      sauc: sauc.map((s) => ({ x0: s.x0, x1: s.x1, y1: s.y1 })), r1: { x: r1.x, y: r1.y }, r2: { x: r2.x, y: r2.y }, r3: { x: r3.x, y: r3.y }, lenKL: window.BB_LEVELS[1].lengthKL };
+  });
+  const order = ['cupT', 'spout1', 'spout2', 'teapot', 'lid', 'pour1', 'pour2', 'pour3', 'sack'];
+  const inOrder = order.every((id, i) => i === 0 || (r.x0[id] !== null && r.x0[order[i - 1]] !== null && r.x0[id] > r.x0[order[i - 1]]));
+  const top = r.sauc[r.sauc.length - 1];
+  const SAUC = TUNING_JSON.level1.finale.saucers;
+  const nlX = r.nls.map((n) => +n.x.toFixed(1));
+  return checkAll([
+    { ok: inOrder, msg: `section order by x0: ${order.map((id) => id + ' ' + r.x0[id]).join(' < ')}` },
+    { ok: r.nls.length === 7 && r.nls[4].x0 > r.cupX1 && r.nls[4].x1 < r.spoutX0, msg: `seven night-lights (${nlX.join(', ')}); the teapot's sits between the cup (ends ${r.cupX1}) and the spout (starts ${r.spoutX0})` },
+    { ok: r.lidSpan.x0 >= r.teapot.x0 && r.lidSpan.x0 + r.lidSpan.span + r.lidSpan.w <= r.teapot.x1, msg: `the lid's span ${r.lidSpan.x0} to ${r.lidSpan.x0 + r.lidSpan.span + r.lidSpan.w} stays on the shoulder (${r.teapot.x0} to ${r.teapot.x1})` },
+    { ok: r.sauc.length === SAUC.steps && top && r.r2.x > top.x0 && r.r2.x < top.x1 && r.r2.y > top.y1, msg: `ribbon r2 moved off the lid onto the top saucer: (${r.r2.x.toFixed(1)}, ${r.r2.y.toFixed(1)}) over ${top && top.x0} to ${top && top.x1}, top ${top && top.y1}` },
+    { ok: r.r1.x === 36 && r.r1.y === 2.9 && r.r3.x === 468 && r.r3.y === 2.9, msg: `r1 and r3 have not moved: r1 (${r.r1.x}, ${r.r1.y}), r3 (${r.r3.x}, ${r.r3.y})` },
+    { ok: r.lenKL === 560, msg: `level length ${r.lenKL} KL` },
+    noErrors(errors),
+  ]);
+}
+
+// 85. The rolling lid: a pure function of sim time inside its span; a standing pair is hit (why lid), a ducked pair (Down held,
+// standing still) passes through; a full jump clears a lid rolling toward the pair, with a window to spare; BB.state().ahead lists it.
+async function t85(browser) {
+  const LID = TUNING_JSON.level1.finale.lid, BODY_W = TUNING_JSON.body.widthKL;
+  const { page, errors } = await newGame(browser, { opts: { startX: 352, startY: 1.4 } });
+  const r = await page.evaluate(({ LID, NONE }) => {
+    const out = {};
+    const lidHits = (n0) => BB.events.slice(n0).filter((e) => e.type === 'hit' && e.data && e.data.why === 'lid').length;
+    const fresh = (x, o) => { BB.start(1, { testMode: true, startX: x, startY: 1.4 }); for (const q of BB.world().ents) if (q.k === 'moth') BB.poke(q.id, { hidden: true }); if (o) BB.poke('lid', o); BB.setInput(NONE); };
+    // Position is a pure function of time, inside the span.
+    BB.start(1, { testMode: true, startX: 340 }); BB.poke('mD', { hidden: true });
+    const l0 = BB.ent('lid'); out.start = { x0: l0.x0, spanX0: l0.spanX0, span: l0.spanKL, w: l0.w, h: l0.y1 - l0.y0, base: l0.y0 };
+    out.pos = []; let lo = 1e9, hi = -1e9;
+    for (let i = 0; i < 40 * __HZ; i++) {
+      BB.advance(1); const q = BB.ent('lid'), t = BB.state().t;
+      const sp = LID.spanKL, u = ((t * LID.speedKLs) % (2 * sp) + 2 * sp) % (2 * sp), want = l0.spanX0 + (u < sp ? u : 2 * sp - u);
+      if (Math.abs(q.x0 - want) > 0.02) out.pos.push({ t, x0: q.x0, want });
+      lo = Math.min(lo, q.x0); hi = Math.max(hi, q.x1);
+    }
+    out.range = { lo, hi };
+    // Ahead: the lid is listed as a hazard of its own width when it is in front of the pair.
+    BB.start(1, { testMode: true, startX: 352, startY: 1.4 }); BB.advance(4); out.ahead = BB.state().ahead.filter((a) => a.kind === 'hazard' && Math.abs(a.width - LID.widthKL) < 0.01).length;
+    // Standing: the lid sits on the pair and the pair does nothing.
+    fresh(360, { speedKLs: 0, phaseKL: 4.2 }); let n0 = BB.events.length; BB.advance(30); out.standHits = lidHits(n0); out.standAt = BB.ent('lid').x0;
+    // Ducking: the same, Down held (standing still, grounded).
+    fresh(360, { speedKLs: 0, phaseKL: 4.2 }); BB.setInput({ ...NONE, down: true, axisY: 1 }); BB.advance(2); n0 = BB.events.length;
+    BB.advance(60); out.duck = BB.state().player.duck; out.duckHits = lidHits(n0); out.duckOverlap = BB.ent('lid').x1 > BB.state().player.x - 0.4 && BB.ent('lid').x0 < BB.state().player.x + 0.4;
+    // Rolling through a ducking pair: the lid goes right over it, once, with no hit.
+    fresh(361, { phaseKL: 0 }); BB.setInput({ ...NONE, down: true, axisY: 1 }); n0 = BB.events.length; let passed = false;
+    for (let i = 0; i < 20 * __HZ; i++) { BB.advance(1); const q = BB.ent('lid'); if (q.x0 > 361.5) { passed = true; break; } }
+    out.rollDuckHits = lidHits(n0); out.rollPassed = passed;
+    // Rolling through a standing pair: hit.
+    fresh(361, { phaseKL: 0 }); n0 = BB.events.length;
+    for (let i = 0; i < 20 * __HZ && lidHits(n0) === 0; i++) BB.advance(1);
+    out.rollStandHits = lidHits(n0);
+    // A jump over a lid rolling toward the pair: sweep the takeoff step, running right, jump held 60 steps.
+    const sp = LID.spanKL; const clear = []; let tried = 0, hitAt = 0;
+    for (let k = 0; k <= 240; k += 4) {
+      fresh(357, { phaseKL: 2 * sp - 8.0 }); BB.setInput({ ...NONE, right: true }); n0 = BB.events.length; tried++;
+      for (let i = 0; i < 360; i++) {
+        BB.setInput({ ...NONE, right: true, jump: i >= k && i < k + 60 }); BB.advance(1);
+      }
+      const h = lidHits(n0); if (h === 0) clear.push(k); else hitAt++;
+    }
+    out.sweep = { tried, clear, hit: hitAt };
+    return out;
+  }, { LID, NONE });
+  // Takeoff steps whose jump cleared the lid, excluding the very early ones that land before it arrives and the late ones after it has passed.
+  const win = r.sweep.clear.filter((k) => k >= 60 && k <= 200);
+  const clearMin = (LID.widthKL + BODY_W) / (RUN_KL + LID.speedKLs);
+  return checkAll([
+    { ok: r.start.spanX0 + LID.spanKL + LID.widthKL <= 372 && Math.abs(r.start.w - LID.widthKL) < 0.001 && Math.abs(r.start.h - LID.heightKL) < 0.001 && Math.abs(r.start.base - 1.4) < 0.001, msg: `the lid is ${r.start.w} x ${r.start.h} KL (tuning ${LID.widthKL} x ${LID.heightKL}) on the shoulder at ${r.start.base} KL` },
+    { ok: r.pos.length === 0 && r.range.lo >= r.start.spanX0 - 0.01 && r.range.hi <= r.start.spanX0 + LID.spanKL + LID.widthKL + 0.01 && r.range.hi - r.range.lo > LID.spanKL, msg: `it rolls as a pure function of time over ${(r.range.hi - r.range.lo).toFixed(2)} KL of its ${LID.spanKL} + ${LID.widthKL} span at ${LID.speedKLs} KL/s (${r.pos.length} samples off the formula in 40 s)` },
+    { ok: r.ahead >= 1, msg: `BB.state().ahead lists it as a hazard (${r.ahead} entries)` },
+    { ok: r.standHits >= 1, msg: `a standing pair with the lid on it is hit with why lid (${r.standHits} hits in 30 steps)` },
+    { ok: r.duck === true && r.duckOverlap && r.duckHits === 0, msg: `holding Down: the duck flag is ${r.duck}, the lid overlaps the pair (${r.duckOverlap}) and ${r.duckHits} hits in 60 steps` },
+    { ok: r.rollPassed && r.rollDuckHits === 0 && r.rollStandHits >= 1, msg: `the rolling lid goes over a ducked pair with ${r.rollDuckHits} hits (it passed: ${r.rollPassed}) and hits a standing one (${r.rollStandHits})` },
+    { ok: win.length >= 4, msg: `a full jump clears a lid rolling toward the pair: ${win.length} of the takeoff steps (every 4th, ${win[0]} to ${win[win.length - 1]}) clear it, want 4 or more (about ${(win.length * 4 / HZ).toFixed(2)} s of window; the overlap lasts ${clearMin.toFixed(2)} s at its closing speed)` },
+    noErrors(errors),
+  ]);
+}
+
+// 86. The saucer stack: three steps up beside the middle stream. Every step is reachable from the one before with the jump numbers
+// from tuning, the bottom one is outside every pour's box, the top ends beside the stream and stays inside the frame, and the pair
+// can climb it from the floor.
+async function t86(browser) {
+  const SAUC = TUNING_JSON.level1.finale.saucers;
+  const apex = pt(TUNING_JSON.jump.heightPt), view = TUNING_JSON.physics.viewHeightKL * (1 - TUNING_JSON.camera.groundFromBottomFrac);
+  const { page, errors } = await newGame(browser, { opts: { startX: 380 } });
+  const r = await page.evaluate(({ NONE, steps }) => {
+    const e = (id) => BB.ent(id);
+    const out = { sauc: [], pours: ['pour1', 'pour2', 'pour3'].map((id) => ({ id, x0: e(id).x0, x1: e(id).x1 })) };
+    for (let i = 0; i < steps; i++) { const s = e('saucer' + i); out.sauc.push({ x0: s.x0, x1: s.x1, y0: s.y0, y1: s.y1 }); }
+    BB.poke('pour1', { hidden: true }); BB.poke('pour2', { hidden: true }); BB.poke('tp1', { hidden: true }); for (const q of BB.world().ents) if (q.k === 'moth') BB.poke(q.id, { hidden: true });
+    // Climb: run right, jump when a saucer is within a step of the feet.
+    let top = null, held = 0;
+    for (let i = 0; i < 20 * __HZ && !top; i++) {
+      const s = BB.state(), p = s.player;
+      const nx = out.sauc.find((q) => q.x0 > p.x - 0.4 && q.x0 - p.x < 1.4 && q.y1 > p.y + 0.05);
+      if (nx && p.grounded && held === 0) held = 60;   // a full jump, held like a player would
+      BB.setInput({ ...NONE, right: true, jump: held > 0 });
+      if (held > 0) held--;
+      BB.advance(1);
+      const q = BB.state().player; if (q.grounded && q.x > out.sauc[steps - 1].x0 + 0.3 && Math.abs(q.y - out.sauc[steps - 1].y1) < 0.02) top = { x: q.x, y: q.y, t: BB.state().t };
+    }
+    out.top = top; out.hits = BB.state().hits; out.hitEv = BB.events.filter((q) => q.type === 'hit').map((q) => q.data.why + '@' + q.t.toFixed(1));
+    return out;
+  }, { NONE, steps: SAUC.steps });
+  let prevTop = 0, prevX1 = null, rises = [], gaps = [];
+  for (const s of r.sauc) { rises.push(+(s.y1 - prevTop).toFixed(3)); if (prevX1 !== null) gaps.push(+(s.x0 - prevX1).toFixed(3)); prevTop = s.y1; prevX1 = s.x1; }
+  const topS = r.sauc[r.sauc.length - 1], bottom = r.sauc[0], p2 = r.pours[1];
+  const overlap = (a, b) => a.x0 < b.x1 && a.x1 > b.x0;
+  const reach = RUN_KL * JUMP.floatOn.air * 0.5;   // half the airborne run distance: a margin
+  return checkAll([
+    { ok: r.sauc.length === SAUC.steps && rises.every((q) => Math.abs(q - SAUC.riseKL) < 0.001 && q <= SAUC.maxRiseKL && q <= apex - 0.5), msg: `${r.sauc.length} steps rise ${rises.join(', ')} KL each (tuning ${SAUC.riseKL}, at most ${SAUC.maxRiseKL}; a jump reaches ${apex.toFixed(2)})` },
+    { ok: gaps.every((q) => q >= 0 && q <= reach), msg: `gaps between treads ${gaps.join(', ')} KL, at most ${reach.toFixed(2)} (half a jump's run)` },
+    { ok: topS.y1 <= SAUC.maxTopKL + 1e-9 && topS.y1 + TUNING_JSON.body.heightKL <= view, msg: `the top is ${topS.y1} KL up (at most ${SAUC.maxTopKL}) and the pair standing on it (${(topS.y1 + TUNING_JSON.body.heightKL).toFixed(2)}) fits the ${view.toFixed(2)} KL above the floor line` },
+    { ok: r.pours.every((q) => !r.sauc.some((s) => overlap(s, q))) && bottom.x0 > r.pours[0].x1, msg: `no saucer overlaps a pour's box; the bottom one starts at ${bottom.x0}, past pour1's box (ends ${r.pours[0].x1})` },
+    { ok: topS.x1 <= p2.x0 && p2.x0 - topS.x1 <= 0.5, msg: `the top saucer ends at ${topS.x1}, ${(p2.x0 - topS.x1).toFixed(2)} KL before the middle stream (${p2.x0}): the water falls beside it` },
+    { ok: !!r.top && r.hits === 0, msg: `a pair running and jumping climbs it from the floor: ${r.top ? 'on top at x ' + r.top.x.toFixed(2) + ' after ' + r.top.t.toFixed(1) + ' s' : 'did not reach the top'}, ${r.hits} hits ${r.hitEv.join()}` },
+    noErrors(errors),
+  ]);
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -3829,6 +3963,9 @@ const TESTS = [
   { n: 81, name: "Level 3 ribbons: No bells lost (at Freed) and jam three slots in one volley; Expert is not built", run: t81 },
   { n: 82, name: "Colour rule on the live boss: Ol' Crackle's fill and the fight's parts are never Hush grey, in every phase", run: t82 },
   { n: 83, name: "Level 3 cards in BB.state().card: title with the Pocket pick, Freed (2.4 s, no skip), cut and act", run: t83 },
+  { n: 84, name: "Level 1 finale layout: the teacup is the Twist, the teapot is its own section before the Old Sack, r2 on the saucers", run: t84 },
+  { n: 85, name: "Level 1 rolling lid: rolls on time, hits a standing pair (lid), passes a ducked one, a jump clears it head-on", run: t85 },
+  { n: 86, name: "Level 1 saucer stack: every step reachable, bottom outside the pours, top in frame and beside the stream, climbable", run: t86 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;

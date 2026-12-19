@@ -36,6 +36,7 @@ const DEFAULT_CFG = {
   tail: TAIL,       // frames kept after the clear
   swapDist: 3,      // KL before a long gap to swap so Bobbin leads
   throwOnce: true, // throw the first held object forward once, to exercise the throw (not a lob)
+  lidReach: 4,      // KL ahead at which the bot stops and ducks for the rolling lid
   throwVy: 2,      // throw in the air while rising faster than this (KL/s), so the spawn clears the pickup box
 };
 
@@ -71,6 +72,7 @@ function routeChunk({ frames, cfg }) {
     const p = st.player;
     const input = { ...NONE, right: !M.cleared, throwBtn: !M.cleared };   // hold Right (run) and Throw (fire) until the clear
     let hopSack = false;
+    let lidWait = false;
     if (M.cleared) { M.tailLeft--; }
     else {
       const w = BB.world();
@@ -84,6 +86,13 @@ function routeChunk({ frames, cfg }) {
         if (o.dead || o.hidden || o.x0 < -1e5) continue;
         if (o.k !== 'dbun' && o.k !== 'moth' && !(o.k === 'sack' && p.x >= 514)) continue;
         if (o.k === 'sack' ? true : (o.x0 > p.x - 0.4 && o.x0 < p.x + 6.5)) { input.right = false; input.axisX = 0.2; break; }
+      }
+      // The rolling lid: a standing pair is hit, a ducked one (Down held, standing still) passes. When the lid is within reach
+      // ahead, or still overlapping, stop and duck until it has rolled past, then run on.
+      lidWait = false;
+      const lid = w.ents.find((o) => o.k === 'rollLid');
+      if (lid && p.grounded && lid.x1 > p.x - 0.8 && lid.x0 < p.x + cfg.lidReach) {
+        lidWait = true; input.right = false; input.axisX = 0; input.axisY = 1; input.throwBtn = false;
       }
       // Once Old Sack has turned (half health) a flour dune rises under the arena and sinks whoever stands still on it: keep hopping.
       const sk = w.ents.find((o) => o.k === 'sack');
@@ -103,12 +112,15 @@ function routeChunk({ frames, cfg }) {
       }
       // Takeoff: a long gap uses the long trigger so the flight starts right at its edge.
       let near = null;
+      const lidE = BB.world().ents.find((o) => o.k === 'rollLid');
       for (const o of st.ahead) {
         if (!SHORT.includes(o.kind)) continue;
+        if (lidE && o.kind === 'hazard' && Math.abs(o.x - lidE.x0) < 0.01) continue;   // the lid is ducked, not jumped
         const d = o.x - p.x;
         const t = isLongGap(o) ? cfg.longTrig : cfg.trig;
         if (d >= -0.3 && d <= t) { near = o; break; }
       }
+      if (lidWait) near = null;
       if (!near && hopSack) input.jump = true;   // a hop clears the dune's sink timer
       if (near) {
         const long = isLongGap(near);
