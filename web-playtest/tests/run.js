@@ -4234,6 +4234,29 @@ async function t95(browser) {
   return checkAll(items);
 }
 
+// 96. The r1 bow over the teacup (V3d): its box lies inside the drawn view and clear of the Cogs panel at 1280x600 and 844x390. It was
+// reported missing at 844x390; it was there (it hangs just under the panel, against the curtain), so this pins where it is. The
+// culling uses the real view width (view.vw), which is wider than the 16:9 width at 844x390.
+async function t96(browser) {
+  const items = [];
+  for (const [w, h] of [[1280, 600], [844, 390]]) {
+    const { page, errors } = await newGame(browser, { start: false, viewport: { width: w, height: h } });
+    const r = await page.evaluate(async () => {
+      await BB.artReady();
+      BB.start(1, { testMode: true, startX: 331 }); BB.advance(30);
+      await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+      const s = BB.state(), c = s.camera, sc = innerHeight / c.viewH, e = BB.ent('r1');
+      return { box: { x: (e.x0 - c.x) * sc, y: innerHeight - (e.y1 - c.bottom) * sc, w: (e.x1 - e.x0) * sc, h: (e.y1 - e.y0) * sc }, hud: s.layout.rects.hud, W: innerWidth, H: innerHeight, viewW: c.viewW, hidden: !!e.hidden, done: !!e.done };
+    });
+    const b = r.box, hd = r.hud;
+    const inView = b.x >= 0 && b.y >= 0 && b.x + b.w <= r.W && b.y + b.h <= r.H;
+    const clear = !(b.x < hd.x + hd.w && b.x + b.w > hd.x && b.y < hd.y + hd.h && b.y + b.h > hd.y);
+    items.push({ ok: inView && clear && !r.hidden && !r.done, msg: `${w}x${h}: r1 at [${Math.round(b.x)}, ${Math.round(b.y)}, ${Math.round(b.x + b.w)}, ${Math.round(b.y + b.h)}] of ${r.W}x${r.H} (view ${r.viewW} KL wide), panel bottom ${hd.y + hd.h}: inside the view ${inView}, clear of the panel ${clear}` });
+    items.push(noErrors(errors));
+  }
+  return checkAll(items);
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -4319,6 +4342,7 @@ const TESTS = [
   { n: 93, name: "Ol' Crackle's hit-point bar never meets the Cogs panel in phases 1 to 3, at 1280x600 and 844x390", run: t93 },
   { n: 94, name: "Level 3 phase 3: the knots are drawn after the Cogs panel, so the panel never hides one (1280x600 and 844x390)", run: t94 },
   { n: 95, name: "Touch discs on a short landscape view: at least 44 px, Throw and Headbutt clear Ol' Crackle at 844x390, v3 numbers unchanged", run: t95 },
+  { n: 96, name: "Level 1 cup ribbon r1 lies inside the drawn view and clear of the Cogs panel at 1280x600 and 844x390", run: t96 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;
