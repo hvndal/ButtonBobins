@@ -815,7 +815,15 @@
     headbutt: function () { return hbInfo(); },
     // Render-only: level kinds draw their sprite through these (false means draw the placeholder).
     sprite: function (name, box) { return drawSprite(name, box); },
-    spriteOk: artOk
+    spriteOk: artOk,
+    // Render-only. hudClearKL: the highest world y (KL) a screen-space label may reach so that it stays below the Cogs panel; a kind
+    // that draws such a label (the Crackle hit-point bar) holds its top at or under it. noteRect: record a world box as a CSS px
+    // rectangle in BB.state().layout.rects[name] for the tests.
+    hudClearKL: function () { var hl = hudLayout(); return view.camBottom + (view.h - (hl.bottom + TU.hud.clearGapPx) * view.dpr) / view.sc; },
+    noteRect: function (name, x0, y0, x1, y1) {
+      var sc = view.sc, d = view.dpr;
+      LAY.rects[name] = { x: round3((x0 - view.camX) * sc / d), y: round3((view.h - (y1 - view.camBottom) * sc) / d), w: round3((x1 - x0) * sc / d), h: round3((y1 - y0) * sc / d) };
+    }
   };
   window.BBENG = { defineKind: defineKind, E: E };
 
@@ -1957,15 +1965,27 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       input: inp,
       cleared: S.cleared,
       card: S.card ? { kind: S.card.kind, frame: S.card.f, sel: S.card.sel, options: S.card.opts ? S.card.opts.slice() : null } : null,
+      layout: layoutCopy(),
       pocket: S.pocket,
       results: (S.screen === 'clear' && S.result) ? resultCopy(S.result) : null
     };
+  }
+
+  // Where the last frame put things, in CSS px. cardLabels: the card's option labels, their measured width and their box.
+  function layoutCopy() {
+    var r = { cardLabels: LAY.cardLabels.map(cloneObj), rects: {}, order: LAY.order.slice() };
+    for (var k in LAY.rects) r.rects[k] = cloneObj(LAY.rects[k]);
+    if (S && S.screen !== 'title') { var hl = hudLayout(); r.rects.hud = { x: hl.x, y: hl.top, w: hl.w, h: hl.h, short: hl.short }; }   // the Cogs panel, always live
+    return r;
   }
 
   function optsCopy() { var r = {}; for (var i = 0; i < OPT_KEYS.length; i++) r[OPT_KEYS[i]] = O[OPT_KEYS[i]]; return r; }
 
   // ---------- rendering ----------
   var cv = null, g = null;
+  // Render-side layout memo for BB.state().layout (SPEC "Test hook"): rectangles in CSS px, filled while drawing, so a test reads
+  // where things were put without reading pixels. Nothing in the sim reads it.
+  var LAY = { cardLabels: [], rects: {}, order: [] };   // order: what the last frame drew, in order ('world', 'hud', 'overlay:<kind>', 'hud-text', 'card')
   // lead: where the player stands across the view, as a fraction of its width from the LEFT edge. camFacing is the
   // facing the camera is framed for (it follows the player's facing after turnHoldS); leadS is the time the current ease takes.
   var view = { sc: 1, camX: 0, camBottom: 0, w: 1, h: 1, dpr: 1, lead: 1 - CAM.leadAheadFrac, vh: VIEW_H, vw: VIEW_H * 16 / 9,
@@ -2125,6 +2145,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     view.dpr = dpr;
     view.vh = VIEW_H;
     view.vw = cv.width / view.sc;
+    applyTouchLayout();   // the short-view rule depends on the window height
   }
 
   // The camera leads in the facing direction: leadAheadFrac of the view lies ahead of the player (SPEC, Camera). Facing
@@ -2197,9 +2218,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
 
   function inkW(px) { return px / view.sc; }
 
-  function drawWorld() {
-    if (!S) return;
-    g.save();
+  // Puts the world transform on the canvas (the caller saves and restores): KL units, Y up, with the smash kick and the Glass warp.
+  function beginWorld() {
     var sc = view.sc;
     // Smash kick: the picture jolts sideways for a few steps, shrinking. Not drawn under Reduce shake (never set then).
     var kick = 0;
@@ -2209,6 +2229,29 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     // off under Reduce shake so a player who asked for calm gets a still room.
     var warp = (S.flags.warp && !O.reduceShake) ? S.flags.warp : 0;
     if (warp) { var wsc = 1 + TU.combat.l2.glass.zoom * warp; g.translate(P.x, P.y + 1); g.scale(wsc, wsc); g.translate(-P.x, -(P.y + 1)); }
+  }
+
+  // Kinds with an overlay hook are drawn here, after the Cogs panel and before any card, so the panel never hides them: a part
+  // the player must reach (the Level 3 knots) stays visible under the HUD. Render only.
+  function drawOverlays() {
+    if (!S || S.screen === 'title') return;
+    g.save();
+    beginWorld();
+    for (var i = 0; i < S.ents.length; i++) {
+      var e = S.ents[i], def = K[e.k];
+      if (!def || !def.overlay || e.hidden || e.x0 === undefined) continue;
+      if (e.x1 < view.camX - 2 || e.x0 > view.camX + view.vw + 2) continue;
+      if (LAY.order.indexOf('overlay:' + e.k) < 0) LAY.order.push('overlay:' + e.k);
+      def.overlay(g, e, E, view);
+    }
+    g.restore();
+  }
+
+  function drawWorld() {
+    if (!S) return;
+    LAY.order.push('world');
+    g.save();
+    beginWorld();
     for (var i = 0; i < S.ents.length; i++) {
       var e = S.ents[i];
       if (e.hidden || e.x0 === undefined) continue;
@@ -2512,53 +2555,79 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   }
 
   // "a / b": the numerals are drawn directly and the slash is a stroke, so the separator is a shape, not text.
+  // Cream text with a thin ink outline, so it reads over a knot drawn across the panel.
+  function hudText(s, x, y) {
+    g.save(); g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = '#1c1a2b';
+    g.strokeText(s, x, y); g.restore();
+    g.fillText(s, x, y);
+  }
   function drawCount(a, b, xRight, y) {
     g.textAlign = 'right';
-    g.fillText(String(b), xRight, y);
+    hudText(String(b), xRight, y);
     var xs = xRight - g.measureText(String(b)).width - 8;
     g.save(); g.strokeStyle = '#fff6e0'; g.lineWidth = 2;
     g.beginPath(); g.moveTo(xs - 3, y + 17); g.lineTo(xs + 3, y + 1); g.stroke(); g.restore();
-    g.fillText(String(a), xs - 8, y);
+    hudText(String(a), xs - 8, y);
     g.textAlign = 'left';
+  }
+
+  // The Cogs panel's frame in CSS px: top centre, clear of the swap and pause corners in both handednesses. A view shorter than
+  // tuning hud.shortViewBelowPx takes the short layout (tuning hud.short) so the panel ends above the Level 1 lid band and bells.
+  function hudLayout() {
+    var k = view.dpr, W = view.w / k, H = view.h / k, purr = !!(S && S.moves.purr), HU = TU.hud;
+    var lay = { purr: purr, short: H < HU.shortViewBelowPx };
+    if (lay.short) {
+      var SH = HU.short;
+      lay.bw = Math.min(SH.widthMaxPx, W * SH.widthFrac); lay.by = SH.textTopPx; lay.top = SH.topPx; lay.h = SH.heightPx;
+    } else {
+      lay.bw = Math.min(200, W * 0.3); lay.by = 8; lay.top = 2; lay.h = purr ? 92 : 68;   // the Purr meter row is left out where the level has no Purr Dash
+    }
+    lay.bx = Math.round((W - lay.bw) / 2);
+    lay.x = lay.bx - 8; lay.w = lay.bw + 16; lay.bottom = lay.top + lay.h;
+    return lay;
   }
 
   function drawHud() {
     if (!S || S.screen === 'title') return;
+    LAY.order.push('hud');
     // Laid out in CSS pixels and scaled by the device pixel ratio, so the text is the same size on every phone.
-    // Top centre: clear of the swap and pause corners in both handednesses.
     var k = view.dpr, W = view.w / k;
-    var bw = Math.min(200, W * 0.3), bx = Math.round((W - bw) / 2), by = 8;
+    var hl = hudLayout(), SH = TU.hud.short, bw = hl.bw, bx = hl.bx, by = hl.by;
     g.save();
     g.setTransform(k, 0, 0, k, 0, 0);
     g.fillStyle = 'rgba(31,42,77,0.9)';
-    g.fillRect(bx - 8, by - 6, bw + 16, S.moves.purr ? 92 : 68);   // the Purr meter row is left out where the level has no Purr Dash
+    g.fillRect(hl.x, hl.top, hl.w, hl.h);
     g.fillStyle = '#fff6e0';
     g.font = 'bold 18px Trebuchet MS, sans-serif';
     g.textBaseline = 'top';
     g.textAlign = 'left';
-    drawTxt('hud.cogs', bx, by);
-    drawCount(S.cogs, S.cogTotal, bx + bw, by);
     var frac = S.cogTotal ? S.cogs / S.cogTotal : 0;
-    g.fillStyle = '#2c3e6b'; g.fillRect(bx, by + 26, bw, 12);
-    g.fillStyle = '#d9a441'; g.fillRect(bx, by + 26, bw * clamp(frac, 0, 1), 12);
-    g.strokeStyle = '#1c1a2b'; g.lineWidth = 2; g.strokeRect(bx, by + 26, bw, 12);
+    var barY = hl.short ? by + SH.barDyPx : by + 26, barH = hl.short ? SH.barHeightPx : 12;
+    g.fillStyle = '#2c3e6b'; g.fillRect(bx, barY, bw, barH);
+    g.fillStyle = '#d9a441'; g.fillRect(bx, barY, bw * clamp(frac, 0, 1), barH);
+    g.strokeStyle = '#1c1a2b'; g.lineWidth = 2; g.strokeRect(bx, barY, bw, barH);
     // ribbons as slots: lit when found, ink-blue when not
+    var rPitch = hl.short ? SH.ribbonPitchPx : 30, rowY = hl.short ? by + SH.rowDyPx : by + 52;
     for (var r = 0; r < RIBBONS; r++) {
-      var rx = bx + r * 30 + 12, ry = by + 52;
+      var rx = bx + r * rPitch + 12, ry = rowY;
       g.fillStyle = r < S.ribbons ? '#ff7a6b' : '#2c3e6b';
       g.strokeStyle = '#1c1a2b'; g.lineWidth = 2;
       g.beginPath(); g.moveTo(rx - 9, ry - 6); g.lineTo(rx + 9, ry - 6); g.lineTo(rx + 5, ry); g.lineTo(rx + 9, ry + 6);
       g.lineTo(rx - 9, ry + 6); g.lineTo(rx - 5, ry); g.closePath(); g.fill(); g.stroke();
     }
-    g.fillStyle = '#fff6e0';   // the slot loop leaves the unlit colour set; the count is cream
-    drawCount(S.ribbons, S.ribbonTotal, bx + bw, by + 40);
-    if (S.moves.purr) drawPurrMeter(bx, by + 74, bw);
+    if (S.moves.purr) {
+      if (hl.short) {
+        // beside the ribbons: the pips close up on a narrow panel, leaving at least purrBarMinPx for the dash bar
+        var pl = SH.purrLeftPx, pw = bw - pl, pitch = Math.min(26, (pw - 12 - SH.purrBarMinPx) / PU_STEPS);
+        drawPurrMeter(bx + pl, rowY, pw, pitch);
+      } else drawPurrMeter(bx, by + 74, bw, 26);
+    }
     // sound captions (captions option): text from the catalog key, under the HUD
     if (O.captions && dom.captionText && S.frame < dom.captionUntil) {
       var txt = T(dom.captionText);
       g.font = 'bold 20px Trebuchet MS, sans-serif';
       g.textAlign = 'center';
-      var cw = g.measureText(txt).width + 24, cy = by + 94;
+      var cw = g.measureText(txt).width + 24, cy = hl.short ? hl.bottom + 8 : by + 94;
       g.fillStyle = 'rgba(20,32,74,0.85)';
       g.fillRect(W * 0.5 - cw / 2, cy, cw, 30);
       g.fillStyle = '#fff6e0';
@@ -2578,13 +2647,32 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     }
   }
 
+  // The Cogs panel's text, a second pass after drawOverlays so a knot drawn over the panel never hides a word.
+  function drawHudText() {
+    if (!S || S.screen === 'title') return;
+    LAY.order.push('hud-text');
+    var k = view.dpr, hl = hudLayout(), SH = TU.hud.short, bw = hl.bw, bx = hl.bx, by = hl.by;
+    g.save();
+    g.setTransform(k, 0, 0, k, 0, 0);
+    g.fillStyle = '#fff6e0';
+    g.font = 'bold 18px Trebuchet MS, sans-serif';
+    g.textBaseline = 'top';
+    g.textAlign = 'left';
+    var lbl = T('hud.cogs');
+    hudText(lbl, bx, by);
+    LAY.rects['hud-label'] = { x: bx, y: by, w: g.measureText(lbl).width, h: 18 };
+    drawCount(S.cogs, S.cogTotal, bx + bw, by);
+    drawCount(S.ribbons, S.ribbonTotal, hl.short ? bx + SH.ribbonCountRightPx : bx + bw, hl.short ? by + SH.countDyPx : by + 40);
+    g.restore();
+  }
+
   // Purr meter: one pip per step (gold when banked, with an inner dot for a chain part-way to the next step), and during
   // a dash a bar that drains. No text: the pips and the bar are shapes. A full meter pulses (still under Reduce flashing).
-  function drawPurrMeter(x, y, w) {
+  function drawPurrMeter(x, y, w, pitch) {
     var p = S.purr, dashing = p.dashLeft > 0, full = p.banked >= PU_STEPS;
     g.strokeStyle = '#1c1a2b'; g.lineWidth = 2;
     for (var i = 0; i < PU_STEPS; i++) {
-      var cx = x + 12 + i * 26, on = dashing || i < p.banked;
+      var cx = x + 12 + i * pitch, on = dashing || i < p.banked;
       var pr = 8 + ((full && !dashing && !O.reduceFlashing && Math.floor(S.frame / (PU_AURA / 2)) % 2) ? 1.5 : 0);
       g.fillStyle = on ? '#ffd27a' : '#2c3e6b';
       g.beginPath(); g.arc(cx, y, pr, 0, Math.PI * 2); g.fill(); g.stroke();
@@ -2594,7 +2682,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       }
     }
     if (dashing) {
-      var bx0 = x + 12 + PU_STEPS * 26, bw0 = w - (bx0 - x);
+      var bx0 = x + 12 + PU_STEPS * pitch, bw0 = w - (bx0 - x);
       g.fillStyle = '#2c3e6b'; g.fillRect(bx0, y - 5, bw0, 10);
       g.fillStyle = '#ffd27a'; g.fillRect(bx0, y - 5, bw0 * clamp(p.dashLeft / PU_DASH_F, 0, 1), 10);
       g.strokeRect(bx0, y - 5, bw0, 10);
@@ -2624,9 +2712,17 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   // The card overlay. Laid out in CSS pixels like the HUD. Ink-blue panel, cream text, a drawn marker (not colour alone)
   // on the chosen Pocket option.
   var POCKET_KEY = { flick: 'gun.flick', pepper: 'gun.pepper', crossbow: 'gun.crossbow' };
+  // The largest bold size, no bigger than px, at which the text is at most maxW wide (Trebuchet MS bold, as the cards use).
+  function fitFontPx(text, px, maxW) {
+    g.font = 'bold ' + px + 'px Trebuchet MS, sans-serif';
+    var w = g.measureText(text).width;
+    return w > maxW ? Math.max(8, Math.floor(px * maxW / w * 10) / 10) : px;
+  }
+
   function drawCard() {
     var c = S && S.card;
     if (!c) return;
+    LAY.order.push('card');
     var k = view.dpr, W = view.w / k, H = view.h / k;
     g.save();
     g.setTransform(k, 0, 0, k, 0, 0);
@@ -2637,6 +2733,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     var big = Math.max(20, Math.min(46, W * 0.045)), mid = Math.max(14, big * 0.5);
     var cx = W / 2, y = H * 0.2;
     g.strokeStyle = '#1c1a2b';
+    LAY.cardLabels.length = 0;
     if (c.kind === 'cut') {
       // A grey stripe creeping along a tail: the Hush, so grey is allowed here (placeholder card).
       var run = Math.min(1, c.f / Math.max(1, CARD_CUT_F * 0.8)), tw = W * 0.6;
@@ -2658,8 +2755,11 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
         g.fillStyle = on ? '#ffd27a' : '#2c3e6b';
         g.fillRect(bx, by, bw, bh);
         g.lineWidth = on ? 6 : 3; g.strokeStyle = '#1c1a2b'; g.strokeRect(bx, by, bw, bh);
-        g.fillStyle = on ? '#1c1a2b' : '#fff6e0'; g.font = 'bold ' + mid + 'px Trebuchet MS, sans-serif';
-        g.fillText(T(POCKET_KEY[c.opts[i]]), bx + bw / 2, by + bh / 2);
+        g.fillStyle = on ? '#1c1a2b' : '#fff6e0';
+        var lbl = T(POCKET_KEY[c.opts[i]]), lp = fitFontPx(lbl, mid, bw - 12);   // shrink to the box, never wrap: the text stays one catalog string
+        g.font = 'bold ' + lp + 'px Trebuchet MS, sans-serif';
+        g.fillText(lbl, bx + bw / 2, by + bh / 2);
+        LAY.cardLabels[i] = { key: POCKET_KEY[c.opts[i]], w: round3(g.measureText(lbl).width), boxW: round3(bw), px: round3(lp) };
         if (on) {   // the marker: a triangle above the chosen box
           g.fillStyle = '#ffd27a'; g.beginPath(); g.moveTo(bx + bw / 2, by - 4); g.lineTo(bx + bw / 2 - 12, by - 22); g.lineTo(bx + bw / 2 + 12, by - 22); g.closePath(); g.fill(); g.stroke();
         }
@@ -2687,10 +2787,13 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     g.setTransform(1, 0, 0, 1, 0, 0);
     if (S) refreshTouchLabels();
     drawBackground();
+    LAY.rects = {}; LAY.order = [];
     if (S) {
       noteLanding();
       drawWorld();
       drawHud();
+      drawOverlays();
+      drawHudText();
       drawCard();
     }
   }
@@ -2947,12 +3050,15 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   function applyTouchLayout() {
     if (!dom.touch) return;
     var TB = TU.touch.buttons, left = !!O.leftHanded, side = left ? 'left' : 'right', other = left ? 'right' : 'left';
+    // A short landscape view (tuning touch.short) pulls the discs in: size and offsets times the scale, no disc under minDiscPx.
+    var TS = TU.touch.short, short = window.innerHeight < TS.belowViewHeightPx, sc = short ? TS.scale : 1;
     [['jump', dom.btnJump], ['throw', dom.btnThrow], ['special', dom.btnSpecial], ['swap', dom.btnSwap]].forEach(function (p) {
-      var b = TB[p[0]], el = p[1], half = b.sizePx / 2;
-      el.style.width = el.style.height = b.sizePx + 'px';
-      el.style[side] = (b.centerRight - half) + 'px'; el.style[other] = 'auto';
-      el.style.bottom = (b.centerBottom - half) + 'px';
+      var b = TB[p[0]], el = p[1], size = short ? Math.max(TS.minDiscPx, b.sizePx * sc) : b.sizePx, half = size / 2;
+      el.style.width = el.style.height = size + 'px';
+      el.style[side] = (b.centerRight * sc - half) + 'px'; el.style[other] = 'auto';
+      el.style.bottom = (b.centerBottom * sc - half) + 'px';
       el.style.opacity = String(TU.touch.opacity);
+      el.style.fontSize = short ? TS.labelPx + 'px' : '';
     });
     var pz = TU.touch.pause;
     dom.btnPause.style.width = dom.btnPause.style.height = pz.sizePx + 'px';

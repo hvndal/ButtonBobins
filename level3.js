@@ -283,7 +283,8 @@
       if (c.knots >= LV.knots) { c.hp = 1; E.damage(c, 1, 'knot', { noPips: true }); }
       else c.hp = c.floorHp;
     },
-    draw: function (g, e) {
+    draw: function () {},   // drawn by overlay, after the Cogs panel, so the panel never hides a knot
+    overlay: function (g, e) {
       if (e.hidden) return;
       var cx = (e.x0 + e.x1) / 2, cy = (e.y0 + e.y1) / 2;
       ink(g, 0.07); g.fillStyle = flash(e) ? C.chromeHit : e.fill;
@@ -575,6 +576,8 @@
       // hp bar above him, with the phase marks
       if (!freed && e.state !== 'sleep') {
         var bw = BODY_W, by = BODY_H + 1.2;
+        by = Math.min(by, E.hudClearKL() - 0.22);   // render only: the bar rides below the Cogs panel instead of running under it
+        E.noteRect('crackle-hp', x0, by, x0 + bw, by + 0.22);
         ink(g, 0.05); g.fillStyle = '#2c3e6b'; g.fillRect(x0, by, bw, 0.22); g.fillStyle = C.burnerHot; g.fillRect(x0, by, bw * Math.max(0, e.hp) / e.maxHp, 0.22); g.strokeRect(x0, by, bw, 0.22);
         g.beginPath(); g.moveTo(x0 + bw * CK.phase2Frac, by); g.lineTo(x0 + bw * CK.phase2Frac, by + 0.22); g.moveTo(x0 + bw * CK.phase3Frac, by); g.lineTo(x0 + bw * CK.phase3Frac, by + 0.22); g.stroke();
       }

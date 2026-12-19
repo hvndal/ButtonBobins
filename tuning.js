@@ -247,9 +247,37 @@ window.BB_TUNING = Object.freeze({
  "ui": {
   "captionS": 1.5
  },
+ "hud": {
+  "note": "PLAYTEST values (design v3 has no HUD spec). The Cogs panel is laid out in CSS px. In a view shorter than shortViewBelowPx the panel takes the short layout: wider, two text rows plus one row that holds the ribbon slots and count on the left and the Purr pips on the right, so its bottom stays at or above maxBottomPx (clear of the Level 1 lid band and the bells). clearGapPx is the gap a screen-space label (the Ol' Crackle hit-point bar) keeps below the panel. Taller views keep the original tall layout (panel y 2 to 94 with the Purr row, 2 to 70 without).",
+  "shortViewBelowPx": 430,
+  "clearGapPx": 4,
+  "short": {
+   "widthFrac": 0.4,
+   "widthMaxPx": 340,
+   "topPx": 2,
+   "heightPx": 64,
+   "textTopPx": 7,
+   "barDyPx": 22,
+   "barHeightPx": 10,
+   "rowDyPx": 45,
+   "countDyPx": 35,
+   "ribbonPitchPx": 28,
+   "ribbonCountRightPx": 140,
+   "purrLeftPx": 152,
+   "purrBarMinPx": 24,
+   "maxBottomPx": 68
+  }
+ },
  "touch": {
   "note": "V1 controls (design v3). All sizes are CSS px (a reading of the v3 point sizes, see docs/CONVERSION.md): 1 pt = 1 CSS px, 78 pt = 1 cm in the 1920x1080 frame. A floating stick on the left (its ring appears where the thumb lands: ringRadiusPx 64, deadPx 10 which is the 0.15 dead zone of input.deadzone, knobRadiusPx 22) and exactly four brass discs in a right-hand arc, each at opacity 0.4. centerRight and centerBottom are the disc centre's distance from the right and bottom edges (mirrored for the left-handed layout). No swipes: a drag on the right does nothing. Down on the stick in the air is the pounce; the stick up or down when Throw is pressed is the lob or the drop. Purr Dash has no disc: hold Swap, or Swap with Special.",
   "opacity": 0.4,
+  "short": {
+   "note": "PLAYTEST, not v3. In a view shorter than belowViewHeightPx CSS px (a phone in landscape) the v3 numbers in buttons would put Throw and Headbutt on top of Ol' Crackle in phase 3 (he fills x 428 to 695 of an 844x390 view), so the four discs are drawn at scale times their v3 size and pull in toward the corner by the same scale. No disc goes below minDiscPx, and the disc labels drop to labelPx so Headbutt still fits. The v3 numbers in buttons are unchanged and still apply to every taller view.",
+   "belowViewHeightPx": 430,
+   "scale": 0.6,
+   "minDiscPx": 44,
+   "labelPx": 10
+  },
   "stick": {
    "ringRadiusPx": 64,
    "deadPx": 10,
