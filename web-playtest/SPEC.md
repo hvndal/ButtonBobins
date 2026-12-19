@@ -204,12 +204,14 @@ Added so Level 2 can be built without touching the engine. Every number is a key
 
 - Brass cogs: about 200 per level in the full game. Level 1 places about 40 for the playtest. Collecting a cog floods colour back in a soft ring around the player.
 - Night-lights: checkpoints every 20 to 40 s. Lit as you pass. They push back grey around them.
-- Lost Ribbons: 3 in Level 1, behind the flour sack, atop the highest hanging cup, inside the cookie tin. Ribbons count in the HUD.
+- Lost Ribbons: 3 in Level 1. Design v3 puts them atop the highest swinging cup, inside the cookie tin (pounce the lid twice) and behind the spice rack (Bobbin's gap, after Level 2). SUPERSEDED: the older text said the flour sack, the hanging cup and the tin (see "Level 1 ribbons (V3c)" below for what is built). Ribbons count in the HUD.
 - Rewards are never locked by assist options.
 
 ## Level 1 · Shelf Life (design.md "Level scripts")
 
-Target length about 3 minutes at normal speed. The playtest version may be shorter but must keep each section below.
+> **Superseded by design-v3 for the ribbons and the length.** design-v3 Level 1 says about 4 minutes (the recorded route measures 4:17, see V3c below) and puts the ribbons atop the highest swinging cup, in the cookie tin and behind the spice rack. The text below (about 3 minutes; ribbons at the flour sack, the hanging cup and the tin; the tin tipped by a lobbed matchbox) is the older design.md version, kept for the story and the section order only.
+
+Target length (old text, superseded): about 3 minutes at normal speed. The playtest version may be shorter but must keep each section below.
 
 1. **Introduce.** The player walks on the beat past the sleeping mother's tail (the design said slow auto-walk; the player steers now, and the opening is NOT retuned for it), first jump by 10 s. Drawer pulls on the dresser: held jump. Teal shelf of saucers, then sleepy cups whose rims need a held jump, cogs hung in the arcs to copy.
 2. **Develop.** A sleepy Dust Bunny drifts down behind a slow two-beat shadow and bonks Bobbin off (scripted tumble, cannot restart). Bobbin scrambles behind, then remounts. A tin match-safe drops a matchbox: held overhead it bounces the next falling bunny. A third bunny rolls along the floor: throw it and it pops into a cog. Spice-rack fork. High road: two ink-trimmed jars to wall-kick off (a miss drops to the low road), then a run gap and denser cogs (the gap is 285 to 288.4, built for a run and a jump; see Known gaps). Low road: knock a spoon with a matchbox, a bread board falls as a ramp, with a chalk last-throw line and a slower path if both miss. Both roads rejoin at the sugar bowls: pounce cracks each crust (swipe down through to a cog-lined slide). Night-lights around 40 s, 65 s, 90 s.
@@ -218,7 +220,7 @@ Target length about 3 minutes at normal speed. The playtest version may be short
 
 Objects: matchboxes from tin match-safes (before the second bunny, two before the spoon, one before the teacups, and at night-lights). Saucers, cups, spice jars, sugar bowls, cookie tin, bread board, flour sack.
 Threats: Dust Bunnies (puff-up wheeze about 1.5 s before they move), one Moth Usher (rising wingbeat), the Hush in the last 35 s.
-Lost Ribbons: flour sack (pounce the crust on the first bowl's rim, coral thread tell), highest hanging cup (wall-kick off the high road's last jar, ribbon-tail tell), cookie tin (lob a matchbox to tip the lid, rattles off the beat).
+Lost Ribbons (old text, SUPERSEDED by design-v3): flour sack (pounce the crust on the first bowl's rim, coral thread tell), highest hanging cup (wall-kick off the high road's last jar, ribbon-tail tell), cookie tin (lob a matchbox to tip the lid, rattles off the beat).
 
 Music: M2 "Kitchen Foxtrot" (`assets/music/act-i-kitchen-foxtrot.mp3`) loops for the level. The Hush chase may swap to the Hush ambient loop. J1 plays on level clear. J2 plays on restart. Tempo 112 BPM swing, from `beat.bpmByLevel["1"]`. The beat clock is the sim clock (`60 / bpm` s per beat, so 60/112 for Level 1), started when the level starts. Music sync is approximate on the web. The track, boss cue and bpm for every level come from that level's row in `levels-meta.js` and `tuning.json`; the engine holds no Level 1 constant for them.
 
@@ -228,29 +230,36 @@ The Twist is now the teacup alone and the teapot is its own section before the O
 
 | Section | x | What is there |
 |---|---|---|
-| 3 Twist | 330 to 338 | teacup `cupT` (334 to 337.4): rings, tips for 1.4 s |
+| 2 Develop (end) | 323.5 to 325.3 | cookie tin `tin` on the floor, ribbon r2 inside it |
+| 3 Twist | 330 to 338 | teacup `cupT` (334 to 337.4): rings, tips for 1.4 s; ribbon r1 hangs over its idle rim |
 | 4 Finale (the teapot) | 338.6 to 430 | spout bridge `spout1`, `spout2`, the shoulder `teapot` (346 to 372, top 1.4), the rolling lid `lid`, arcs and moth `mD`, `pour1` (382), saucers `saucer0` to `saucer2` (383.2 to 389.8), `pour2` (390), `pour3` (398), bunnies `tp1` and `tp2` |
-| 5 | 430 to 490 | cog arc, ribbon r3 (468, 2.9) |
-| 6 Old Sack | 490 on | the arena, unchanged |
+| 5 | 430 to 490 | cog arc |
+| 6 Old Sack | 490 on | the arena, unchanged; the spice-rack ribbon r3 is kept hidden at (548, 1.2) |
 
 - **Pour.** Timing is `level1.pour`: cycle 3.0 s, off 1.2 s, drip 0.4 s, on for the rest; each pour starts `offsetsS` (0, 1.5, 0.8) into the cycle. The three values were hard-coded before and are carried over unchanged.
 - **Rolling lid (`rollLid`).** An overhead wall, 0.7 KL wide and 1.3 KL tall, hanging 0.9 KL above the walking surface (`finale.lid`: `bottomAboveKL` 0.9, `heightKL` 1.3), so on the shoulder (1.4) its box is y 2.3 to 3.6. Drawn as a brass oval with an ink outline and a knob that rides round as it rolls. It rolls back and forth along a 9 KL span from x 356 at 1.6 KL/s. Its position is a pure function of sim time, so replays and restarts agree. It is listed in `BB.state().ahead` as a `hazard`. A standing pair is hit (`why: lid`) and so is a jump (the feet top out at 3.24, under the band's top), so only a duck gets past: a ducked pair (Down held, standing still, grounded) passes because the lid reads `E.player().duck`. Design v3: "its lid a rolling wall you duck". It clinks (`cup-ring`) at each turnaround while the pair is within 12 KL.
 - **Saucer stack.** Three floor-up steps (`finale.saucers`: rise 0.8, tread 2.2, no gaps, top 2.4 KL, limit 2.6) climbed on the left of the middle stream; the top ends 0.2 KL before it, and the pair jumps off the top over the pool. The bottom step starts at 383.2, outside `pour1`'s box (ends 382.7), and no saucer overlaps a pour's box. A step's rise is at most `maxRiseKL` 1.2 against a jump of 1.84.
-- **Ribbon r2** moved from the old static lid ledge to above the top saucer (388.7, 3.8): jump from the top step. r1 (36, 2.9) and r3 (468, 2.9) did not move.
-- **Tests 84 to 86:** section order and night-lights; the lid (time function, standing hit, ducked pass, a full jump head-on hits at every takeoff step); the saucers (reachability from tuning, bottom outside the pours, top in frame, climbed by a scripted pair). `tests/route1.json` was re-recorded (30,835 steps; the bot stops and ducks while the lid passes, `lidReach` 4 KL in `record-route.js`); cogs 52, ribbons 1, hits 2 (pour, flour), 0 restarts.
+- **Level 1 ribbons (V3c retune, design-v3).** `ribbonTotal` counts ribbon entities, so the level keeps three, named r1, r2, r3:
+  - **r1, atop the cup.** Hangs at (335.7, 3.0), `level1.teacupRibbon.aboveRimKL` 2.0 above the idle rim (1.0). The swinging cups are not built; the tipping teacup stands in for the highest one. Its height is fixed and does not follow the dip: a pair standing on the rim cannot take it (the foot of the pickup is 2.6, a standing pair's head is 2.35), and a hop from the rim does, 0.05 s after landing, well inside the 0.5 s the cup rings before it tips. If the cup has already tipped (rim down to 0.3) a full jump from it still reaches it (head 3.49 over a foot of 2.6); the cup is back to idle 1.4 s after it tips.
+  - **r2, inside the cookie tin.** The `tin` kind (art `assets/art/tin_cookie.png`, a 1.8 by 1.4 KL solid on the floor at x 323.5 to 325.3, after the second sugar bowl, the wave and the cog arc, clear of every moth trigger) takes `level1.tin.pounces` 2 coral pounces on the lid (PLAYTEST). The first dents it (a short squash) and gives the usual bounce, the second pops the lid (a dark mouth and a tipped lid are drawn) and shows r2 above it; a pounce on the open tin is plain touching down (`onPounce` returns false). It is pounced from the ground: a jump from the floor lands on it, then Down while falling.
+  - **r3, behind the spice rack.** Needs Bobbin's gap (after Level 2), which is not built. It stays in the level so the card still reads out of 3, but it is `hidden` and gated on the flag `spiceRack`, which nothing in Level 1 sets, at (548, 1.2): it is not drawn, not touched and not in `BB.state().ahead`, so it cannot be seen or taken on a first play. The route takes two of three.
+  - The old spots are gone: r1 on the seesaw (36, 2.9), r2 above the top saucer and r3 at (468, 2.9).
+- **Pacing.** The recorded route is 30,838 steps at 120 Hz, 257.0 s (4:17), with cogs 52, ribbons 2 of 3, hits 2 (pour, flour), 0 restarts. design-v3 says about 4 minutes; the window is 3:24 to 4:36 (4:00 plus or minus 15 percent), so nothing was trimmed.
+- **Old Sack turn (test 90).** The dune already existed (`combat.sack.dune`, see V2 combat); it now has its own test: no dune above half health, at 375 of 750 it rises over `riseS` 1.5 s, standing on it costs a bell 1.2 s (`sinkS`) after it is fully risen, and it goes when he is down. It stays the simple sink-timer version.
+- **Tests 84 to 90:** section order and night-lights, three ribbons and none on the saucers (84); the lid (time function, standing hit, ducked pass, a full jump head-on hits at every takeoff step) (85); the saucers (86); the cup ribbon (87); the tin (88); the spice-rack ribbon and the route's two ribbons (89); the Old Sack turn (90). `tests/route1.json` was re-recorded (30,838 steps; the bot stops and ducks while the lid passes, `lidReach` 4 KL in `record-route.js`, pounces the tin twice planted and hops once on the cup rim); cogs 52, ribbons 2, hits 2 (pour, flour), 0 restarts.
 
 ### Level 1 finale gaps (open, none hidden by a test)
 
 - **Ducking does not halve the collision box.** Design v3 ("ducking halves the height") is not built: the pair's box is the same height ducked or standing. The lid honours the duck flag instead, so the duck dodge is a rule, not geometry.
-- **Not built from design v3 beat 3:** the teacup's sugar-cube raft that dissolves in 6 s, the swinging cups, and the scale moment (the whole dresser). The teacup only rings and tips.
-- **Ribbon spots do not match v3.** r1 is on the seesaw, r2 on the saucers and r3 at 468; v3 wants the swinging cup, the cookie tin and the spice rack after Level 2. The retune step moves them.
+- **Not built from design v3 beat 3:** no swinging cups (the tipping teacup stands in for the highest one and carries r1), no sugar-cube raft that dissolves in 6 s, and no scale moment (the whole dresser). The teacup only rings and tips.
+- **No spice-rack ribbon.** It needs Bobbin's gap, which opens after Level 2; r3 is kept hidden and gated so the count stays 3, and it cannot be taken on a first play. The route takes two of three ribbons.
 - **The duck is the only way past the lid.** A pair that meets it from behind or in front has to duck or wait out of its span; nothing else clears it.
 - **The middle pour is passed over, not jumped:** the saucers are the main route and the pair leaves the top step over the pool, so on the usual route only `pour1` and `pour3` hurt.
 - **All finale numbers are PLAYTEST guesses** (lid speed, span and size, saucer rise and tread, the night-light position); v3 gives none of them. The pacing around the finale was not retuned.
 
 #### Design questions for the owner
 
-1. Should pour2 sit on the main route? Now the saucer stack is the main route (design v3: "its pour a waterfall you climb on stacked saucers") and the pair leaves the top step over pour2's pool, so pour2 never hurts. Options: leave it, move the pool under the stack's far side, or make the climb optional.
+1. Pour2 is a playtest question: should it sit on the main route? Now the saucer stack is the main route (design v3: "its pour a waterfall you climb on stacked saucers") and the pair leaves the top step over pour2's pool, so pour2 never hurts. Options: leave it, move the pool under the stack's far side, or make the climb optional.
 
 
 ## Level 2 · Sink or Swim and the Ladle (V3a, design v3 "Level 2")
@@ -612,7 +621,7 @@ Level 2 tests (V3a, 65 to 71; 60 run in all): 65 Crossbow (jar pickup, 12 damage
 
 Recorded from the first full run. Each one is open; none is hidden by a test.
 
-- **Ribbons.** The route collects 0 of 3 Lost Ribbons. The highest cup (r2) is reachable from the teacups by a jump onto the hanging cup, then a jump. r1 is revealed only after the first bowl's crust is pounced, and r3 only after the cookie-tin lid is tipped. Neither hidden ribbon is tested.
+- **Ribbons (superseded).** This first-build note is out of date: the ribbons were moved to design-v3's spots in the V3c retune (cup rim r1, cookie tin r2, spice rack r3, hidden), the route takes two of three, and tests 87 to 89 cover them. See "Level 1 ribbons (V3c)".
 - **The Hush closes only on the player who stands or walks.** `hush.chaseKLs` 4.8 is below `run.runKLs` 5.0, so a player holding run in a marked chase is never caught (the old gap kept); a walker is caught in about 5 s. Outside a chase the Hush creeps at 2.0 KL/s and a stander is reached in 14.8 s. Test 20's hush-chase shot requires the Hush within 15 KL of the player, which is a playtest threshold, not a number from this spec. If Level 1 deaths per night-light pass 0.5, fall back `chaseKLs` to 4.5 (tuning note). All the Hush numbers are proposals nobody has played.
 - **Cogs.** Level 1 places 46 cogs. `collect.cogsPerLevelPlaytest` says 40. Owner: pick one.
 - **Level 1 still allows Swap.** The design's Level 1 line has Swap locked until Level 2 ("Swap stays locked"); the engine does not gate it, only the Headbutt and the Purr Dash. Not changed.

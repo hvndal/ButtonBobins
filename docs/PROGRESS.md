@@ -41,3 +41,8 @@
 - Section 3 is the teacup alone; the teapot is its own section (new night-light at 338.6): spout bridge, a rolling lid overhead (only a duck passes), three saucers beside the middle pour, r2 on the saucers. Tests 1 to 86 pass (75 run); route1 re-recorded.
 - Numbers (lid, saucers, pour timing) are in tuning.json `level1`, marked PLAYTEST.
 - Left (SPEC "Level 1 finale gaps"): ducking does not halve the box (the lid reads the duck flag), no sugar-cube raft, swinging cups or scale moment, ribbon spots and pacing wait for the retune step.
+
+## 2026-12-19 · Browser playtest V3c retune: Level 1 ribbons, cookie tin, Old Sack turn test
+- Ribbons follow design-v3: r1 atop the teacup rim, r2 in the new cookie tin (two coral pounces, `level1.tin.pounces`), r3 (spice rack, needs Bobbin's gap after Level 2) hidden and gated so the count stays 3. Old Sack turn (dune at half HP, bell after 1.2 s, gone when he is down) now has test 90.
+- Route 4:17 (30,838 steps, 52 cogs, 2 of 3 ribbons, 2 hits, 0 restarts) is inside 3:24 to 4:36, nothing trimmed; tests 1 to 90 pass (79 run).
+- Left (SPEC "Level 1 finale gaps"): no swinging cups, raft or scale moment, no spice-rack ribbon, ducking does not halve the box, pour2 is a playtest question.
