@@ -318,6 +318,14 @@ window.BB_TUNING = Object.freeze({
  },
  "level1": {
   "note": "PLAYTEST, not v3 (design v3 Level 1 only says the teapot tips, its spout becomes a bridge, its pour a waterfall you climb on stacked saucers and its lid a rolling wall you duck). Layout x and y stay in web-playtest/level1.js. pour: the waterfall pool at the foot of the teapot, as before: off for offS, a drip for dripS, then on until cycleS ends; each pour starts offsetsS seconds into the cycle (pour1, pour2, pour3). finale.lid: the rolling lid rolls back and forth along a fixed span on the teapot's shoulder at speedKLs; its box is widthKL wide and heightKL tall, hanging bottomAboveKL above the walking surface (0.9 to 2.2 KL above it, on the shoulder y 2.3 to 3.6), an overhead rolling wall: a standing pair is hit and so is a jump (the apex is 1.84 KL), so only a duck gets past. A ducked pair passes: the lid reads the duck flag (ducking does not lower the collision box here, a known gap with design v3 'ducking halves the height'). finale.saucers: steps stacked beside the last pour's stream, each riseKL higher than the last and treadKL deep, no gap between treads; the top must stay at or under maxTopKL above the floor so the frame keeps it, and a jump (apex jump.heightPt) clears a rise of at most maxRiseKL with margin.",
+  "tin": {
+   "pounces": 2,
+   "note": "PLAYTEST (design v3 Level 1: a ribbon 'inside the cookie tin (pounce the lid twice)'). The cookie tin sits on the floor in the Develop run; each coral pounce on its lid dents it and gives the usual bounce, the pounces-th one pops the lid and shows its ribbon. A pounce on an open tin is plain touching down."
+  },
+  "teacupRibbon": {
+   "aboveRimKL": 2.0,
+   "note": "PLAYTEST (design v3 Level 1: a ribbon 'atop the highest swinging cup'; the swinging cups are not built, the tipping teacup stands in for it). The ribbon hangs this far above the idle rim, at a fixed height that does not follow the dip, so a hop from the rim takes it while the cup is idle (it rings 0.5 s before it tips) and it is still in reach when the rim has dipped."
+  },
   "pour": {
    "cycleS": 3.0,
    "offS": 1.2,
