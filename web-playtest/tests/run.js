@@ -3327,6 +3327,7 @@ const CRK = TUNING_JSON.combat.crackle;
 const L3_PAGE = (browser) => newGame(browser, { start: false, init: L3_INIT });
 // Layout anchors (level3.js, window.BB_L3): the arena-1 start, the stove arena, the pit.
 const A1 = 205, A3 = 311.6, PIT0 = 322, BODY1 = 211.1, BODY3 = 318;
+const CRK_FREED_STEPS = Math.round(TUNING_JSON.combat.crackle.cards.freedS * HZ);
 const P2HP = Math.round(CRK.hp * CRK.phase2Frac), P3HP = Math.round(CRK.hp * CRK.phase3Frac);
 
 // 74. A jam: a sugar cube or an EX into a glowing slot jams it for 2 s; a flick or a Pepper shot does not. BB.givePips supplies the EX.
@@ -3626,6 +3627,135 @@ async function t80(browser) {
   ]);
 }
 
+// 81. Ribbons, as designed: "no bells lost" shows at Freed only for a run that never lost a bell, "jam all three slots in one volley"
+// only when one volley was jammed three times. The third ribbon (Expert) cannot be reached: Expert is not built.
+async function t81(browser) {
+  const g = await l3Replay(browser);
+  if (g.error) return fail(g.error);
+  const { r, errors } = g;
+  const { page, errors: e2 } = await L3_PAGE(browser);
+  const c = await page.evaluate((CRK_FREED_STEPS) => {
+    const T = __l3, out = {};
+    BB.options({ extraHit: true });
+    const ribbons = () => ({ nobells: BB.ent('r_nobells').hidden, jam3: BB.ent('r_jam3').hidden });
+    const kill = () => {
+      const n = BB.events.length; BB.poke('crackle', { hp: 3, floorHp: 0 }); T.set({ throwBtn: true });
+      for (let i = 0; i < 6 * __HZ && !T.evs('crackle-freed', n).length; i++) BB.advance(1);
+      T.set(); const ev = T.evs('crackle-freed', n);
+      return ev.length ? ev[0].data : null;
+    };
+    // A: a clean run to the Freed card: not one hit, then the ribbon shows and the pair walks into it.
+    T.start(315.2, 0); out.aStartHits = BB.state().hits; out.aStart = ribbons(); out.aFreed = kill(); out.aRibbons = ribbons(); out.aHits = BB.state().hits;
+    BB.advance(CRK_FREED_STEPS + 20); T.set({ right: true });
+    for (let i = 0; i < 8 * __HZ && BB.state().player.x < 327; i++) BB.advance(1);
+    T.set(); out.aTaken = BB.state().ribbons; out.aTotal = BB.state().ribbonTotal;
+    // B: the same, but a mortar costs a bell first: the ribbon stays hidden.
+    T.start(315.2, 0);
+    for (let i = 0; i < 12 * __HZ && BB.state().hits === 0; i++) BB.advance(1);
+    out.bHitsBefore = BB.state().hits; out.bFreed = kill(); out.bRibbons = ribbons();
+    // C and D: EX in a jump into glowing slots (pips from BB.givePips): three jams in one volley, and two as the control.
+    const jamRun = (pips, want) => {
+      T.start(209.7, 0); BB.giveGun('pepper'); BB.givePips(pips); const n0 = BB.events.length;
+      let seq = [];
+      for (let i = 0; i < 40 * __HZ; i++) {
+        const cr = BB.ent('crackle'), P = BB.state().player;
+        const open = [cr.s0, cr.s1, cr.s2].some((x) => x === 1 || x === 2);
+        let inp = {};
+        if (seq.length) inp = seq.shift();
+        else if (open && P.grounded && BB.state().purr.banked > 0 && cr.vol > 0 && !T.world('crackle').stalled) {
+          inp = { jump: true };
+          seq = Array(25).fill({ jump: true }).concat([{ throwBtn: true }, { throwBtn: true }, {}, {}, {}, {}, {}, {}, {}, {}, { throwBtn: true }, { throwBtn: true }, {}]);
+        }
+        T.set(inp); BB.advance(1);
+        if (T.evs('jam', n0).length >= want || BB.state().restarts > 0) break;
+      }
+      T.set(); BB.advance(10);
+      return { jams: T.evs('jam', n0).map((e) => e.data), jam3: T.evs('jam3', n0).length, volleys: T.evs('volley', n0).length };
+    };
+    out.cRun = jamRun(5, 3); out.cFreed = kill(); out.cRibbons = ribbons();
+    out.dRun = jamRun(2, 3); out.dFreed = kill(); out.dRibbons = ribbons();
+    return out;
+  }, CRK_FREED_STEPS);
+  const sameVolley = (run) => run.jams.length > 0 && run.jams.every((j, i) => j.n === i + 1);
+  return checkAll([
+    { ok: r.hits > 0 && r.ribbonEnd.nobells === true, msg: `the recorded route lost bells (${r.hits} hits), so its Freed shows no No-bells ribbon (hidden: ${r.ribbonEnd.nobells})` },
+    { ok: c.aStartHits === 0 && c.aStart.nobells === true && c.aStart.jam3 === true && c.aFreed && c.aFreed.hits === 0 && c.aRibbons.nobells === false && c.aRibbons.jam3 === true, msg: `a run with no hit: both ribbons hidden before the fight; at Freed (hits ${c.aFreed && c.aFreed.hits}) the No-bells ribbon shows and the jam ribbon does not` },
+    { ok: c.aTaken === 1, msg: `walking over the slice takes it: ${c.aTaken} of ${c.aTotal} ribbons counted` },
+    { ok: c.bHitsBefore >= 1 && c.bFreed && c.bFreed.hits >= 1 && c.bRibbons.nobells === true, msg: `after a mortar cost a bell (${c.bHitsBefore} hit) Freed leaves the No-bells ribbon hidden` },
+    { ok: c.cRun.jams.length === 3 && sameVolley(c.cRun) && c.cRun.jam3 === 1 && c.cRun.volleys === 1 && c.cRibbons.jam3 === false, msg: `three jams in one volley (${c.cRun.jams.map((j) => 'slot ' + j.slot + ' ' + j.why).join(', ')}) raise jam3; at Freed the jam ribbon shows` },
+    { ok: c.dRun.jams.length === 2 && c.dRun.jam3 === 0 && c.dRibbons.jam3 === true, msg: `control: two jams in a volley raise no jam3 and the jam ribbon stays hidden` },
+    { ok: r.ribbonTotal === 2 && c.aTotal === 2, msg: `Level 3 holds ${c.aTotal} ribbons: the third (Expert) is not built, so it cannot be earned or tested` },
+    noErrors(errors), noErrors(e2),
+  ]);
+}
+
+// 82. Colour rule on the live boss: the Crackle entity's fill, and every part of the fight, is a warm flat colour in every phase of the
+// recorded route, never the Hush grey (test 73 reads the source; this reads the entities the run holds).
+async function t82(browser) {
+  const g = await l3Replay(browser);
+  if (g.error) return fail(g.error);
+  const { r, errors } = g;
+  const { page, errors: e2 } = await L3_PAGE(browser);
+  const live = await page.evaluate(() => {
+    const T = __l3, out = {}; T.start(209.6, 0); BB.advance(10);
+    const c = BB.ent('crackle'); out.id = c && c.id; out.k = c && c.k; out.fill = c && c.fill; out.hurt = c && c.hurtF;
+    return out;
+  });
+  const dist = (c) => Math.hypot(c[0] - HUSH_GREY[0], c[1] - HUSH_GREY[1], c[2] - HUSH_GREY[2]);
+  const chroma = (c) => Math.max(...c) - Math.min(...c);
+  const rows = [];
+  for (const [id, fills] of Object.entries(r.fills)) for (const f of Object.keys(fills)) rows.push({ id, f, c: hexRgb(f) });
+  const bad = rows.filter((x) => !x.c || dist(x.c) <= 60 || chroma(x.c) < 40);
+  const boss = (r.fills.crackle && Object.keys(r.fills.crackle)) || [];
+  const L = hexRgb(live.fill);
+  return checkAll([
+    { ok: live.id === 'crackle' && live.k === 'crackle' && !!L && dist(L) > 60 && chroma(L) >= 60 && L[0] > L[2], msg: `the live Crackle entity is chrome-brass ${live.fill}, not the Hush grey (distance ${L ? dist(L).toFixed(0) : '?'}, chroma ${L ? chroma(L) : '?'})` },
+    { ok: boss.length >= 1 && boss.every((f) => { const q = hexRgb(f); return q && dist(q) > 60 && chroma(q) >= 60; }), msg: `through all three phases, the pursuit, Freed and the exit (${Object.values(r.fills.crackle || {}).reduce((a, b) => a + b, 0)} samples along the route) his fill stays ${boss.join(', ')}` },
+    { ok: rows.length >= 6 && bad.length === 0, msg: `${rows.length} live fills sampled across the route (Crackle, tray, whip, timer, slice, mortar, burner, knot, egg cup), none grey: ${bad.map((x) => x.id + ' ' + x.f).join(', ') || 'all warm or bright'}` },
+    noErrors(errors), noErrors(e2),
+  ]);
+}
+
+// 83. Cards in BB.state(): the title card (Pocket pick), the Freed card, and the exit cards report kind, frame, selection and options;
+// the pick shows in state().pocket and the gun. The Freed card cannot be skipped and freezes the run.
+async function t83(browser) {
+  const g = await l3Replay(browser);
+  if (g.error) return fail(g.error);
+  const { r, errors } = g;
+  const { page, errors: e2 } = await L3_PAGE(browser);
+  const c = await page.evaluate(() => {
+    const T = __l3, out = {};
+    BB.options({ extraHit: true });
+    BB.start(3, { testMode: true }); T.set();
+    BB.advance(2); const s0 = BB.state(); out.title = { card: s0.card, pocket: s0.pocket, screen: s0.screen, gun: s0.gun };
+    T.set({ right: true }); BB.advance(1); T.set(); BB.advance(1); out.afterRight = BB.state().card;
+    T.set({ jump: true }); BB.advance(1); T.set(); out.early = { card: BB.state().card, pocket: BB.state().pocket };   // a press before minPressS is ignored
+    BB.advance(70); T.set({ jump: true }); BB.advance(1); T.set(); BB.advance(2);
+    const s1 = BB.state(); out.picked = { card: s1.card, pocket: s1.pocket, gun: s1.gun && s1.gun.id, ev: BB.events.filter((e) => e.type === 'pocket').map((e) => e.data.id) };
+    // The Freed card: staged kill at the stove.
+    T.start(315.2, 0); const n = BB.events.length; BB.poke('crackle', { hp: 3, floorHp: 0 }); T.set({ throwBtn: true });
+    for (let i = 0; i < 6 * __HZ && !BB.state().card; i++) BB.advance(1);
+    T.set(); const f0 = BB.state(); out.freed = { card: f0.card, x: f0.player.x, t: f0.t };
+    let steps = 0;
+    T.set({ jump: true, special: true });   // pressing through it does nothing
+    while (BB.state().card && steps < 600) { BB.advance(1); steps++; }
+    T.set(); out.freedSteps = steps + 1; out.held = { x: BB.state().player.x };
+    out.cardEv = T.evs('card', n).map((e) => e.data.kind).concat(T.evs('card-end', n).map((e) => 'end ' + e.data.kind));
+    return out;
+  });
+  const CD = CRK.cards, minF = Math.round(CD.minPressS * HZ);
+  const dur = (kind) => { const x = r.cards.find((q) => q.kind === kind); return x ? x.f1 - x.f0 : -1; };
+  return checkAll([
+    { ok: c.title.screen === 'play' && c.title.card && c.title.card.kind === 'title' && c.title.card.options.join() === 'flick,pepper,crossbow' && c.title.card.sel === 0 && c.title.pocket === 'flick', msg: `a fresh Level 3 starts on the title card: BB.state().card ${JSON.stringify(c.title.card)}, pocket ${c.title.pocket}` },
+    { ok: c.afterRight.sel === 1 && c.afterRight.frame > c.title.card.frame, msg: `Right moves the pick to ${c.afterRight.options[c.afterRight.sel]} and the card's frame counts on (${c.afterRight.frame})` },
+    { ok: c.early.card && c.early.card.kind === 'title' && c.early.pocket === 'flick', msg: `a press before ${CD.minPressS} s is ignored (the card stays up)` },
+    { ok: c.picked.card === null && c.picked.pocket === 'pepper' && c.picked.gun === 'pepper' && c.picked.ev.join() === 'pepper', msg: `a press after it picks the Pepper Mill: card null, pocket ${c.picked.pocket}, gun ${c.picked.gun}` },
+    { ok: c.freed.card && c.freed.card.kind === 'freed' && Math.abs(c.freedSteps - CD.freedS * HZ) <= 2 && c.held.x === c.freed.x, msg: `the Freed card shows for ${(c.freedSteps / HZ).toFixed(2)} s (want freedS ${CD.freedS}), ignores Jump and Special, and the pair does not move (x ${c.freed.x} then ${c.held.x})` },
+    { ok: dur('freed') === Math.round(CD.freedS * HZ) && dur('cut') >= minF && dur('cut') <= Math.round(CD.cutS * HZ) + 1 && dur('act') >= minF, msg: `on the route: title, Freed ${(dur('freed') / HZ).toFixed(2)} s, cut ${(dur('cut') / HZ).toFixed(2)} s (a press ends it after ${CD.minPressS} s, at most ${CD.cutS}), act ${(dur('act') / HZ).toFixed(2)} s` },
+    noErrors(errors), noErrors(e2),
+  ]);
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -3696,9 +3826,12 @@ const TESTS = [
   { n: 78, name: "Level 3: butter cuts the ground speed-change rate to butter.rateMult (0.2), up and down", run: t78 },
   { n: 79, name: "Level 3: after the Freed card the golden slice (l3slice) is solid, over the shaft, and the route stands on it", run: t79 },
   { n: 80, name: "Level 3 is completable by the recorded route (route3.json) and shows the clear card", run: t80 },
+  { n: 81, name: "Level 3 ribbons: No bells lost (at Freed) and jam three slots in one volley; Expert is not built", run: t81 },
+  { n: 82, name: "Colour rule on the live boss: Ol' Crackle's fill and the fight's parts are never Hush grey, in every phase", run: t82 },
+  { n: 83, name: "Level 3 cards in BB.state().card: title with the Pocket pick, Freed (2.4 s, no skip), cut and act", run: t83 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
-for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;
+for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;
 
 function printTable(results) {
   const rows = results.map((r) => [String(r.n), r.name, r.pass ? 'PASS' : 'FAIL', oneLine(r.detail, 200)]);
