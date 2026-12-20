@@ -85,7 +85,7 @@ Build the audio manager: music per act with seamless loops, boss themes, jingles
 
 ## M11. First boss
 ```
-Plan with the advisor agent, then build Ol' Crackle from Level 3 in docs/design-v3.md (grep "Boss: Ol' Crackle"): title card, taunt, 3 phases split 35/35/30% of 2,100 health, warning poses of at least 0.8 s, the scrolling egg-timer phase, hit-stop, the "Freed!" card and the unlock offer after it. Then build Level 2 (the sink Climb and the Ladle). Play Act I end to end, then run the engine check from design-v3.md "Production plan": measure texture memory with the largest boss sheet loaded in Safari on an iPhone 12 and report whether it fits the 400 MB budget and holds 60 fps. Then have the grunt agent build the free Act I demo for itch.io (ending on the full-game card) and stop.
+Plan with the advisor agent, then build Ol' Crackle from Level 3 in docs/design-v3.md (grep "Boss: Ol' Crackle"): title card, taunt, 3 phases split 35/35/30% of 2,400 health, warning poses of at least 0.8 s, the scrolling egg-timer phase, hit-stop, the "Freed!" card and the unlock offer after it. Then build Level 2 (the sink Climb and the Ladle). Play Act I end to end, then run the engine check from design-v3.md "Production plan": measure texture memory with the largest boss sheet loaded in Safari on an iPhone 12 and report whether it fits the 400 MB budget and holds 60 fps. Then have the grunt agent build the free Act I demo for itch.io (ending on the full-game card) and stop.
 ```
 
 ## M12. Save, unlock, cosmetics
