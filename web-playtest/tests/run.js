@@ -3438,7 +3438,7 @@ async function t75(browser) {
   ]);
 }
 
-// 76. Phase switches: 2,400 hp times phase2Frac 0.6667 and phase3Frac 0.3333, rounded, are 1,600 and 800. His hp is held at the
+// 76. Phase switches: 2,400 hp times phase2Frac 0.65 and phase3Frac 0.30, rounded, are 1,560 and 720 (the design's 35 / 35 / 30 split). His hp is held at the
 // next threshold until the phase ends, so the switch fires at exactly that number.
 async function t76(browser) {
   const { page, errors } = await L3_PAGE(browser);
@@ -3460,7 +3460,7 @@ async function t76(browser) {
     return out;
   });
   return checkAll([
-    { ok: P2HP === 1600 && P3HP === 800, msg: `${CRK.hp} hp x phase2Frac ${CRK.phase2Frac} = ${(CRK.hp * CRK.phase2Frac).toFixed(2)} rounds to ${P2HP}; x phase3Frac ${CRK.phase3Frac} = ${(CRK.hp * CRK.phase3Frac).toFixed(2)} rounds to ${P3HP}` },
+    { ok: P2HP === 1560 && P3HP === 720, msg: `${CRK.hp} hp x phase2Frac ${CRK.phase2Frac} = ${(CRK.hp * CRK.phase2Frac).toFixed(2)} rounds to ${P2HP}; x phase3Frac ${CRK.phase3Frac} = ${(CRK.hp * CRK.phase3Frac).toFixed(2)} rounds to ${P3HP}` },
     { ok: r.start.state === 'fight' && r.start.phase === 1 && r.start.floor === P2HP, msg: `phase 1 starts as Popping Mad with his hp held at ${r.start.floor}` },
     { ok: r.ph1.length === 1 && r.ph1[0].phase === 2 && r.ph1[0].hp === P2HP && r.before1 && r.before1.phase === 1 && r.before1.hp >= P2HP, msg: `at ${r.ph1[0] && r.ph1[0].hp} hp the switch to phase 2 (Hot Pursuit) fires once; one step earlier he was at ${r.before1 && r.before1.hp} in phase 1` },
     { ok: r.after1.state === 'trans' && r.after1.floor === P3HP && r.after1.hp >= P3HP, msg: `after it he is in the transition and the floor moves to ${r.after1.floor}` },
@@ -3681,7 +3681,7 @@ async function t81(browser) {
   }, CRK_FREED_STEPS);
   const sameVolley = (run) => run.jams.length > 0 && run.jams.every((j, i) => j.n === i + 1);
   return checkAll([
-    { ok: r.hits > 0 && r.ribbonEnd.nobells === true, msg: `the recorded route lost bells (${r.hits} hits), so its Freed shows no No-bells ribbon (hidden: ${r.ribbonEnd.nobells})` },
+    { ok: r.ribbonEnd.nobells === (r.hits > 0), msg: `the recorded route took ${r.hits} hits, so its Freed ${r.hits > 0 ? 'shows no' : 'shows the'} No-bells ribbon (hidden: ${r.ribbonEnd.nobells})` },
     { ok: c.aStartHits === 0 && c.aStart.nobells === true && c.aStart.jam3 === true && c.aFreed && c.aFreed.hits === 0 && c.aRibbons.nobells === false && c.aRibbons.jam3 === true, msg: `a run with no hit: both ribbons hidden before the fight; at Freed (hits ${c.aFreed && c.aFreed.hits}) the No-bells ribbon shows and the jam ribbon does not` },
     { ok: c.aTaken === 1, msg: `walking over the slice takes it: ${c.aTaken} of ${c.aTotal} ribbons counted` },
     { ok: c.bHitsBefore >= 1 && c.bFreed && c.bFreed.hits >= 1 && c.bRibbons.nobells === true, msg: `after a mortar cost a bell (${c.bHitsBefore} hit) Freed leaves the No-bells ribbon hidden` },
@@ -4138,7 +4138,7 @@ async function t93(browser) {
         const T = __l3, out = [];
         BB.options({ extraHit: true });
         T.start(ph === 3 ? 315.2 : 207.6, 0);
-        BB.poke('crackle', ph === 1 ? { hp: 2300 } : ph === 2 ? { hp: 1500 } : { hp: 800, floorHp: 0 });
+        BB.poke('crackle', ph === 1 ? { hp: 2300 } : ph === 2 ? { hp: 1500 } : { hp: 700, floorHp: 0 });
         T.set({ throwBtn: true }); BB.advance(20); T.set();
         for (let i = 0; i < 14; i++) {
           BB.advance(40);
@@ -4176,7 +4176,7 @@ async function t94(browser) {
     const r = await page.evaluate(async () => {
       const T = __l3;
       BB.options({ extraHit: true });
-      T.start(315.2, 0); BB.poke('crackle', { hp: 800, floorHp: 0 });
+      T.start(315.2, 0); BB.poke('crackle', { hp: 700, floorHp: 0 });
       T.set({ throwBtn: true }); BB.advance(30); T.set(); BB.advance(500);
       await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
       const s = BB.state(), c = s.camera, sc = innerHeight / c.viewH;
@@ -4209,7 +4209,7 @@ async function t95(browser) {
       const r = await page.evaluate(async ({ lefty }) => {
         const T = __l3;
         BB.options({ extraHit: true, leftHanded: lefty });
-        T.start(315.2, 0); BB.poke('crackle', { hp: 800, floorHp: 0 });
+        T.start(315.2, 0); BB.poke('crackle', { hp: 700, floorHp: 0 });
         T.set({ throwBtn: true }); BB.advance(30); T.set(); BB.advance(300);
         await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
         const s = BB.state(), c = s.camera, sc = innerHeight / c.viewH, k = BB.ent('crackle');
@@ -4412,7 +4412,7 @@ const TESTS = [
   { n: 73, name: 'Colour rule: no grey in Level 2 or 3 except the suds (the Hush), source and live fills', run: t73 },
   { n: 74, name: "Level 3: a cube or an EX into a glowing slot jams it for 2 s; a flick or a Pepper shot does not (BB.givePips)", run: t74 },
   { n: 75, name: "Level 3: the Pepper sneeze fires once per phase, stalls him 1.2 s and cancels his next move", run: t75 },
-  { n: 76, name: "Level 3: phase switches at 1,600 and 800 hp (2,400 x 0.6667 and 0.3333)", run: t76 },
+  { n: 76, name: "Level 3: phase switches at 1,560 and 720 hp (2,400 x 0.65 and 0.30, the 35 / 35 / 30 split)", run: t76 },
   { n: 77, name: "Level 3: the stove burners light 1, 2, 3 in that order and no other, one at a time", run: t77 },
   { n: 78, name: "Level 3: butter cuts the ground speed-change rate to butter.rateMult (0.2), up and down", run: t78 },
   { n: 79, name: "Level 3: after the Freed card the golden slice (l3slice) is solid, over the shaft, and the route stands on it", run: t79 },

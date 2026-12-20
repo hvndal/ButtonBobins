@@ -547,10 +547,10 @@
       "note": "v3: the Ladle 750 hp, turns at 50%, weak to the Toothpick Crossbow (1.25x and one stagger per fight), freed it bows into a bridge. PLAYTEST: staggerS 2.0 (how long the stagger cancels its attacks), the swing (a bell swing of swingAmpKL either side over swingBeats beats of 96 BPM), the fling timings and the jet (a pale-aqua surge speedKLs 7.0, 2.0 wide and 0.9 tall (sized so a plain jump, about 0.5 s above 0.9 KL, clears the 0.4 s it takes to pass), telegraphed 1.0 s by the tap shaking, every 3.6 s; jump it. A Headbutt Dash does not slip it: the hit ignores the dash's dodge window)."
     },
     "crackle": {
-      "note": "Level 3 boss Ol' Crackle. Marked v3: hp 2400, the slot glows 0.8 s before a volley, a jam stops him 2 s, weak to the Pepper Mill (a burst into the vent: he sneezes away his next volley, once per phase), three phases (Popping Mad, Hot Pursuit, The Lever), the crumb tray shield is lowered by a carried cube. The phase split is an open owner decision: design v3 gives 35 / 35 / 30 percent (docs/design-v3.md line 551), which would switch phases at 1,560 and 720 hp, while phase2Frac and phase3Frac below switch at 1,600 and 800. EVERY OTHER NUMBER IS A PLAYTEST GUESS (design v3 gives no timings for the phases): the phase hp thresholds, volley spacing, mortar flight, blast size, whip timings, timer speed, burner times, egg cup rise, knot damage, tray timings, cube respawn.",
+      "note": "Level 3 boss Ol' Crackle. Marked v3: hp 2400, the slot glows 0.8 s before a volley, a jam stops him 2 s, weak to the Pepper Mill (a burst into the vent: he sneezes away his next volley, once per phase), three phases (Popping Mad, Hot Pursuit, The Lever), the crumb tray shield is lowered by a carried cube. The phase split is the design's 35 / 35 / 30 percent (docs/design-v3.md line 551, owner accepted): phase2Frac 0.65 and phase3Frac 0.30 switch phases at 1,560 and 720 hp. EVERY OTHER NUMBER IS A PLAYTEST GUESS (design v3 gives no timings for the phases): the phase hp thresholds, volley spacing, mortar flight, blast size, whip timings, timer speed, burner times, egg cup rise, knot damage, tray timings, cube respawn.",
       "hp": 2400,
-      "phase2Frac": 0.6667,
-      "phase3Frac": 0.3333,
+      "phase2Frac": 0.65,
+      "phase3Frac": 0.30,
       "weakMult": 1.25,
       "sneezeStallS": 1.2,
       "jamS": 2.0,
