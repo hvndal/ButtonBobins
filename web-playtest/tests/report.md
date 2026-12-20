@@ -1,8 +1,8 @@
 # Playtest acceptance report
 
-Run started: 2026-12-19T07:50:25.174Z
+Run started: 2026-12-19T21:01:31.089Z
 Engine: file:///home/user/ButtonBobins/web-playtest/index.html
-Result: 85/85 passed
+Result: 86/86 passed
 
 | No | Test | Result | Detail |
 |---|---|---|---|
@@ -24,7 +24,7 @@ Result: 85/85 passed
 | 16 | Portrait shows rotate prompt, landscape hides it | PASS | portrait 390x844: rotate-prompt display flex; landscape 844x390: rotate-prompt display none |
 | 17 | Completability: recorded route clears Level 1 | PASS | clear at frame 30838 of 30838 (x 560.0 KL), assists off, clear card and its continue or next button shown |
 | 18 | Text: every BB.textLog entry is a catalog value | PASS | all 36 entries are catalog values or digits (0 distinct digit-only exempt); 1 distinct caption.* strings reached the text log with captions on |
-| 19 | Frame budget: 600 steps under 4 ms each | PASS | 0.043 ms per step (600 steps, 25.5 ms total; limit 4 ms) |
+| 19 | Frame budget: 600 steps under 4 ms each | PASS | 0.039 ms per step (600 steps, 23.3 ms total; limit 4 ms) |
 | 20 | Screenshots: 8 shots at dsf 2 | PASS | all 8 screenshots written \| finale at x 448.01 KL (80% of level.length 560.00 KL) \| files: title.png, options.png, gameplay-start.png, pepper-mill.png, finale.png, pause.png, touch-overlay.png, portrait-prompt.png |
 | 21 | Audio: mp3 playable; sfx for jump, throw, cog, clear | PASS | canPlayType('audio/mpeg') = "probably"; sfx ids for jump, flick (Throw fires the flick since v3), cog, clear: flick-shot, night-light-checkpoint, cog-pickup, colour-returns, kitten-jump, cup-ring, dust-bunny-wheeze, enemy-pop, gun-wake, pounce-land, pepper-shot, moth-whirr-loop, lost-ribbon-found, rider-hit, boss-telegraph, purr-meter-full, level-clear-jingle (1921 sfx, sfxCount 1921) |
 | 22 | Menu flow: title, menu, options, help, levels, Play, pause > levels | PASS | opens on the title, main menu hidden; Enter on the title with no button focused opens the menu, not a run (title > menu, level null); btn-start goes to the main menu (screen-menu); btn-play "Play" and btn-levels-menu "The House" carry catalog text; menu shows Play, Levels and Options (one visible btn-options); options from the menu (options) and Back returns to the menu; how-to-play card shows the goal and the keyboard, touch and gamepad controls from the catalog; Back from how to play returns to the menu; btn-levels-menu opens screen-levels with btn-level-1; Back from the level select returns to the menu; btn-play starts level 1 (screen play), music "act-i-kitchen-foxtrot" is the level's act loop; pause screen has one btn-levels, labelled "Return to the House"; pause > btn-levels leaves the run for the level select (screen levels, music null, no level running); Escape on the level select returns to the menu; btn-level-1 starts a fresh run (t 0); no console or page errors |
@@ -91,5 +91,6 @@ Result: 85/85 passed
 | 94 | Level 3 phase 3: the knots are drawn after the Cogs panel, so the panel never hides one (1280x600 and 844x390) | PASS | 1280x600: phase 3, 3 knots, knot2 on the panel's rectangle, frame order world > hud > overlay:l3knot > hud-text (hud-text after the knots), label 45 px wide; no console errors; 844x390: phase 3, 3 knots, knot0,knot1,knot2 on the panel's rectangle, frame order world > hud > overlay:l3knot > hud-text (hud-text after the knots), label 45 px wide; no console errors |
 | 95 | Touch discs on a short landscape view: at least 44 px, Throw and Headbutt clear Ol' Crackle at 844x390, v3 numbers unchanged | PASS | the v3 disc numbers in tuning touch.buttons are unchanged (110, 90, 90, 70); 844x390 right-handed: discs jump 66, throw 54, special 54, swap 44, Throw and Headbutt clear the boss [428,124,695,331]; no console errors; 844x390 left-handed: discs jump 66, throw 54, special 54, swap 44, Throw and Headbutt clear the boss [428,124,695,331]; no console errors; 1280x600 right-handed: discs jump 110, throw 90, special 90, swap 70 (full v3 sizes); no console errors; 1280x600 left-handed: discs jump 110, throw 90, special 90, swap 70 (full v3 sizes); no console errors |
 | 96 | Level 1 cup ribbon r1 lies inside the drawn view and clear of the Cogs panel at 1280x600 and 844x390 | PASS | 1280x600: r1 at [954, 160, 1037, 242] of 1280x600 (view 12.442 KL wide), panel bottom 94: inside the view true, clear of the panel true; no console errors; 844x390: r1 at [625, 104, 679, 158] of 844x390 (view 12.621 KL wide), panel bottom 66: inside the view true, clear of the panel true; no console errors |
+| 97 | Act I whole-act chain: Level 1, Next, Level 2, Next, Level 3 and its cards, Continue to the menu; each clear step equals the level alone | PASS | clear steps in the chain 30837, 21814, 25364 equal each level alone 30837, 21814, 25364 (Level 1 prints one more in test 17); Levels 1 and 2 end on a clear card with Next; Level 3 ends on a clear card with Continue; Level 3 plays its cards in order after the chain: title, freed, cut, act; restarts per level in the chain (0, 1, 0) equal each level alone (0, 1, 0); Continue on the Level 3 card goes from clear to menu; no console errors |
 
 Screenshots: `tests/screenshots/` (title, options, gameplay-start, hush-chase, finale, pause, touch-overlay, portrait-prompt, menu, help, results, levels, headbutt-lunge, headbutt-smash, bobbin-refuse, purr-full, purr-dash).

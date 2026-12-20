@@ -4257,6 +4257,78 @@ async function t96(browser) {
   return checkAll(items);
 }
 
+
+// 97. Act I whole-act check (test 98 uses the same chain): Level 1, Next, Level 2, Next, Level 3, then Continue, in one page and one save, each level replayed
+// by its own recorded route. clearF is the replay step index at which the clear event was seen (the same count t70 and t80 print;
+// t17 prints it plus one). The "alone" numbers come from a fresh page per level, so the chain is compared with what the routes do on their own.
+const ACT1 = {};
+function act1Chain(browser) {
+  if (ACT1.p) return ACT1.p;
+  ACT1.p = (async () => {
+    const routes = [1, 2, 3].map((n) => loadRoute(path.resolve(TESTS_DIR, n === 1 ? 'route1.json' : `route${n}.json`), `route${n}.json`));
+    const bad = routes.find((r) => !r.ok);
+    if (bad) return { error: bad.error };
+    const logs = routes.map((r) => r.log);
+    const run = (id, log, first) => {
+      if (first) BB.start(id, { testMode: true });
+      BB.replayInputs(log);
+      const out = { id, clearF: -1, cards: [], restarts: 0 };
+      const len = Math.round(log.frames * HZ_ / (log.fps || HZ_));
+      let seen = 0;   // the next level's own events start at 0: the run clears them when it begins
+      for (let f = 0; f < len + 400; f++) {
+        BB.advance(1);
+        for (; seen < BB.events.length; seen++) {
+          const e = BB.events[seen];
+          if (e.type === 'clear' && out.clearF < 0) out.clearF = f;
+          else if (e.type === 'card') out.cards.push(e.data.kind);
+          else if (e.type === 'restart') out.restarts++;
+        }
+        if (out.clearF >= 0 && f > out.clearF + 240) break;
+      }
+      out.screen = BB.state().screen; out.nextShown = !document.getElementById('btn-next').hidden;
+      return out;
+    };
+    const fn = `(${run.toString()})`;
+    const { page, errors } = await newGame(browser, { start: false });
+    await page.evaluate(() => { window.HZ_ = window.__HZ; });
+    const chain = await page.evaluate(({ fn, logs }) => {
+      const run = eval(fn), out = { levels: [] };
+      out.levels.push(run(1, logs[0], true));
+      document.getElementById('btn-next').click(); out.levels.push(run(2, logs[1], false));
+      document.getElementById('btn-next').click(); out.levels.push(run(3, logs[2], false));
+      out.beforeContinue = BB.state().screen;
+      document.getElementById('btn-continue').click();
+      out.after = BB.state().screen;
+      out.save = BB.save.get(); out.rows = BB.levels().map((l) => ({ id: l.id, state: l.state, cleared: l.cleared, bestCogs: l.bestCogs, ribbons: l.ribbons }));
+      return out;
+    }, { fn, logs });
+    const alone = [];
+    for (let i = 0; i < 3; i++) {
+      const g = await newGame(browser, { start: false });
+      await g.page.evaluate(() => { window.HZ_ = window.__HZ; });
+      const a = await g.page.evaluate(({ fn, log, id }) => { const o = eval(fn)(id, log, true); o.save = BB.save.get(); return o; }, { fn, log: logs[i], id: i + 1 });
+      alone.push(a); errors.push(...g.errors);
+    }
+    return { chain, alone, errors, lens: routes.map((r) => r.len) };
+  })();
+  return ACT1.p;
+}
+
+async function t97(browser) {
+  const g = await act1Chain(browser);
+  if (g.error) return fail(g.error);
+  const { chain, alone, errors } = g;
+  const L = chain.levels, same = (i) => L[i].clearF >= 0 && L[i].clearF === alone[i].clearF;
+  return checkAll([
+    { ok: same(0) && same(1) && same(2), msg: `clear steps in the chain ${L.map((l) => l.clearF).join(', ')} equal each level alone ${alone.map((l) => l.clearF).join(', ')} (Level 1 prints one more in test 17)` },
+    { ok: L[0].screen === 'clear' && L[0].nextShown && L[1].screen === 'clear' && L[1].nextShown && L[2].screen === 'clear' && !L[2].nextShown, msg: `Levels 1 and 2 end on a clear card with Next; Level 3 ends on a clear card with Continue` },
+    { ok: L[2].cards.join() === 'title,freed,cut,act', msg: `Level 3 plays its cards in order after the chain: ${L[2].cards.join(', ')}` },
+    { ok: L.every((l, i) => l.restarts === alone[i].restarts), msg: `restarts per level in the chain (${L.map((l) => l.restarts).join(', ')}) equal each level alone (${alone.map((l) => l.restarts).join(', ')})` },
+    { ok: chain.beforeContinue === 'clear' && chain.after === 'menu', msg: `Continue on the Level 3 card goes from ${chain.beforeContinue} to ${chain.after}` },
+    noErrors(errors),
+  ]);
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -4343,6 +4415,7 @@ const TESTS = [
   { n: 94, name: "Level 3 phase 3: the knots are drawn after the Cogs panel, so the panel never hides one (1280x600 and 844x390)", run: t94 },
   { n: 95, name: "Touch discs on a short landscape view: at least 44 px, Throw and Headbutt clear Ol' Crackle at 844x390, v3 numbers unchanged", run: t95 },
   { n: 96, name: "Level 1 cup ribbon r1 lies inside the drawn view and clear of the Cogs panel at 1280x600 and 844x390", run: t96 },
+  { n: 97, name: "Act I whole-act chain: Level 1, Next, Level 2, Next, Level 3 and its cards, Continue to the menu; each clear step equals the level alone", run: t97 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;
