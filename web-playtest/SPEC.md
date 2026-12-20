@@ -273,17 +273,17 @@ The Twist is now the teacup alone and the teapot is its own section before the O
 
 ### Act I whole-act check (tests 97 and 98; no gameplay change)
 
-- **Chain.** Test 97 plays Level 1, clicks Next, plays Level 2, clicks Next, plays Level 3 (title, freed, cut and act-end cards in order) and clicks Continue back to the menu, in one page and one save, each level by its own recorded route. The clear step of each level equals the level alone (replay step index 30837, 21814 and 25364; tests 17, 70 and 80 print 30838, 21814 and 25364 because test 17 counts steps taken). Test 98 checks the save rows for Levels 1 to 3 (cleared, best cogs, ribbon ids) equal each level alone (Level 1: 52 cogs, r1 and r2; Level 2: 33 cogs, none; Level 3: 29 cogs, none), Level 4 still reads as soon, and `?level=4&unlock=all` falls back to the title. Routes: `route1.json`, `route2.json`, `route3.json`, unchanged.
-- **Design against build, Act I** (owner decisions are marked; nothing here was changed):
+- **Chain.** Test 97 plays Level 1, clicks Next, plays Level 2, clicks Next, plays Level 3 (title, freed, cut and act-end cards in order) and clicks Continue back to the menu, in one page and one save, each level by its own recorded route. The clear step of each level equals the level alone (replay step index 30837, 21814 and 27009 after the V3d route3 re-record; tests 17, 70 and 80 print 30838, 21814 and 27009 because test 17 counts steps taken). Test 98 checks the save rows for Levels 1 to 3 (cleared, best cogs, ribbon ids) equal each level alone (Level 1: 52 cogs, r1 and r2; Level 2: 33 cogs, none; Level 3: 29 cogs, r_nobells), Level 4 still reads as soon, and `?level=4&unlock=all` falls back to the title. Routes: `route1.json`, `route2.json`, `route3.json`, unchanged.
+- **Design against build, Act I** (V3d: the owner accepted the design's phase split and the spice-rack ribbon, and accepted 7 of 9 ribbons for now):
 
 | Item | Design v3 | Build | Result |
 | --- | --- | --- | --- |
 | Ol' Crackle hit points | 2,400 (design-v3.md:551) | 2,400 (tuning.json:551) | matches |
-| Crackle phase split | 35 / 35 / 30 percent (design-v3.md:551): phases switch at 1,560 and 720 | switches at 1,600 and 800 (tuning.json:552-553) | conflict, owner decision |
+| Crackle phase split | 35 / 35 / 30 percent (design-v3.md:551): phases switch at 1,560 and 720 | `phase2Frac` 0.65 and `phase3Frac` 0.30 switch at 1,560 and 720 (tuning.json:552-553); route3 re-recorded, test 76 checks the numbers | matches |
 | Old Sack and the Ladle | 750 each (design-v3.md:557, 622, 639) | 750 each (tuning.json:449, 530) | matches |
-| Ribbons per level | 3 (design-v3.md:366) | Level 1: 3 placed (level1.js:483, 490, 519); Level 2: 2 (level2.js:638, 649); Level 3: 2 (level3.js:640-641) | owner decision on the count. Level 2's wine-glass ribbon needs Brother Toss, after Level 11 (design-v3.md:641), so it may be by design; Level 3's third is the Expert ribbon (design-v3.md:655) and Expert is not built |
-| Level 1 ribbon r3, the spice rack | reachable after Level 2 (design-v3.md:624) | gate `spiceRack` is never set (level1.js:519), so it cannot be taken | owner decision |
-| Length | Level 1 about 4 minutes (design-v3.md:610); Level 2 about 4.5 minutes (627); Level 3 1:49 clean (644) | recorded routes 257 s (30,838 steps), 182 s, 211 s (25,364 steps) | Level 1 is inside the Stage window of 4 to 5 minutes (563); Level 2 is short of a Climb's 4.5 to 6 minutes (564); Level 3 is a bot run with cards and a first-take fight, not a clean 1:49 |
+| Ribbons per level | 3 (design-v3.md:366) | Level 1: 3 placed (level1.js:483, 490, 519); Level 2: 2 (level2.js:638, 649); Level 3: 2 (level3.js:640-641): 7 of 9 in Act I | accepted for now (owner). Left as they are because the design gates them to later levels or unbuilt content: Level 2's wine-glass ribbon needs Brother Toss, after Level 11 (design-v3.md:641), and Level 3's third is the Expert ribbon (design-v3.md:655), and Expert is not built |
+| Level 1 ribbon r3, the spice rack | reachable after Level 2 (design-v3.md:624) | gate `spiceRack` is set at run start once the save shows Level 2 cleared (game.js buildRun, level1.js:519); test 99 | matches |
+| Length | Level 1 about 4 minutes (design-v3.md:610); Level 2 about 4.5 minutes (627); Level 3 1:49 clean (644) | recorded routes 257 s (30,838 steps), 182 s, 225 s (27,009 steps) | Level 1 is inside the Stage window of 4 to 5 minutes (563); Level 2 is short of a Climb's 4.5 to 6 minutes (564); Level 3 is a bot run with cards and a first-take fight, not a clean 1:49 |
 
 ## Level 2 · Sink or Swim and the Ladle (V3a, design v3 "Level 2")
 
@@ -327,7 +327,7 @@ A Stage, `lengthKL` 340, Hush off. Entered through a title card that doubles as 
 ### Level 3 gaps (open, none hidden by a test)
 
 - **The Expert ribbon is unreachable.** Expert is not built; only two ribbons exist.
-- **The bot route takes about 3.5 minutes, not 1:49** (`tests/route3.json`, 25365 steps, clears on the last step 25364: re-record with `record-route3.js` after any Level 3 timing change). The route loses bells, so it never earns `r_nobells`.
+- **The bot route takes about 3.75 minutes, not 1:49** (`tests/route3.json`, 27010 steps, clears at step 27009, 225 s: re-recorded in V3d for the 35 / 35 / 30 split; re-record with `record-route3.js` after any Level 3 timing change). The re-recorded route takes no hit, so it earns `r_nobells` at Freed (test 81 follows the hits it took).
 - **All three knots fall to one dash.**
 - **Retry cannot change the Pocket;** the pick is made once on the title card.
 - **Cards are drawn on canvas,** so VoiceOver cannot read them (menus milestone M9).

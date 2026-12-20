@@ -57,3 +57,9 @@
 - Tests 97 and 98 (1 to 98 pass, 87 run): Level 1, Next, Level 2, Next, Level 3 and its cards, Continue to the menu, in one run; clear steps 30837, 21814, 25364 equal each level alone, save rows equal, Level 4 soon, `?level=4&unlock=all` shows the title. Routes unchanged.
 - Wording only: the Crackle tuning note now names the phase split as an open owner decision. SPEC "Act I whole-act check" holds the design-against-build table.
 - Owner decisions open: Crackle split 35/35/30 (switches 1,560 and 720) against the build's 1,600 and 800; ribbons 3, 2, 2 against 3 per level; the spice-rack ribbon gate; Level 2 length 182 s against about 4.5 minutes.
+
+## 2026-12-20 · Browser playtest: owner decisions, Act I
+- Crackle phases now the design's 35/35/30 (switches 1,560 and 720); route3 re-recorded, clears at step 27009 (225 s); test 76 checks the new numbers.
+- Spice-rack ribbon r3 opens once Level 2 is cleared in the save (test 99); PROMPTS.md Crackle health fixed to 2,400.
+- 7 of 9 Act I ribbons accepted for now (owner); the wine-glass and Expert ribbons stay gated to later levels. Tests 1 to 99 pass (88 run).
+- Open: touch label size on short views (10 px, Headbutt does not fit at 12 px).
