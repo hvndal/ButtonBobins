@@ -4352,22 +4352,23 @@ async function t98(browser) {
 // with Level 2 cleared in the save the run sets it at its start and standing on r3 takes it.
 async function t99(browser) {
   const items = [];
-  for (const cleared of [false, true]) {
+  // Extra hit on and off: an assist never locks a reward. BB.options() writes the live save, so the options are set before the seed is stored.
+  for (const extraHit of [false, true]) for (const cleared of [false, true]) {
     const { page, errors } = await newGame(browser, { start: false });
-    const r = await page.evaluate(([k, cleared]) => {
+    const r = await page.evaluate(([k, cleared, extraHit]) => {
+      BB.options({ extraHit });
       const lv = { 1: { cleared: true, bestCogs: 1, ribbons: [], bestTimeS: 5, hits: 0 } };
       if (cleared) lv[2] = { cleared: true, bestCogs: 1, ribbons: [], bestTimeS: 5, hits: 0 };
-      localStorage.setItem(k, JSON.stringify({ version: 1, levels: lv, options: {} }));
+      localStorage.setItem(k, JSON.stringify({ version: 1, levels: lv, options: { extraHit } }));
       BB.start(1, { testMode: true, save: true, startX: 547.6, startY: 0 });
-      BB.setInput({ left: false, right: false, down: false, up: false, jump: false, special: false, throwBtn: false, swap: false, pause: false, purr: false, axisX: 0 });
-      const r3 = BB.world().ents.find((e) => e.id === 'r3');
-      const out = { flag: !!BB.state().flags && !!BB.state().flags.spiceRack, hidden: !!(r3 && r3.hidden), total: BB.state().ribbonTotal };
+      const out = { total: BB.state().ribbonTotal, bells: BB.state().player.bells, extraHit: BB.options().extraHit, saved: Object.keys(BB.save.get().levels).join() };
       for (let i = 0; i < 90; i++) { BB.setInput({ right: false, jump: i >= 2 && i < 40, left: false, down: false, up: false, special: false, throwBtn: false, swap: false, pause: false, purr: false, axisX: 0 }); BB.advance(1); }
       const st = BB.state();
-      out.ribbons = st.ribbons; out.events = BB.events.filter((e) => e.type === 'ribbon').length; out.x = st.player.x;
+      out.ribbons = st.ribbons; out.events = BB.events.filter((e) => e.type === 'ribbon').length; out.x = st.player.x; out.hits = st.hits;
       return out;
-    }, [SAVE_KEY, cleared]);
-    items.push({ ok: cleared ? (r.ribbons === 1 && r.events === 1) : (r.ribbons === 0 && r.events === 0), msg: `${cleared ? 'Level 2 cleared in the save' : 'clean Level 1 save, Level 2 not cleared'}: ${r.total} ribbons in the level, jumping through r3 at x 548 (player ends at x ${r.x.toFixed(1)}) takes ${r.ribbons}` });
+    }, [SAVE_KEY, cleared, extraHit]);
+    const want = cleared ? 1 : 0;
+    items.push({ ok: r.extraHit === extraHit && r.ribbons === want && r.events === want && r.hits === 0, msg: `Extra hit ${extraHit ? 'on' : 'off'} (${r.bells} bells), ${cleared ? 'Level 2 cleared in the save' : 'clean Level 1 save'}: ${r.total} ribbons in the level, jumping through r3 at x 548 (player at x ${r.x.toFixed(1)}, ${r.hits} hits) takes ${r.ribbons}, expected ${want}` });
     items.push(noErrors(errors));
   }
   return checkAll(items);
