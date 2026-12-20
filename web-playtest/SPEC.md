@@ -271,6 +271,20 @@ The Twist is now the teacup alone and the teapot is its own section before the O
 - **The r1 bow at 844x390 is visible in the current build.** At the start frame (player at 331, 30 steps, no input) test 96 pins it at x 625 to 679, y 104 to 158 CSS px, clear of the panel bottom at 66; r1 has no hidden flag. The teacup shot (x 372 to 422) is a later frame, after Button has walked right. The v3c shot that lacked it was not reproduced, so no cause is claimed.
 - **Cogs panel text is a second pass.** The panel background, bars and icons draw in `drawHud`, the knots after it, and the text (label, cog and ribbon counts, cream with a thin ink outline) in `drawHudText` after the overlays (`order`: world, hud, overlay:l3knot, hud-text, card), so a knot never hides a word.
 
+### Act I whole-act check (tests 97 and 98; no gameplay change)
+
+- **Chain.** Test 97 plays Level 1, clicks Next, plays Level 2, clicks Next, plays Level 3 (title, freed, cut and act-end cards in order) and clicks Continue back to the menu, in one page and one save, each level by its own recorded route. The clear step of each level equals the level alone (replay step index 30837, 21814 and 25364; tests 17, 70 and 80 print 30838, 21814 and 25364 because test 17 counts steps taken). Test 98 checks the save rows for Levels 1 to 3 (cleared, best cogs, ribbon ids) equal each level alone (Level 1: 52 cogs, r1 and r2; Level 2: 33 cogs, none; Level 3: 29 cogs, none), Level 4 still reads as soon, and `?level=4&unlock=all` falls back to the title. Routes: `route1.json`, `route2.json`, `route3.json`, unchanged.
+- **Design against build, Act I** (owner decisions are marked; nothing here was changed):
+
+| Item | Design v3 | Build | Result |
+| --- | --- | --- | --- |
+| Ol' Crackle hit points | 2,400 (design-v3.md:551) | 2,400 (tuning.json:551) | matches |
+| Crackle phase split | 35 / 35 / 30 percent (design-v3.md:551): phases switch at 1,560 and 720 | switches at 1,600 and 800 (tuning.json:552-553) | conflict, owner decision |
+| Old Sack and the Ladle | 750 each (design-v3.md:557, 622, 639) | 750 each (tuning.json:449, 530) | matches |
+| Ribbons per level | 3 (design-v3.md:366) | Level 1: 3 placed (level1.js:483, 490, 519); Level 2: 2 (level2.js:638, 649); Level 3: 2 (level3.js:640-641) | owner decision on the count. Level 2's wine-glass ribbon needs Brother Toss, after Level 11 (design-v3.md:641), so it may be by design; Level 3's third is the Expert ribbon (design-v3.md:655) and Expert is not built |
+| Level 1 ribbon r3, the spice rack | reachable after Level 2 (design-v3.md:624) | gate `spiceRack` is never set (level1.js:519), so it cannot be taken | owner decision |
+| Length | Level 1 about 4 minutes (design-v3.md:610); Level 2 about 4.5 minutes (627); Level 3 1:49 clean (644) | recorded routes 257 s (30,838 steps), 182 s, 211 s (25,364 steps) | Level 1 is inside the Stage window of 4 to 5 minutes (563); Level 2 is short of a Climb's 4.5 to 6 minutes (564); Level 3 is a bot run with cards and a first-take fight, not a clean 1:49 |
+
 ## Level 2 · Sink or Swim and the Ladle (V3a, design v3 "Level 2")
 
 A Climb: `lengthKL` 218, `clearMinY` 30 (the exit needs height as well as x), `camera: {climb: true}`, the horizontal Hush is off (`hush.off`; the grey fog here is the rising suds). A diagonal staircase of pads, four landings, then the arena. Gun: the Toothpick Crossbow. Numbers: `combat.crossbow`, `combat.l2` and `combat.ladle` in `tuning/tuning.json`.

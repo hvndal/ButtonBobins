@@ -52,3 +52,8 @@
 - Tests 91 to 96 added, 1 to 96 pass (85 run); routes unchanged. r1 bow visible at 844x390 (start frame x 625 to 679, y 104 to 158; teacup shot is a later frame); v3c shot not reproduced; saucer hard edges are the stand-in art (SPEC).
 - Left: the Level 3 knot tops are above the view at 1280x600 (camera); reset old local saves (stale ribbon ids).
 
+
+## 2026-12-20 · Browser playtest: Act I whole-act check
+- Tests 97 and 98 (1 to 98 pass, 87 run): Level 1, Next, Level 2, Next, Level 3 and its cards, Continue to the menu, in one run; clear steps 30837, 21814, 25364 equal each level alone, save rows equal, Level 4 soon, `?level=4&unlock=all` shows the title. Routes unchanged.
+- Wording only: the Crackle tuning note now names the phase split as an open owner decision. SPEC "Act I whole-act check" holds the design-against-build table.
+- Owner decisions open: Crackle split 35/35/30 (switches 1,560 and 720) against the build's 1,600 and 800; ribbons 3, 2, 2 against 3 per level; the spice-rack ribbon gate; Level 2 length 182 s against about 4.5 minutes.
