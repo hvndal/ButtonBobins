@@ -324,7 +324,7 @@
     }
   });
   defineKind('ribbon', {
-    ahead: 'pickup',
+    ahead: function (e) { return e.gate && !S.flags[e.gate] ? null : 'pickup'; },
     make: function (e) { e.x0 = e.x - ITEM_HALF; e.x1 = e.x + ITEM_HALF; e.y0 = e.y - ITEM_HALF; e.y1 = e.y + ITEM_HALF; },
     touch: function (e, E) {
       if (e.done || e.hidden) return;
@@ -613,6 +613,8 @@
       // Which of the moves this level has (level file `moves`, each defaults to on). Level 1 teaches Swap and Flutter only.
       moves: { headbutt: !(L.moves && L.moves.headbutt === false), purr: !(L.moves && L.moves.purr === false) }
     };
+    // Level 1's spice-rack ribbon (gate 'spiceRack') needs Bobbin's gap, which opens once Level 2 is cleared in the save.
+    if (levelId === 1 && SV && BB_SAVE.isCleared(SV.data, 2)) S.flags.spiceRack = true;
     S.ents = makeEntities(L.entities);
     S.ents.forEach(function (e) {
       if (e.k === 'cog') S.cogTotal++;

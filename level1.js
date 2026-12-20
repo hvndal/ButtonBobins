@@ -514,9 +514,9 @@
   // Section 5, the run to the arena: a long arc of cogs.
   nl(430, 5);
   arc(436, 470, 10, 1.3, 0.8);
-  // Ribbon r3 (behind the spice rack) needs Bobbin's gap, which opens after Level 2. It is kept so the level still counts three, but it
-  // stays hidden and gated on a flag nothing sets here: it cannot be seen or taken on a first play.
-  add({ k: 'ribbon', x: 548, y: 1.2, id: 'r3', hidden: true, gate: 'spiceRack' });
+  // Ribbon r3 (behind the spice rack) needs Bobbin's gap, which opens once Level 2 is cleared in the save. The run sets the flag
+  // 'spiceRack' at its start when it is (game.js buildRun); with a clean save the gate keeps it unseen and untakeable.
+  add({ k: 'ribbon', x: 548, y: 1.2, id: 'r3', gate: 'spiceRack' });
 
   // Section 6, Old Sack: the arena. Flour clouds and burped bunnies; the gate behind opens when he is down.
   nl(490, 6);
