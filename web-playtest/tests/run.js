@@ -4258,7 +4258,7 @@ async function t96(browser) {
 }
 
 
-// 97. Act I whole-act check (test 98 uses the same chain): Level 1, Next, Level 2, Next, Level 3, then Continue, in one page and one save, each level replayed
+// 97, 98. Act I whole-act check: Level 1, Next, Level 2, Next, Level 3, then Continue, in one page and one save, each level replayed
 // by its own recorded route. clearF is the replay step index at which the clear event was seen (the same count t70 and t80 print;
 // t17 prints it plus one). The "alone" numbers come from a fresh page per level, so the chain is compared with what the routes do on their own.
 const ACT1 = {};
@@ -4327,6 +4327,24 @@ async function t97(browser) {
     { ok: chain.beforeContinue === 'clear' && chain.after === 'menu', msg: `Continue on the Level 3 card goes from ${chain.beforeContinue} to ${chain.after}` },
     noErrors(errors),
   ]);
+}
+
+async function t98(browser) {
+  const g = await act1Chain(browser);
+  if (g.error) return fail(g.error);
+  const { chain, alone, errors } = g;
+  const rowOf = (save, n) => { const r = save.levels[String(n)]; return r ? JSON.stringify({ cleared: r.cleared, bestCogs: r.bestCogs, ribbons: r.ribbons }) : 'none'; };
+  const items = [];
+  for (let n = 1; n <= 3; n++) {
+    items.push({ ok: rowOf(chain.save, n) === rowOf(alone[n - 1].save, n) && chain.save.levels[String(n)] && chain.save.levels[String(n)].cleared, msg: `Level ${n} save row after the chain ${rowOf(chain.save, n)} equals the level alone ${rowOf(alone[n - 1].save, n)}` });
+  }
+  const r4 = chain.rows[3];
+  items.push({ ok: r4.state === 'soon' && !r4.cleared && !chain.save.levels['4'], msg: `Level 4 still shows as ${r4.state} with no save row` });
+  const { page, errors: e2 } = await newGame(browser, { start: false, query: '?level=4&unlock=all' });
+  const st = await screenOf(page);
+  items.push({ ok: st === 'title' && await isVis(page, 'screen-title'), msg: `?level=4&unlock=all falls back to the title (screen ${st})` });
+  items.push(noErrors(errors.concat(e2)));
+  return checkAll(items);
 }
 
 const TESTS = [
@@ -4416,6 +4434,7 @@ const TESTS = [
   { n: 95, name: "Touch discs on a short landscape view: at least 44 px, Throw and Headbutt clear Ol' Crackle at 844x390, v3 numbers unchanged", run: t95 },
   { n: 96, name: "Level 1 cup ribbon r1 lies inside the drawn view and clear of the Cogs panel at 1280x600 and 844x390", run: t96 },
   { n: 97, name: "Act I whole-act chain: Level 1, Next, Level 2, Next, Level 3 and its cards, Continue to the menu; each clear step equals the level alone", run: t97 },
+  { n: 98, name: "Act I whole-act chain: the save rows for Levels 1 to 3 equal each level alone, Level 4 is still soon, ?level=4&unlock=all shows the title", run: t98 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;
