@@ -3993,8 +3993,8 @@ async function t88(browser) {
   ]);
 }
 
-// 89. The spice-rack ribbon r3 needs Bobbin's gap (after Level 2), which is not built: it is kept so the level counts three, hidden and
-// gated on a flag nothing sets, so it cannot be seen or taken on a first play. The recorded route takes the cup and tin ribbons only.
+// 89. The spice-rack ribbon r3 needs Bobbin's gap (after Level 2): gated on a flag that only a save with Level 2 cleared sets (test 99), so
+// it cannot be seen or taken on a first play. The recorded route takes the cup and tin ribbons only.
 async function t89(browser) {
   const route = loadRoute();
   if (!route.ok) return fail(route.error);
@@ -4011,8 +4011,8 @@ async function t89(browser) {
   const r = await replayUntil(page, route, { kind: 'none' });
   const b = await page.evaluate(() => { const s = BB.state(); return { ribbons: s.ribbons, total: s.ribbonTotal, r1: !!BB.ent('r1').done, r2: !!BB.ent('r2').done, r3: !!BB.ent('r3').done, hits: s.hits, restarts: s.restarts, cogs: s.cogs, t: s.t, cleared: s.cleared }; });
   return checkAll([
-    { ok: a.total === 3 && a.hidden && a.gate === 'spiceRack', msg: `the level counts ${a.total} ribbons; r3 (the spice rack, needs Bobbin's gap after Level 2) is hidden and gated on '${a.gate}', a flag nothing in Level 1 sets` },
-    { ok: a.after.ribbons === 0 && !a.after.done && a.after.hidden && Math.abs(a.after.x - a.x) < 1.5 && a.aheadPickup === 0, msg: `hopping through its spot (x ${a.after.x.toFixed(1)} of ${a.x}) for 4 s takes nothing (${a.after.ribbons} ribbons), it stays hidden and is not in the ahead list` },
+    { ok: a.total === 3 && a.gate === 'spiceRack', msg: `the level counts ${a.total} ribbons; r3 (the spice rack, needs Bobbin's gap after Level 2) is gated on '${a.gate}', a flag only a save with Level 2 cleared sets (test 99)` },
+    { ok: a.after.ribbons === 0 && !a.after.done && Math.abs(a.after.x - a.x) < 1.5 && a.aheadPickup === 0, msg: `hopping through its spot (x ${a.after.x.toFixed(1)} of ${a.x}) for 4 s takes nothing (${a.after.ribbons} ribbons) on a clean save, and it is not in the ahead list` },
     { ok: r.ok && b.cleared && b.ribbons === 2 && b.r1 && b.r2 && !b.r3 && b.total === 3, msg: `the recorded route clears with ${b.ribbons} of ${b.total} ribbons: cup ${b.r1}, tin ${b.r2}, spice rack ${b.r3}; ${b.cogs} cogs, ${b.hits} hits, ${b.restarts} restarts, ${b.t.toFixed(1)} s` },
     noErrors(errors),
   ]);
@@ -4347,6 +4347,32 @@ async function t98(browser) {
   return checkAll(items);
 }
 
+
+// 99. Level 1's spice-rack ribbon r3 (gate 'spiceRack'): with a clean save the run does not set the flag and standing on r3 takes nothing;
+// with Level 2 cleared in the save the run sets it at its start and standing on r3 takes it.
+async function t99(browser) {
+  const items = [];
+  for (const cleared of [false, true]) {
+    const { page, errors } = await newGame(browser, { start: false });
+    const r = await page.evaluate(([k, cleared]) => {
+      const lv = { 1: { cleared: true, bestCogs: 1, ribbons: [], bestTimeS: 5, hits: 0 } };
+      if (cleared) lv[2] = { cleared: true, bestCogs: 1, ribbons: [], bestTimeS: 5, hits: 0 };
+      localStorage.setItem(k, JSON.stringify({ version: 1, levels: lv, options: {} }));
+      BB.start(1, { testMode: true, save: true, startX: 547.6, startY: 0 });
+      BB.setInput({ left: false, right: false, down: false, up: false, jump: false, special: false, throwBtn: false, swap: false, pause: false, purr: false, axisX: 0 });
+      const r3 = BB.world().ents.find((e) => e.id === 'r3');
+      const out = { flag: !!BB.state().flags && !!BB.state().flags.spiceRack, hidden: !!(r3 && r3.hidden), total: BB.state().ribbonTotal };
+      for (let i = 0; i < 90; i++) { BB.setInput({ right: false, jump: i >= 2 && i < 40, left: false, down: false, up: false, special: false, throwBtn: false, swap: false, pause: false, purr: false, axisX: 0 }); BB.advance(1); }
+      const st = BB.state();
+      out.ribbons = st.ribbons; out.events = BB.events.filter((e) => e.type === 'ribbon').length; out.x = st.player.x;
+      return out;
+    }, [SAVE_KEY, cleared]);
+    items.push({ ok: cleared ? (r.ribbons === 1 && r.events === 1) : (r.ribbons === 0 && r.events === 0), msg: `${cleared ? 'Level 2 cleared in the save' : 'clean Level 1 save, Level 2 not cleared'}: ${r.total} ribbons in the level, jumping through r3 at x 548 (player ends at x ${r.x.toFixed(1)}) takes ${r.ribbons}` });
+    items.push(noErrors(errors));
+  }
+  return checkAll(items);
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -4435,6 +4461,7 @@ const TESTS = [
   { n: 96, name: "Level 1 cup ribbon r1 lies inside the drawn view and clear of the Cogs panel at 1280x600 and 844x390", run: t96 },
   { n: 97, name: "Act I whole-act chain: Level 1, Next, Level 2, Next, Level 3 and its cards, Continue to the menu; each clear step equals the level alone", run: t97 },
   { n: 98, name: "Act I whole-act chain: the save rows for Levels 1 to 3 equal each level alone, Level 4 is still soon, ?level=4&unlock=all shows the title", run: t98 },
+  { n: 99, name: "Level 1 spice-rack ribbon r3: untakeable on a clean save, takeable once Level 2 is cleared in the save", run: t99 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;
