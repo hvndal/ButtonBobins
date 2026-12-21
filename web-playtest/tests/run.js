@@ -1286,7 +1286,7 @@ async function t25(browser) {
   const raw = await storageOf(page);
   let parsed = null;
   try { parsed = JSON.parse(raw); } catch (e) { /* reported below */ }
-  rec(parsed !== null && parsed.version === 1 && Object.keys(parsed).sort().join() === 'levels,options,version', `localStorage ${SAVE_KEY} holds {version, levels, options}`);
+  rec(parsed !== null && parsed.version === 1 && Object.keys(parsed).sort().join() === 'levels,options,seen,version', `localStorage ${SAVE_KEY} holds {version, levels, options, seen}`);
   const row = parsed && parsed.levels && parsed.levels['1'];
   rec(!!row && Object.keys(row).sort().join() === 'bestCogs,bestTimeS,cleared,hits,ribbons', `level row has cleared, bestCogs, ribbons, bestTimeS, hits: ${JSON.stringify(row)}`);
   rec(!!row && row.cleared === true && row.bestCogs === got.res.cogs && row.hits === got.res.hits && row.bestTimeS === got.res.timeS
@@ -2522,6 +2522,9 @@ async function t57(browser) {
     out.strings = Object.keys(window.BB_STRINGS.en).filter((k) => /one_thumb|onethumb/i.test(k));
     out.bodyClass = document.body.className + ' ' + document.documentElement.className;
     BB.start(1, {});                                    // a real (not test) start with that save
+    // A real Level 1 start opens the opening and then the title card (tests 173 to 178): skip both before the run is tested.
+    const N = { left: false, right: false, down: false, up: false, jump: false, special: false, throwBtn: false, swap: false, pause: false, purr: false, axisX: 0 };
+    for (let k = 0; k < 2 && BB.state().card; k++) { BB.advance(Math.round(1.6 * window.__HZ)); BB.setInput(Object.assign({}, N, { jump: true })); BB.advance(1); BB.setInput(N); BB.advance(1); }
     BB.setInput({ right: true });
     BB.advance(window.__HZ);
     out.run = { vx: BB.state().player.vx, x: BB.state().player.x, screen: BB.state().screen };
@@ -7368,6 +7371,209 @@ async function t172(browser) {
   ]);
 }
 
+// ---------------------------------------------------------------------------------------------------------------------
+// The opening (design v3 Level 1 "Introduce", tuning.json "opening"): about 40 s of six painted beats over the frozen run, skippable with any
+// input after skipAfterS, saved as seen, then the title card with the Pocket pick. Test mode and every route replay bypass it (opts.opening opts in).
+const OPN = TUNING_JSON.opening;
+const OP_KEYS = ['opening.tiptoe', 'opening.dare', 'opening.shrink', 'opening.key', 'opening.hush', 'opening.steam', 'opening.skip_hint', 'card.shelf'];
+const OP_INIT = `(() => {
+  const NONE = { left: false, right: false, down: false, up: false, jump: false, special: false, throwBtn: false, swap: false, pause: false, purr: false, axisX: 0 };
+  window.__op = { NONE, set: (o) => BB.setInput(Object.assign({}, NONE, o || {})), evs: (t) => BB.events.filter((e) => e.type === t) };
+})();`;
+const OP_PAGE = (browser, o) => newGame(browser, { start: false, init: OP_INIT, ...(o || {}) });
+
+// 173. The opening is bypassed in test mode and opts in with opening:true; its length is 40 s over six beats.
+async function t173(browser) {
+  const { page, errors } = await OP_PAGE(browser);
+  const r = await page.evaluate(() => {
+    const out = {};
+    BB.start(1, { testMode: true }); BB.advance(2); out.plain = BB.state().card;
+    BB.start(1, { testMode: true, startX: 20 }); BB.advance(2); out.standing = BB.state().card;
+    BB.start(1, { testMode: true, opening: true }); BB.advance(2); out.op = BB.state().card; out.t0 = BB.state().t;
+    BB.advance(60); out.t1 = BB.state().t; out.later = BB.state().card;
+    BB.start(3, { testMode: true }); BB.advance(2); out.l3 = BB.state().card && BB.state().card.kind;
+    return out;
+  });
+  const sum = OPN.beatsS.reduce((a, b) => a + b, 0), HZn = HZ;
+  return checkAll([
+    { ok: r.plain === null && r.standing === null, msg: 'test mode and a staged start (startX) open no card at step 2: the routes and every older test run as before' },
+    { ok: r.op && r.op.kind === 'opening' && r.op.beat === 0, msg: `opts.opening:true opens the opening on beat 0 (card ${JSON.stringify(r.op && { kind: r.op.kind, beat: r.op.beat })})` },
+    { ok: Math.abs(r.op.lengthFrames - OPN.lengthS * HZn) <= 2 && Math.abs(sum - OPN.lengthS) < 1e-9, msg: `${r.op.lengthFrames} steps = ${(r.op.lengthFrames / HZn).toFixed(2)} s, tuning lengthS ${OPN.lengthS}, beatsS ${OPN.beatsS.join('+')} = ${sum}; six beats` },
+    { ok: OPN.beatsS.length === 6 && r.op.skipFrames === Math.round(OPN.skipAfterS * HZn), msg: `skipFrames ${r.op.skipFrames} = skipAfterS ${OPN.skipAfterS} s` },
+    { ok: r.t1 === r.t0 && r.later && r.later.kind === 'opening', msg: `the run is frozen under the opening (t ${r.t0} then ${r.t1})` },
+    { ok: r.l3 === 'title', msg: "Level 3's own title card is untouched (kind 'title' at step 2)" },
+    noErrors(errors),
+  ]);
+}
+
+// 174. Skip: a press before skipAfterS is ignored, one after ends it into the title card, the next press picks the Pocket; a tap works after 1 s only.
+async function t174(browser) {
+  const { page, errors } = await OP_PAGE(browser);
+  const r = await page.evaluate(({ HZ, MINF }) => {
+    const T = window.__op, out = {};
+    const go = (o) => BB.start(1, Object.assign({ testMode: true, opening: true }, o || {}));
+    go(); T.set(); BB.advance(10);
+    T.set({ jump: true }); BB.advance(1); T.set(); BB.advance(1);
+    out.early = BB.state().card;
+    T.set({ right: true, throwBtn: true }); BB.advance(30); T.set(); BB.advance(1);
+    out.earlyHeld = BB.state().card && BB.state().card.kind;
+    BB.advance(HZ);   // now past 1 s
+    out.stillOpen = BB.state().card && BB.state().card.kind;
+    T.set({ special: true }); BB.advance(1); T.set(); BB.advance(1);
+    const a = BB.state(); out.title = a.card && { kind: a.card.kind, options: a.card.options };
+    out.endEv = T.evs('opening-end').map((e) => e.data.skipped);
+    BB.advance(MINF + 2); T.set({ jump: true }); BB.advance(1); T.set(); BB.advance(2);
+    const b = BB.state(); out.after = { card: b.card, pocket: b.pocket };
+    const x0 = b.player.x; T.set({ right: true }); BB.advance(30); T.set(); out.moved = BB.state().player.x - x0;
+    // An early tap on the screen does nothing; a tap after the skip time ends it.
+    go(); T.set(); BB.advance(20);
+    out.tapStart = BB.state().card.kind;
+    return out;
+  }, { HZ, MINF: Math.round(TUNING_JSON.combat.crackle.cards.minPressS * HZ) });
+  const hintOf = async (steps) => {
+    await page.evaluate((n) => { BB.start(1, { testMode: true, opening: true }); window.__op.set(); BB.advance(n); }, steps);
+    await page.evaluate(() => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res))));
+    return page.evaluate(() => BB.state().layout.cardLabels.map((l) => l.key));
+  };
+  const hintEarly = await hintOf(30), hintLate = await hintOf(HZ + 10);
+  await page.evaluate(() => { BB.start(1, { testMode: true, opening: true }); window.__op.set(); BB.advance(20); });
+  await page.mouse.click(420, 200);
+  const early = await page.evaluate(() => { BB.advance(1); return BB.state().card.kind; });
+  const late = await page.evaluate((HZ) => { BB.advance(HZ + 5); return BB.state().card.kind; }, HZ);
+  await page.mouse.click(420, 200);
+  const tapped = await page.evaluate(() => { BB.advance(1); const c = BB.state().card; return c && c.kind; });
+  return checkAll([
+    { ok: r.early && r.early.kind === 'opening' && r.earlyHeld === 'opening' && r.stillOpen === 'opening', msg: `a press before ${OPN.skipAfterS} s is ignored: the opening stays up (even with several buttons held)` },
+    { ok: !hintEarly.includes('opening.skip_hint') && hintLate.includes('opening.skip_hint'), msg: `the skip hint appears only once a press counts (before: ${hintEarly.join(', ') || 'none'}; after: ${hintLate.join(', ')})` },
+    { ok: r.title && r.title.kind === 'title' && r.endEv.join() === 'true', msg: `Special after ${OPN.skipAfterS} s skips straight to the title card (opening-end skipped ${r.endEv.join()})` },
+    { ok: r.after.card === null && r.after.pocket === 'flick', msg: `the next press (after the card's minimum) picks the Pocket: card ${JSON.stringify(r.after.card)}, pocket ${r.after.pocket}` },
+    { ok: r.moved > 0.5, msg: `the sim runs once the pick is made (moved ${r.moved})` },
+    { ok: early === 'opening', msg: 'a tap on the screen before the skip time does nothing' },
+    { ok: late === 'opening' && tapped === 'title', msg: `a tap after ${OPN.skipAfterS} s skips (card ${tapped})` },
+    noErrors(errors),
+  ]);
+}
+
+// 175. Seen is saved: a skip or a full viewing writes seen.opening, a replay goes straight to the title card, an old save loads as not seen, a reset clears it.
+async function t175(browser) {
+  const { page, errors } = await OP_PAGE(browser);
+  const r = await page.evaluate(({ HZ, LEN }) => {
+    const T = window.__op, out = {};
+    const go = () => BB.start(1, { testMode: true, opening: true, save: true });
+    go(); out.fresh = BB.save.get().seen;
+    T.set(); BB.advance(5); out.mid = BB.save.get().seen.opening;
+    BB.advance(HZ); T.set({ jump: true }); BB.advance(1); T.set(); BB.advance(1);
+    out.skipped = BB.save.get().seen.opening; out.raw = localStorage.getItem('bb.save.v1');
+    go(); BB.advance(2); out.replay = BB.state().card && BB.state().card.kind;
+    localStorage.removeItem('bb.save.v1');
+    go(); out.fresh2 = BB.save.get().seen.opening; T.set(); BB.advance(LEN + 2);
+    out.full = { seen: BB.save.get().seen.opening, card: BB.state().card && BB.state().card.kind, skipped: T.evs('opening-end').slice(-1)[0].data.skipped };
+    BB.save.reset(); out.reset = BB.save.get().seen.opening;
+    localStorage.setItem('bb.save.v1', JSON.stringify({ version: 1, levels: {}, options: {} }));
+    go(); out.old = BB.save.get().seen.opening;
+    localStorage.setItem('bb.save.v1', JSON.stringify({ version: 1, levels: {}, options: {}, seen: { opening: 'yes' } }));
+    go(); out.junk = BB.save.get().seen.opening;
+    return out;
+  }, { HZ, LEN: Math.round(OPN.lengthS * HZ) });
+  const parsed = r.raw ? JSON.parse(r.raw) : null;
+  return checkAll([
+    { ok: r.fresh.opening === false && r.mid === false, msg: 'a fresh save has seen.opening false, and watching the first second does not mark it' },
+    { ok: r.skipped === true && parsed && parsed.version === 1 && parsed.seen && parsed.seen.opening === true, msg: 'a skip writes seen.opening true into the same v1 save (version stays 1)' },
+    { ok: r.replay === 'title', msg: `the next start goes straight to the title card (${r.replay})` },
+    { ok: r.fresh2 === false && r.full.seen === true && r.full.card === 'title' && r.full.skipped === false, msg: `a full viewing (${OPN.lengthS} s, no input) is saved too and ends on the title card (skipped ${r.full.skipped})` },
+    { ok: r.reset === false, msg: 'resetting the save clears seen.opening' },
+    { ok: r.old === false && r.junk === false, msg: 'an old save with no seen block, and one with a junk value, load as not seen' },
+    noErrors(errors),
+  ]);
+}
+
+// 176. The Pocket pick after the opening: a fresh live save offers only the flick, a cleared Level 1 adds the Pepper Mill; the pick is in BB.state().pocket and fires 'pocket'.
+async function t176(browser) {
+  const seed = JSON.stringify({ version: 1, levels: { 1: { cleared: true, bestCogs: 0, ribbons: [], bestTimeS: 60, hits: 0 } }, options: {}, seen: { opening: true } });
+  const fresh = await OP_PAGE(browser);
+  const a = await fresh.page.evaluate(({ HZ }) => {
+    BB.start(1, {}); BB.live(false); BB.advance(2);
+    const c0 = BB.state().card; const out = { first: c0 && c0.kind };
+    BB.advance(HZ); window.__op.set({ jump: true }); BB.advance(1); window.__op.set(); BB.advance(1);
+    const c1 = BB.state().card; out.title = c1 && { kind: c1.kind, options: c1.options };
+    return out;
+  }, { HZ });
+  const seeded = await OP_PAGE(browser, { init: OP_INIT + `;try{localStorage.setItem('${SAVE_KEY}', ${JSON.stringify(seed)});}catch(e){}` });
+  const b = await seeded.page.evaluate(({ HZ, MINF }) => {
+    const T = window.__op;
+    BB.start(1, {}); BB.live(false); BB.advance(2);
+    const s0 = BB.state(), out = { card: s0.card && { kind: s0.card.kind, options: s0.card.options, sel: s0.card.sel } };
+    T.set({ right: true }); BB.advance(1); T.set(); BB.advance(1);
+    BB.advance(MINF + 2); T.set({ jump: true }); BB.advance(1); T.set(); BB.advance(2);
+    const s1 = BB.state(); out.after = { card: s1.card, pocket: s1.pocket, gun: s1.gun && s1.gun.id, ev: T.evs('pocket').map((e) => e.data.id) };
+    return out;
+  }, { HZ, MINF: Math.round(TUNING_JSON.combat.crackle.cards.minPressS * HZ) });
+  return checkAll([
+    { ok: a.first === 'opening' && a.title && a.title.kind === 'title' && a.title.options.join() === 'flick', msg: `a fresh live save: the opening, then a title card offering only ${a.title && a.title.options.join()}` },
+    { ok: b.card && b.card.kind === 'title' && b.card.options.join() === 'flick,pepper' && b.card.sel === 0, msg: `a seen opening and Level 1 cleared: straight to the title card with ${b.card && b.card.options.join()}` },
+    { ok: b.after.card === null && b.after.pocket === 'pepper' && b.after.gun === 'pepper' && b.after.ev.join() === 'pepper', msg: `Right then a press picks the Pepper Mill: pocket ${b.after.pocket}, gun ${b.after.gun}, event ${b.after.ev.join()}` },
+    noErrors(fresh.errors), noErrors(seeded.errors),
+  ]);
+}
+
+// 177. Reduce flashing: the iris that opens the first card is replaced by a plain fade; no pulses; the lettering band does not bump.
+async function t177(browser) {
+  const { page, errors } = await OP_PAGE(browser);
+  const raf = (n) => page.evaluate((k) => new Promise((res) => { let i = 0; const f = () => (++i >= k ? res() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
+  const run = async (reduce) => {
+    await page.evaluate((rf) => { BB.options({ reduceFlashing: rf }); BB.start(1, { testMode: true, opening: true }); BB.options({ reduceFlashing: rf }); BB.advance(8); }, reduce);
+    await raf(2);
+    return page.evaluate(() => { const s = BB.state(); return { tr: s.card && s.card.transition, draws: s.layout.draws.filter((d) => d.startsWith('opening:')) }; });
+  };
+  const off = await run(false), on = await run(true);
+  await page.evaluate((FADE) => { BB.advance(FADE + 10); }, Math.round(OPN.fadeS * HZ));
+  await raf(2);
+  const later = await page.evaluate(() => BB.state().layout.draws.filter((d) => d === 'opening:fade' || d === 'opening:iris'));
+  return checkAll([
+    { ok: off.tr === 'iris' && off.draws.includes('opening:iris') && !off.draws.includes('opening:fade'), msg: `default: transition ${off.tr}, drawn ${off.draws.join(', ')}` },
+    { ok: on.tr === 'fade' && on.draws.includes('opening:fade') && !on.draws.includes('opening:iris'), msg: `Reduce flashing: transition ${on.tr}, drawn ${on.draws.join(', ')} (no iris)` },
+    { ok: later.length === 0, msg: `the fade or iris is only drawn on the first ${OPN.irisInS} s (later: ${later.join(', ') || 'none'})` },
+    { ok: Math.round(OPN.fadeS * HZ) === Math.round(OPN.irisInS * HZ), msg: `the fade runs as long as the iris (${OPN.fadeS} s)` },
+    noErrors(errors),
+  ]);
+}
+
+// 178. Strings: the 8 opening keys exist in 7 languages (English translated, the rest awaiting review), strings.js matches, and the captions fit at 844 px.
+async function t178(browser) {
+  const cat = JSON.parse(fs.readFileSync(path.resolve(PLAYTEST_DIR, '..', 'localization', 'Localizable.xcstrings'), 'utf8'));
+  const langs = ['en', 'ja', 'ko', 'de', 'fr', 'es', 'pt-BR'];
+  const vm = require('vm'); const sb = { window: {} }; vm.createContext(sb);
+  vm.runInContext(fs.readFileSync(path.resolve(PLAYTEST_DIR, 'strings.js'), 'utf8'), sb);
+  const problems = [];
+  for (const k of OP_KEYS) {
+    const e = cat.strings[k];
+    if (!e) { problems.push(`${k} missing`); continue; }
+    for (const l of langs) {
+      const u = e.localizations && e.localizations[l] && e.localizations[l].stringUnit;
+      if (!u || !u.value || !u.value.trim()) problems.push(`${k} ${l}: empty`);
+      else if (l === 'en' && u.state !== 'translated') problems.push(`${k} en: state ${u.state}`);
+      else if (l !== 'en' && u.state !== 'needs_review' && u.state !== 'translated') problems.push(`${k} ${l}: state ${u.state}`);
+      else if (sb.window.BB_STRINGS[l][k] !== u.value) problems.push(`${k} ${l}: strings.js differs from the catalog`);
+    }
+    if (!e.comment) problems.push(`${k}: no context comment`);
+  }
+  const { page, errors } = await OP_PAGE(browser);
+  const px = {};
+  await page.evaluate(() => { BB.start(1, { testMode: true, opening: true }); window.__op.set(); BB.advance(2); });
+  for (let b = 0; b < OPN.beatsS.length; b++) {
+    await page.evaluate(() => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res))));
+    const lab = await page.evaluate(() => BB.state().layout.cardLabels.find((q) => q.key.indexOf('opening.') === 0 && q.key !== 'opening.skip_hint') || null);
+    if (lab) px[lab.key] = { px: lab.px, w: lab.w };
+    await page.evaluate((n) => { BB.advance(n); }, Math.round(OPN.beatsS[b] * HZ));
+  }
+  const worst = Object.values(px).reduce((m, v) => Math.min(m, v.px), 99);
+  return checkAll([
+    { ok: problems.length === 0, msg: problems.length ? problems.slice(0, 5).join(' | ') : `${OP_KEYS.length} keys x 7 languages present with comments, English translated, strings.js matches the catalog` },
+    { ok: Object.keys(px).length >= 5 && worst >= 12, msg: `the English captions fit at 844 px, smallest ${worst} px over ${Object.keys(px).length} beats` },
+    noErrors(errors),
+  ]);
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -7530,6 +7736,12 @@ const TESTS = [
   { n: 170, name: 'Collision box: the hurt box is 70 percent wide and 85 percent tall from the feet; a graze that used to land misses, a clear hit and a foot-level hazard still land, pickup reach is unchanged', run: t170 },
   { n: 171, name: "Night-light cadence: five lights, every gap on the route 45 to 75 s (bot clock), none inside a room, the pit, a hazard or the arena, a death replays from the earlier light", run: t171 },
   { n: 172, name: "Old Sack: the flick-only kill takes at least 34 s (flickMult 20/28 on him), a flick hit deals 4 x flickMult, a Mill pellet 2.4 x 1.25 x 0.5556, and the Mill is the faster way", run: t172 },
+  { n: 173, name: 'Opening: bypassed in test mode and staged starts, opts.opening opts in, 40 s over six beats, the run is frozen, Level 3 title card untouched', run: t173 },
+  { n: 174, name: 'Opening: a press before 1 s is ignored, one after skips to the title card, the next press picks the Pocket, a tap works after 1 s only', run: t174 },
+  { n: 175, name: 'Opening: skip or full viewing is saved as seen (save v1), a replay goes straight to the title card, old and junk saves load as not seen', run: t175 },
+  { n: 176, name: 'Opening: the Pocket pick offers the flick on a fresh live save and adds the Pepper Mill after Level 1; the pick fires pocket', run: t176 },
+  { n: 177, name: 'Opening: Reduce flashing swaps the iris for a plain fade', run: t177 },
+  { n: 178, name: 'Opening: 8 new strings in 7 languages, strings.js matches, English captions fit at 844 px', run: t178 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83, 122, 123, 129].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;

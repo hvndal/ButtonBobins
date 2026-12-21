@@ -1415,6 +1415,10 @@
     // A Stage never chases or creeps (design v3 "Hush rules"). Level 1 teaches move, jump, flick, pounce, carry.
     hush: { chase: false, creep: false },
     moves: { headbutt: true, purr: true },
+    // The opening (design v3 Level 1 "The opening") and the title card after it, live play only (game.js buildRun): the title card's two lines are the
+    // level name (small) and the short title, which letters itself.
+    opening: true,
+    titleKeys: { num: 'level.1', name: 'card.shelf', letter: true },
     // The refill sleeper: night-light idx to gun id (game.js checkpoint). Old Sack's light refills the Pepper Mill, once a run, if the pair ever held it.
     refillAt: { 4: 'pepper' },
     onGunWake: function (id, E) { if (id === 'pepper') E.setFlag('mill', true); },   // the pair has the Mill: the lock-rooms top it up (LR.refillMill)

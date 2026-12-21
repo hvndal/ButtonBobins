@@ -922,5 +922,53 @@
     "en": "Jump while over the coral crust to pounce on it.",
     "context": "Touch chalk hint at the first sugar bowl: jump while over the coral crust to pounce on it (the touch layer has no stick push in the air). Chalk hint on Level 1, shown for 2 s once per run on touch only (keyboard and controller have tutorial.keys_pounce). Warm, short, plain style.",
     "max_chars": 90
+  },
+  {
+    "key": "opening.tiptoe",
+    "en": "Tiptoe, tiptoe. Mother is fast asleep.",
+    "context": "Opening cutscene caption, beat 1 (about 40 s skippable story at the start of Level 1, shown over the picture): the kittens tiptoe past their sleeping mother cat. Calm, a little hushed, one short sentence; \"Mother\" is what the kittens call her (same word as cut.stripe). Max 56 characters.",
+    "max_chars": 56
+  },
+  {
+    "key": "opening.dare",
+    "en": "Button dares Old Tock. Bobbin tags along.",
+    "context": "Opening cutscene caption, beat 2: Button dares the grandfather clock Old Tock (use the name from char.tock) and his little brother Bobbin tags along. Playful, a comic dare, not a fight. Max 56 characters.",
+    "max_chars": 56
+  },
+  {
+    "key": "opening.shrink",
+    "en": "Twelve licks of cream. Pop, pop, pop!",
+    "context": "Opening cutscene caption, beat 3: the brothers lick the cream jug twelve times and shrink to thimble size in three pops while the jug grows into a white cliff. Sound words for the pops: use your language's cartoon pop. Playful, short. Max 56 characters.",
+    "max_chars": 56
+  },
+  {
+    "key": "opening.key",
+    "en": "The teapot blinks. The Count bows with the key.",
+    "context": "Opening cutscene caption, beat 4: the shelf teapot opens one eye and Count Cobweb, hanging on a thread past the attic window, bows to the kittens holding the key (the Count is char.cobweb; he is a friend here). Wry, warm. Max 56 characters.",
+    "max_chars": 56
+  },
+  {
+    "key": "opening.hush",
+    "en": "The Hush curls under the door, toward Mother.",
+    "context": "Opening cutscene caption, beat 5: the first grey wisp of the Hush (char.hush: keep the glossary word) curls under the door toward the basket where Mother sleeps. A little ominous, calm, no horror. Max 56 characters.",
+    "max_chars": 56
+  },
+  {
+    "key": "opening.steam",
+    "en": "Mrs. Brewster puffs a steam key. Up!",
+    "context": "Opening cutscene caption, beat 6: Mrs. Brewster the teapot (char.brewster) puffs a steam key and points up, the way the kittens must go. Warm, encouraging, ends the opening. Max 56 characters.",
+    "max_chars": 56
+  },
+  {
+    "key": "opening.skip_hint",
+    "en": "Tap to skip",
+    "context": "Small hint in the corner of the opening cutscene, shown once skipping is allowed. Same wording style as title.press_to_start (it says Tap). Max 22 characters.",
+    "max_chars": 22
+  },
+  {
+    "key": "card.shelf",
+    "en": "Button & Bobbin in Up the Shelves",
+    "context": "Level 1 title card in the style of a 1930s cartoon short: \"[Characters] in [Short title]\" (same format as card.crackle). Keep the format; make the short title a pun or a catchy phrase about climbing the shelves that works in your language. Max 44 characters.",
+    "max_chars": 44
   }
 ]

@@ -197,6 +197,23 @@ window.BB_TUNING = Object.freeze({
    "note": "PLAYTEST, not v3 (the spec has no Climb camera). A Climb level file sets camera:{climb:true}. The frame is fixed 50/50 across (wall-jumps would swing a leading pan) and follows the feet up and down: it moves only when the feet leave the band from feetFrac to feetMaxFrac of the view height above the frame bottom, and never goes below the floor line. Falling drips from above get warning because the feet sit low in frame."
   }
  },
+ "opening": {
+  "lengthS": 40,
+  "beatsS": [
+   7,
+   6,
+   9,
+   6,
+   5,
+   7
+  ],
+  "skipAfterS": 1.0,
+  "irisInS": 0.4,
+  "fadeS": 0.4,
+  "letterS": 1.2,
+  "cutDipS": 0.12,
+  "note": "Design v3 Level 1 'The opening (about 40 s on first play, skippable)': six beats, tiptoe past Mother, the dare, the cream-jug shrink (twelve licks, three squash-and-pops), the teapot's eye and the Count's bow, the first Hush wisp, Mrs. Brewster's steam key. lengthS 40 is the design's figure; the split beatsS (7, 6, 9, 6, 5, 7, summing to lengthS) is PLAYTEST. skipAfterS 1.0: any input skips once the opening has been up that long (a press earlier is ignored); a full viewing or a skip is saved (save.js seen.opening) and a replay goes straight to the title card. irisInS 0.4 matches the iris close of design v3 'Transitions' (400 ms), here the iris OPENS on the pair at the start of the first card; Reduce flashing swaps it for a black fade of fadeS (PLAYTEST, same length). letterS 1.2 is the title card lettering time, from design v3 ('Title cards letter themselves over 1.2 s with a band hit; a press skips'). cutDipS 0.12 (PLAYTEST) is the dip to ink at each beat cut; not drawn under Reduce flashing. Test mode and every route replay bypass the opening (BB.start opts.opening true opts in)."
+ },
  "scaleMoment": {
   "holdS": 2.0,
   "easeS": 0.5,

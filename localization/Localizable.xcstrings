@@ -9409,6 +9409,390 @@
         }
       }
     },
+    "opening.tiptoe": {
+      "comment": "Opening cutscene caption, beat 1 (about 40 s skippable story at the start of Level 1, shown over the picture): the kittens tiptoe past their sleeping mother cat. Calm, a little hushed, one short sentence; \"Mother\" is what the kittens call her (same word as cut.stripe). Max 56 characters.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiptoe, tiptoe. Mother is fast asleep."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "そーっと、そーっと。おかあさんはぐっすり。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "살금살금. 엄마는 쿨쿨 잠들었어요."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Auf Zehenspitzen. Mutter schläft tief und fest."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "À pas de velours. Maman dort profondément."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "De puntillas. Mamá duerme a pierna suelta."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Na ponta dos pés. A Mamãe dorme profundamente."
+          }
+        }
+      }
+    },
+    "opening.dare": {
+      "comment": "Opening cutscene caption, beat 2: Button dares the grandfather clock Old Tock (use the name from char.tock) and his little brother Bobbin tags along. Playful, a comic dare, not a fight. Max 56 characters.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Button dares Old Tock. Bobbin tags along."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ボタンはチクタクじいさんに度胸だめし。ボビンもついていく。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "버튼이 똑딱 할아버지에게 도전! 보빈도 따라가요."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Button trotzt Opa Tack. Bobbin folgt ihm."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Button défie Père Tac. Bobbin le suit."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Button reta a Abuelo Tac. Bobbin lo sigue."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Button desafia o Velho Taque. Bobbin vai atrás."
+          }
+        }
+      }
+    },
+    "opening.shrink": {
+      "comment": "Opening cutscene caption, beat 3: the brothers lick the cream jug twelve times and shrink to thimble size in three pops while the jug grows into a white cliff. Sound words for the pops: use your language's cartoon pop. Playful, short. Max 56 characters.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twelve licks of cream. Pop, pop, pop!"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "クリームを12回ぺろり。ポン、ポン、ポン！"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "크림을 열두 번 할짝. 퐁, 퐁, 퐁!"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Zwölf Schlecker Sahne. Plopp, plopp, plopp!"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Douze coups de langue. Pop, pop, pop !"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Doce lametones de nata. ¡Pop, pop, pop!"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Doze lambidas de creme. Pof, pof, pof!"
+          }
+        }
+      }
+    },
+    "opening.key": {
+      "comment": "Opening cutscene caption, beat 4: the shelf teapot opens one eye and Count Cobweb, hanging on a thread past the attic window, bows to the kittens holding the key (the Count is char.cobweb; he is a friend here). Wry, warm. Max 56 characters.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The teapot blinks. The Count bows with the key."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ポットがまばたき。クモノス伯爵が鍵を手におじぎ。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "주전자가 눈을 깜빡. 거미줄 백작이 열쇠로 인사해요."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Die Kanne blinzelt. Der Graf zeigt den Schlüssel."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "La théière cligne. Le Comte salue, clé en main."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "La tetera parpadea. El Conde saluda con la llave."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "O bule pisca. O Conde faz uma mesura com a chave."
+          }
+        }
+      }
+    },
+    "opening.hush": {
+      "comment": "Opening cutscene caption, beat 5: the first grey wisp of the Hush (char.hush: keep the glossary word) curls under the door toward the basket where Mother sleeps. A little ominous, calm, no horror. Max 56 characters.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Hush curls under the door, toward Mother."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "シジマがドアの下から、おかあさんのほうへ忍び寄る。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "고요가 문 밑으로 엄마 쪽을 향해 스르르 번져요."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Die Stille kriecht unter der Tür zu Mutter."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "La Sourdine glisse sous la porte, vers Maman."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "El Silencio se cuela bajo la puerta, hacia Mamá."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "O Psiu se arrasta sob a porta, rumo à Mamãe."
+          }
+        }
+      }
+    },
+    "opening.steam": {
+      "comment": "Opening cutscene caption, beat 6: Mrs. Brewster the teapot (char.brewster) puffs a steam key and points up, the way the kittens must go. Warm, encouraging, ends the opening. Max 56 characters.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mrs. Brewster puffs a steam key. Up!"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ポットおばさんが湯気の鍵をぷかり。上へ！"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "보글 할머니가 김으로 열쇠를 후~ 위로!"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Frau Brühmann dampft einen Schlüssel. Hinauf!"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Mamie Théière fait une clé de vapeur. En haut !"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Doña Tetera sopla una llave de vapor. ¡Arriba!"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dona Bulinha sopra uma chave de vapor. Para cima!"
+          }
+        }
+      }
+    },
+    "opening.skip_hint": {
+      "comment": "Small hint in the corner of the opening cutscene, shown once skipping is allowed. Same wording style as title.press_to_start (it says Tap). Max 22 characters.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap to skip"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "タップでスキップ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "탭하여 건너뛰기"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Zum Überspringen tippen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Touche pour passer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Toca para saltar"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Toque para pular"
+          }
+        }
+      }
+    },
+    "card.shelf": {
+      "comment": "Level 1 title card in the style of a 1930s cartoon short: \"[Characters] in [Short title]\" (same format as card.crackle). Keep the format; make the short title a pun or a catchy phrase about climbing the shelves that works in your language. Max 44 characters.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Button & Bobbin in Up the Shelves"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ボタンとボビンの棚のぼり大冒険"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "버튼과 보빈의 선반 오르기 대모험"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Button & Bobbin in Regal-Rallye"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Button & Bobbin dans Haut les étagères"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Button y Bobbin en De repisa en repisa"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Button & Bobbin em Prateleira Acima"
+          }
+        }
+      }
+    },
     "gun.flick": {
       "comment": "Name of the starting finger-flick shot, shown as a Pocket choice on a title card. Endless, always available. Noun. Max 16 characters.",
       "extractionState": "manual",

@@ -237,6 +237,12 @@ Threats: Dust Bunnies (a wheeze when they wake), Moth Ushers (a whirr as they sw
 
 Music: M2 "Kitchen Foxtrot" (`assets/music/act-i-kitchen-foxtrot.mp3`) loops for the level. The Hush chase may swap to the Hush ambient loop. J1 plays on level clear. J2 plays on restart. Tempo 112 BPM swing, from `beat.bpmByLevel["1"]`. The beat clock is the sim clock (`60 / bpm` s per beat, so 60/112 for Level 1), started when the level starts. Music sync is approximate on the web. The track, boss cue and bpm for every level come from that level's row in `levels-meta.js` and `tuning.json`; the engine holds no Level 1 constant for them.
 
+### The opening (design v3 "Level 1" Introduce; `opening.js`, `game.js` kind `opening`)
+- A card of kind `opening` over the frozen run: six beats (tiptoe past Mother 7 s, the dare 6, the cream-jug shrink 9, the teapot's eye and the Count's bow 6, the first Hush wisp 5, Mrs. Brewster's steam key 7; `opening.beatsS` in tuning, split PLAYTEST, total `lengthS` 40). Pictures are placeholder inked art in code plus the real kitten sprites; one caption per beat (`opening.tiptoe` to `opening.steam`, fitted with `fitFontPx`, never wrapped). The sim does not run under it.
+- Skip: any press or a tap on the screen once `skipAfterS` (1.0) has passed; earlier input is ignored. A skip or a full viewing sets `seen.opening` in the v1 save (no version bump); a replay opens straight on the title card. `?reset=1` and `BB.save.reset()` clear it. "Tap to skip" (`opening.skip_hint`) shows at the top centre once a press counts.
+- Then the title card (`level.1` plus `card.shelf`, set by `titleKeys` in `level1.js`; Level 3 keeps its own keys): the name letters itself over `letterS` 1.2 s with a band hit, then the Pocket pick (flick, plus the Pepper Mill once Level 1 is cleared, plus the Crossbow once Level 2 is). The first card of a run opens with an iris centred on the pair (`irisInS` 0.4); Reduce flashing swaps it for a black fade of `fadeS`, drops the cut dips, pulses and the lettering bump.
+- Test mode, a staged start (`startX`) and every route replay bypass it, so routes 1 to 3 are unchanged; `BB.start(1, {testMode: true, opening: true})` opts in. State: `BB.state().card` has `beat`, `beatU`, `lengthFrames`, `skipFrames`, `transition`. Tests 173 to 178.
+
 ### Level 1 finale (V3c, design v3 "Level 1" beats 3 and 4)
 
 The Twist is now the teacup alone and the teapot is its own section before the Old Sack. The layout stays in `level1.js` (x and y in KL); every number the finale needs is in the `level1` block of `tuning/tuning.json`, marked PLAYTEST. Seven night-lights now (idx 0 to 6): the new idx 4 sits at x 341.5 on the first spout (height 0.8, past the tea pit; it was at 338.6 on the floor before the pit existed), and the old idx 4 and 5 are idx 5 (x 430) and 6 (x 490). Every section start has a night-light (18, 150, 240, 330, 341.5, 430, 490). The renumbering is safe: checkpoint indices are scoped to the run, never saved. `LEVEL_KL` was 560 and is now 540 (the tail after the last night-light was trimmed to pay for the lock-rooms, see Lock-rooms below).
@@ -344,7 +350,7 @@ Design v3 Pepper Mill: "Moth Ushers sneeze out of their arc." A Sneeze Cloud (EX
 
 None is hidden by a test. These are design v3 words the build does not carry yet; each is an owner decision unless noted.
 
-- **Opening.** The roughly 40 s skippable opening, the title card with its iris and the Pocket pick on Level 1 (a title card stands in for the film).
+- **Opening art.** The opening is built (see Level 1 "The opening"); its pictures are drawn in code as placeholders (mother cat, cream jug, teapot eye, Count Cobweb, Mrs. Brewster have no painted art yet), and the beat timings are PLAYTEST. Needs painted art and an owner pass on the six captions in ja, ko, de, fr, es and pt-BR (state needs_review).
 - **8-way aim: what is left.** Built (see Controls, "8-way aim and the aim-lock"). Open: the art has no pose for a backward or straight-up aim (only the inked aim tick and the muzzle move); co-op player 2's aim; the design's LT is a Plant that stands the pair still (the lock here keeps the facing while moving, as the task asked); the diagonal is 55 degrees, not 45 (PLAYTEST, routes 1 and 2 shoot moths on it).
 - **The 20 s bunnies rule is tied to position** (the wave waits for the Mill in hand and the pair near); it could run on time alone.
 - **Spice-rack ribbon r3** opens from the save once Level 2 is cleared; a first play cannot take it. The route runs on a clean save.
@@ -787,7 +793,7 @@ Level 2 tests (V3a, 65 to 71; 60 run in all): 65 Crossbow (jar pickup, 12 damage
 - Art is cut from the reference sheets, not the M3 texture atlases.
 - Two interim pieces, to replace with painted art: the bowls (`bowl.png`, `bowl_cracked.png`) are procedural flat colour with ink, and Bobbin's dazed pose (`bobbin_dazed.png`) is built from his leap pose.
 - Kittens have no painted pose for every state. The partner-behind rule (see Colour and art rules) covers the gaps.
-- The 30 s opening film is replaced by a title card.
+- The opening is a code-drawn, captioned sequence of six beats (about 40 s) standing in for a painted film; see Level 1 "The opening".
 - Camera zoom is fixed at 5.832 KL tall (height-locked). No zoom-out states.
 - Only Level 1 is built. Levels 2 to 15 appear on the level select as "coming soon". `level2.js` and `level3.js` are empty stubs.
 - Time on the results card is sim time, not wall time.

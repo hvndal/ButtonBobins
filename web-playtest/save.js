@@ -32,7 +32,8 @@
     return (m && m.levels && m.levels.length) || 15;
   }
 
-  function defaults() { return { version: VERSION, levels: {}, options: {} }; }
+  // seen: one-off story beats the player has watched ({opening: bool}); it lives in the same object, no version bump, so an old save without it loads as not seen.
+  function defaults() { return { version: VERSION, levels: {}, options: {}, seen: { opening: false } }; }
 
   function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
   function cleanCount(v) { return (typeof v === 'number' && isFinite(v) && v >= 0) ? Math.floor(v) : 0; }
@@ -80,6 +81,7 @@
       }
     }
     d.options = cleanOptions(raw.options);
+    d.seen = { opening: isObj(raw.seen) && raw.seen.opening === true };
     return d;
   }
 
@@ -91,6 +93,9 @@
   function copy(save) { return JSON.parse(JSON.stringify(save)); }
 
   function row(save, n) { return save.levels[String(n)] || null; }
+
+  function isSeen(save, what) { return !!(save && isObj(save.seen) && save.seen[what] === true); }
+  function markSeen(save, what) { if (!isObj(save.seen)) save.seen = { opening: false }; if (what === 'opening') save.seen.opening = true; }
 
   function isCleared(save, n) { var r = row(save, n); return !!(r && r.cleared); }
 
@@ -159,6 +164,6 @@
   window.BB_SAVE = {
     KEY: KEY, VERSION: VERSION,
     defaults: defaults, sanitize: sanitize, parse: parse, copy: copy,
-    row: row, isCleared: isCleared, isUnlocked: isUnlocked, recordClear: recordClear, open: open
+    row: row, isSeen: isSeen, markSeen: markSeen, isCleared: isCleared, isUnlocked: isUnlocked, recordClear: recordClear, open: open
   };
 })();

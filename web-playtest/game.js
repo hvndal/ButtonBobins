@@ -710,7 +710,16 @@
     dom.captionText = null;
     acc = 0;
     playTrack(S.music.main, true);
-    if (S.L.titleCard && !(testMode && opts && isFinite(opts.startX))) openCard('title');   // a test standing part-way along skips it
+    // Level 1's opening (design v3 "The opening") and its title card with the Pocket pick. Live play only: test mode and every route replay start
+    // with no card (a replay's recorded steps begin at step 0), unless a test opts in with BB.start(1, {testMode: true, opening: true}). Seen once,
+    // a replay goes straight to the title card (a retry too). Level 3 keeps its own title card, in test mode as before.
+    var standing = testMode && opts && isFinite(opts.startX);   // a test standing part-way along skips every card
+    if (S.L.opening) {
+      if ((!testMode || (opts && opts.opening === true)) && !standing) {
+        if (BB_SAVE.isSeen(SV.data, 'opening')) openCard({ kind: 'title', first: true });
+        else { S.cardQueue.push('title'); openCard({ kind: 'opening', first: true }); }
+      }
+    } else if (S.L.titleCard && !standing) openCard('title');
   }
 
   // The clear: ribbon ids come from the ribbons that are done in the entity list right now, so a ribbon lost to a
@@ -1980,6 +1989,31 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   var CRK = TU.combat.crackle;
   var CARD_FREED_F = Math.round(CRK.cards.freedS * FPS), CARD_CUT_F = Math.round(CRK.cards.cutS * FPS), CARD_MIN_F = Math.round(CRK.cards.minPressS * FPS);
   var CAM_LOCK_BLEND = DT / CRK.camLockEaseS;
+  // The opening (design v3 Level 1, tuning.json "opening"): kind 'opening' is a self-ending card of six painted beats (opening.js) over the frozen
+  // run. Any press (or a tap on the screen) after OP_SKIP_F steps skips it; it ends itself after OP_LEN_F. Either way it is saved as seen.
+  var OP = TU.opening;
+  var OP_BEAT_F = OP.beatsS.map(function (x) { return Math.round(x * FPS); });
+  var OP_LEN_F = OP_BEAT_F.reduce(function (a, b) { return a + b; }, 0);
+  var OP_SKIP_F = Math.round(OP.skipAfterS * FPS), OP_IRIS_F = Math.round(OP.irisInS * FPS), OP_FADE_F = Math.round(OP.fadeS * FPS);
+  var OP_LETTER_F = Math.round(OP.letterS * FPS), OP_DIP_F = Math.round(OP.cutDipS * FPS);
+  var OP_CAP_W = 0.62;   // the caption's widest share of the screen: clear of the touch buttons on the right
+  var OP_KEYS = ['opening.tiptoe', 'opening.dare', 'opening.shrink', 'opening.key', 'opening.hush', 'opening.steam'];
+  function openingBeat(f) {
+    var i = 0, a = 0;
+    while (i < OP_BEAT_F.length - 1 && f >= a + OP_BEAT_F[i]) { a += OP_BEAT_F[i]; i++; }
+    return { i: i, start: a, u: Math.min(1, (f - a) / OP_BEAT_F[i]) };
+  }
+  // Sounds on the beats: Old Tock's chime on the dare, a pop with each squash-and-pop, a chirp for Mrs. Brewster.
+  function openingCues(c, b) {
+    if (b.i !== c.beat) { c.beat = b.i; if (b.i === 1) playSfx('old-tock-chime'); else if (b.i === 5) playSfx('bobbin-happy-chirp'); }
+    if (b.i === 2) { var pp = window.BB_OPENING.POPS; while (c.pops < pp.length && b.u >= pp[c.pops]) { playSfx('enemy-pop'); c.pops++; } }
+  }
+  // Seen once, either way (a full viewing or a skip): the save keeps it so a replay skips at once.
+  function finishOpening(skipped) {
+    BB_SAVE.markSeen(SV.data, 'opening');
+    SV.commit();
+    ev('opening-end', { skipped: !!skipped, f: S.card ? S.card.f : 0 });
+  }
   // The scale moment (design v3 Rule 3): a card of kind 'scale' lasts holdS, ends itself and draws no panel. The camera pulls back
   // (view.zoom 1 to zoomFar) over easeS, holds, and comes back over easeS. Reduce shake: no ease, the pulled-back view is a cut.
   var SCALE = TU.scaleMoment;
@@ -2004,7 +2038,9 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     if (!S) return;
     var kind = typeof spec === 'string' ? spec : spec.kind;
     clearFreeze();
-    S.card = { kind: kind, f: 0, sel: 0, opts: kind === 'title' ? pocketOptions() : null, who: typeof spec === 'string' ? null : (spec.who || null), pic: typeof spec === 'string' ? null : (spec.pic || null) };
+    S.card = { kind: kind, f: 0, sel: 0, opts: kind === 'title' ? pocketOptions() : null, who: typeof spec === 'string' ? null : (spec.who || null), pic: typeof spec === 'string' ? null : (spec.pic || null),
+      first: typeof spec !== 'string' && !!spec.first,   // the first card of a run: the iris (or the fade) opens it
+      beat: -1, pops: 0, tap: false, band: false };
     if (kind === 'scale') view.zoom = scaleZoom(0);
     ev('card', { kind: kind });
     if (kind === 'sneeze') playSfx('sneeze-cloud');
@@ -2027,7 +2063,14 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     var ok = (pressed & (M_JUMP | M_THROW | M_SPECIAL)) !== 0 && c.f >= CARD_MIN_F;
     if (c.kind === 'scale') {
       if (c.f >= SCALE_F) endCard(); else view.zoom = scaleZoom(c.f);
+    } else if (c.kind === 'opening') {
+      openingCues(c, openingBeat(c.f));
+      var anyIn = pressed !== 0 || c.tap;   // any input: a key, a button, a stick push or a tap on the screen
+      c.tap = false;
+      if (anyIn && c.f >= OP_SKIP_F) { finishOpening(true); endCard(); }
+      else if (c.f >= OP_LEN_F) { finishOpening(false); endCard(); }
     } else if (c.kind === 'title') {
+      if (c.f === OP_LETTER_F && S.L.titleKeys && S.L.titleKeys.letter) { c.band = true; playSfx('button-triumph'); }   // the band hit as the lettering lands
       if (pressed & M_LEFT) c.sel = (c.sel + c.opts.length - 1) % c.opts.length;
       if (pressed & M_RIGHT) c.sel = (c.sel + 1) % c.opts.length;
       if (ok) {
@@ -2221,6 +2264,12 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     return out;
   }
 
+  function cardCopy(c) {
+    var r = { kind: c.kind, frame: c.f, sel: c.sel, options: c.opts ? c.opts.slice() : null, who: c.who, pic: c.pic };
+    if (c.kind === 'opening') { var b = openingBeat(c.f); r.beat = b.i; r.beatU = round3(b.u); r.lengthFrames = OP_LEN_F; r.skipFrames = OP_SKIP_F; }
+    if (c.first) r.transition = O.reduceFlashing ? 'fade' : 'iris';   // how the card opens: the iris on the pair, or under Reduce flashing a fade
+    return r;
+  }
   function stateObj() {
     var inp = { left: !!(IN.mask & M_LEFT), right: !!(IN.mask & M_RIGHT), up: !!(IN.mask & M_UP), down: !!(IN.mask & M_DOWN),
       jump: !!(IN.mask & M_JUMP), special: !!(IN.mask & M_SPECIAL), throwBtn: !!(IN.mask & M_THROW), swap: !!(IN.mask & M_SWAP),
@@ -2283,7 +2332,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       ahead: aheadList(),
       input: inp,
       cleared: S.cleared,
-      card: S.card ? { kind: S.card.kind, frame: S.card.f, sel: S.card.sel, options: S.card.opts ? S.card.opts.slice() : null, who: S.card.who, pic: S.card.pic } : null,
+      card: S.card ? cardCopy(S.card) : null,
       expose: cloneObj(S.expose),
       layout: layoutCopy(),
       pocket: S.pocket,
@@ -3493,7 +3542,9 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     var cx = W / 2, y = H * 0.2;
     g.strokeStyle = '#1c1a2b';
     LAY.cardLabels.length = 0;
-    if (c.kind === 'cut') {
+    if (c.kind === 'opening') {
+      drawOpening(c, W, H, big, mid);
+    } else if (c.kind === 'cut') {
       // A grey stripe creeping along a tail: the Hush, so grey is allowed here (placeholder card).
       var run = Math.min(1, c.f / Math.max(1, CARD_CUT_F * 0.8)), tw = W * 0.6;
       g.fillStyle = '#d98f4e'; g.fillRect(cx - tw / 2, H * 0.42, tw, 26);
@@ -3502,11 +3553,26 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       g.fillStyle = '#fff6e0'; g.font = 'bold ' + mid * 1.3 + 'px Trebuchet MS, sans-serif';
       g.fillText(T('cut.stripe'), cx, H * 0.66);
     } else if (c.kind === 'title') {
+      // The card's two lines come from the level (L.titleKeys {num, name, letter}); a level with none keeps Level 3's. With letter, the name letters
+      // itself over letterS on an ink band that lands with a hit (design v3 "Title cards letter themselves over 1.2 s with a band hit").
+      var tk = S.L.titleKeys || { num: 'level.3', name: 'card.crackle' };
       g.fillStyle = '#fff6e0'; g.font = 'bold ' + mid + 'px Trebuchet MS, sans-serif';
-      g.fillText(T('level.3'), cx, H * 0.1);
-      g.font = 'bold ' + big + 'px Trebuchet MS, sans-serif';
-      g.lineWidth = 6; g.strokeText(T('card.crackle'), cx, y); g.fillText(T('card.crackle'), cx, y);
-      g.font = 'bold ' + mid * 1.2 + 'px Trebuchet MS, sans-serif';
+      g.fillText(T(tk.num), cx, H * 0.1);
+      var nm = T(tk.name), np = fitFontPx(nm, big, W * 0.94);
+      g.font = 'bold ' + np + 'px Trebuchet MS, sans-serif';
+      g.lineWidth = 6;
+      if (tk.letter) {
+        var lu = Math.min(1, c.f / OP_LETTER_F), chars = Array.from(nm), shown = chars.slice(0, Math.floor(chars.length * lu)).join('');
+        var bump = (c.band && !O.reduceFlashing && c.f - OP_LETTER_F < OP_DIP_F * 1.5) ? 1.14 : 1;
+        var bandW = O.reduceFlashing ? W : W * Math.min(1, c.f / (OP_LETTER_F * 0.25)), bh2 = np * 1.7 * bump;
+        g.fillStyle = 'rgba(20,16,36,0.9)'; g.fillRect(0, y - bh2 / 2, bandW, bh2);
+        g.fillStyle = '#f0c24a'; g.fillRect(0, y - bh2 / 2 - 4, bandW, 4); g.fillRect(0, y + bh2 / 2, bandW, 4);
+        var fw = g.measureText(nm).width;
+        g.textAlign = 'left'; g.fillStyle = '#fff6e0';
+        g.strokeText(shown, cx - fw / 2, y); g.fillText(shown, cx - fw / 2, y);
+        g.textAlign = 'center';
+      } else { g.strokeText(nm, cx, y); g.fillText(nm, cx, y); }
+      g.fillStyle = '#fff6e0'; g.font = 'bold ' + mid * 1.2 + 'px Trebuchet MS, sans-serif';
       g.fillText(T('pocket.title'), cx, H * 0.4);
       var n = c.opts.length, bw = Math.min(210, W / (n + 0.6)), gap = bw * 0.12, x0 = cx - (n * bw + (n - 1) * gap) / 2, by = H * 0.5, bh = H * 0.2;
       for (var i = 0; i < n; i++) {
@@ -3541,7 +3607,62 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       g.font = 'bold ' + mid + 'px Trebuchet MS, sans-serif';
       g.fillText(T('menu.continue'), cx, H * 0.78);
     }
+    if (c.first && c.f < OP_IRIS_F) drawIris(c, W, H);
     g.restore();
+  }
+
+  // A sprite from the art manifest, bottom-centred at (cx, bottom), h tall, squashed by (sx, sy); false if it has not loaded (opening.js draws a blob).
+  function openSprite(name, cx, bottom, h, sx, sy) {
+    var a = ART.list[name];
+    if (!a || !a.ok) return false;
+    var w = a.w * h / a.h;
+    g.save(); g.translate(cx, bottom); g.scale(sx || 1, sy || 1); g.drawImage(a.img, -w / 2, -h, w, h); g.restore();
+    return true;
+  }
+
+  // The opening: opening.js paints the beat, then the caption strip (a catalog string, shrunk to fit one line, never wrapped) and, once skipping is
+  // allowed, the skip hint. A dip to ink marks each cut (not under Reduce flashing).
+  function drawOpening(c, W, H, big, mid) {
+    var b = openingBeat(c.f), still = O.reduceFlashing;
+    LAY.draws.push('opening:beat' + b.i);
+    c.focus = window.BB_OPENING.paint(g, W, H, b.i, b.u, { t: c.f * DT, still: still, sprite: openSprite });
+    var capPx = Math.max(14, Math.min(26, W * 0.03)), key = OP_KEYS[b.i], txt = T(key), px = fitFontPx(txt, capPx, W * OP_CAP_W);
+    g.font = 'bold ' + px + 'px Trebuchet MS, sans-serif';
+    var tw = g.measureText(txt).width, bh = px * 1.7, by = H * 0.985 - bh;
+    g.fillStyle = 'rgba(20,16,36,0.8)'; g.fillRect(W / 2 - tw / 2 - px, by, tw + px * 2, bh);
+    g.fillStyle = '#fff6e0'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(txt, W / 2, by + bh / 2);
+    LAY.cardLabels[0] = { key: key, w: round3(tw), boxW: round3(W * OP_CAP_W), px: round3(px), nominalPx: round3(capPx) };
+    if (c.f >= OP_SKIP_F) {
+      var hint = T('opening.skip_hint'), hp = fitFontPx(hint, Math.max(12, capPx * 0.7), W * 0.3);
+      g.font = 'bold ' + hp + 'px Trebuchet MS, sans-serif';
+      var hw = g.measureText(hint).width;
+      g.fillStyle = 'rgba(20,16,36,0.7)'; g.fillRect(W / 2 - hw / 2 - hp * 0.6, hp * 0.5, hw + hp * 1.2, hp * 1.8);   // top middle: the corners hold Pause and the full-screen button
+      g.fillStyle = '#fff6e0'; g.fillText(hint, W / 2, hp * 1.4);
+      LAY.cardLabels[1] = { key: 'opening.skip_hint', w: round3(hw), boxW: round3(W * 0.3), px: round3(hp), nominalPx: round3(Math.max(12, capPx * 0.7)) };
+    }
+    if (!still && b.i > 0 && c.f - b.start < OP_DIP_F) {
+      g.fillStyle = 'rgba(20,16,36,' + (0.9 * (1 - (c.f - b.start) / OP_DIP_F)).toFixed(3) + ')'; g.fillRect(0, 0, W, H);
+    }
+  }
+
+  // The first card of a run opens on the pair: a black screen with a round hole that grows from the pair over irisInS (not from the screen's
+  // middle), or under Reduce flashing a plain fade over fadeS, with no hole and nothing moving.
+  function drawIris(c, W, H) {
+    var u = c.f / OP_IRIS_F;
+    if (O.reduceFlashing) {
+      var fu = Math.min(1, c.f / OP_FADE_F);
+      g.fillStyle = 'rgba(8,8,20,' + (1 - fu).toFixed(3) + ')'; g.fillRect(0, 0, W, H);
+      LAY.draws.push('opening:fade');
+      return;
+    }
+    var k = view.dpr, fx = W * 0.5, fy = H * 0.7;
+    if (c.kind === 'opening' && c.focus) { fx = c.focus.x; fy = c.focus.y; }
+    else if (P) { fx = (P.x - view.camX) * view.sc / k; fy = (view.h + view.camBottom * view.sc - (P.y + 0.8) * view.sc) / k; }
+    var R = Math.sqrt(W * W + H * H) * u * u * (3 - 2 * u);
+    g.beginPath(); g.rect(0, 0, W, H); g.arc(fx, fy, R, 0, Math.PI * 2, true);
+    g.fillStyle = 'rgb(8,8,20)'; g.fill('evenodd');
+    LAY.draws.push('opening:iris');
   }
 
   function renderFrame() {
@@ -3975,7 +4096,11 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       dev.kb = recomputeKb();
     });
     window.addEventListener('blur', function () { kbDown = {}; dev.kb = 0; });
-    window.addEventListener('pointerdown', function () { if (!audioState.unlocked) unlockAudio(); });
+    window.addEventListener('pointerdown', function (e3) {
+      if (!audioState.unlocked) unlockAudio();
+      // A tap anywhere skips the opening (once it has been up skipAfterS; cardStep decides). The pause button does not count.
+      if (S && S.card && S.card.kind === 'opening' && !(dom.btnPause && dom.btnPause.contains && dom.btnPause.contains(e3.target))) S.card.tap = true;
+    }, true);   // capture: the touch layer stops its own events from bubbling
   }
 
   function recomputeKb() {

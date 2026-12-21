@@ -174,3 +174,8 @@
 - `combat.sack.flickMult` 0.7143 (20 / 28) on his entity only; hp 750 kept. Bot clock: flick only 27 to 31 s before, 37.2 s now (planted); Mill then flick 31.9 s (14 percent faster). Test 172 new; 62 relaxed (pip after 16 s).
 - Route 1 re-recorded: the bot fires four EX volleys once the Mill is dry (`sackExMax` 4); fight 34.8 s, clear 266.5 s (270 budget, 3.5 s spare). Routes 2 and 3 untouched.
 - Herman to confirm: the fight sits 0.8 s above the 34 s floor on the route (four of five pips spent); Ladle and Ol' Crackle have the same flick-versus-weak-gun inversion and are not changed.
+
+## 2026-12-21 · A-opening: skippable opening, title-card iris, Pocket pick
+- Six-beat opening (about 40 s, code-drawn placeholder art, 6 captions) before Level 1; any input after 1 s skips; seen is saved in the v1 save; Reduce flashing swaps the iris for a fade. Test mode and routes bypass it, no route re-recorded.
+- 8 new strings in 7 languages (en translated, six others needs_review); title card reads `titleKeys` (Level 3 untouched). Tests 173 to 178; save-key test 22 updated for `seen`.
+- Herman to confirm: beat split 7/6/9/6/5/7 and cutDip 0.12 (PLAYTEST), painted art, the six translations.
