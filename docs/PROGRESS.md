@@ -202,3 +202,8 @@
 - Seesaw halves now brass (`#b88a3c`, ink 0.09) with a light top stripe and a coral pivot cap; fulcrum cubes warm sugar tan on a contact shadow. Draw code only; hit boxes, TIP_KL and tweening untouched.
 - Brass chosen over silver so test 137 (no grey literal in level1.js) stays green. Screenshots at 1280x600 and 844x390 show the bar clear of the discs.
 - Full suite run; no route touched. Seesaw art decision (procedural spoon vs side-on sprite) still open.
+
+## 2026-12-21 · Gun in paws
+- The held gun is now an inked pepper mill (barrel, cap, crank dot; a stubby crossbow for that gun) in Bobbin's paws, facing the pair and tilting with the aim. The floating brown rectangle and thin ammo bar are gone.
+- Ammo shows as up to 8 pips under the mill for 1.5 s after it changes (shot, pickup, refill), then tucks away. Draw only; the pickup glow shares the paw point. No ammo, aim or shot number touched.
+- Test 181, screenshots gun-* (shaker, lock room, Old Sack at 1280x600 and 844x390). No route touched.

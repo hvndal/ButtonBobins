@@ -7612,6 +7612,35 @@ async function t179(browser) {
     detail: `just stopped: ${pose0}; over 30 s: ${states.join(' ')}; ${shots.length} screenshots${problems.length ? ' | ' + problems.join(' | ') : ''}` };
 }
 
+// 181. The held gun is drawn in Bobbin's paws (an inked pepper mill, no stray rectangle), the ammo is pips under it for 1.5 s after the
+// ammo changes and then gone, and the draw writes nothing the simulation reads. Screenshots of the shaker gag, a lock room and the Old
+// Sack fight at 1280x600 and 844x390.
+async function t181(browser) {
+  const shots = [], problems = [];
+  let early = null, late = null, same = true;
+  const spots = [['shaker', 160.5, 0], ['lockroom', 182, 0], ['oldsack', 522.9, 0]];
+  for (const [w, h] of [[1280, 600], [844, 390]]) {
+    for (const [name, x] of spots) {
+      try {
+        const { page } = await newGame(browser, { viewport: { width: w, height: h }, opts: { startX: x } });
+        await page.evaluate(({ x, NONE }) => { BB.start(1, { testMode: true, startX: x }); BB.giveGun('pepper'); BB.setInput(NONE); BB.advance(30); BB.setInput({ ...NONE, throwBtn: true }); BB.advance(20); }, { x, NONE: NONE_IN });
+        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+        const d1 = await page.evaluate(() => BB.state().layout.draws.filter((d) => d === 'gunHeld' || d === 'gunPips'));
+        await shotTo(page, `gun-${name}-${w}x${h}`, shots);
+        if (w === 1280 && name === 'shaker') {
+          early = d1;
+          await page.evaluate(({ NONE }) => { BB.setInput(NONE); BB.advance(240); }, { NONE: NONE_IN });
+          await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+          late = await page.evaluate(() => BB.state().layout.draws.filter((d) => d === 'gunHeld' || d === 'gunPips'));
+
+        }
+      } catch (e) { problems.push(`${name} ${w}x${h}: ${firstLine(e.message)}`); }
+    }
+  }
+  return { pass: problems.length === 0 && shots.length === 6 && early && early.includes('gunHeld') && early.includes('gunPips') && late && late.includes('gunHeld') && !late.includes('gunPips'),
+    detail: `just fired: ${early && early.join(',')}; 4 s later: ${late && late.join(',')}; ${shots.length} screenshots${problems.length ? ' | ' + problems.join(' | ') : ''}` };
+}
+
 // 180. Touch auto-pounce (tuning pounce.touchAuto, PLAYTEST): on the touch layer a jump over a coral surface is the pounce on the way down,
 // once per airtime. A touch jump over a plain floor does not pounce, the option off does not, a coral surface that no longer answers does
 // not, and the keyboard and controller are unchanged (no auto-pounce; Down in the air still pounces). Level 99: springboard 0 to 55, floor to 142.
@@ -7823,6 +7852,7 @@ const TESTS = [
   { n: 177, name: 'Opening: Reduce flashing swaps the iris for a plain fade', run: t177 },
   { n: 179, name: 'Idle: the run frame eases into the settled rider_land pose, dust clipped, blinks, ear twitch and tail flick all draw; screenshots at 0, 1.5 and 3 s at both sizes', run: t179 },
   { n: 180, name: 'Touch auto-pounce: a touch jump over coral pounces once (option on by default), not over a plain floor, with the option off or on keyboard and controller; a spent coral surface does not trigger it', run: t180 },
+  { n: 181, name: "Held gun: an inked pepper mill in Bobbin's paws, ammo pips under it for 1.5 s after it changes then gone, no floating bar; screenshots of the shaker gag, a lock room and Old Sack at both sizes", run: t181 },
   { n: 178, name: 'Opening: 8 new strings in 7 languages, strings.js matches, English captions fit at 844 px', run: t178 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.

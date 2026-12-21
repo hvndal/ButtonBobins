@@ -2903,6 +2903,57 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   }
 
 
+  // Where the gun sits: in Bobbin's paws, a little ahead of his chest. The pickup glow uses the same point.
+  function gunPaws() { return { x: P.x + P.facing * 0.4, y: P.y + BODY_H * 0.62 }; }
+
+  // Draw only: the frame the held gun's ammo last changed (and which gun it was), so the ammo pips show for 1.5 s after a shot,
+  // a pickup or a refill and then tuck away. It reads state and writes nothing the simulation looks at.
+  var gunSeen = { id: null, ammo: -1, f: -1e9 };
+
+  // The held gun, inked, in Bobbin's paws: a small pepper mill (a rounded barrel with a cap and a crank dot) for the Pepper Mill,
+  // a stubby crossbow for the Crossbow. It faces the way the pair faces and tilts with the aim while Throw is held. Ammo is a short
+  // row of pips under it, shown only while the ammo has just changed.
+  function drawHeldGun(lw) {
+    var fc = P.facing, pw = gunPaws(), gun = S.gun;
+    if (gunSeen.id !== gun.id || gunSeen.ammo !== gun.ammo || S.frame < gunSeen.f) gunSeen = { id: gun.id, ammo: gun.ammo, f: S.frame };
+    var tilt = 0;
+    if (IN.mask & M_THROW) { var am = aimNow(); tilt = am.rel * (am.s === fc ? 1 : 0.6); }
+    g.save();
+    g.translate(pw.x, pw.y); g.scale(fc * 1.3, 1.3); g.rotate(tilt);
+    g.strokeStyle = '#1c1a2b'; g.lineWidth = lw; g.lineJoin = 'round'; g.lineCap = 'round';
+    if (gun.id === 'crossbow') {
+      g.fillStyle = '#8a5a34';
+      g.beginPath(); g.rect(-0.2, -0.05, 0.5, 0.1); g.fill(); g.stroke();                  // the stock
+      g.fillStyle = '#e8c98c';
+      g.beginPath(); g.moveTo(0.12, -0.2); g.quadraticCurveTo(0.26, 0, 0.12, 0.2); g.stroke(); // the bow arm
+      g.fillStyle = '#e0664f'; g.beginPath(); g.arc(0.3, 0, 0.04, 0, Math.PI * 2); g.fill(); g.stroke();
+    } else {
+      g.fillStyle = '#8a5a34';                                                             // the barrel: wider at the back, narrow at the muzzle
+      g.beginPath(); g.moveTo(-0.17, -0.1); g.lineTo(0.22, -0.07); g.lineTo(0.22, 0.07); g.lineTo(-0.17, 0.1); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#c9a36a';                                                             // the cap at the back
+      g.beginPath(); g.ellipse(-0.19, 0, 0.06, 0.12, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = '#5a3a2a';                                                             // the muzzle
+      g.beginPath(); g.rect(0.22, -0.075, 0.07, 0.15); g.fill(); g.stroke();
+      g.fillStyle = '#f3d27a';                                                             // the crank dot on top
+      g.beginPath(); g.moveTo(-0.05, 0.09); g.lineTo(-0.05, 0.19); g.stroke();
+      g.beginPath(); g.arc(-0.05, 0.2, 0.04, 0, Math.PI * 2); g.fill(); g.stroke();
+    }
+    g.restore();
+    var age = S.frame - gunSeen.f, showF = Math.round(1.5 * FPS);
+    if (age >= 0 && age < showF) {
+      var n = Math.min(gun.max, 8), on = Math.ceil(gun.ammo / gun.max * n - 1e-6), pitch = 0.16, x0 = pw.x - (n - 1) * pitch * 0.5, y = pw.y - 0.36;
+      g.globalAlpha = Math.min(1, (showF - age) / Math.round(0.3 * FPS));
+      g.lineWidth = lw * 0.8; g.strokeStyle = '#1c1a2b';
+      for (var i = 0; i < n; i++) {
+        g.fillStyle = i < on ? '#f3d27a' : '#5b5a6e';
+        g.beginPath(); g.arc(x0 + i * pitch, y, 0.045, 0, Math.PI * 2); g.fill(); g.stroke();
+      }
+      g.globalAlpha = 1;
+      LAY.draws.push('gunPips');
+    }
+    LAY.draws.push('gunHeld');
+  }
+
   // Combat drawing (KL units, Y up): shots, the Sneeze Cloud, the gun and its ammo on Bobbin, the bells on his scarf,
   // and a thin hit-point bar on an enemy that has been hurt.
   function drawCombat() {
@@ -2947,13 +2998,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       g.beginPath(); g.arc(bxx, by0, 0.065, 0, Math.PI * 2); g.fill(); g.stroke();
     }
     // A gun that is being tossed to him (E.pickupMoment) is not in his paws yet; once he has fired it, it is.
-    if (S.gun && !(S.frame < S.pickF && S.gun.ammo >= S.gun.max)) {
-      var gx = P.x + fc * 0.4, gy = P.y + BODY_H * 0.62, frac = S.gun.ammo / S.gun.max;
-      g.fillStyle = '#8a5a34'; g.strokeStyle = '#1c1a2b'; g.lineWidth = lw;
-      g.beginPath(); g.rect(Math.min(gx, gx + fc * 0.5), gy, 0.5, 0.2); g.fill(); g.stroke();
-      g.fillStyle = '#c9a36a'; g.fillRect(gx - 0.2, by0 + 0.5, 0.4 * frac, 0.06);   // ammo: a thin bar above him
-      g.strokeRect(gx - 0.2, by0 + 0.5, 0.4, 0.06);
-    }
+    if (S.gun && !(S.frame < S.pickF && S.gun.ammo >= S.gun.max)) drawHeldGun(lw);
     // Aim tick (draw only): while Throw is held and the aim is off the straight line ahead, a short inked chevron points where
     // the shot will go, so a backward or diagonal aim reads. It is drawn from the same aim the shot uses and writes nothing.
     if ((IN.mask & M_THROW) && P.carry < 0) {
@@ -2979,7 +3024,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     if (age < 0 || age >= glowF) return;
     g.save();
     beginWorld();
-    var k = 1 - age / glowF, gx = P.x + P.facing * 0.4, gy = P.y + BODY_H * 0.62;
+    var k = 1 - age / glowF, gp = gunPaws(), gx = gp.x, gy = gp.y;
     var gr = g.createRadialGradient(gx, gy, 0.05, gx, gy, 1.2);
     gr.addColorStop(0, 'rgba(255,226,140,' + (0.6 * k) + ')'); gr.addColorStop(1, 'rgba(255,226,140,0)');
     g.fillStyle = gr;

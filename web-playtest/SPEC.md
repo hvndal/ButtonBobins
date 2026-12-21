@@ -792,6 +792,9 @@ Test edits for the new flow (the only existing test changed): test 17 used to re
 
 Level 2 tests (V3a, 65 to 71; 60 run in all): 65 Crossbow (jar pickup, 12 damage, 2.6 a second, pierce 3, home bonus, sponge pegs 4 s); 66 Ladle weak 1.25x and one stagger of 2 s; 67 the 50 percent turn, jet every 3.6 s, dash cannot slip it, a jump does; 68 suds 70 pt/s, Pause the Hush, stop at the tap; 69 the Freed bridge is walkable and stays; 70 `route2.json` clears Level 2 and the clear card shows; 71 cracked tile 0.5 s, chalk glyph after 2 tries, splash 1.4x.
 
+### Held gun (draw only)
+The held gun is an inked pepper mill (or a stubby crossbow) at Bobbin's paws (`gunPaws()`, shared with the pickup glow), tilted with the aim while Throw is held. Ammo is up to 8 pips under it, shown for 1.5 s after the ammo changes (tracked in a draw-only `gunSeen`). Test 181; layout draws `gunHeld` and `gunPips`.
+
 ## Deviations (report them)
 
 - Art is cut from the reference sheets, not the M3 texture atlases.
