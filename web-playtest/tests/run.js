@@ -4374,6 +4374,148 @@ async function t99(browser) {
   return checkAll(items);
 }
 
+// 100. Ducking is geometry (design v3 Size: "ducking halves the height"): while the pair ducks on the ground its hit box is
+// body.heightKL * body.duckHeightFrac tall (BB.state().player.hitHeight); standing, in the air and the standing height the camera and
+// the pickup reach use (player.height) are unchanged.
+async function t100(browser) {
+  const BODY = TUNING_JSON.body, frac = BODY.duckHeightFrac;
+  const { page, errors } = await newGame(browser, { opts: { startX: 70 } });
+  const r = await page.evaluate(({ NONE }) => {
+    const set = (o) => BB.setInput(Object.assign({}, NONE, o || {}));
+    const pick = () => { const s = BB.state(), p = s.player; return { duck: p.duck, grounded: p.grounded, h: p.height, hit: p.hitHeight, cam: s.camera && s.camera.pairHeightFrac }; };
+    const out = {}; set(); BB.advance(10); out.stand = pick();
+    set({ down: true, axisY: 1 }); BB.advance(6); out.duck = pick();
+    set(); BB.advance(6); out.up = pick();
+    set({ jump: true }); BB.advance(20); out.air = pick();
+    set({ jump: true, down: true, axisY: 1 }); BB.advance(1); out.airDown = pick();
+    return out;
+  }, { NONE });
+  const half = BODY.heightKL * frac;
+  return checkAll([
+    { ok: frac === 0.5 && Math.abs(half - BODY.heightKL / 2) < 1e-9, msg: `body.duckHeightFrac is ${frac}: a ducked hit box is ${half.toFixed(3)} KL of the ${BODY.heightKL} KL pair` },
+    { ok: !r.stand.duck && r.stand.hit === BODY.heightKL && r.stand.h === BODY.heightKL, msg: `standing: hitHeight ${r.stand.hit}, height ${r.stand.h} (both ${BODY.heightKL})` },
+    { ok: r.duck.duck && r.duck.grounded && Math.abs(r.duck.hit - half) < 1e-6, msg: `ducked: hitHeight ${r.duck.hit} (want ${half})` },
+    { ok: r.duck.h === BODY.heightKL && r.duck.cam === r.stand.cam, msg: `ducked: player.height stays ${r.duck.h} and the camera's pairHeightFrac stays ${r.duck.cam} (standing ${r.stand.cam})` },
+    { ok: !r.up.duck && r.up.hit === BODY.heightKL, msg: `Down let go: hitHeight back to ${r.up.hit}` },
+    { ok: !r.air.grounded && r.air.hit === BODY.heightKL && !r.airDown.grounded && r.airDown.hit === BODY.heightKL, msg: `in the air, Down held or not: hitHeight ${r.air.hit} / ${r.airDown.hit} (the box is standing height)` },
+    noErrors(errors),
+  ]);
+}
+
+// 101. The lid's duck is geometry, not a flag (design v3: "its lid a rolling wall you duck"): the lid hits unconditionally, a ducked
+// head clears its band by position. Poking the band down by 0.5 KL (into the ducked head) makes it hit a ducked pair although the duck
+// flag is true; at its real height a ducked pair passes, a standing pair is hit, and so is a jump head-on at every takeoff step.
+async function t101(browser) {
+  const LID = TUNING_JSON.level1.finale.lid, body = TUNING_JSON.body, duckHead = body.heightKL * body.duckHeightFrac;
+  const { page, errors } = await newGame(browser, { opts: { startX: 352, startY: 1.4 } });
+  const r = await page.evaluate(({ LID, NONE }) => {
+    const out = {};
+    const lidHits = (n0) => BB.events.slice(n0).filter((e) => e.type === 'hit' && e.data && e.data.why === 'lid').length;
+    const fresh = (x, o) => { BB.start(1, { testMode: true, startX: x, startY: 1.4 }); for (const q of BB.world().ents) if (q.k === 'moth') BB.poke(q.id, { hidden: true }); if (o) BB.poke('lid', o); BB.setInput(NONE); };
+    const duckAt = (o) => {
+      fresh(360, Object.assign({ speedKLs: 0, phaseKL: 4.2 }, o)); BB.setInput({ ...NONE, down: true, axisY: 1 }); const n0 = BB.events.length;
+      BB.advance(64); const p = BB.state().player, l = BB.ent('lid');
+      return { duck: p.duck, hitTop: p.y + p.hitHeight, standTop: p.y + p.height, lidBottom: l.y0, overlapX: l.x1 > p.x - 0.4 && l.x0 < p.x + 0.4, hits: lidHits(n0) };
+    };
+    out.real = duckAt({});
+    out.lowered = duckAt({ lift: LID.bottomAboveKL - 0.5 });
+    fresh(360, { speedKLs: 0, phaseKL: 4.2 }); const n0 = BB.events.length; BB.advance(30); out.standHits = lidHits(n0);
+    const sp = LID.spanKL; const clear = []; let tried = 0;
+    for (let k = 0; k <= 240; k += 4) {
+      fresh(357, { phaseKL: 2 * sp - 8.0 }); const m0 = BB.events.length; tried++;
+      for (let i = 0; i < 360; i++) { BB.setInput({ ...NONE, right: true, jump: i >= k && i < k + 60 }); BB.advance(1); }
+      if (lidHits(m0) === 0) clear.push(k);
+    }
+    out.sweep = { tried, clear };
+    return out;
+  }, { LID, NONE });
+  return checkAll([
+    { ok: r.real.duck && r.real.overlapX && r.real.hitTop < r.real.lidBottom && r.real.standTop > r.real.lidBottom, msg: `geometry: ducked head ${r.real.hitTop.toFixed(3)} is under the band (${r.real.lidBottom.toFixed(2)}), the standing head ${r.real.standTop.toFixed(3)} is inside it (ducked head is ${duckHead.toFixed(3)} KL above the surface)` },
+    { ok: r.real.hits === 0, msg: `a ducked pair under the lid: ${r.real.hits} hits in 60 steps` },
+    { ok: r.lowered.duck && r.lowered.hitTop > r.lowered.lidBottom && r.lowered.hits >= 1, msg: `the duck flag is ignored: with the band poked down to ${r.lowered.lidBottom.toFixed(2)} (the ducked head reaches ${r.lowered.hitTop.toFixed(3)}), a ducked pair with duck=${r.lowered.duck} is hit ${r.lowered.hits} times` },
+    { ok: r.standHits >= 1, msg: `a standing pair under the lid is hit (${r.standHits})` },
+    { ok: r.sweep.clear.length === 0 && r.sweep.tried > 50, msg: `a jump head-on hits at every takeoff step: ${r.sweep.tried - r.sweep.clear.length} of ${r.sweep.tried} hit, ${r.sweep.clear.length} clear it` },
+    noErrors(errors),
+  ]);
+}
+
+// 102. Duck again sets a carried cube down (design v3 rule 8): Down held through the lift does not drop it; a fresh Down press after
+// Down was let go, once the minimum carry has passed, places the cube loose on the ground throw.setDownAheadKL in front of the facing
+// and clears the paws; a press before the minimum carry or a held Down does nothing; Throw wins on the same step, and a thrown cube is
+// not set down by Down.
+async function t102(browser) {
+  const TH = TUNING_JSON.throw, minSteps = Math.round(TH.setDownMinCarryS * HZ);
+  const { page, errors } = await newGame(browser, { start: false, init: T99_INIT });
+  const r = await page.evaluate(({ NONE, minSteps }) => {
+    const set = (o) => BB.setInput(Object.assign({}, NONE, o || {}));
+    const count = (type, n0) => BB.events.slice(n0).filter((e) => e.type === type).length;
+    const lift = () => {
+      BB.start(1, { testMode: true, startX: 70 }); set(); BB.advance(4); set({ right: true });
+      for (let i = 0; i < 600 && BB.state().player.x < 76.0; i++) BB.advance(1);
+      set(); BB.advance(30); set({ axisY: 1 });
+      for (let i = 0; i < 120 && !BB.state().held; i++) BB.advance(1);
+      return BB.events.length;
+    };
+    const out = {};
+    // Down held on through the lift: nothing is dropped.
+    let n0 = lift(); out.lifted = !!BB.state().held; BB.advance(3 * minSteps); out.holdStill = !!BB.state().held; out.holdSetdowns = count('setdown', n0);
+    // Released at once and pressed again before the minimum carry: nothing.
+    n0 = lift(); set(); BB.advance(2); set({ axisY: 1 }); BB.advance(2); out.earlyHeld = !!BB.state().held; out.earlySetdowns = count('setdown', n0);
+    // Released and held back for the minimum carry, then a fresh press: set down.
+    n0 = lift(); set(); BB.advance(minSteps + 4); out.beforePress = !!BB.state().held;
+    const p0 = BB.state().player; set({ axisY: 1 }); BB.advance(1);
+    const st = BB.state(), cube = BB.ent('cube1');
+    out.set = { held: !!st.held, setdowns: count('setdown', n0), dx: ((cube.x0 + cube.x1) / 2 - p0.x) * p0.dir, y0: cube.y0, py: p0.y, state: cube.state, facing: p0.dir };
+    // It settles, loose on the ground, and stays there while Down is still held for the rescoop lock.
+    BB.advance(30); const c2 = BB.ent('cube1'); out.settled = { state: c2.state, y0: c2.y0, held: !!BB.state().held };
+    // Throw on the same step as the press: the throw wins, nothing is set down.
+    n0 = lift(); set(); BB.advance(minSteps + 4); set({ axisY: 1, throwBtn: true }); BB.advance(1);
+    out.same = { throws: count('throw', n0), setdowns: count('setdown', n0), held: !!BB.state().held };
+    // A thrown cube is not set down by Down later.
+    set(); BB.advance(10); set({ axisY: 1 }); BB.advance(10); set(); BB.advance(10); set({ axisY: 1 }); BB.advance(10);
+    out.afterThrow = { setdowns: count('setdown', n0), held: !!BB.state().held };
+    return out;
+  }, { NONE, minSteps });
+  return checkAll([
+    { ok: r.lifted && r.holdStill && r.holdSetdowns === 0, msg: `Down held on through the lift for ${3 * minSteps} steps: still carried (${r.holdStill}), ${r.holdSetdowns} set-down events` },
+    { ok: r.earlyHeld && r.earlySetdowns === 0, msg: `Down let go and pressed again before ${TH.setDownMinCarryS} s of carry: still carried (${r.earlyHeld}), ${r.earlySetdowns} set-downs` },
+    { ok: r.beforePress && !r.set.held && r.set.setdowns === 1, msg: `a fresh press after the release sets it down: carried before ${r.beforePress}, after ${r.set.held}, ${r.set.setdowns} set-down event` },
+    { ok: Math.abs(r.set.dx - TH.setDownAheadKL) < 0.002 && Math.abs(r.set.y0 - r.set.py) < 0.002, msg: `the cube lands ${r.set.dx.toFixed(3)} KL in front of the facing (want ${TH.setDownAheadKL}), at the pair's feet height ${r.set.y0.toFixed(3)} (feet ${r.set.py.toFixed(3)})` },
+    { ok: r.settled.state === 'loose' && Math.abs(r.settled.y0 - r.set.py) < 1e-6 && !r.settled.held, msg: `it settles loose on the ground (${r.settled.state}, y ${r.settled.y0.toFixed(3)}) and is not lifted again on the spot (held ${r.settled.held})` },
+    { ok: r.same.throws === 1 && r.same.setdowns === 0 && !r.same.held, msg: `Throw and Down on the same step: ${r.same.throws} throw, ${r.same.setdowns} set-downs, held ${r.same.held}` },
+    { ok: r.afterThrow.setdowns === 0 && !r.afterThrow.held, msg: `Down after a throw does not set the thrown cube down (${r.afterThrow.setdowns} set-downs, held ${r.afterThrow.held})` },
+    noErrors(errors),
+  ]);
+}
+
+// 103. A ducked pair now passes under the Moth Usher's lowest dive (its box bottom reaches 0.7 KL; the ducked head is 0.675 KL);
+// a standing pair is still hit by it. Reported, not retuned.
+async function t103(browser) {
+  const body = TUNING_JSON.body, duckHead = body.heightKL * body.duckHeightFrac;
+  const { page, errors } = await newGame(browser, { start: false, init: T99_INIT });
+  const r = await page.evaluate(({ NONE }) => {
+    const out = {};
+    const run = (ducked) => {
+      BB.start(1, { testMode: true, startX: 198 }); for (const q of BB.world().ents) if (q.k === 'moth' && q.id !== 'mA') BB.poke(q.id, { hidden: true });
+      BB.setInput(Object.assign({}, NONE, ducked ? { down: true, axisY: 1 } : {})); BB.advance(6);
+      const p = BB.state().player;
+      // The moth is mid-dive over the pair at its lowest point (4 KL into the dive), then flies on for a second.
+      BB.poke('mA', { state: 'swoop', sx: p.x + 4, x: p.x, t: 0 });
+      const n0 = BB.events.length; let low = 1e9;
+      for (let i = 0; i < __HZ; i++) { BB.advance(1); const m = BB.ent('mA'); if (!m.hidden) low = Math.min(low, m.y0); }
+      return { hits: BB.events.slice(n0).filter((e) => e.type === 'hit' && e.data && e.data.why === 'moth').length, y: p.y, duck: BB.state().player.duck, low };
+    };
+    out.ducked = run(true); out.standing = run(false);
+    return out;
+  }, { NONE });
+  return checkAll([
+    { ok: r.ducked.y === 0 && r.ducked.duck && r.ducked.low >= 0.7 - 1e-3 && r.ducked.low > duckHead, msg: `on the floor (y ${r.ducked.y}) the moth's lowest box bottom is ${r.ducked.low.toFixed(3)} KL, ${(r.ducked.low - duckHead).toFixed(3)} KL above the ducked head (${duckHead.toFixed(3)})` },
+    { ok: r.ducked.hits === 0, msg: `a ducked pair under the lowest dive: ${r.ducked.hits} moth hits` },
+    { ok: r.standing.hits >= 1, msg: `a standing pair under the same dive is hit: ${r.standing.hits} moth hits` },
+    noErrors(errors),
+  ]);
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -4463,6 +4605,10 @@ const TESTS = [
   { n: 97, name: "Act I whole-act chain: Level 1, Next, Level 2, Next, Level 3 and its cards, Continue to the menu; each clear step equals the level alone", run: t97 },
   { n: 98, name: "Act I whole-act chain: the save rows for Levels 1 to 3 equal each level alone, Level 4 is still soon, ?level=4&unlock=all shows the title", run: t98 },
   { n: 99, name: "Level 1 spice-rack ribbon r3: untakeable on a clean save, takeable once Level 2 is cleared in the save", run: t99 },
+  { n: 100, name: "Ducking halves the hit box (hitHeight) while the standing height, camera and in-air box are unchanged", run: t100 },
+  { n: 101, name: "Level 1 lid by geometry: a ducked head clears the band with the duck flag ignored; a standing pair and a jump are hit", run: t101 },
+  { n: 102, name: "Duck again sets a carried cube down: fresh press after release, throw wins, a thrown cube is not dropped by Down", run: t102 },
+  { n: 103, name: "A ducked pair passes under the Moth Usher's lowest dive, a standing pair is hit", run: t103 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;

@@ -300,8 +300,8 @@
   // Rolling lid: the teapot's lid is an overhead wall that rolls back and forth along a fixed span of the shoulder (tuning
   // level1.finale.lid: a band bottomAboveKL to bottomAboveKL + heightKL above the walking surface). Its position is a pure
   // function of sim time, so replays and restarts agree. A standing pair is hit and so is a jump (the apex is below the band's
-  // top); only a ducked pair (Down held, standing still) passes: ducking does not lower the collision box in this build, so the lid
-  // reads the duck flag instead. e.speedKLs and e.phaseKL may be set by a test (BB.poke).
+  // top); only a ducked pair (Down held, standing still) passes, by geometry: ducking halves the hit box (body.duckHeightFrac), so
+  // a ducked head (0.675 KL) stays under the band (0.9 KL up). e.speedKLs and e.phaseKL may be set by a test (BB.poke).
   defineKind('rollLid', {
     ahead: 'hazard',
     make: function (e) {
@@ -317,7 +317,7 @@
         if (Math.abs(E.player().x - e.x) < 12) E.sfx('cup-ring');   // a clink at each turnaround, only when the pair is near
       }
     },
-    touch: function (e, E) { if (!E.player().duck) E.hit(false, 'lid'); },
+    touch: function (e, E) { E.hit(false, 'lid'); },
     draw: function (g, e, E) {
       var rx = e.w * 0.5, ry = e.h * 0.5, cx = e.x, cy = e.y0 + ry;
       ink(g, E.hazardInk()); g.fillStyle = '#d9a441';

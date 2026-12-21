@@ -118,6 +118,7 @@
   var HIT_GRACE = Math.round(TU.rider.hitGraceS * FPS);
   var BODY_H = TU.body.heightKL;
   var BODY_W = TU.body.widthKL;
+  var DUCK_H = BODY_H * TU.body.duckHeightFrac;   // the hit box while ducking (design v3: ducking halves the height)
   var CAM = TU.camera;
   var META = window.BB_LEVEL_META;
   var COG_RING = Math.round(TU.collect.cogRingS * FPS);
@@ -141,6 +142,8 @@
   var WK_CONTACT = TU.jump.wallKick.contactInsetKL;
   var CARRY_GAP = TU.throw.carryGapKL;
   var RESCOOP_F = Math.round(TU.throw.rescoopLockS * FPS);
+  var SETDOWN_AHEAD = TU.throw.setDownAheadKL;
+  var SETDOWN_MIN_F = Math.round(TU.throw.setDownMinCarryS * FPS);
   var GROUND_FRAC = CAM.groundFromBottomFrac;
   // A first-order ease with time constant tau reaches 95 percent after tau * ln(20).
   var EASE_LOG = Math.log(20);
@@ -372,6 +375,7 @@
     if (idx < 0 || P.carry >= 0) return;
     e.state = 'carried';
     P.carry = idx;
+    P.carryAt = S.frame; P.carryDownRel = false;   // a set-down needs Down let go once since this lift
     ev('scoop', { id: e.id });
   }
 
@@ -406,6 +410,31 @@
     P.rescoopUntil = S.frame + RESCOOP_F;   // no auto-scoop for a moment after a throw (variable-audit, Input conflicts)
     ev('throw', { id: e.id, vx: round3(vx), range: THROW_RANGE });
     playSfx('throw');
+  }
+
+  // The hit box height: halved while ducking on the ground (design v3 Size). The standing box (BODY_H) is what the camera, the
+  // pickup reach and the drawing use; only the overlap with hazards and pickups reads this.
+  function hitHeight() { return P.duck && P.grounded ? DUCK_H : BODY_H; }
+
+  // Duck again sets the carried object down (design v3 rule 8): a fresh Down press after Down was let go since the lift, grounded
+  // and not running, after setDownMinCarryS. The cube is placed setDownAheadKL in front of the facing (on the pair if a solid is
+  // there) and settles on what is below. A Throw on the same step has already cleared the carry, so Throw wins.
+  function setDownTick(downNow, downP) {
+    if (P.carry < 0) return;
+    if (!downNow) { P.carryDownRel = true; return; }
+    if (!downP || !P.carryDownRel || !P.duck || !P.grounded || S.frame - P.carryAt < SETDOWN_MIN_F) return;
+    var e = S.ents[P.carry], w = e.x1 - e.x0, h = e.y1 - e.y0;
+    var cx = P.x + P.facing * SETDOWN_AHEAD;
+    for (var i = 0; i < S.ents.length; i++) {
+      var s = S.ents[i];
+      if (!s.solid || s.hidden || s.oneWay || s.x0 === undefined) continue;
+      if (cx + w * 0.5 > s.x0 && cx - w * 0.5 < s.x1 && P.y + h > s.y0 + EPS && P.y < s.y1 - EPS) { cx = P.x; break; }
+    }
+    e.x0 = cx - w * 0.5; e.x1 = cx + w * 0.5; e.y0 = P.y; e.y1 = P.y + h;
+    e.state = 'falling'; e.vx = 0; e.vy = 0;
+    P.carry = -1;
+    P.rescoopUntil = S.frame + RESCOOP_F;   // not lifted again on the spot
+    ev('setdown', { id: e.id });
   }
 
   function flyStep(e) {
@@ -519,7 +548,7 @@
       airKind: 'none', airF: 0, airtime: 0, apexY: 0, apexT: 0, bufferUntil: -1,
       wallSide: 0, wallTouchF: -999, lockUntil: 0, swapCool: 0, cutDone: false,
       leader: 'button', fluttersLeft: FL_PER_AIRTIME, hbAirLeft: HB_PER_AIR, flut: 0, hoverLeft: 0, pounce: 0, pounceF: 0,
-      rider: 'together', dazedUntil: 0, rideEnt: -1, graceUntil: 0, dodgeUntil: 0, planted: false, duck: false, carry: -1,
+      rider: 'together', dazedUntil: 0, rideEnt: -1, graceUntil: 0, dodgeUntil: 0, planted: false, duck: false, carry: -1, carryAt: 0, carryDownRel: false,
       // Headbutt: ph 0 none, 1 lunge, 2 hit-stop, 3 recover. See hbTick.
       hb: { ph: 0, left: 0, rec: 0, stop: 0, stopNext: 0, age: 0, hits: 0, serial: 0, hold: false, speed: HB_SPEED, dir: 1 },
       refuseF: 0, swapAt: -999, swapFrom: 'button', swapHold: 0,
@@ -570,7 +599,7 @@
     resetPlayer(cp.x, cp.y);
     P.graceUntil = keepGrace;
     resetCamera();
-    P.carry = cp.carry;
+    P.carry = cp.carry; P.carryAt = S.frame; P.carryDownRel = false;
     P.leader = cp.leader;
     S.bells = maxBells();
     S.restarts++;
@@ -1626,7 +1655,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   }
 
   function touchEntities() {
-    var px0 = P.x - BODY_W * 0.5, px1 = P.x + BODY_W * 0.5, py0 = P.y, py1 = P.y + BODY_H;
+    var px0 = P.x - BODY_W * 0.5, px1 = P.x + BODY_W * 0.5, py0 = P.y, py1 = P.y + hitHeight();
     for (var i = 0; i < S.ents.length; i++) {
       var e = S.ents[i];
       if (e.hidden || e.x0 === undefined) continue;
@@ -1832,6 +1861,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     else if (throwP) {
       if (S.frame - S.lastThrowP <= EX_TAP_F && tryEX()) S.lastThrowP = -999; else S.lastThrowP = S.frame;
     }
+    setDownTick(downNow, downP);
     if (throwHeld) tryFire();
 
     updateEntities();
@@ -1940,7 +1970,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
         facing: P.facing < 0 ? 'left' : 'right', dir: P.facing,
         gait: P.stick === 0 ? 'idle' : (P.gaitRun ? 'run' : 'plant'), planted: P.planted, duck: P.duck, stick: round3(P.stick), skid: P.skid,
         bells: S.bells, maxBells: maxBells(), safe: safeNow(), dodge: P.dodgeUntil > S.frame,
-        width: BODY_W, height: BODY_H, pounce: P.pounce, flutter: P.flut,
+        width: BODY_W, height: BODY_H, hitHeight: hitHeight(), pounce: P.pounce, flutter: P.flut,
         action: P.pounce !== 0 ? 'pounce' : (P.hb.ph !== 0 ? 'headbutt' : (P.flut !== 0 ? 'flutter' : 'none')),
         headbutt: hbInfo()
       },

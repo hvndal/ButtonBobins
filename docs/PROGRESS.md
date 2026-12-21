@@ -63,3 +63,7 @@
 - Spice-rack ribbon r3 opens once Level 2 is cleared in the save (test 99); PROMPTS.md Crackle health fixed to 2,400.
 - 7 of 9 Act I ribbons accepted for now (owner); the wine-glass and Expert ribbons stay gated to later levels. Tests 1 to 99 pass (88 run).
 - Open: touch label size on short views (10 px, Headbutt does not fit at 12 px).
+
+## 2026-12-20 · Level 1: ducking halves the hit box, duck again sets a cube down
+- Ducking is geometry: `body.duckHeightFrac` 0.5 gives a 0.675 KL hit box while ducked (`player.hitHeight`); the lid hits unconditionally and a ducked head clears its band. A fresh Down press after release sets a carried cube down 0.9 KL ahead (0.25 s minimum carry is a playtest guess). A ducked pair now passes the Moth Usher's lowest dive (0.025 KL margin), not retuned. Tests 100 to 103; 92 of 92 pass, routes 1 to 3 unchanged.
+- Left for the owner: the Spec v3 70 percent width / 85 percent height collision resize is not built (it moves every hazard, the camera and tests that read `player.height`).

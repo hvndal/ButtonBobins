@@ -12,7 +12,9 @@
   },
   "body": {
     "heightKL": 1.35,
-    "widthKL": 0.8
+    "widthKL": 0.8,
+    "duckHeightFrac": 0.5,
+    "duckNote": "Design v3 Spec v3 Size: 'ducking halves the height'. While ducking the hit box is heightKL * duckHeightFrac (0.675 KL); the standing box, the camera, the pickup reach and the drawing stay on heightKL. The same Spec line gives a collision box of 70 percent of the drawn width and 85 percent of the drawn height; that resize is NOT built (it would move every hazard, the camera and the tests that read player.height), an owner decision to take separately."
   },
   "run": {
     "speedPtS": 520,
@@ -90,6 +92,9 @@
     "carryGapKL": 0.1,
     "hitstopFrames": 3,
     "rescoopLockS": 0.5,
+    "setDownAheadKL": 0.9,
+    "setDownMinCarryS": 0.25,
+    "setDownNote": "Design v3 rule 8: duck over a carryable to hoist it, 'duck again to set it down'. PLAYTEST, not v3: the set-down needs a fresh Down press after Down was let go since the lift (so the lift's own hold does not drop it), the pair grounded and not running, at least setDownMinCarryS of carry, and the cube lands setDownAheadKL in front of the facing and settles on what is below it. Throw wins if pressed on the same step.",
     "note": "rescoopLockS 0.5 is variable-audit 'Input conflicts' (disable auto-scoop for 0.5 s after a Toss input), applied here to every throw: after a throw input nothing is scooped for this long, so a throw straight down in the air, or one at a wall, cannot be taken back at once by the box landing on the brothers. Under manual movement the brothers can stand still where the box lands."
   },
   "swap": {
@@ -345,7 +350,7 @@
     "beatAssistWindowMs": 200
   },
   "level1": {
-    "note": "PLAYTEST, not v3 (design v3 Level 1 only says the teapot tips, its spout becomes a bridge, its pour a waterfall you climb on stacked saucers and its lid a rolling wall you duck). Layout x and y stay in web-playtest/level1.js. pour: the waterfall pool at the foot of the teapot, as before: off for offS, a drip for dripS, then on until cycleS ends; each pour starts offsetsS seconds into the cycle (pour1, pour2, pour3). finale.lid: the rolling lid rolls back and forth along a fixed span on the teapot's shoulder at speedKLs; its box is widthKL wide and heightKL tall, hanging bottomAboveKL above the walking surface (0.9 to 2.2 KL above it, on the shoulder y 2.3 to 3.6), an overhead rolling wall: a standing pair is hit and so is a jump (the apex is 1.84 KL), so only a duck gets past. A ducked pair passes: the lid reads the duck flag (ducking does not lower the collision box here, a known gap with design v3 'ducking halves the height'). finale.saucers: steps stacked beside the last pour's stream, each riseKL higher than the last and treadKL deep, no gap between treads; the top must stay at or under maxTopKL above the floor so the frame keeps it, and a jump (apex jump.heightPt) clears a rise of at most maxRiseKL with margin.",
+    "note": "PLAYTEST, not v3 (design v3 Level 1 only says the teapot tips, its spout becomes a bridge, its pour a waterfall you climb on stacked saucers and its lid a rolling wall you duck). Layout x and y stay in web-playtest/level1.js. pour: the waterfall pool at the foot of the teapot, as before: off for offS, a drip for dripS, then on until cycleS ends; each pour starts offsetsS seconds into the cycle (pour1, pour2, pour3). finale.lid: the rolling lid rolls back and forth along a fixed span on the teapot's shoulder at speedKLs; its box is widthKL wide and heightKL tall, hanging bottomAboveKL above the walking surface (0.9 to 2.2 KL above it, on the shoulder y 2.3 to 3.6), an overhead rolling wall: a standing pair is hit and so is a jump (the apex is 1.84 KL), so only a duck gets past. A ducked pair passes by geometry: ducking halves the hit box (body.duckHeightFrac), so a ducked head (0.675 KL) is under the band (0.9 KL up). finale.saucers: steps stacked beside the last pour's stream, each riseKL higher than the last and treadKL deep, no gap between treads; the top must stay at or under maxTopKL above the floor so the frame keeps it, and a jump (apex jump.heightPt) clears a rise of at most maxRiseKL with margin.",
     "tin": {
       "pounces": 2,
       "note": "PLAYTEST (design v3 Level 1: a ribbon 'inside the cookie tin (pounce the lid twice)'). The cookie tin sits on the floor in the Develop run; each coral pounce on its lid dents it and gives the usual bounce, the pounces-th one pops the lid and shows its ribbon. A pounce on an open tin is plain touching down."
