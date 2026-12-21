@@ -207,3 +207,7 @@
 - The held gun is now an inked pepper mill (barrel, cap, crank dot; a stubby crossbow for that gun) in Bobbin's paws, facing the pair and tilting with the aim. The floating brown rectangle and thin ammo bar are gone.
 - Ammo shows as up to 8 pips under the mill for 1.5 s after it changes (shot, pickup, refill), then tucks away. Draw only; the pickup glow shares the paw point. No ammo, aim or shot number touched.
 - Test 181, screenshots gun-* (shaker, lock room, Old Sack at 1280x600 and 844x390). No route touched.
+
+## 2026-12-21 · Old Sack far silhouette
+- The far Old Sack slump now has a darker warm rim (4 px), a warmer fill, a floor shadow and darker eyes and tie, and sits 0.6 KL higher so it clears the disc cluster. Draw only; alpha, fade and tuning unchanged.
+- Test 129 and the full suite (170/170) pass; screenshots at 1280x600 and 844x390 checked. No route touched.

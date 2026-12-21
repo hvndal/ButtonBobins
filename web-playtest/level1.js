@@ -1094,16 +1094,23 @@
       if (!(e.a > 0.001)) return;
       var wKL = view.w / view.sc, bx = view.camX + wKL * 0.78 - e.u * SLP.driftPerKL;
       g.save(); g.globalAlpha = e.a; g.fillStyle = '#b9966a';
-      var w = SLP.widthKL, h = SLP.heightKL, hw = w * 0.5;
+      var w = SLP.widthKL, h = SLP.heightKL, hw = w * 0.5, lift = 0.6;
+      // A floor-level shadow ellipse under him (the floor is y 0; drawn before the lift).
+      g.fillStyle = '#4a3420'; g.globalAlpha = e.a * 0.35;
+      g.beginPath(); g.ellipse(bx, 0.0, hw * 1.1, 0.12, 0, 0, Math.PI * 2); g.fill();
+      g.globalAlpha = e.a; g.translate(0, lift);   // lift the whole figure about 0.6 KL so it clears the disc cluster
       g.beginPath();
       g.moveTo(bx - hw * 0.8, 0.0);
       g.bezierCurveTo(bx - hw * 1.2, h * 0.25, bx - hw * 0.9, h * 0.6, bx - hw * 0.3, h * 0.7);
       g.quadraticCurveTo(bx - hw * 0.1, h * 0.95, bx + hw * 0.15, h * 0.72);
       g.bezierCurveTo(bx + hw * 0.9, h * 0.6, bx + hw * 1.25, h * 0.25, bx + hw * 0.8, 0.0);
-      g.closePath(); g.fill();
-      g.fillStyle = '#8c6c48';   // two shut eyes and a tie, painted in a darker warm tone (not ink: this is background)
-      g.fillRect(bx - hw * 0.28, h * 0.4, hw * 0.22, h * 0.03); g.fillRect(bx + hw * 0.08, h * 0.4, hw * 0.22, h * 0.03);
-      g.fillRect(bx - hw * 0.14, h * 0.66, hw * 0.28, h * 0.05);
+      g.closePath();
+      g.fillStyle = '#c8945c'; g.fill();   // slightly warmer tan fill (never grey: grey is the Hush)
+      // Darker warm rim, about 4 px on screen (view.sc is px per KL).
+      g.strokeStyle = '#6e4f2e'; g.lineWidth = 4 / view.sc; g.lineJoin = 'round'; g.stroke();
+      g.fillStyle = '#5e4226';   // two shut eyes and a tie, darker than before so they read against the window
+      g.fillRect(bx - hw * 0.28, h * 0.4, hw * 0.22, h * 0.035); g.fillRect(bx + hw * 0.08, h * 0.4, hw * 0.22, h * 0.035);
+      g.fillRect(bx - hw * 0.14, h * 0.66, hw * 0.28, h * 0.055);
       g.restore();
     }
   });
