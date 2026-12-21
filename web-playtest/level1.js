@@ -20,8 +20,10 @@
   var PT = TU.body.heightKL / TU.v3.size.pairHeightPt;   // KL per pt
   var RUN = TU.run.speedPtS * PT;
   var EN_ = TU.combat.enemy, SK = TU.combat.sack, PP = TU.combat.pepper;
-  var L1 = TU.level1, TIN = L1.tin, CUPR = L1.teacupRibbon, POUR = L1.pour, LID = L1.finale.lid, SAUC = L1.finale.saucers;
+  var L1 = TU.level1, TIN = L1.tin, CUPR = L1.teacupRibbon, RF = L1.raft, POUR = L1.pour, LID = L1.finale.lid, SAUC = L1.finale.saucers;
   var LEVEL_KL = 560;
+  // The cold-tea pit under the teacup (Section 3): the floor stops at PIT_X0 and starts again at PIT_X1, where the teapot's spout stands.
+  var PIT_X0 = 332.4, PIT_X1 = 340;
   var FLOOR_BOTTOM_KL = -20;
   var NL_HALF = 0.5, NL_TOP = 1.3;
   var ITEM = TU.collect.itemHalfKL;
@@ -33,7 +35,7 @@
   function wall(x0, x1, y0, y1, id) { return add({ k: 'wall', wall: true, x0: x0, x1: x1, y0: y0, y1: y1, id: id }); }
   function cog(x, y, id, hidden) { return add({ k: 'cog', x: x, y: y, id: id, hidden: !!hidden }); }
   function ribbon(x, y, id, hidden) { return add({ k: 'ribbon', x: x, y: y, id: id, hidden: !!hidden }); }
-  function nl(x, idx) { return add({ k: 'nl', x: x, idx: idx, x0: x - NL_HALF, x1: x + NL_HALF, y0: 0, y1: NL_TOP }); }
+  function nl(x, idx, y) { var y0 = y || 0; return add({ k: 'nl', x: x, idx: idx, x0: x - NL_HALF, x1: x + NL_HALF, y0: y0, y1: y0 + NL_TOP }); }   // y: the height of the surface it stands on
   function cube(x0, y0, id) {
     var s = TU.combat.cube.sizePt * PT;
     return add({ k: 'box', cube: true, x0: x0, y0: y0, x1: x0 + s, y1: y0 + s, id: id });
@@ -266,6 +268,77 @@
     }
   });
 
+  // The cold-tea bed: the solid floor of the pit under the teacup, drawn pale aqua (never pure white) with an ink surface line and
+  // a tea body above it. It counts as floor for BB.state().ahead (floorLike), so the pit is not listed as a gap: it costs nothing to
+  // fall into (no hit), the pair can always climb out to the left, and the teapot's spout stands too high to climb from here.
+  defineKind('teabed', {
+    solid: true,
+    floorLike: true,
+    draw: function (g, e, E) {
+      ink(g, 0.07); g.fillStyle = '#bfe8ee';
+      g.fillRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0);
+      // The tea: a paler body from the bed up to the surface, with a wavy ink line on top.
+      var lvl = RF.teaLevelKL, w = e.x1 - e.x0;
+      g.fillStyle = 'rgba(191,232,238,0.55)';
+      g.fillRect(e.x0, e.y1, w, lvl - e.y1);
+      g.beginPath(); g.moveTo(e.x0, e.y1); g.lineTo(e.x1, e.y1); g.stroke();
+      g.strokeStyle = '#4a8fa3'; g.lineWidth = 0.05;
+      g.beginPath();
+      for (var i = 0; i <= 18; i++) {
+        var xx = e.x0 + w * i / 18, yy = lvl + Math.sin(i * 1.7 + E.t() * 2) * 0.04;
+        if (i === 0) g.moveTo(xx, yy); else g.lineTo(xx, yy);
+      }
+      g.stroke();
+    }
+  });
+
+  // Sugar-cube raft: a solid ledge hanging in the cold tea. The first stand starts a dissolve that ends RF.dissolveS later (counted in
+  // whole steps from that stand): the cubes shrink and turn pale aqua, then the raft is gone and not solid. Once it has been gone RF.reformS
+  // and the pair's body is clear of its box it forms again, so a retry works. While stood on it sugar sinks the feet RF.sinkPt (drawn only)
+  // and runs at RF.speedMult (the engine's E.slow); the jump is unchanged. Every field lives on the entity, so a checkpoint restores it whole.
+  var RAFT_DISSOLVE_F = Math.max(1, Math.round(RF.dissolveS * FPS)), RAFT_REFORM_F = Math.max(1, Math.round(RF.reformS * FPS));
+  defineKind('raft', {
+    solid: true,
+    ahead: function (e) { return e.solid ? 'ledge' : null; },
+    make: function (e) { e.state = 'whole'; e.f0 = 0; e.fGone = 0; e.u = 0; },
+    step: function (e, E) {
+      var P = E.player(), f = E.frame(), hw = E.tuning.body.widthKL * 0.5;
+      var overlapX = P.x + hw > e.x0 && P.x - hw < e.x1;
+      if (e.state === 'gone') {
+        // Back again only once the pair's body is clear of the box (it can be standing in the tea where the raft was).
+        var inside = overlapX && P.y + E.tuning.body.heightKL > e.y0 && P.y < e.y1;
+        if (f - e.fGone >= RAFT_REFORM_F && !inside) { e.state = 'whole'; e.solid = true; e.u = 0; E.event('raft', { state: 'whole' }); }
+        return;
+      }
+      var on = P.grounded && overlapX && Math.abs(P.y - e.y1) < 0.03;
+      if (on) E.slow(RF.speedMult, RF.sinkPt);
+      if (e.state === 'whole' && on) { e.state = 'dissolve'; e.f0 = f; E.event('raft', { state: 'stand' }); }
+      if (e.state === 'dissolve') {
+        e.u = Math.min(1, (f - e.f0) / RAFT_DISSOLVE_F);
+        if (f - e.f0 >= RAFT_DISSOLVE_F) { e.state = 'gone'; e.solid = false; e.fGone = f; e.u = 1; E.event('raft', { state: 'gone' }); }
+      }
+    },
+    draw: function (g, e, E) {
+      if (e.state === 'gone') return;
+      var n = 6, cw = (e.x1 - e.x0) / n, h = e.y1 - e.y0, u = e.u;
+      for (var i = 0; i < n; i++) {
+        // Each cube starts to go a little after the one before it, so the raft eats away from the left; all are gone at u = 1.
+        var cu = Math.max(0, Math.min(1, (u * (1 + 0.5) - i * 0.5 / n) / 1)), sc = 1 - 0.75 * cu;
+        var cx = e.x0 + cw * (i + 0.5), cy = e.y0 + h * 0.5 * (1 - cu * 0.3);
+        var r = Math.round(255 + (191 - 255) * cu), gg = Math.round(250 + (232 - 250) * cu), b = Math.round(240 + (238 - 240) * cu);
+        g.save(); g.globalAlpha = 1 - 0.55 * cu;
+        ink(g, 0.06); g.fillStyle = 'rgb(' + r + ',' + gg + ',' + b + ')';
+        g.fillRect(cx - cw * 0.5 * sc, cy - h * 0.5 * sc, cw * sc, h * sc); g.strokeRect(cx - cw * 0.5 * sc, cy - h * 0.5 * sc, cw * sc, h * sc);
+        g.fillStyle = '#e8dcc0'; g.globalAlpha *= 0.8;
+        g.fillRect(cx - cw * 0.3 * sc, cy - h * 0.3 * sc, cw * 0.2 * sc, h * 0.2 * sc);
+        g.restore();
+      }
+      // The tea laps over the lower part of the raft.
+      g.fillStyle = 'rgba(191,232,238,0.55)';
+      g.fillRect(e.x0, e.y0, e.x1 - e.x0, RF.teaLevelKL - e.y0);
+    }
+  });
+
   // Pour: where the teapot's waterfall lands. Off, then a drip, then falls (timings: tuning level1.pour). The stream is drawn full height
   // (pale aqua, ink edge, ripple lines); only its pool at the bottom hurts, so a jump clears it.
   defineKind('pour', {
@@ -441,7 +514,9 @@
   });
 
   // ---------- layout ----------
-  floor(-5, 560);
+  floor(-5, PIT_X0);
+  add({ k: 'teabed', x0: PIT_X0, x1: PIT_X1, y0: FLOOR_BOTTOM_KL, y1: RF.bedTopKL, id: 'teaBed' });
+  floor(PIT_X1, 560);
 
   // Section 1, Introduce: the cutlery drawer. The seesaw, the napping bunny, the sugar cube.
   nl(18, 0);
@@ -485,13 +560,18 @@
 
   // Section 3, Twist: a teacup that rings and tips as you walk its rim.
   add({ k: 'teacup', x0: 334, x1: 337.4, y0: 0.2, y1: 1.0, id: 'cupT' });
+  // Under it the floor drops into cold tea (the tea bed, x 332.4 to 340) and a sugar-cube raft hangs in it. A pair that walks the rim and
+  // drops off its right end lands on the raft (x 337.8 to 339.8 is clear of the cup's box above it); the raft dissolves 6 s after the
+  // first stand, and from the raft the spout is a hop. A pair that falls into the tea climbs back out to the left (rise 1.2).
+  add({ k: 'raft', x0: 336.2, x1: 339.8, y0: RF.topKL - RF.thicknessKL, y1: RF.topKL, id: 'raft' });
   // Ribbon r1 hangs above the idle rim (the swinging cups are not built; this tipping cup stands in for the highest one). Its height is
   // fixed, not tied to the dip: a hop from the rim takes it inside the 0.5 s before the cup tips, and it stays in reach while it is down.
   ribbon(335.7, 1.0 + CUPR.aboveRimKL, 'r1');
 
   // Section 4, Finale: the teapot. The spout bridge up, the rolling lid on the shoulder, then the pour waterfalls and the
   // stacked saucers climbed beside the middle one, then the dust bunnies.
-  nl(338.6, 4);
+  // The night-light stands on the spout itself (the far side of the tea), so a retry in the finale never starts in the tea or on the raft.
+  nl(341.5, 4, 0.8);
   ledge(340, 343, 0.8, 0, 'spout1');
   ledge(343, 346, 1.4, 0, 'spout2');
   ledge(346, 372, 1.4, 0, 'teapot');                          // the teapot's shoulder; the lid rolls on it

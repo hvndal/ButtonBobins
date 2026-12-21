@@ -54,7 +54,7 @@
 
 
 ## 2026-12-20 · Browser playtest: Act I whole-act check
-- Tests 97 and 98 (1 to 98 pass, 87 run): Level 1, Next, Level 2, Next, Level 3 and its cards, Continue to the menu, in one run; clear steps 30837, 21814, 25364 equal each level alone, save rows equal, Level 4 soon, `?level=4&unlock=all` shows the title. Routes unchanged.
+- Tests 97 and 98 (1 to 98 pass, 87 run): Level 1, Next, Level 2, Next, Level 3 and its cards, Continue to the menu, in one run; clear steps then 30837, 21814, 25364 (now 30833, 21814, 27009) equal each level alone, save rows equal, Level 4 soon, `?level=4&unlock=all` shows the title. Routes unchanged.
 - Wording only: the Crackle tuning note now names the phase split as an open owner decision. SPEC "Act I whole-act check" holds the design-against-build table.
 - Owner decisions open: Crackle split 35/35/30 (switches 1,560 and 720) against the build's 1,600 and 800; ribbons 3, 2, 2 against 3 per level; the spice-rack ribbon gate; Level 2 length 182 s against about 4.5 minutes.
 
@@ -67,3 +67,8 @@
 ## 2026-12-20 · Level 1: ducking halves the hit box, duck again sets a cube down
 - Ducking is geometry: `body.duckHeightFrac` 0.5 gives a 0.675 KL hit box while ducked (`player.hitHeight`); the lid hits unconditionally and a ducked head clears its band. A fresh Down press after release sets a carried cube down 0.9 KL ahead (0.25 s minimum carry is a playtest guess). A ducked pair now passes the Moth Usher's lowest dive (0.025 KL margin), not retuned. Tests 100 to 103; 92 of 92 pass, routes 1 to 3 unchanged.
 - Left for the owner: the Spec v3 70 percent width / 85 percent height collision resize is not built (it moves every hazard, the camera and tests that read `player.height`).
+
+## 2026-12-21 · Level 1: cold tea pit, sugar-cube raft, sugar verb
+- Pit under the teacup (floor ends 332.4, solid pale-aqua tea bed at -1.2, climbs out left only), sugar-cube raft that dissolves 6 s after the first stand and forms again 3 s later; sugar runs at 0.6x with a 40 pt draw-only sink (`E.slow`, raft only). Night-light idx 4 now on the first spout.
+- route1 re-recorded (30,834 steps, 52 cogs, r1 and r2, pit crossing 2.8 s); routes 2 and 3 untouched. Tests 1 to 108 pass (97 run); new 104 to 108, 84, 87 updated.
+- Left: porcelain friction on the cup rim, swinging cups, the scale moment; no raft sound or caption yet.

@@ -635,7 +635,7 @@
       cogTotal: 0, ribbonTotal: 0, cp: null, cpIdx: -1, spare: 0, restarts: 0, hits: 0,
       hush: { x: -HUSH.startBehindKL, chase: false, slack: 0 },
       chaseX: chases ? L.lengthKL - HUSH.chaseLastKL : Infinity, lengthKL: L.lengthKL, prevMask: 0, prevDown: false,
-      slick: 1, lastHit: { x: 0, y: 0 }, card: null, cardQueue: [], exitShown: false, pocket: 'flick', lockBlend: 0,
+      slick: 1, slow: 1, sink: 0, lastHit: { x: 0, y: 0 }, card: null, cardQueue: [], exitShown: false, pocket: 'flick', lockBlend: 0,
       beatIdx: 0, apexFloat: (opts && opts.apexFloat !== undefined) ? !!opts.apexFloat : TU.jump.apexFloat.enabled,
       cleared: false, hissed: false, beatS: beatSeconds(levelId), music: runMusic(levelId, L),
       purr: { banked: 0, chain: 0, dmg: 0, dashLeft: 0, serial: 0 }, shots: [], clouds: [], gun: null, fireAt: 0, lastThrowP: -999, bells: 0, hbSerial: 0, kickUntil: 0, fx: [],
@@ -806,6 +806,10 @@
     // Slick floor (butter): a kind's step calls E.slick(f) while the pair stands on it; f < 1 scales the ground speed-change
     // rate for that step, so starting, stopping and turning all slide. Reset every step.
     slick: function (f) { if (f < S.slick) S.slick = f; },
+    // Soft surface (sugar): a kind's step calls E.slow(f, sinkPt) while the pair stands on it; f < 1 scales the top run speed for that
+    // step (the jump is untouched: no surface cuts it below 272 pt), and sinkPt draws the feet that many pt lower (render only: the
+    // body, the camera and BB.state().player.y stay where they are). Reset every step.
+    slow: function (f, sinkPt) { if (f < S.slow) S.slow = f; if (sinkPt > S.sink) S.sink = sinkPt; },
     // Cards (title with the Pocket pick, freed, cut, act end) freeze the sim and are drawn over it; see openCard.
     card: function (kind) { openCard(kind); },
     // Climb hooks (Level 2). launch: send the pair up to a height (KL) from where they are, as a bounce does. option: an assist
@@ -1444,7 +1448,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     } else {
       // Plant (the stick between the dead zone and the run threshold) stands still and only aims; past it the pair runs.
       // Bobbin leading is 0.9x.
-      vt = sx === 0 || !P.gaitRun ? 0 : (sx > 0 ? 1 : -1) * RUN * (P.leader === 'bobbin' ? BOBBIN_MULT : 1);
+      vt = sx === 0 || !P.gaitRun ? 0 : (sx > 0 ? 1 : -1) * RUN * (P.leader === 'bobbin' ? BOBBIN_MULT : 1) * S.slow;   // S.slow: a soft surface (E.slow)
     }
 
     // jump starts: buffer on the ground, coyote after a ledge, wall-kick against a wall
@@ -1855,7 +1859,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     var downP = downNow && !S.prevDown;
     S.prevDown = downNow;
 
-    S.slick = 1;
+    S.slick = 1; S.slow = 1; S.sink = 0;
     readStick();
     if (throwP && P.carry >= 0) throwCarried(IN.throwDir);
     else if (throwP) {
@@ -1924,8 +1928,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     for (var i = 0; i < S.ents.length; i++) {
       var e = S.ents[i];
       if (e.hidden || e.done || e.x0 === undefined) continue;
-      if (e.k === 'floor') { floors.push(e); continue; }
       var def = K[e.k];
+      if (e.k === 'floor' || (def && def.floorLike)) { floors.push(e); continue; }
       var kind = def && def.ahead ? (typeof def.ahead === 'function' ? def.ahead(e) : def.ahead) : null;
       if (!kind) continue;
       if (dir > 0 ? (e.x0 > lim || e.x1 < px) : (e.x1 < lim || e.x0 > px)) continue;
@@ -1970,7 +1974,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
         facing: P.facing < 0 ? 'left' : 'right', dir: P.facing,
         gait: P.stick === 0 ? 'idle' : (P.gaitRun ? 'run' : 'plant'), planted: P.planted, duck: P.duck, stick: round3(P.stick), skid: P.skid,
         bells: S.bells, maxBells: maxBells(), safe: safeNow(), dodge: P.dodgeUntil > S.frame,
-        width: BODY_W, height: BODY_H, hitHeight: hitHeight(), pounce: P.pounce, flutter: P.flut,
+        width: BODY_W, height: BODY_H, hitHeight: hitHeight(), sinkPt: S.sink, pounce: P.pounce, flutter: P.flut,
         action: P.pounce !== 0 ? 'pounce' : (P.hb.ph !== 0 ? 'headbutt' : (P.flut !== 0 ? 'flutter' : 'none')),
         headbutt: hbInfo()
       },
@@ -2502,11 +2506,17 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
 
   // The sprites and placeholders are drawn facing right; facing left mirrors them about the player's x.
   function drawPlayer() {
-    if (P.facing >= 0) { drawPlayerBody(); return; }
-    g.save();
-    g.translate(P.x, 0); g.scale(-1, 1); g.translate(-P.x, 0);
-    drawPlayerBody();
-    g.restore();
+    // A soft surface (sugar) sinks the feet: the picture goes down by S.sink pt, the body, camera and state stay put.
+    var sunk = S && S.sink > 0;
+    if (sunk) { g.save(); g.translate(0, -S.sink * PT); }
+    if (P.facing >= 0) drawPlayerBody();
+    else {
+      g.save();
+      g.translate(P.x, 0); g.scale(-1, 1); g.translate(-P.x, 0);
+      drawPlayerBody();
+      g.restore();
+    }
+    if (sunk) g.restore();
   }
 
   function drawPlayerBody() {
@@ -3337,6 +3347,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     giveGun: function (id) { return (testMode && S) ? giveGun(id) : false; },
     // Test mode only: set the Purr pips banked (0 to the meter size), so a test has an EX in hand without earning it. A no-op outside test mode.
     givePips: function (n) { if (!(testMode && S && S.moves.purr)) return false; S.purr.banked = Math.max(0, Math.min(PU_STEPS, n | 0)); return true; },
+    // Test mode only: send the pair back to the last night-light as a lost life does (restoreCheckpoint), so a test can read what a retry puts back.
+    restartAtCheckpoint: function () { if (!(testMode && S && S.cp)) return false; restoreCheckpoint('hit'); return true; },
     poke: function (id, patch) { var e = (testMode && S) ? byId(id) : null; if (!e) return false; for (var k in patch) if (Object.prototype.hasOwnProperty.call(patch, k)) e[k] = patch[k]; return true; },
     // Test mode only: the ids of every entity of a kind (or all), so a test can count kills and landings.
     entIds: function (kind) { var out = []; if (testMode && S) for (var i = 0; i < S.ents.length; i++) if ((!kind || S.ents[i].k === kind) && S.ents[i].id !== undefined) out.push(S.ents[i].id); return out; },

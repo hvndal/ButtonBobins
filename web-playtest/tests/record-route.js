@@ -37,6 +37,7 @@ const DEFAULT_CFG = {
   swapDist: 3,      // KL before a long gap to swap so Bobbin leads
   throwOnce: true, // throw the first held object forward once, to exercise the throw (not a lob)
   lidReach: 4,      // KL ahead at which the bot stops and ducks for the rolling lid
+  pitTrig: 0.4,    // KL before the tea bed's left edge to jump for the teacup's rim (the window is 0.5 KL before the edge to 0.36 KL past it)
   throwVy: 2,      // throw in the air while rising faster than this (KL/s), so the spawn clears the pickup box
 };
 
@@ -103,8 +104,13 @@ function routeChunk({ frames, cfg }) {
     }
     // The cookie tin: pounce its lid twice (a jump, Down held while falling over it, then again after the bounce). Planted (no Right) so
     // the bounce does not carry the pair off the lid. The cup ribbon: from the rim, hop once and take it.
-    let tinWork = false, cupHop = false;
+    let tinWork = false, cupHop = false, pitHop = false;
     if (!M.cleared) {
+      // The cold-tea pit: the floor stops at the tea bed's left edge and the teacup's rim stands beyond it. Jump a little before the edge
+      // (a plain full jump, no flutter) and land on the rim; the cup ribbon is taken from there (cupHop), then the pair runs off the rim's
+      // right end onto the raft and hops from it to the spout.
+      const bedE = BB.ent('teaBed');
+      if (bedE && p.grounded && p.y > -0.01 && p.x < bedE.x0 + 0.4 && p.x >= bedE.x0 - cfg.pitTrig) pitHop = true;
       const tin = BB.ent('tin');
       if (tin && !tin.open && p.x > tin.x0 - 0.1 && p.x < tin.x1 + 0.1 && p.y >= tin.y1 - 0.01) {
         tinWork = true; input.right = false; input.axisX = 0; input.throwBtn = false;
@@ -128,12 +134,14 @@ function routeChunk({ frames, cfg }) {
       for (const o of st.ahead) {
         if (!SHORT.includes(o.kind)) continue;
         if (lidE && o.kind === 'hazard' && Math.abs(o.x - lidE.x0) < 0.01) continue;   // the lid is ducked, not jumped
+        const bedE2 = BB.ent('teaBed');
+        if (bedE2 && o.x > bedE2.x0 - 0.1 && o.x < bedE2.x1 - 0.1 && p.x > bedE2.x0 - 1.0) continue;   // the cup and the raft: the pit has its own moves
         const d = o.x - p.x;
         const t = isLongGap(o) ? cfg.longTrig : cfg.trig;
         if (d >= -0.3 && d <= t) { near = o; break; }
       }
       if (lidWait) near = null;
-      if (tinWork || cupHop) { near = null; input.jump = true; M.jumpLeft = cfg.hold - 1; }
+      if (tinWork || cupHop || pitHop) { near = null; input.jump = true; M.jumpLeft = cfg.hold - 1; }
       if (!near && hopSack) input.jump = true;   // a hop clears the dune's sink timer
       if (near) {
         const long = isLongGap(near);

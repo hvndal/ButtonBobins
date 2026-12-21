@@ -350,7 +350,7 @@ window.BB_TUNING = Object.freeze({
   "beatAssistWindowMs": 200
  },
  "level1": {
-  "note": "PLAYTEST, not v3 (design v3 Level 1 only says the teapot tips, its spout becomes a bridge, its pour a waterfall you climb on stacked saucers and its lid a rolling wall you duck). Layout x and y stay in web-playtest/level1.js. pour: the waterfall pool at the foot of the teapot, as before: off for offS, a drip for dripS, then on until cycleS ends; each pour starts offsetsS seconds into the cycle (pour1, pour2, pour3). finale.lid: the rolling lid rolls back and forth along a fixed span on the teapot's shoulder at speedKLs; its box is widthKL wide and heightKL tall, hanging bottomAboveKL above the walking surface (0.9 to 2.2 KL above it, on the shoulder y 2.3 to 3.6), an overhead rolling wall: a standing pair is hit and so is a jump (the apex is 1.84 KL), so only a duck gets past. A ducked pair passes by geometry: ducking halves the hit box (body.duckHeightFrac), so a ducked head (0.675 KL) is under the band (0.9 KL up). finale.saucers: steps stacked beside the last pour's stream, each riseKL higher than the last and treadKL deep, no gap between treads; the top must stay at or under maxTopKL above the floor so the frame keeps it, and a jump (apex jump.heightPt) clears a rise of at most maxRiseKL with margin.",
+  "note": "PLAYTEST, not v3 (design v3 Level 1 only says the teapot tips, its spout becomes a bridge, its pour a waterfall you climb on stacked saucers and its lid a rolling wall you duck). Layout x and y stay in web-playtest/level1.js. raft: the cold-tea pit and its sugar-cube raft under the teacup (design v3 gives the 6 s, the 0.6x and the 40 pt sink; the layout, reform time and look are PLAYTEST, see the block). pour: the waterfall pool at the foot of the teapot, as before: off for offS, a drip for dripS, then on until cycleS ends; each pour starts offsetsS seconds into the cycle (pour1, pour2, pour3). finale.lid: the rolling lid rolls back and forth along a fixed span on the teapot's shoulder at speedKLs; its box is widthKL wide and heightKL tall, hanging bottomAboveKL above the walking surface (0.9 to 2.2 KL above it, on the shoulder y 2.3 to 3.6), an overhead rolling wall: a standing pair is hit and so is a jump (the apex is 1.84 KL), so only a duck gets past. A ducked pair passes by geometry: ducking halves the hit box (body.duckHeightFrac), so a ducked head (0.675 KL) is under the band (0.9 KL up). finale.saucers: steps stacked beside the last pour's stream, each riseKL higher than the last and treadKL deep, no gap between treads; the top must stay at or under maxTopKL above the floor so the frame keeps it, and a jump (apex jump.heightPt) clears a rise of at most maxRiseKL with margin.",
   "tin": {
    "pounces": 2,
    "note": "PLAYTEST (design v3 Level 1: a ribbon 'inside the cookie tin (pounce the lid twice)'). The cookie tin sits on the floor in the Develop run; each coral pounce on its lid dents it and gives the usual bounce, the pounces-th one pops the lid and shows its ribbon. A pounce on an open tin is plain touching down."
@@ -358,6 +358,17 @@ window.BB_TUNING = Object.freeze({
   "teacupRibbon": {
    "aboveRimKL": 2.0,
    "note": "PLAYTEST (design v3 Level 1: a ribbon 'atop the highest swinging cup'; the swinging cups are not built, the tipping teacup stands in for it). The ribbon hangs this far above the idle rim, at a fixed height that does not follow the dip, so a hop from the rim takes it while the cup is idle (it rings 0.5 s before it tips) and it is still in reach when the rim has dipped."
+  },
+  "raft": {
+   "dissolveS": 6.0,
+   "speedMult": 0.6,
+   "sinkPt": 40,
+   "reformS": 3.0,
+   "bedTopKL": -1.2,
+   "topKL": -0.2,
+   "thicknessKL": 0.6,
+   "teaLevelKL": -0.45,
+   "note": "dissolveS 6, speedMult 0.6 and sinkPt 40 are design v3 (Level 1 Twist: 'you drop into cold tea onto a sugar-cube raft that dissolves in 6 s'; Rule 7: 'Sugar sinks you 40 and runs at 0.6x', no surface cuts a jump or the run below its floor). The rest is PLAYTEST. The sugar-cube raft hangs in the cold-tea pit under the teacup (x 336.2 to 339.8 in level1.js): its first stand starts the dissolve (the cubes shrink and turn pale aqua), at dissolveS it is gone, and it forms again reformS after that once the pair is clear of it, so a retry works. While the pair stands on it the engine's E.slow hook scales the top run speed by speedMult and draws the feet sinkPt lower (render only); the jump is untouched. bedTopKL is the tea bed's walking surface and topKL the raft top: the bed lies deeper than a jump climbs to the teapot's spout (spout top 0.8 minus bedTopKL is 2.0, over the jump apex 1.84), so the raft is the way out to the right, while the left wall (0 minus bedTopKL is 1.2) always lets the pair climb back out. thicknessKL is the raft box height; teaLevelKL is where the tea's surface is drawn. Falling into the tea costs nothing (no hit)."
   },
   "pour": {
    "cycleS": 3.0,

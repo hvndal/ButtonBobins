@@ -3760,7 +3760,7 @@ async function t83(browser) {
 }
 
 // 84. Level 1 finale layout: the teacup is the whole Twist, the teapot is its own section before the Old Sack, the pieces come in
-// order, the new night-light sits between the cup and the spout, and no ribbon is left on the saucers or at x 468 (design v3 puts the
+// order, the teapot's night-light stands on the spout past the tea pit, and no ribbon is left on the saucers or at x 468 (design v3 puts the
 // Level 1 ribbons atop the cup, in the tin and behind the spice rack: tests 87 to 89).
 async function t84(browser) {
   const { page, errors } = await newGame(browser);
@@ -3768,10 +3768,10 @@ async function t84(browser) {
     const e = (id) => BB.ent(id);
     const ids = ['cupT', 'spout1', 'spout2', 'teapot', 'lid', 'pour1', 'pour2', 'pour3', 'sack'];
     const x0 = {}; for (const id of ids) x0[id] = e(id) ? e(id).x0 : null;
-    const nls = BB.world().ents.filter((q) => q.k === 'nl').map((q) => ({ x: (q.x0 + q.x1) / 2, x0: q.x0, x1: q.x1 })).sort((a, b) => a.x - b.x);
+    const nls = BB.world().ents.filter((q) => q.k === 'nl').map((q) => ({ x: (q.x0 + q.x1) / 2, x0: q.x0, x1: q.x1, y0: q.y0 })).sort((a, b) => a.x - b.x);
     const sauc = []; for (let i = 0; i < 6; i++) if (e('saucer' + i)) sauc.push(e('saucer' + i));
     const ribbons = BB.world().ents.filter((q) => q.k === 'ribbon').map((q) => ({ id: q.id, x: (q.x0 + q.x1) / 2 }));
-    return { x0, nls, cupX1: e('cupT').x1, spoutX0: e('spout1').x0, lidSpan: { x0: e('lid').spanX0, span: e('lid').spanKL, w: e('lid').w }, teapot: { x0: e('teapot').x0, x1: e('teapot').x1 },
+    return { x0, nls, cupX1: e('cupT').x1, spoutX0: e('spout1').x0, spoutX1: e('spout1').x1, spoutTop: e('spout1').y1, raftX1: e('raft').x1, lidSpan: { x0: e('lid').spanX0, span: e('lid').spanKL, w: e('lid').w }, teapot: { x0: e('teapot').x0, x1: e('teapot').x1 },
       sauc: sauc.map((s) => ({ x0: s.x0, x1: s.x1, y1: s.y1 })), ribbons, lenKL: window.BB_LEVELS[1].lengthKL };
   });
   const order = ['cupT', 'spout1', 'spout2', 'teapot', 'lid', 'pour1', 'pour2', 'pour3', 'sack'];
@@ -3781,7 +3781,7 @@ async function t84(browser) {
   const nlX = r.nls.map((n) => +n.x.toFixed(1));
   return checkAll([
     { ok: inOrder, msg: `section order by x0: ${order.map((id) => id + ' ' + r.x0[id]).join(' < ')}` },
-    { ok: r.nls.length === 7 && r.nls[4].x0 > r.cupX1 && r.nls[4].x1 < r.spoutX0, msg: `seven night-lights (${nlX.join(', ')}); the teapot's sits between the cup (ends ${r.cupX1}) and the spout (starts ${r.spoutX0})` },
+    { ok: r.nls.length === 7 && r.nls[4].x0 >= r.spoutX0 && r.nls[4].x1 <= r.spoutX1 && r.nls[4].x0 > r.raftX1 && Math.abs(r.nls[4].y0 - r.spoutTop) < 1e-9, msg: `seven night-lights (${nlX.join(', ')}); the teapot's (the fifth, idx 4) stands on the spout (x ${r.spoutX0} to ${r.spoutX1}, top ${r.spoutTop}; its light at height ${r.nls[4].y0}), past the cup (ends ${r.cupX1}) and the raft (ends ${r.raftX1}), so a retry never starts in the tea` },
     { ok: r.lidSpan.x0 >= r.teapot.x0 && r.lidSpan.x0 + r.lidSpan.span + r.lidSpan.w <= r.teapot.x1, msg: `the lid's span ${r.lidSpan.x0} to ${r.lidSpan.x0 + r.lidSpan.span + r.lidSpan.w} stays on the shoulder (${r.teapot.x0} to ${r.teapot.x1})` },
     { ok: r.sauc.length === SAUC.steps && top && !r.ribbons.some((q) => q.x > r.sauc[0].x0 && q.x < top.x1), msg: `${r.sauc.length} saucers (${r.sauc[0] && r.sauc[0].x0} to ${top && top.x1}) and no ribbon over them: ribbons at ${r.ribbons.map((q) => q.id + ' x ' + q.x).join(', ')}` },
     { ok: r.ribbons.length === 3 && r.ribbons.map((q) => q.id).sort().join() === 'r1,r2,r3' && !r.ribbons.some((q) => q.x === 36 || q.x === 468), msg: `three ribbons r1, r2, r3 and none at the old seesaw (36) or x 468 spots` },
@@ -3906,7 +3906,8 @@ async function t87(browser) {
       let landed = -1, jumped = 0, picked = null, minTop = 9;
       for (let i = 0; i < 6 * __HZ && !picked; i++) {
         const s = BB.state(), p = s.player, c = BB.ent('cupT');
-        const nearCup = p.grounded && p.y < 0.1 && c.x0 - p.x < 1.0 && p.x < c.x0;
+        // The floor stops at the tea bed's left edge; the jump for the rim goes from the last 0.4 KL of floor (the window is 0.5 KL before it).
+        const nearCup = p.grounded && p.y > -0.01 && p.y < 0.1 && p.x >= BB.ent('teaBed').x0 - 0.4 && p.x < c.x0;
         const onRim = p.grounded && Math.abs(p.y - cup.y1) < 0.03 && p.x > c.x0 && p.x < c.x1;
         if (onRim && landed < 0) landed = i;
         minTop = Math.min(minTop, c.y1);
@@ -4516,6 +4517,260 @@ async function t103(browser) {
   ]);
 }
 
+// 104 to 108. The cold-tea pit and its sugar-cube raft (design v3 Level 1 Twist, Rule 7). The floor stops at the tea bed (x 332.4 to 340),
+// the teacup's rim stands over it and a sugar-cube raft hangs in it. The raft dissolves RF.dissolveS (6 s) after the first stand and
+// forms again RF.reformS after that; sugar runs at RF.speedMult (0.6x) and draws the feet RF.sinkPt (40 pt) lower, the jump unchanged.
+const RAFT = TUNING_JSON.level1.raft;
+
+// 104. Layout: the bed is solid and not a gap in BB.state().ahead, climbable to the left (rise 1.2), not to the spout (rise 2.0 over the apex).
+async function t104(browser) {
+  const apex = pt(TUNING_JSON.jump.heightPt), bodyH = TUNING_JSON.body.heightKL;
+  const { page, errors } = await newGame(browser, { opts: { startX: 326 } });
+  const r = await page.evaluate(() => {
+    const bed = BB.ent('teaBed'), raft = BB.ent('raft'), cup = BB.ent('cupT'), spout = BB.ent('spout1');
+    const floors = BB.world().ents.filter((q) => q.k === 'floor').map((q) => ({ x0: q.x0, x1: q.x1, y1: q.y1 })).sort((a, b) => a.x0 - b.x0);
+    BB.advance(2);
+    const ahead = BB.state().ahead;
+    return { bed: { x0: bed.x0, x1: bed.x1, y1: bed.y1, solid: bed.solid }, raft: { x0: raft.x0, x1: raft.x1, y0: raft.y0, y1: raft.y1, solid: raft.solid }, cup: { x0: cup.x0, x1: cup.x1, y0: cup.y0, top: cup.y1 }, spout: { x0: spout.x0, y1: spout.y1 }, floors, gaps: ahead.filter((a) => a.kind === 'gap').length };
+  });
+  const leftRise = 0 - r.bed.y1, spoutRise = r.spout.y1 - r.bed.y1;
+  return checkAll([
+    { ok: r.floors.length >= 2 && r.floors[0].x1 === r.bed.x0 && r.floors[1].x0 === r.bed.x1 && r.bed.solid === true && r.bed.y1 === RAFT.bedTopKL, msg: `the floor runs to ${r.floors[0].x1}, the solid tea bed (top ${r.bed.y1}) from ${r.bed.x0} to ${r.bed.x1}, then the floor again from ${r.floors[1].x0}` },
+    { ok: leftRise < apex - 0.3 && spoutRise > apex + 0.1 && leftRise > 0, msg: `the way out left is a rise of ${leftRise.toFixed(2)} KL (a jump reaches ${apex.toFixed(2)}); the spout is a rise of ${spoutRise.toFixed(2)} from the bed, out of reach` },
+    { ok: r.gaps === 0, msg: `the pit is not listed as a gap in BB.state().ahead (${r.gaps} gap rows): falling into the tea costs nothing` },
+    { ok: r.raft.solid === true && Math.abs(r.raft.x1 - r.raft.x0 - 3.6) < 1e-9 && r.raft.y1 === RAFT.topKL && Math.abs(r.raft.y1 - r.raft.y0 - RAFT.thicknessKL) < 1e-9 && r.raft.x0 > r.cup.x0 && r.raft.x1 < r.spout.x0, msg: `the raft is solid, ${(r.raft.x1 - r.raft.x0).toFixed(1)} KL wide (${r.raft.x0} to ${r.raft.x1}), top ${r.raft.y1}, between the cup's left edge ${r.cup.x0} and the spout ${r.spout.x0}` },
+    { ok: r.raft.y1 + bodyH > r.cup.y0 && r.raft.y1 < r.cup.y0 && r.cup.x1 === 337.4, msg: `the cup (rim ${r.cup.x0} to ${r.cup.x1}, box from ${r.cup.y0}) stays above the raft; its rim and timings are unchanged` },
+    { ok: RAFT.dissolveS === 6 && RAFT.speedMult === 0.6 && RAFT.sinkPt === 40, msg: `tuning level1.raft keeps the design v3 numbers: dissolve ${RAFT.dissolveS} s, speed ${RAFT.speedMult}x, sink ${RAFT.sinkPt} pt` },
+    noErrors(errors),
+  ]);
+}
+
+// 105. The dissolve: 6.0 s (to the step) after the first stand, wherever the pair goes after; the raft is then not solid; it forms
+// again reformS later once the pair is clear, and not while the pair stands inside its box.
+async function t105(browser) {
+  const { page, errors } = await newGame(browser, { opts: { startX: 338.6, startY: RAFT.topKL } });
+  const r = await page.evaluate(({ NONE }) => {
+    const out = {};
+    const hideMoths = () => { for (const q of BB.world().ents) if (q.k === 'moth') BB.poke(q.id, { hidden: true }); };
+    const evs = (state) => BB.events.filter((e) => e.type === 'raft' && e.data.state === state);
+    const stepOf = (e) => Math.round(e.t * __HZ);
+    // A: stand 2 s, hop to the spout, stay there: the dissolve runs on and the raft forms again with nobody near.
+    BB.start(1, { testMode: true, startX: 338.6, startY: -0.2 }); BB.setInput(NONE); hideMoths();
+    out.start = { state: BB.ent('raft').state, solid: BB.ent('raft').solid };
+    BB.advance(10);
+    out.standA = evs('stand').length; out.afterStand = BB.ent('raft').state;
+    BB.advance(2 * __HZ);
+    const mid = BB.ent('raft'); out.midU = mid.u; out.midSolid = mid.solid;
+    // hop to the spout (right and jump), then stand still on it
+    let up = false;
+    for (let i = 0; i < 6 * __HZ && !up; i++) {
+      const p = BB.state().player;
+      BB.setInput({ ...NONE, right: true, jump: p.x > 339.0 }); BB.advance(1);
+      const q = BB.state().player; if (q.grounded && q.y > 0.7) up = true;
+    }
+    BB.setInput(NONE); out.onSpout = up;
+    for (let i = 0; i < 12 * __HZ && !evs('whole').length; i++) BB.advance(1);
+    const st = evs('stand')[0], gone = evs('gone')[0], whole = evs('whole')[0];
+    out.stand = st ? stepOf(st) : -1; out.gone = gone ? stepOf(gone) : -1; out.whole = whole ? stepOf(whole) : -1;
+    out.afterSolid = BB.ent('raft').solid; out.afterState = BB.ent('raft').state; out.standEvents = evs('stand').length;
+    // B: stand until it goes, stay in the tea under it: the raft stays gone however long, then forms once the pair has walked clear.
+    BB.start(1, { testMode: true, startX: 338.6, startY: -0.2 }); BB.setInput(NONE); hideMoths();
+    const n0 = BB.events.length;
+    const ev2 = (state) => BB.events.slice(n0).filter((e) => e.type === 'raft' && e.data.state === state);
+    for (let i = 0; i < 7 * __HZ && !ev2('gone').length; i++) BB.advance(1);
+    out.bGone = ev2('gone').length; BB.advance(60); out.bFellTo = BB.state().player.y;
+    BB.advance(4 * __HZ);   // reformS (3 s) has passed
+    out.bStillGone = BB.ent('raft').state === 'gone' && !BB.ent('raft').solid; out.bWhole = ev2('whole').length;
+    let left = false;
+    for (let i = 0; i < 8 * __HZ && !ev2('whole').length; i++) {
+      BB.setInput({ ...NONE, left: true, jump: false }); BB.advance(1);
+      if (BB.state().player.x < 335.2) left = true;
+    }
+    out.bLeft = left; out.bWholeAfter = ev2('whole').length; out.bX = BB.state().player.x;
+    out.bClearX = BB.ent('raft').x0 - BB.ent('teaBed').x0 * 0 - 0.4;
+    return out;
+  }, { NONE });
+  const gone = (r.gone - r.stand) / HZ, whole = (r.whole - r.gone) / HZ;
+  return checkAll([
+    { ok: r.start.state === 'whole' && r.start.solid === true && r.standA === 1 && r.afterStand === 'dissolve', msg: `the raft starts whole and solid; a pair standing on it starts the dissolve once (${r.standA} stand event, state ${r.afterStand})` },
+    { ok: r.stand >= 0 && Math.abs(r.gone - r.stand - RAFT.dissolveS * HZ) <= 1, msg: `it is gone ${gone.toFixed(4)} s (${r.gone - r.stand} steps) after the first stand; want ${RAFT.dissolveS} s (${RAFT.dissolveS * HZ} steps) within one step` },
+    { ok: r.midU > 0.2 && r.midU < 0.5 && r.midSolid === true, msg: `2 s in it is still solid and a third gone (progress ${r.midU.toFixed(2)}), the cubes shrinking in the picture` },
+    { ok: r.onSpout && r.whole > r.gone && Math.abs(r.whole - r.gone - RAFT.reformS * HZ) <= 1 && r.afterSolid === true && r.afterState === 'whole' && r.standEvents === 1, msg: `a pair that has hopped to the spout and stays there: the raft forms again ${whole.toFixed(4)} s after it went (want ${RAFT.reformS} s), solid and whole, with one stand event in all` },
+    { ok: r.bGone === 1 && r.bFellTo < RAFT.topKL - 0.5, msg: `a pair left on it falls into the tea when it goes (y ${r.bFellTo} from ${RAFT.topKL})` },
+    { ok: r.bStillGone && r.bWhole === 0, msg: `${RAFT.reformS + 1} s on, with the pair still standing inside its box, the raft is still gone and not solid` },
+    { ok: r.bWholeAfter === 1 && r.bX <= r.bClearX + 0.05 && r.bX > r.bClearX - 0.2, msg: `it forms again the moment the pair's body is clear of its box (pair at x ${r.bX.toFixed(2)}, its right edge ${(r.bX + 0.4).toFixed(2)}, the raft starts at ${(r.bClearX + 0.4).toFixed(2)})` },
+    noErrors(errors),
+  ]);
+}
+
+// 106. The surface verb: 0.6x on the raft and not off it, the feet drawn 40 pt lower (render only: player.y stays on the surface), the jump
+// unchanged (same apex as from the floor).
+async function t106(browser) {
+  const sinkKL = pt(RAFT.sinkPt);
+  const { page, errors } = await newGame(browser, { opts: { startX: 300 } });
+  const r = await page.evaluate(({ NONE }) => {
+    const out = {};
+    const settle = (x, y) => { BB.start(1, { testMode: true, startX: x, startY: y }); BB.setInput(NONE); for (const q of BB.world().ents) if (q.k === 'moth') BB.poke(q.id, { hidden: true }); BB.advance(5); };
+    const runTop = (x, y, steps) => {
+      settle(x, y); let peak = 0;
+      for (let i = 0; i < steps; i++) { BB.setInput({ ...NONE, right: true }); BB.advance(1); peak = Math.max(peak, BB.state().player.vx); }
+      const p = BB.state().player; return { vx: p.vx, peak, y: p.y, sink: p.sinkPt, x: p.x, grounded: p.grounded };
+    };
+    out.floor = runTop(300, 0, 30);
+    out.raft = runTop(337.9, -0.2, 20);
+    out.spout = runTop(341, 0.8, 30);
+    settle(337.9, -0.2); out.stillSink = BB.state().player.sinkPt; out.stillY = BB.state().player.y;
+    settle(300, 0); out.floorSink = BB.state().player.sinkPt;
+    // The jump: hold it from a standstill; the apex above the surface is the same on the raft as on the floor.
+    const jump = (x, y) => {
+      settle(x, y); let apex = y;
+      for (let i = 0; i < 90; i++) { BB.setInput({ ...NONE, jump: i < 60 }); BB.advance(1); apex = Math.max(apex, BB.state().player.y); }
+      return apex - y;
+    };
+    out.jumpFloor = jump(300, 0); out.jumpRaft = jump(338.4, -0.2);
+    // Leaving the raft in the air takes the speed cap off again.
+    settle(338.0, -0.2); BB.setInput({ ...NONE, right: true, jump: true }); BB.advance(1);
+    for (let i = 0; i < 40; i++) { BB.setInput({ ...NONE, right: true, jump: i < 30 }); BB.advance(1); }
+    out.airSink = BB.state().player.sinkPt;
+    return out;
+  }, { NONE });
+  return checkAll([
+    { ok: Math.abs(r.floor.peak - RUN_KL) < 0.02, msg: `on the floor the top speed is ${r.floor.peak.toFixed(3)} KL/s (want ${RUN_KL.toFixed(3)})` },
+    { ok: Math.abs(r.raft.peak - RUN_KL * RAFT.speedMult) < 0.02 && r.raft.y === RAFT.topKL, msg: `on the raft it is ${r.raft.peak.toFixed(3)} KL/s, ${(r.raft.peak / r.floor.peak).toFixed(3)}x the floor's (want ${RAFT.speedMult}x = ${(RUN_KL * RAFT.speedMult).toFixed(3)}); the body stays at y ${r.raft.y}` },
+    { ok: Math.abs(r.spout.peak - RUN_KL) < 0.02 && r.spout.sink === 0, msg: `on the spout (not sugar) it is back to ${r.spout.peak.toFixed(3)} KL/s with no sink` },
+    { ok: r.stillSink === RAFT.sinkPt && r.stillY === RAFT.topKL && r.floorSink === 0, msg: `standing on the raft the sink is ${r.stillSink} pt (want ${RAFT.sinkPt} = ${sinkKL.toFixed(3)} KL, drawn only: y ${r.stillY} is the raft top); on the floor ${r.floorSink}` },
+    { ok: Math.abs(r.jumpRaft - r.jumpFloor) < 0.005 && r.jumpRaft > pt(TUNING_JSON.jump.heightPt) - 0.05, msg: `a held jump from the raft rises ${r.jumpRaft.toFixed(3)} KL, from the floor ${r.jumpFloor.toFixed(3)}: sugar does not cut the jump` },
+    { ok: r.airSink === 0, msg: `in the air off the raft the sink is ${r.airSink}` },
+    noErrors(errors),
+  ]);
+}
+
+// 107. The crossing: from the floor a full jump lands on the rim, a pair that runs off the rim's right end lands on the raft and hops to
+// the spout with no hit, in under 8 s from the edge; a pair in the tea cannot climb to the spout but climbs out to the left.
+async function t107(browser) {
+  const { page, errors } = await newGame(browser, { opts: { startX: 326 } });
+  const r = await page.evaluate(({ NONE }) => {
+    const out = {};
+    // Crossing: jump for the rim from the last 0.4 KL of floor, then keep Right held.
+    const hideMoths = () => { for (const q of BB.world().ents) if (q.k === 'moth') BB.poke(q.id, { hidden: true }); };
+    BB.start(1, { testMode: true, startX: 326 }); BB.setInput(NONE); hideMoths();
+    let onRim = false, onRaft = false, onSpout = false, t0 = -1, tEnd = -1, jumpLeft = 0, edgeT = -1;
+    const bedX0 = BB.ent('teaBed').x0;
+    for (let i = 0; i < 40 * __HZ && !onSpout; i++) {
+      const p = BB.state().player;
+      if (edgeT < 0 && p.x >= bedX0 - 1) { edgeT = BB.state().t; }
+      let jump = false;
+      if (p.grounded && p.y > -0.01 && p.y < 0.05 && p.x >= bedX0 - 0.4 && p.x < 334) jumpLeft = 60;
+      else if (p.grounded && onRaft && p.x > 339.0) jumpLeft = 60;
+      if (jumpLeft > 0) { jump = true; jumpLeft--; }
+      BB.setInput({ ...NONE, right: true, jump }); BB.advance(1);
+      const q = BB.state().player;
+      if (q.grounded && Math.abs(q.y - 1.0) < 0.05 && q.x > 333.6 && q.x < 337.8) onRim = true;
+      if (q.grounded && Math.abs(q.y - (-0.2)) < 0.02 && q.x > 337.6) onRaft = true;
+      if (q.grounded && Math.abs(q.y - 0.8) < 0.02 && q.x > 340.0) { onSpout = true; tEnd = BB.state().t; }
+    }
+    out.cross = { onRim, onRaft, onSpout, hits: BB.state().hits, restarts: BB.state().restarts, s: tEnd - edgeT };
+    // The tea: the raft gone so it is no step. Right held with a jump every half second: never on the spout.
+    BB.start(1, { testMode: true, startX: 334.5, startY: -1.2 }); BB.setInput(NONE); hideMoths();
+    BB.poke('raft', { state: 'gone', solid: false, fGone: 1e9 }); BB.advance(2);
+    out.inBed = BB.state().player.y;
+    let maxY = -9, spoutY = false, hitsRight = BB.state().hits;
+    for (let i = 0; i < 12 * __HZ; i++) {
+      BB.setInput({ ...NONE, right: true, jump: (i % 60) < 40 }); BB.advance(1);
+      const q = BB.state().player; maxY = Math.max(maxY, q.y);
+      if (q.grounded && q.y > 0.5 && q.x > 339.9) spoutY = true;
+    }
+    out.right = { maxY, spoutY, x: BB.state().player.x, hits: BB.state().hits - hitsRight };
+    // And out to the left: walk left under the cup, jump from the open sky between the wall and the cup's shadow.
+    BB.start(1, { testMode: true, startX: 338.5, startY: -1.2 }); BB.setInput(NONE); hideMoths();
+    BB.poke('raft', { state: 'gone', solid: false, fGone: 1e9 }); BB.advance(2);
+    const bed = BB.ent('teaBed'); let out2 = null, hold = 0;
+    for (let i = 0; i < 12 * __HZ && !out2; i++) {
+      const p = BB.state().player;
+      if (p.grounded && p.y < -1.0 && p.x < bed.x0 + 1.2) hold = 70;
+      BB.setInput({ ...NONE, left: true, jump: hold > 0 }); if (hold > 0) hold--; BB.advance(1);
+      const q = BB.state().player; if (q.grounded && q.y > -0.01 && q.x < bed.x0) out2 = { x: q.x, y: q.y, t: BB.state().t };
+    }
+    out.left = out2; out.hitsLeft = BB.state().hits; out.restartsLeft = BB.state().restarts;
+    return out;
+  }, { NONE });
+  return checkAll([
+    { ok: r.cross.onRim && r.cross.onRaft && r.cross.onSpout && r.cross.hits === 0 && r.cross.restarts === 0, msg: `crossing: rim ${r.cross.onRim}, raft ${r.cross.onRaft}, spout ${r.cross.onSpout}, ${r.cross.hits} hits, ${r.cross.restarts} restarts` },
+    { ok: r.cross.s > 0 && r.cross.s < 8, msg: `from 1 KL before the edge to the spout in ${r.cross.s.toFixed(2)} s (under 8)` },
+    { ok: r.inBed < -1.15 && !r.right.spoutY && r.right.maxY < 0.8 && r.right.hits === 0, msg: `a pair in the tea (y ${r.inBed}) running right and jumping for 12 s reaches y ${r.right.maxY.toFixed(2)} at most (the spout is at 0.8) and never stands on it, ${r.right.hits} hits` },
+    { ok: !!r.left && r.left.y === 0 && r.hitsLeft === 0 && r.restartsLeft === 0, msg: `walking left under the cup and jumping out, the pair is back on the floor ${r.left ? 'at x ' + r.left.x.toFixed(2) + ' after ' + r.left.t.toFixed(1) + ' s' : '(never got out)'} with ${r.hitsLeft} hits` },
+    noErrors(errors),
+  ]);
+}
+
+// 108. A restart at a night-light puts the raft and the cup back as they were when it was lit (idle cup, whole raft, a fresh dissolve
+// the next time), and the Level 1 retry from the first night-light before the pit works.
+async function t108(browser) {
+  const { page, errors } = await newGame(browser, { opts: { startX: 329 } });
+  const r = await page.evaluate(({ NONE }) => {
+    const out = {};
+    const hideMoths = () => { for (const q of BB.world().ents) if (q.k === 'moth') BB.poke(q.id, { hidden: true }); };
+    BB.start(1, { testMode: true, startX: 329 }); BB.setInput(NONE); hideMoths();
+    const bedX0 = BB.ent('teaBed').x0;
+    // First: hop onto the rim, stand until the cup tips, restart while it is tipped: the cup comes back idle with its rim up.
+    {
+      let jl = 0, tipAt = -1;
+      for (let i = 0; i < 20 * __HZ && tipAt < 0; i++) {
+        const p = BB.state().player;
+        if (p.grounded && p.y > -0.01 && p.y < 0.05 && p.x >= bedX0 - 0.4 && p.x < 334) jl = 60;
+        let jump = false; if (jl > 0) { jump = true; jl--; }
+        const onRimNow = p.grounded && Math.abs(p.y - 1.0) < 0.05 && p.x > 334.6;
+        BB.setInput({ ...NONE, right: !onRimNow, jump }); BB.advance(1);
+        if (BB.ent('cupT').state === 'tip') tipAt = i;
+      }
+      const c = BB.ent('cupT');
+      out.tipBefore = { at: tipAt, state: c.state, y1: c.y1, top0: c.top0 };
+      BB.advance(30);
+      out.tipBefore.y1 = BB.ent('cupT').y1; out.tipBefore.state = BB.ent('cupT').state;
+      BB.restartAtCheckpoint();
+      const c2 = BB.ent('cupT');
+      out.tipAfter = { state: c2.state, y1: c2.y1, t: c2.t, x: BB.state().player.x };
+    }
+    BB.start(1, { testMode: true, startX: 329 }); BB.setInput(NONE); hideMoths();
+    let lit = false, onRim = false, tipped = false, jumpLeft = 0, standRim = 0, onRaft = false, raftT = 0;
+    for (let i = 0; i < 30 * __HZ && !(onRaft && raftT >= 2 * __HZ); i++) {
+      const p = BB.state().player;
+      if (BB.state().checkpoint && BB.state().checkpoint.x === 330) lit = true;
+      let right = true, jump = false;
+      if (p.grounded && p.y > -0.01 && p.y < 0.05 && p.x >= bedX0 - 0.4 && p.x < 334) jumpLeft = 60;
+      if (jumpLeft > 0) { jump = true; jumpLeft--; }
+      if (p.grounded && Math.abs(p.y - 1.0) < 0.05 && p.x > 334.6 && !tipped) { onRim = true; right = false; jump = false; standRim++; }
+      if (BB.ent('cupT').state === 'tip') tipped = true;
+      if (tipped && BB.ent('cupT').state === 'idle' && p.grounded && p.y > 0.5) { /* back up top: carry on */ }
+      if (p.grounded && Math.abs(p.y + 0.2) < 0.02 && p.x > 337.6) { onRaft = true; right = false; raftT++; }
+      BB.setInput({ ...NONE, right, jump }); BB.advance(1);
+    }
+    const cupB = BB.ent('cupT'), raftB = BB.ent('raft');
+    out.before = { lit, onRim, tipped, raftState: raftB.state, raftU: raftB.u, raftSolid: raftB.solid, cupState: cupB.state, cupY: cupB.y1 };
+    out.ok = BB.restartAtCheckpoint();
+    BB.advance(2);
+    const cupA = BB.ent('cupT'), raftA = BB.ent('raft'), p = BB.state().player;
+    out.after = { cupState: cupA.state, cupY: cupA.y1, cupT: cupA.t, raftState: raftA.state, raftU: raftA.u, raftSolid: raftA.solid, x: p.x, y: p.y, grounded: p.grounded, sink: p.sinkPt, restarts: BB.state().restarts };
+    // A run begun on the raft: after 20 steps it is dissolving; the restart (to where the run began) puts it back whole.
+    BB.start(1, { testMode: true, startX: 338.6, startY: -0.2 }); BB.setInput(NONE); hideMoths(); BB.advance(20);
+    out.freshBefore = BB.ent('raft').state;
+    BB.restartAtCheckpoint();
+    out.fresh = { raftState: BB.ent('raft').state, raftSolid: BB.ent('raft').solid, raftU: BB.ent('raft').u, x: BB.state().player.x, y: BB.state().player.y };
+    return out;
+  }, { NONE });
+  const b = r.before, a = r.after;
+  return checkAll([
+    { ok: r.tipBefore.at >= 0 && r.tipBefore.state === 'tip' && Math.abs(r.tipBefore.y1 - (r.tipBefore.top0 - 0.7)) < 1e-9 && r.tipAfter.state === 'idle' && r.tipAfter.y1 === r.tipBefore.top0 && r.tipAfter.t === 0 && r.tipAfter.x === 330, msg: `restart while the cup is tipped (state ${r.tipBefore.state}, rim ${r.tipBefore.y1.toFixed(2)}): it is idle again with its rim at ${r.tipAfter.y1} and its timer at ${r.tipAfter.t}, the pair at x ${r.tipAfter.x}` },
+    { ok: b.lit && b.onRim && b.tipped, msg: `a second run: the night-light at 330 is lit (${b.lit}), the pair stood on the rim (${b.onRim}) and the cup tipped (${b.tipped})` },
+    { ok: b.raftState === 'dissolve' && b.raftU > 0.1 && b.raftSolid === true, msg: `and it stood on the raft 2 s (state ${b.raftState}, progress ${b.raftU.toFixed(2)})` },
+    { ok: r.ok === true && a.restarts === 1 && a.x === 330 && a.y === 0 && a.grounded, msg: `the restart puts the pair at the night-light (x ${a.x}, y ${a.y}, grounded ${a.grounded})` },
+    { ok: a.cupState === 'idle' && a.cupY === 1.0 && a.cupT === 0, msg: `the cup is idle again with its rim up (state ${a.cupState}, rim ${a.cupY}, timer ${a.cupT})` },
+    { ok: a.raftState === 'whole' && a.raftSolid === true && a.raftU === 0 && a.sink === 0, msg: `the raft is whole and solid, no progress (state ${a.raftState}, solid ${a.raftSolid}, progress ${a.raftU}), no sink on the pair` },
+    { ok: r.freshBefore === 'dissolve' && r.fresh.raftState === 'whole' && r.fresh.raftSolid === true && r.fresh.raftU === 0 && r.fresh.x === 338.6, msg: `a run begun on the raft: dissolving after 20 steps (${r.freshBefore}); the restart puts the raft back whole and solid (${r.fresh.raftState}, progress ${r.fresh.raftU}) with the pair at x ${r.fresh.x}` },
+    noErrors(errors),
+  ]);
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -4609,6 +4864,11 @@ const TESTS = [
   { n: 101, name: "Level 1 lid by geometry: a ducked head clears the band with the duck flag ignored; a standing pair and a jump are hit", run: t101 },
   { n: 102, name: "Duck again sets a carried cube down: fresh press after release, throw wins, a thrown cube is not dropped by Down", run: t102 },
   { n: 103, name: "A ducked pair passes under the Moth Usher's lowest dive, a standing pair is hit", run: t103 },
+  { n: 104, name: "Level 1 cold-tea pit: a solid tea bed under the cup, climbable to the left (1.2) and not to the spout (2.0), not a gap; the raft's box and the v3 numbers", run: t104 },
+  { n: 105, name: "Sugar-cube raft: it dissolves 6.0 s after the first stand (within one step) and forms again 3 s later once the pair is clear", run: t105 },
+  { n: 106, name: "Sugar is a verb: 0.6x top speed on the raft and not off it, the feet drawn 40 pt lower, the jump unchanged", run: t106 },
+  { n: 107, name: "The tea crossing: floor to rim, rim to raft, raft to spout with no hit under 8 s; a pair in the tea cannot reach the spout but climbs out left", run: t107 },
+  { n: 108, name: "A night-light restart puts the raft and the cup back as they were when it was lit", run: t108 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;
