@@ -197,3 +197,8 @@
 - On touch, a held jump over a coral surface that still answers now counts as Down on the way down (once per airtime, `pounce.touchAuto`, PLAYTEST, drop at least 0.8 KL). Options toggle `touchPounce` ("Pounce on Jump (Touch)"), on by default; keyboard and controller still push Down.
 - Kinds with a spent state (bowl, tin, shaker, jar, egg cup, crackboard) say so through `coral(e)`. `BB.setInputSource` added for tests; `tutorial.touch_pounce` reworded in 7 languages (needs native review).
 - Test 180, test 146 updated; no route touched (they use keyboard-style input).
+
+## 2026-12-21 · Seesaw contrast
+- Seesaw halves now brass (`#b88a3c`, ink 0.09) with a light top stripe and a coral pivot cap; fulcrum cubes warm sugar tan on a contact shadow. Draw code only; hit boxes, TIP_KL and tweening untouched.
+- Brass chosen over silver so test 137 (no grey literal in level1.js) stays green. Screenshots at 1280x600 and 844x390 show the bar clear of the discs.
+- Full suite run; no route touched. Seesaw art decision (procedural spoon vs side-on sprite) still open.

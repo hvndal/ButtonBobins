@@ -1,6 +1,6 @@
 # Playtest acceptance report
 
-Run started: 2026-12-21T17:26:59.157Z
+Run started: 2026-12-21T17:48:37.632Z
 Engine: file:///home/user/ButtonBobins/web-playtest/index.html
 Result: 169/169 passed
 
@@ -24,7 +24,7 @@ Result: 169/169 passed
 | 16 | Portrait shows rotate prompt, landscape hides it | PASS | portrait 390x844: rotate-prompt display flex; landscape 844x390: rotate-prompt display none |
 | 17 | Completability: recorded route clears Level 1 | PASS | clear at frame 32632 of 32632 (x 521.7 KL), assists off, clear card and its continue or next button shown |
 | 18 | Text: every BB.textLog entry is a catalog value | PASS | all 36 entries are catalog values or digits (0 distinct digit-only exempt); 1 distinct caption.* strings reached the text log with captions on |
-| 19 | Frame budget: 600 steps under 4 ms each | PASS | 0.057 ms per step (600 steps, 34.4 ms total; limit 4 ms) |
+| 19 | Frame budget: 600 steps under 4 ms each | PASS | 0.036 ms per step (600 steps, 21.9 ms total; limit 4 ms) |
 | 20 | Screenshots: 8 shots at dsf 2 | PASS | all 8 screenshots written \| finale at x 432.01 KL (80% of level.length 540.00 KL) \| files: title.png, options.png, gameplay-start.png, pepper-mill.png, finale.png, pause.png, touch-overlay.png, portrait-prompt.png |
 | 21 | Audio: mp3 playable; sfx for jump, throw, cog, clear | PASS | canPlayType('audio/mpeg') = "probably"; sfx ids for jump, flick (Throw fires the flick since v3), cog, clear: flick-shot, night-light-checkpoint, cog-pickup, colour-returns, kitten-jump, pounce-land, dust-bunny-wheeze, enemy-pop, moth-whirr-loop, gun-wake, pepper-shot, boss-telegraph, unlock-door, lost-ribbon-found, purr-meter-full, cup-ring, pour-drip, rider-hit, flour-drop, dune-rise, sneeze-cloud, level-clear-jingle (1744 sfx, sfxCount 1744) |
 | 22 | Menu flow: title, menu, options, help, levels, Play, pause > levels | PASS | opens on the title, main menu hidden; Enter on the title with no button focused opens the menu, not a run (title > menu, level null); btn-start goes to the main menu (screen-menu); btn-play "Play" and btn-levels-menu "The House" carry catalog text; menu shows Play, Levels and Options (one visible btn-options); options from the menu (options) and Back returns to the menu; how-to-play card shows the goal and the keyboard, touch and gamepad controls from the catalog; Back from how to play returns to the menu; btn-levels-menu opens screen-levels with btn-level-1; Back from the level select returns to the menu; btn-play starts level 1 (screen play), music "act-i-kitchen-foxtrot" is the level's act loop; pause screen has one btn-levels, labelled "Return to the House"; pause > btn-levels leaves the run for the level select (screen levels, music null, no level running); Escape on the level select returns to the menu; btn-level-1 starts a fresh run (t 0); no console or page errors |

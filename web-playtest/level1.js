@@ -576,14 +576,16 @@
       var seam = left ? e.x1 : e.x0;
       E.noteDraw('seesaw:' + (left ? 'L' : 'R'));
       E.noteDraw('seesawOff:' + e.id + ':' + (r * TIP_KL).toFixed(3));   // how far the picture is from the hit box, for the tween test
-      if (left) {   // the fulcrum under the seam: two sugar cubes, drawn once
-        ink(g, 0.07); g.fillStyle = '#fffaf0';
+      if (left) {   // the fulcrum under the seam: two warm sugar-tan cubes on a contact shadow, drawn once
+        g.fillStyle = 'rgba(28,26,43,0.35)';
+        g.beginPath(); g.ellipse(seam, 0, 0.6, 0.06, 0, 0, Math.PI * 2); g.fill();
+        ink(g, 0.09); g.fillStyle = '#d9b98a';
         g.beginPath(); g.rect(seam - 0.5, 0, 0.5, 0.56); g.fill(); g.stroke();
         g.beginPath(); g.rect(seam, 0, 0.5, 0.56); g.fill(); g.stroke();
       }
       g.save();
       g.translate(cx, yTop); g.rotate(rock); g.translate(-cx, -yTop);
-      ink(g, 0.07); g.fillStyle = '#e8dcc4';
+      ink(g, 0.09); g.fillStyle = '#b88a3c';   // brass: a dark enough half to read against the cream wall
       g.beginPath();
       if (left) {   // the handle: a flat bar, rounded at its far end, with the little ball of a spoon handle
         g.moveTo(seam, yTop); g.lineTo(e.x0 + 0.12, yTop); g.arc(e.x0 + 0.12, yTop - 0.12, 0.12, Math.PI / 2, Math.PI * 1.5, false); g.lineTo(seam, yTop - 0.24);
@@ -592,8 +594,10 @@
         g.quadraticCurveTo(e.x1 - 0.7, yTop - 0.34, seam + w * 0.5, yTop - 0.34); g.quadraticCurveTo(seam + 0.1, yTop - 0.33, seam, yTop - 0.2);
       }
       g.closePath(); g.fill(); g.stroke();
-      g.fillStyle = '#fff6e0';   // a highlight stripe along the top
+      g.fillStyle = '#ffd27a';   // a lighter brass highlight stripe along the top
       g.fillRect(left ? e.x0 + 0.45 : seam + 0.3, yTop - 0.1, left ? w - 0.75 : w - 1.0, 0.04);
+      ink(g, 0.09); g.fillStyle = '#e8735a';   // a small coral cap dot at the pivot seam
+      g.beginPath(); g.arc(seam, yTop - 0.1, 0.07, 0, Math.PI * 2); g.fill(); g.stroke();
       g.restore();
     }
   });
