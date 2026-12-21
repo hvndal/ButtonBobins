@@ -20,7 +20,7 @@
   var PT = TU.body.heightKL / TU.v3.size.pairHeightPt;   // KL per pt
   var RUN = TU.run.speedPtS * PT;
   var EN_ = TU.combat.enemy, SK = TU.combat.sack, PP = TU.combat.pepper;
-  var L1 = TU.level1, TIN = L1.tin, CUPR = L1.teacupRibbon, CT = L1.teacupTip, CUP = TU.cup, RF = L1.raft, POUR = L1.pour, LID = L1.finale.lid, SAUC = L1.finale.saucers;
+  var L1 = TU.level1, TIN = L1.tin, CUPR = L1.teacupRibbon, CT = L1.teacupTip, PORC = L1.porcelain.gripMult, CUP = TU.cup, RF = L1.raft, POUR = L1.pour, LID = L1.finale.lid, SAUC = L1.finale.saucers;
   var LR = L1.lockRoom, DR = L1.dress;
   var LEVEL_KL = 540;
   // The cold-tea pit under the teacup (Section 3): the floor stops at PIT_X0 and starts again at PIT_X1, where the teapot's spout stands.
@@ -586,6 +586,7 @@
       var P = E.player();
       var on = P.grounded && P.x > e.x0 && P.x < e.x1 && Math.abs(P.y - e.y1) < 0.03;
       e.dy = 0;
+      if (on) E.slick(PORC);   // porcelain: the rim is slippery (design v3 Rule 7, friction 0.6)
       rattleWatch(e, E);
       if (e.state === 'idle' && on) { e.state = 'ring'; e.t = 0; E.sfx('cup-ring'); }
       if (e.state === 'ring') { e.t += DT; if (e.t >= CT.ringS) { e.state = 'tip'; e.t = 0; } }
@@ -643,6 +644,7 @@
       var on = P.grounded && P.x > e.x0 && P.x < e.x1 && Math.abs(P.y - e.y1) < 0.03;
       if (on && !e.on) E.sfx('cup-ring');
       e.on = on;
+      if (on) E.slick(PORC);   // porcelain (design v3 Rule 7, friction 0.6)
       rattleWatch(e, E);
     },
     draw: function (g, e, E) {

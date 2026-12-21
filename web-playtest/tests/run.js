@@ -6529,6 +6529,55 @@ async function t152(browser) {
 }
 
 
+// 156. Porcelain (design v3 Rule 7, "Porcelain slides (friction 0.6)"): on the teacup rim and on a swinging cup the ground speed-change
+// rate is level1.porcelain.gripMult of plain (speeding up, slowing down, the stop run), the rim still rings and tips, and off the rim the
+// first step is back to the plain rate. Each move is compared with the same move on the plain floor at x 300.
+async function t156(browser) {
+  const { page, errors } = await newGame(browser, { opts: { startX: 300 } });
+  const r = await page.evaluate(({ NONE }) => {
+    const out = {};
+    const hideMoths = () => { for (const q of BB.world().ents) if (q.k === 'moth') BB.poke(q.id, { hidden: true }); };
+    const P = () => BB.state().player;
+    // Start at (x, y), hold right 6 steps, then on until vx reaches vStop (under the top speed), release and run until it stops.
+    const run = (x, y, vStop) => {
+      BB.start(1, { testMode: true, startX: x, startY: y }); BB.setInput(NONE); hideMoths(); BB.advance(2);
+      const y0 = P().y, g0 = P().grounded, up = []; BB.setInput({ ...NONE, right: true });
+      for (let i = 0; i < 6; i++) { BB.advance(1); up.push(P().vx); }
+      let n = 0; while (P().vx < vStop && n < 90) { BB.advance(1); n++; }
+      const v = P().vx, xr = P().x, gAt = P().grounded; BB.setInput(NONE);
+      const dn = []; let s = 0;
+      while (P().vx > 0 && s < 300) { BB.advance(1); dn.push(P().vx); s++; }
+      return { y0, g0, up, v, n, gAt, dn, steps: s, dist: P().x - xr, x: P().x, grounded: P().grounded, cup: BB.ent('cupT').state };
+    };
+    out.plain = run(300, 0, 1.0);
+    out.rim = run(334.1, 1.0, 1.0);
+    out.cup = run(335.9, 1.9, 1.0);
+    BB.start(1, { testMode: true, startX: 335.2, startY: 1.0 }); BB.setInput(NONE); hideMoths();
+    const st = []; let minY = 9;
+    for (let i = 0; i < 2 * __HZ; i++) { BB.advance(1); const c = BB.ent('cupT'); if (c.y1 < minY) minY = c.y1; if (!st.length || st[st.length - 1].s !== c.state) st.push({ s: c.state, i }); }
+    out.states = st; out.minY = minY; out.top0 = BB.ent('cupT').top0;
+    BB.start(1, { testMode: true, startX: 330, startY: 0 }); BB.setInput(NONE); hideMoths(); BB.advance(2);
+    BB.setInput({ ...NONE, right: true }); BB.advance(1); out.off = P().vx;
+    return out;
+  }, { NONE });
+  const PORC = TUNING_JSON.level1.porcelain.gripMult, CTP = TUNING_JSON.level1.teacupTip;
+  const dropOf = (o) => o.v - o.dn[0];
+  const upRatio = (o) => o.up.map((v, i) => v / r.plain.up[i]);
+  const near = (q, want, tol) => Math.abs(q - want) < tol;
+  const st = Object.fromEntries(r.states.map((q) => [q.s, q.i]));
+  const norm = (o) => o.dist / (o.v * o.v);   // stop run over speed squared is 1 / (2 x rate): the rim's is 1 / gripMult of the floor's
+  return checkAll([
+    { ok: [r.plain, r.rim, r.cup].every((o) => o.g0 && o.gAt && o.grounded) && r.plain.y0 === 0 && near(r.rim.y0, 1.0, 1e-6) && near(r.cup.y0, 1.9, 1e-6), msg: `all three runs stood on their surface (floor y ${r.plain.y0}, teacup rim y ${r.rim.y0}, swinging cup y ${r.cup.y0})` },
+    { ok: upRatio(r.rim).every((q) => near(q, PORC, 0.005)), msg: `speeding up on the teacup rim is ${upRatio(r.rim).map((q) => q.toFixed(3)).join(', ')} of the plain rate (want gripMult ${PORC}); first step ${r.rim.up[0].toFixed(3)} against ${r.plain.up[0].toFixed(3)} KL/s` },
+    { ok: near(dropOf(r.rim) / dropOf(r.plain), PORC, 0.005), msg: `slowing down on the rim sheds ${dropOf(r.rim).toFixed(4)} KL/s a step against ${dropOf(r.plain).toFixed(4)}: ${(dropOf(r.rim) / dropOf(r.plain)).toFixed(3)} of the plain rate` },
+    { ok: near(norm(r.rim) / norm(r.plain), 1 / PORC, 0.08 / PORC), msg: `the rim stop run (per speed squared) is ${(norm(r.rim) / norm(r.plain)).toFixed(2)} times the floor's (want 1 / gripMult = ${(1 / PORC).toFixed(2)}): it slides ${r.rim.dist.toFixed(3)} KL from ${r.rim.v.toFixed(2)} KL/s against ${r.plain.dist.toFixed(3)} from ${r.plain.v.toFixed(2)}` },
+    { ok: upRatio(r.cup).every((q) => near(q, PORC, 0.005)) && near(dropOf(r.cup) / dropOf(r.plain), PORC, 0.005), msg: `a swinging cup slicks the same: speeding up ${upRatio(r.cup).map((q) => q.toFixed(3)).join(', ')}, slowing down ${(dropOf(r.cup) / dropOf(r.plain)).toFixed(3)} of plain` },
+    { ok: st.ring === 0 && near(st.tip, Math.round(CTP.ringS * HZ), 2) && near(r.minY, r.top0 - CTP.dipKL, 1e-6) && st.idle > st.tip, msg: `the rim still rings on the first step, tips ${st.tip} steps later (ringS ${CTP.ringS} s), dips ${CTP.dipKL} KL (low point ${r.minY.toFixed(2)}) and is back at step ${st.idle}` },
+    { ok: near(r.off, r.plain.up[0], 1e-6), msg: `off the rim (floor at x 330) the first step is back to ${r.off.toFixed(3)} KL/s, the plain ${r.plain.up[0].toFixed(3)}` },
+    noErrors(errors),
+  ]);
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -6674,6 +6723,7 @@ const TESTS = [
   { n: 153, name: "Pepper Mill toss: an inked hourglass mill as long as Bobbin, length and spin from tuning", run: t153 },
   { n: 154, name: "Pepper Mill grant: lands when the 1.5 s toss ends; a retry mid-delay grants once, restores the steps left, never twice", run: t154 },
   { n: 155, name: "Pounce cone: counts inside 30 degrees of straight down, a plain landing outside; the coral tell flips ok/off; the routes stay inside it", run: t155 },
+  { n: 156, name: "Porcelain: the teacup rim and the swinging cups cut the ground speed change to porcelain.gripMult (0.6), the rim still rings and tips, off the rim it is plain again", run: t156 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83, 122, 123, 129].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;

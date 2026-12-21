@@ -132,3 +132,8 @@
 - Angle from straight down, Down press to feet on the surface, at most `pounce.maxAngleDeg` 30 (boundary counts); drops under `coneMinDropKL` 0.3 (PLAYTEST) are not judged. Outside: the bounce happens but no reaction, pip or refill. Event `pounce`, state `pounceDeg/InCone/Tell`.
 - Coral tell: `ok` brighter dashes plus chevron, `off` short dashes plus cross (Level 1 kinds only). `BB.placePlayer` added for tests.
 - Routes 1 to 3 untouched (worst pounce 15.5 degrees). Test 155 new. Full suite 144/144. Herman to confirm: 30 degrees from vertical (design v3 is silent).
+
+## 2026-12-21 · C-porcelain-friction: the teacup rim and swinging cups are slippery
+- `level1.porcelain.gripMult` 0.6 (design v3 Rule 7): `cupT` and `swingCup` call `E.slick` while the pair stands or lands on them; start-up, stopping and turning run at 0.6, top speed and jump untouched, plain again off the rim.
+- Test 156 new: rate ratio 0.600, stop run 1.67x, ring/tip/dip intact, swing cup the same. Route1 re-recorded (rim walk and cup hops changed); routes 2 and 3 unchanged.
+- Full suite 145/145. If the rim feels too icy, `gripMult` is the knob.

@@ -368,6 +368,10 @@ window.BB_TUNING = Object.freeze({
    "pounces": 2,
    "note": "PLAYTEST (design v3 Level 1: a ribbon 'inside the cookie tin (pounce the lid twice)'). The cookie tin sits on the floor in the Develop run; each coral pounce on its lid dents it and gives the usual bounce, the pounces-th one pops the lid and shows its ribbon. A pounce on an open tin is plain touching down."
   },
+  "porcelain": {
+   "gripMult": 0.6,
+   "note": "Design v3 Rule 7: 'Porcelain slides (friction 0.6)'. The teacup rim and the swinging cups are porcelain: while the pair stands on one (or lands on it, the same grounded-on-rim test the ring uses) the ground speed-change rate (start-up, stopping and turning) is scaled by gripMult through E.slick, the same hook as the butter pat (the smaller of two slick floors wins). The jump and the top speed are untouched, so the floors in Rule 7 (no surface cuts a jump below 272 or the run below 0.6x) hold. Off the rim the rate is back to normal at once. The saucers and the teapot are not porcelain here. The one knob if the rim feels too icy is gripMult."
+  },
   "teacupRibbon": {
    "aboveRimKL": 0.9,
    "note": "PLAYTEST (design v3 Level 1: a ribbon 'atop the highest swinging cup'). Ribbon r1 rides atop the highest of the three swinging cups over the tea pit (level1.js), aboveRimKL over its rim, following the cup's x each step. A pair standing on that cup (head 1.35 KL up) already overlaps it, so the ribbon is taken by getting onto the cup: from the tipping teacup's rim that is two hops, to a cup in the middle height and then up to the highest."
