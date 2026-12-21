@@ -20,7 +20,7 @@
   var PT = TU.body.heightKL / TU.v3.size.pairHeightPt;   // KL per pt
   var RUN = TU.run.speedPtS * PT;
   var EN_ = TU.combat.enemy, SK = TU.combat.sack, PP = TU.combat.pepper;
-  var L1 = TU.level1, TIN = L1.tin, CUPR = L1.teacupRibbon, CT = L1.teacupTip, CUP = TU.cup, RF = L1.raft, POUR = L1.pour, LID = L1.finale.lid, SAUC = L1.finale.saucers;
+  var L1 = TU.level1, TIN = L1.tin, CUPR = L1.teacupRibbon, CT = L1.teacupTip, PORC = L1.porcelain.gripMult, CUP = TU.cup, RF = L1.raft, POUR = L1.pour, LID = L1.finale.lid, SAUC = L1.finale.saucers;
   var LR = L1.lockRoom, DR = L1.dress;
   var LEVEL_KL = 540;
   // The cold-tea pit under the teacup (Section 3): the floor stops at PIT_X0 and starts again at PIT_X1, where the teapot's spout stands.
@@ -61,27 +61,43 @@
     c.hidden = false; c.done = 0;
   }
   // The hurt flash is a fill swap for 6 frames; Reduce flashing (an accessibility option) keeps the fill constant (render only).
-  function flash(e, E) { return e.hurtF > 0 && !E.option('reduceFlashing'); }
+  function flash(e, E) { var on = e.hurtF > 0 && !E.option('reduceFlashing'); if (on) E.noteDraw('hitFlash'); return on; }
   // A waiting enemy is not hidden (a hidden entity is never stepped): its box sits far outside the world until it arrives.
   function away(e) { e.x0 = -1e6; e.x1 = -1e6 + 1; e.y0 = -1e6; e.y1 = -1e6 + 1; }
 
   // The stitched-dash outline that means 'pounce here' (design v3 Readability: coral always carries a stitched-dash pattern, so it never
   // rests on colour alone): coral dashes of coralDashKL on coralGapKL off over a slightly longer ink under-stroke, so they show against
   // cream. box.ellipse draws an ellipse inscribed in the box, otherwise a rectangle. tag goes to BB.state().layout.draws as 'coral:<tag>'.
-  function coralDash(g, box, E, tag) {
+  // The tell (while a pounce is aimed at it, e is the entity: E.pounceTell(e)): 'ok' is a landing inside the cone, drawn with brighter,
+  // thicker dashes and an inked down chevron over it; 'off' is a landing outside it, drawn with short dashes and wide gaps and an inked
+  // cross over it. The marks differ in shape, not only in colour, and take the Hazard Outlines ink width.
+  function coralDash(g, box, E, tag, e) {
     var cx = (box.x0 + box.x1) * 0.5, cy = (box.y0 + box.y1) * 0.5, rx = (box.x1 - box.x0) * 0.5, ry = (box.y1 - box.y0) * 0.5;
+    var tell = (E && e) ? E.pounceTell(e) : null, thick = tell === 'ok' ? DR.coralTellThickMult : 1;
+    var dash = tell === 'off' ? DR.coralDashKL * DR.coralOffDashMult : DR.coralDashKL;
+    var gap = tell === 'off' ? DR.coralGapKL + DR.coralDashKL * (1 - DR.coralOffDashMult) : DR.coralGapKL;
     function path() {
       g.beginPath();
       if (box.ellipse) g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); else g.rect(box.x0, box.y0, box.x1 - box.x0, box.y1 - box.y0);
     }
     g.save();
     g.lineCap = 'butt'; g.lineJoin = 'round';
-    g.setLineDash([DR.coralDashKL + 0.05, DR.coralGapKL - 0.05]); g.lineDashOffset = 0.025;
-    g.strokeStyle = '#1c1a2b'; g.lineWidth = 0.11; path(); g.stroke();
-    g.setLineDash([DR.coralDashKL, DR.coralGapKL]); g.lineDashOffset = 0;
-    g.strokeStyle = '#f3a58a'; g.lineWidth = 0.06; path(); g.stroke();
+    g.setLineDash([dash + 0.05, gap - 0.05]); g.lineDashOffset = 0.025;
+    g.strokeStyle = '#1c1a2b'; g.lineWidth = 0.11 * thick; path(); g.stroke();
+    g.setLineDash([dash, gap]); g.lineDashOffset = 0;
+    g.strokeStyle = tell === 'ok' ? '#ffc7ae' : '#f3a58a'; g.lineWidth = 0.06 * thick; path(); g.stroke();
+    g.setLineDash([]);
+    if (tell) {
+      var m = DR.coralMarkKL, top = box.y1 + 0.12 + m, iw = E.hazardInk();
+      g.lineCap = 'round';
+      g.beginPath();
+      if (tell === 'ok') { g.moveTo(cx - m * 0.6, top); g.lineTo(cx, top - m * 0.55); g.lineTo(cx + m * 0.6, top); }
+      else { g.moveTo(cx - m * 0.5, top - m * 0.5); g.lineTo(cx + m * 0.5, top + m * 0.5); g.moveTo(cx - m * 0.5, top + m * 0.5); g.lineTo(cx + m * 0.5, top - m * 0.5); }
+      g.strokeStyle = '#fff6ec'; g.lineWidth = iw + 0.1; g.stroke();   // a pale under-stroke lifts the mark off a painted background
+      g.strokeStyle = '#1c1a2b'; g.lineWidth = iw; g.stroke();
+    }
     g.restore();
-    if (E && tag) E.noteDraw('coral:' + tag);
+    if (E && tag) { E.noteDraw('coral:' + tag); if (tell) E.noteDraw('coralTell:' + tell + ':' + tag); }
   }
   function smooth01(u) { u = u < 0 ? 0 : (u > 1 ? 1 : u); return u * u * (3 - 2 * u); }
 
@@ -207,6 +223,36 @@
   defineKind('dbun', bunnyKind(false));
   defineKind('dbunBig', bunnyKind(true));
 
+  // The knocked moth (state knocked, stunned, recover): falls, lies stunned, then rises and flies off. Never hurts the pair.
+  function mothKnockStep(e, E) {
+    var m = EN_.moth, k = m.knock;
+    e.kt += DT;
+    e.x -= m.speedPtS * PT * k.driftFrac * DT;
+    if (e.state === 'knocked') {
+      e.vy -= k.fallKLps2 * DT; e.y += e.vy * DT;
+      var fl = E.groundAt(e.x, e.y + 0.1);
+      if (e.y <= fl) { e.y = fl; e.vy = 0; e.state = 'stunned'; e.kt = 0; }
+    } else if (e.state === 'stunned') {
+      if (e.kt >= k.stunS) { e.state = 'recover'; e.kt = 0; e.y0r = e.y; }
+    } else {
+      var u = Math.min(1, e.kt / k.recoverS);
+      e.y = e.y0r + (k.recoverToKL - e.y0r) * u;
+      if (u >= 1) { e.state = 'gone'; e.hidden = true; away(e); return; }
+    }
+    e.x0 = e.x - e.w / 2; e.x1 = e.x + e.w / 2; e.y0 = e.y; e.y1 = e.y + e.h;
+  }
+  // Two small inked stars circle over a stunned moth (they hold still with Reduce shake).
+  function drawStunStars(g, cx, y, t, calm) {
+    g.save(); ink(g, 0.04); g.lineJoin = 'round'; g.fillStyle = '#ffd27a';
+    for (var i = 0; i < 2; i++) {
+      var a = (calm ? 0 : 2 * Math.PI * t * 1.2) + i * Math.PI, sx = cx + 0.3 * Math.cos(a), sy = y + 0.06 * Math.sin(a), r = 0.14;
+      g.beginPath();
+      for (var j = 0; j < 8; j++) { var rr = j % 2 ? r * 0.45 : r, aa = Math.PI / 4 * j - Math.PI / 2; g.lineTo(sx + rr * Math.cos(aa), sy + rr * Math.sin(aa)); }
+      g.closePath(); g.fill(); g.stroke();
+    }
+    g.restore();
+  }
+
   // Moth Usher: when the pair passes trig it swoops in from the right on a wide wave (low where it crosses the pair, high
   // either side of that), then flies off to the left. Plant and aim up: two flicks drop it. A stalled moth hangs in the air.
   defineKind('moth', {
@@ -219,6 +265,7 @@
       if (e.dead || e.state === 'gone') return;
       var m = EN_.moth, P = E.player();
       if (e.state === 'wait') return;   // a room moth waits off-world until its lock-room controller sends it in
+      if (e.state === 'knocked' || e.state === 'stunned' || e.state === 'recover') { mothKnockStep(e, E); return; }   // before the stall check: a cloud never holds a knocked moth
       if (e.state === 'idle') {
         if (P.x < e.trig || (e.band && P.x > e.trig + e.band)) return;   // band: a trigger a test or a late start walks past never fires
         e.state = 'swoop'; e.t = 0; e.sx = P.x + 12; e.x = e.sx; E.sfx('moth-whirr-loop');
@@ -234,23 +281,38 @@
       e.x0 = e.x - e.w / 2; e.x1 = e.x + e.w / 2; e.y0 = e.y; e.y1 = e.y + e.h;
     },
     onKill: function (e, E) { popCog(e, E); e.hidden = true; e.state = 'gone'; },
+    // A Sneeze Cloud on a moth in its swoop knocks it out of the arc (no cloud damage, no hit on the pair); in any other state the cloud
+    // does what it always did. Returns true when the knock was taken.
+    onSneezeKnock: function (e, E) {
+      if (e.state !== 'swoop') return false;
+      e.state = 'knocked'; e.vy = 0; e.kt = 0; e.hurtF = 6;
+      E.event('moth-knocked', { id: e.id, x: e.x, y: e.y });
+      return true;
+    },
     touch: function (e, E) { if (!e.dead && e.state === 'swoop') E.hit(false, 'moth'); },
     draw: function (g, e, E) {
       if (e.hidden || e.state === 'idle' || e.state === 'wait') return;
       var cx = (e.x0 + e.x1) / 2, calm = E.option('reduceShake');
+      var down = e.state === 'knocked' || e.state === 'stunned';
       // The pose follows the path: moth_dive on the way down to the pair (0.4 to 4.2 KL into the swoop), moth_flap at the spawn and on the climb away.
-      var dd = e.sx - e.x, dive = dd > 0.4 && dd <= 4.2, name = dive ? 'moth_dive' : 'moth_flap';
-      var H = e.h * DR.mothArtScale, bob = (dive || calm) ? 0 : 0.04 * Math.sin(2 * Math.PI * 6 * e.t);
+      var dd = e.sx - e.x, dive = !down && dd > 0.4 && dd <= 4.2, name = dive ? 'moth_dive' : 'moth_flap';
+      var H = e.h * DR.mothArtScale, bob = (dive || calm || down) ? 0 : 0.04 * Math.sin(2 * Math.PI * 6 * e.t);
       var cy = (e.y0 + e.y1) / 2 + bob, box = { x0: e.x0, x1: e.x1, y0: cy - H * 0.5, y1: cy + H * 0.5 };
+      // Knocked: tipped over (a slow tumble on the way down, still when Reduce shake is on), flat while stunned, with stars over it.
+      var tilt = !down ? 0 : (e.state === 'stunned' || calm) ? 1.2 : 1.2 * Math.min(1, e.kt / 0.4) + 0.5 * Math.sin(10 * e.kt);
+      if (e.state === 'stunned') drawStunStars(g, cx, e.y1 + EN_.moth.knock.starsKL, e.kt, calm);
+      if (tilt) { g.save(); g.translate(cx, cy); g.rotate(-tilt); g.translate(-cx, -cy); }
       if (E.spriteRect(name, box)) {
         mirrored(g, cx, true, function () {   // the art faces right and the moth flies left
           if (E.option('outlines')) E.spriteTint(name, haloBox(box, 0.07), '#1c1a2b', 1, 1);
           E.sprite(name, box);
           if (flash(e, E)) { E.spriteTint(name, box, '#fffbe8', 1, 0.85); E.noteDraw('flash:moth'); }
         });
-        E.noteDraw('moth:' + (dive ? 'dive' : 'flap'));
+        E.noteDraw('moth:' + (down ? 'knocked' : dive ? 'dive' : 'flap'));
+        if (tilt) g.restore();
         return;
       }
+      if (tilt) g.restore();
       var flap = 0.35 * Math.sin(2 * Math.PI * 6 * e.t), cyp = e.y0 + 0.2;   // the art has not loaded: the old inked wings
       ink(g, E.hazardInk()); g.fillStyle = flash(e, E) ? '#fffbe8' : '#e7d9a8';
       g.beginPath(); g.ellipse(cx - 0.3, cyp + 0.1, 0.3, 0.18, -0.5 + flap, 0, Math.PI * 2); g.fill(); g.stroke();
@@ -325,13 +387,13 @@
         // The crust is the bowl's top lid (about the top third of the art: x 9 to 91 percent, y 2 to 31): the coral stitch rings it until it cracks.
         if (!e.cracked) {
           var rw = R.x1 - R.x0, rh = R.y1 - R.y0;
-          coralDash(g, { x0: R.x0 + rw * 0.09, x1: R.x0 + rw * 0.91, y0: R.y1 - rh * 0.31, y1: R.y1 - rh * 0.02, ellipse: true }, E, e.id);
+          coralDash(g, { x0: R.x0 + rw * 0.09, x1: R.x0 + rw * 0.91, y0: R.y1 - rh * 0.31, y1: R.y1 - rh * 0.02, ellipse: true }, E, e.id, e);
         }
         return;
       }
       ink(g, 0.07); g.fillStyle = e.cracked ? '#f7e7b5' : '#f3a58a';
       boxPath(g, e); g.fill(); g.stroke();
-      if (!e.cracked) coralDash(g, { x0: e.x0 + 0.1, x1: e.x1 - 0.1, y0: e.y0 + 0.1, y1: e.y1 - 0.1 }, E, e.id);
+      if (!e.cracked) coralDash(g, { x0: e.x0 + 0.1, x1: e.x1 - 0.1, y0: e.y0 + 0.1, y1: e.y1 - 0.1 }, E, e.id, e);
     }
   });
 
@@ -358,7 +420,7 @@
       if (!e.open) {   // the lid is the pounce target: the coral stitch rings the tin's top rim (the left two thirds of the art, y 2 to 38 percent)
         var R = E.spriteRect('tin_cookie', { x0: e.x0, x1: e.x1, y0: e.y0, y1: top }) || { x0: e.x0, x1: e.x1, y0: e.y0, y1: top };
         var tw = R.x1 - R.x0, th = R.y1 - R.y0;
-        coralDash(g, { x0: R.x0 + tw * 0.02, x1: R.x0 + tw * 0.58, y0: R.y1 - th * 0.40, y1: R.y1 - th * 0.02, ellipse: true }, E, 'tin');
+        coralDash(g, { x0: R.x0 + tw * 0.02, x1: R.x0 + tw * 0.58, y0: R.y1 - th * 0.40, y1: R.y1 - th * 0.02, ellipse: true }, E, 'tin', e);
         return;
       }
       // The lid is off: a dark mouth on the top and the round lid tipped aside, so the open tin reads without a second sprite.
@@ -371,9 +433,8 @@
   });
 
   // The webbed pepper shaker on the dresser: a coral pounce wakes it. Design v3: the first coral pounce "wakes it in colour with a 1.5 s
-  // gag, and it tosses Bobbin the gun". The gun itself is granted at the pounce (owner decision: a delay would move the recorded route
-  // and the weapon the bot fires), so the gag is drawn only: the shaker hops, the web tears, it goes from warm taupe to colour, and a
-  // Pepper Mill arcs to Bobbin over shakerGagS; his paws are drawn empty until it lands (E.pickupMoment, which also flashes and glows).
+  // gag, and it tosses Bobbin the gun". The shaker hops, the web tears, it goes from warm taupe to colour, and a Pepper Mill arcs to
+  // Bobbin over shakerGagS; his paws are empty and the gun is granted when it lands (E.gunLater), where the pickup flashes and glows.
   // Asleep it is the sprite in warm taupe (grey is only ever the Hush) under an ink web and a coral stitch; no X, no flat box.
   var WEB = (function () {
     // Strands in the sprite rect's own fractions: sagging cords across the body, a few across its height, and corner cobwebs. No diagonal pair.
@@ -403,13 +464,36 @@
     }
     g.restore();
   }
-  // A Pepper Mill in flight: an inked brown body with a pale cap, turning as it goes (a placeholder shape: no art for it yet).
-  function drawMill(g, x, y, ang) {
-    g.save(); g.translate(x, y); g.rotate(ang);
+  // A Pepper Mill in flight, as long as Bobbin (dress.millLenKL): an inked flat-coloured wooden mill, hourglass body (wide base,
+  // narrow waist, rounded dome), a dark waist band and base ring, a pale cap and a crank knob on a thin arm (hurdy-gurdy). It turns
+  // about its middle as it goes (dress.millSpinTurns). Drawn only.
+  function drawMill(g, x, y, u) {
+    var k = DR.millLenKL, spin = DR.millSpinTurns;   // the drawing is 1.0 long, scaled to millLenKL
+    g.save(); g.translate(x, y); g.rotate(u * spin * 2 * Math.PI); g.scale(k, k);
     ink(g, 0.06);
-    g.fillStyle = '#8a5a34'; g.beginPath(); g.moveTo(-0.16, -0.26); g.lineTo(0.16, -0.26); g.lineTo(0.1, 0.16); g.lineTo(-0.1, 0.16); g.closePath(); g.fill(); g.stroke();
-    g.fillStyle = '#e9d3a8'; g.beginPath(); g.ellipse(0, 0.2, 0.13, 0.08, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-    g.fillStyle = '#c9a36a'; g.beginPath(); g.arc(0, 0.32, 0.06, 0, Math.PI * 2); g.fill(); g.stroke();
+    // the body: hourglass, base at -0.5, dome at 0.4
+    g.fillStyle = '#8a5a34';
+    g.beginPath(); g.moveTo(-0.11, -0.5); g.lineTo(0.11, -0.5);
+    g.quadraticCurveTo(0.09, -0.3, 0.06, -0.05); g.quadraticCurveTo(0.15, 0.15, 0.15, 0.3);
+    g.quadraticCurveTo(0.15, 0.4, 0, 0.4); g.quadraticCurveTo(-0.15, 0.4, -0.15, 0.3);
+    g.quadraticCurveTo(-0.15, 0.15, -0.06, -0.05); g.quadraticCurveTo(-0.09, -0.3, -0.11, -0.5);
+    g.closePath(); g.fill(); g.stroke();
+    // a lighter side band and a highlight stripe
+    g.fillStyle = '#a8723f';
+    g.beginPath(); g.moveTo(0.04, -0.4); g.quadraticCurveTo(0.1, -0.2, 0.1, 0.02); g.lineTo(0.13, 0.02); g.quadraticCurveTo(0.12, -0.2, 0.09, -0.4); g.closePath(); g.fill();
+    g.fillStyle = '#fff6e0'; g.fillRect(-0.1, 0.1, 0.035, 0.18);
+    // the dark waist band and the peppercorn-black base ring
+    g.fillStyle = '#2b2836';
+    g.beginPath(); g.rect(-0.1, -0.1, 0.2, 0.07); g.fill(); g.stroke();
+    g.beginPath(); g.rect(-0.13, -0.5, 0.26, 0.08); g.fill(); g.stroke();
+    // the crank: a thin arm out of the side, a knob on its end
+    g.lineWidth = 0.05; g.strokeStyle = '#1c1a2b';
+    g.beginPath(); g.moveTo(0.14, 0.02); g.lineTo(0.31, 0.02); g.stroke();
+    g.lineWidth = 0.06; g.fillStyle = '#e9d3a8';
+    g.beginPath(); g.arc(0.33, 0.02, 0.06, 0, Math.PI * 2); g.fill(); g.stroke();
+    // the pale cap on top
+    g.fillStyle = '#e9d3a8';
+    g.beginPath(); g.ellipse(0, 0.44, 0.08, 0.06, 0, 0, Math.PI * 2); g.fill(); g.stroke();
     g.restore();
   }
   defineKind('shaker', {
@@ -418,11 +502,10 @@
     onPounce: function (e, E) {
       if (e.awake) return false;
       e.awake = 1;
-      E.setFlag('mill', true);
-      E.setFlag('millF', E.frame());
-      E.giveGun('pepper');
+      // The gun is granted when the gag ends (E.gunLater, shakerGagS in sim steps, the same moment the toss is drawn landing); millF is
+      // the pounce frame (the draw and the bunny wave), and the flag 'mill' is set by L.onGunWake when it lands.
+      E.gunLater('pepper', DR.shakerGagS, 'millF');
       E.sfx('gun-wake');
-      E.pickupMoment(DR.shakerGagS);
     },
     draw: function (g, e, E) {
       var u = shakerGagU(e, E), t = u * DR.shakerGagS, calm = E.option('reduceShake');
@@ -440,11 +523,11 @@
         ink(g, 0.07); g.fillStyle = e.awake ? '#e9d3a8' : '#b39a7c';
         g.beginPath(); g.rect(R.x0, R.y0, R.x1 - R.x0, R.y1 - R.y0); g.fill(); g.stroke();
       }
-      if (!e.awake) { drawWeb(g, R, 0); coralDash(g, { x0: R.x0 - 0.1, x1: R.x1 + 0.1, y0: R.y0 - 0.06, y1: R.y1 + 0.08 }, E, 'shaker'); }
+      if (!e.awake) { drawWeb(g, R, 0); coralDash(g, { x0: R.x0 - 0.1, x1: R.x1 + 0.1, y0: R.y0 - 0.06, y1: R.y1 + 0.08 }, E, 'shaker', e); }
       else if (t < DR.webTearS) drawWeb(g, R, smooth01(t / DR.webTearS));
       if (e.awake && u < 1) {   // the toss: a Pepper Mill from the shaker's top to Bobbin's paws, an arc a good deal higher than either
         var P = E.player(), sx = (R.x0 + R.x1) * 0.5, sy = R.y1, tx = P.x + P.facing * 0.4, ty = P.y + E.tuning.body.heightKL * 0.62, k = smooth01(u);
-        drawMill(g, sx + (tx - sx) * k, sy + (ty - sy) * k + 1.7 * Math.sin(Math.PI * u), u * 4 * Math.PI);
+        drawMill(g, sx + (tx - sx) * k, sy + (ty - sy) * k + 1.7 * Math.sin(Math.PI * u), u);
         E.noteDraw('gunToss');
       }
     }
@@ -549,6 +632,7 @@
       var P = E.player();
       var on = P.grounded && P.x > e.x0 && P.x < e.x1 && Math.abs(P.y - e.y1) < 0.03;
       e.dy = 0;
+      if (on) E.slick(PORC);   // porcelain: the rim is slippery (design v3 Rule 7, friction 0.6)
       rattleWatch(e, E);
       if (e.state === 'idle' && on) { e.state = 'ring'; e.t = 0; E.sfx('cup-ring'); }
       if (e.state === 'ring') { e.t += DT; if (e.t >= CT.ringS) { e.state = 'tip'; e.t = 0; } }
@@ -606,6 +690,7 @@
       var on = P.grounded && P.x > e.x0 && P.x < e.x1 && Math.abs(P.y - e.y1) < 0.03;
       if (on && !e.on) E.sfx('cup-ring');
       e.on = on;
+      if (on) E.slick(PORC);   // porcelain (design v3 Rule 7, friction 0.6)
       rattleWatch(e, E);
     },
     draw: function (g, e, E) {
@@ -900,6 +985,7 @@
     make: function (e) {
       e.hp = SK.hp; e.maxHp = SK.hp; e.state = 'slump'; e.t = 0; e.cloudT = 1.4; e.burpT = 3.0; e.turned = false; e.staggered = false;
       e.pepperMult = SK.weakMult * PP.bossMult;   // the weak gun (1.25x) on the boss-scaled Mill (combat.pepper.bossMult): 25 dps point-blank against 20 for the flick
+      e.gunMult = { flick: SK.flickMult };   // the flick is 28 a second raw: 20 effective on a boss (design v3 rule 9), so a flick-only kill is past the 34 s mid-boss floor
       e.n = 0;
     },
     step: function (e, E) {
@@ -914,7 +1000,7 @@
         }
         return;
       }
-      if (!e.turned && e.hp <= e.maxHp * SK.turnFrac) { e.turned = true; E.sfx('boss-telegraph'); E.setFlag('bossTurn', true); }
+      if (!e.turned && e.hp <= e.maxHp * SK.turnFrac) { e.turned = true; E.sfx('boss-telegraph'); E.setFlag('bossTurn', true); E.freeze('bossPhase'); }
       if (E.stalled(e)) return;
       var f = e.turned ? 0.6 : 1;
       e.cloudT -= DT; e.burpT -= DT;
@@ -1106,7 +1192,8 @@
       }
       var last = e.waves.length - 1;
       if (e.wave < last) {
-        if (roomAlive(e, E, e.wave) <= LR.nextWaveLeft || fr - e.waveF >= Math.round(LR.nextWaveS * FPS)) {
+        var sinceF = fr - e.waveF, gapF = Math.round((e.minGapS || 0) * FPS);   // minWaveGapS (PLAYTEST, per room): a fast kill cannot pull the next wave in sooner than this
+        if (sinceF >= gapF && (roomAlive(e, E, e.wave) <= LR.nextWaveLeft || sinceF >= Math.round(LR.nextWaveS * FPS))) {
           e.wave++; e.waveF = fr; roomSend(e, E, e.wave);
         }
         return;
@@ -1136,7 +1223,7 @@
     }
     add({ k: 'roomWall', id: id + 'L', hidden: true, x0: x0, x1: x0 + LR.wallWKL, y0: 0, y1: LR.wallHKL });
     add({ k: 'roomWall', id: id + 'R', hidden: true, x0: x1 - LR.wallWKL, x1: x1, y0: 0, y1: LR.wallHKL });
-    return add({ k: 'lockRoom', id: id, x0: x0, x1: x1, y0: 0, y1: 0, waves: ids });
+    return add({ k: 'lockRoom', id: id, x0: x0, x1: x1, y0: 0, y1: 0, waves: ids, minGapS: (LR.minWaveGapS && LR.minWaveGapS[id]) || 0 });
   }
   var B = { k: 'dbun' }, BL = { k: 'dbun', side: -1 }, H = { k: 'dbunBig' }, HL = { k: 'dbunBig', side: -1 }, M = { k: 'moth' };
 
@@ -1171,16 +1258,18 @@
   add({ k: 'shaker', x0: 161, x1: 163, y0: 0.6, y1: 1.5, id: 'shaker' });
   arc(168, 180, 6, 1.4, 0.8);
   // Lock-room 1 (x 166 to 200): right after the shaker, so the Pepper Mill is in hand. The bowl and the arc stand inside it.
-  room('room1', 166, 200, [[B, B], [M, M], [B, H, M]]);
+  room('room1', 166, 200, [[B, BL, B], [M, M], [B, BL, H, M]]);
   add({ k: 'bowl', x0: 190, x1: 193, y0: 0.5, y1: 1.4, id: 'bowl1', reveals: ['sa', 'sb', 'sc'] });
   cog(192, 2.4, 'sa', true); cog(193.2, 2.2, 'sb', true); cog(194.4, 2.4, 'sc', true);
   // Field moths added with the lock-rooms (no cog drop, so the cogs stay 52 of 76): one before the shaker, two after the second crust.
   add({ k: 'moth', id: 'mF1', trig: 145, band: 1.5 });
   add({ k: 'moth', id: 'mA', trig: 205, popId: 'cogMA' }); cog(0, 0, 'cogMA', true);
   for (var wv = 0; wv < 4; wv++) { add({ k: 'dbun', id: 'wave' + wv, x: 230 + wv * 3, wave: true, slot: wv, popId: 'cogW' + wv }); cog(0, 0, 'cogW' + wv, true); }
-  nl(240, 2);
   add({ k: 'moth', id: 'mB', trig: 258, popId: 'cogMB' }); cog(0, 0, 'cogMB', true);
   add({ k: 'moth', id: 'mC', trig: 276, popId: 'cogMC' }); cog(0, 0, 'cogMC', true);
+  // Night-light cadence (design v3: every 45 to 75 s of play; tuning level1.nightLight): lights 0 to 4 at x 18, 150, 270, 404 and 490. This one
+  // stands clear of the lock-room 1 wall (200) and of the field waves (230 to 239), 12 KL past the moth mB's trigger.
+  nl(270, 2);
   add({ k: 'bowl', x0: 296, x1: 299, y0: 0.5, y1: 1.4, id: 'bowl2', reveals: ['ta', 'tb'] });
   cog(297.5, 2.4, 'ta', true); cog(298.7, 2.2, 'tb', true);
   for (var wb = 0; wb < 3; wb++) { add({ k: 'dbun', id: 'wave' + (4 + wb), x: 300 + wb * 3, wave: true, slot: wb, popId: 'cogW' + (4 + wb) }); cog(0, 0, 'cogW' + (4 + wb), true); }
@@ -1191,7 +1280,6 @@
   // every moth trigger and wave; its ribbon r2 is hidden until the second pounce pops the lid. 1.8 x 1.4 KL matches the art (337 x 263).
   add({ k: 'tin', x0: 323.5, x1: 325.3, y0: 0, y1: 1.4, id: 'tin', reveals: ['r2'] });
   ribbon(324.4, 2.2, 'r2', true);
-  nl(330, 3);
 
   // Section 3, Twist: a teacup that rings and tips as you walk its rim.
   add({ k: 'teacup', x0: 334, x1: 337.4, y0: 0.2, y1: 1.0, id: 'cupT' });
@@ -1211,8 +1299,6 @@
 
   // Section 4, Finale: the teapot. The spout bridge up, the rolling lid on the shoulder, then the pour waterfalls and the
   // stacked saucers climbed beside the middle one, then the dust bunnies.
-  // The night-light stands on the spout itself (the far side of the tea), so a retry in the finale never starts in the tea or on the raft.
-  nl(341.5, 4, 0.8);
   ledge(340, 343, 0.8, 0, 'spout1');
   ledge(343, 346, 1.4, 0, 'spout2');
   ledge(346, 372, 1.4, 0, 'teapot');                          // the teapot's shoulder; the lid rolls on it
@@ -1233,10 +1319,11 @@
   add({ k: 'dbun', id: 'tp2', x: 418, popId: 'cogTP2' }); cog(418, 0.6, 'cogTP2', true);
 
   // Section 5, the run to the arena: a long arc of cogs.
-  // The scale moment (design v3: "Scale moment: the whole dresser") fires here. v3 does not say which of the seven lights; this is the
-  // one right after the teapot set piece (owner decision, smallest faithful choice).
+  // The scale moment (design v3: "Scale moment: the whole dresser") fires at the light after the teapot set piece (owner decision, smallest
+  // faithful choice). It stands at x 404, past the last pour (398.7) and the hazard zone (346 to 400), before the napping bunnies at 410 and 418,
+  // so a retry in the finale or the run to the arena never starts in the tea, on the raft or under a pour.
   add({ k: 'moth', id: 'mF4', trig: 421, band: 1.5 });
-  var nlScale = nl(430, 5); nlScale.scale = true; nlScale.id = 'nlScale';
+  var nlScale = nl(404, 3); nlScale.scale = true; nlScale.id = 'nlScale';
   arc(436, 470, 10, 1.3, 0.8);
   // Lock-room 2 (x 440 to 484): the long cog run. The cogs stay where they were (the wall at 440 stands just past the arc's second cog).
   room('room2', 440, 484, [[B, BL, M], [B, M, M], [BL, H, H, M]]);
@@ -1246,7 +1333,7 @@
   add({ k: 'ribbon', x: 520.6, y: 1.2, id: 'r3', gate: 'spiceRack' });
 
   // Section 6, Old Sack: the arena. Flour clouds and burped bunnies; the gate behind opens when he is down.
-  nl(490, 6);
+  nl(490, 4);
   add({ k: 'sleeper', id: 'sleeper', x0: 490.7, x1: 491.9, y0: 0, y1: 0.8 });
   add({ k: 'sack', id: 'sack', x0: 524, x1: 528.5, y0: 0, y1: 3.4 });
   // The arena walls, hidden until he wakes: the left one stands at the camera's held edge so the pair cannot walk back off screen, the right
@@ -1328,8 +1415,13 @@
     // A Stage never chases or creeps (design v3 "Hush rules"). Level 1 teaches move, jump, flick, pounce, carry.
     hush: { chase: false, creep: false },
     moves: { headbutt: true, purr: true },
+    // The opening (design v3 Level 1 "The opening") and the title card after it, live play only (game.js buildRun): the title card's two lines are the
+    // level name (small) and the short title, which letters itself.
+    opening: true,
+    titleKeys: { num: 'level.1', name: 'card.shelf', letter: true },
     // The refill sleeper: night-light idx to gun id (game.js checkpoint). Old Sack's light refills the Pepper Mill, once a run, if the pair ever held it.
-    refillAt: { 6: 'pepper' },
+    refillAt: { 4: 'pepper' },
+    onGunWake: function (id, E) { if (id === 'pepper') E.setFlag('mill', true); },   // the pair has the Mill: the lock-rooms top it up (LR.refillMill)
     // Render only: the drawer's painted backdrop and floor, and the window held back until the view's middle passes its end.
     paintBackdrop: paintDrawerBack,
     paintFloor: paintDrawerFloor,

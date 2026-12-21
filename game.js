@@ -58,6 +58,9 @@
   var COYOTE_C = Math.round(TU.jump.coyoteS.controller * FPS), COYOTE_T = Math.round(TU.jump.coyoteS.touch * FPS);
   var BUFFER_C = Math.round(TU.jump.bufferS.controller * FPS), BUFFER_T = Math.round(TU.jump.bufferS.touch * FPS);
   var inputSrc = 'controller';
+  // Which device the chalk hints speak to (render only; the sim never reads it, and routes do not move it): 'none' until the first
+  // real press, then 'touch' or 'controller'. Kept apart from inputSrc so COYOTE and BUFFER stay as they are.
+  var hintSrc = 'none';
   function COYOTE() { return inputSrc === 'touch' ? COYOTE_T : COYOTE_C; }
   function BUFFER() { return inputSrc === 'touch' ? BUFFER_T : BUFFER_C; }
   var WK_AWAY = TU.jump.wallKick.awayKLs;
@@ -71,9 +74,9 @@
   var FL_PER_AIRTIME = TU.flutter.perAirtime;
   var POUNCE_MIN = TU.pounce.minDownStick;
   var POUNCE_ANGLE = Math.tan(TU.pounce.maxAngleDeg * Math.PI / 180);
+  var POUNCE_MIN_DROP = TU.pounce.coneMinDropKL;
   var POUNCE_HANG = rf(TU.pounce.hangFrames);
   var POUNCE_DROP = TU.pounce.dropKLs;
-  var POUNCE_STOP = rf(TU.pounce.hitstopFrames);
   var BOUNCE = TU.pounce.bounceKL;
   var BOUNCE_HELD = TU.pounce.bounceHeldKL;
   var THROW_V = TU.throw.forwardKLs;
@@ -96,7 +99,6 @@
   var HB_BONK_REC = Math.max(1, Math.round(HB.bonkRecoverS * FPS));
   var HB_REACH = HB.reachKL;
   var HB_PER_AIR = HB.perAirtime;   // Headbutts per airtime, like Flutter's perAirtime
-  var HB_STOP = rf(HB.hitstopFrames);
   var HB_SMEAR = rf(HB.smearFrames);
   var HB_SHOVE_V = HB.shoveKLs;
   var HB_SHOVE_F = rf(HB.shoveFrames);
@@ -104,6 +106,13 @@
   var HB_KICK = HB.kickKL;
   var HB_KICK_F = rf(HB.kickFrames);
   var HB_CRUMB_F = rf(HB.crumbFrames);
+  // Hit-stop (design v3 Feel, tuning.json hitstop): the table in milliseconds, turned once into whole fixed steps. Everything that
+  // freezes the game goes through freeze() below; the budget caps how often (minGapMs apart, perSecondMs in any second).
+  var HS = TU.hitstop, HS_STEPS = {};
+  for (var hsk in HS.ms) HS_STEPS[hsk] = Math.round(HS.ms[hsk] / 1000 * FPS);
+  var HS_GAP = Math.round(HS.budget.minGapMs / 1000 * FPS), HS_CAP = Math.round(HS.budget.perSecondMs / 1000 * FPS);
+  var HS_SHAKE = HS.victimShakePt;   // pt, render only
+  var POUNCE_STOP = HS_STEPS.pounce;   // the pounce's impact hold: the pair only (the world keeps moving), not a global freeze (PLAYTEST, see tuning.json hitstop.note)
   // The least number of steps from one Headbutt start to the next: the cooldown, never shorter than the dash plus its follow.
   var HB_GAP = Math.max(Math.round(HB.cooldownS * FPS), HB_ACTIVE + HB_REC);
   var PU_STEPS = PU.pips;
@@ -118,7 +127,13 @@
   var HIT_GRACE = Math.round(TU.rider.hitGraceS * FPS);
   var BODY_H = TU.body.heightKL;
   var BODY_W = TU.body.widthKL;
-  var DUCK_H = BODY_H * TU.body.duckHeightFrac;   // the hit box while ducking (design v3: ducking halves the height)
+  var DUCK_H = BODY_H * TU.body.duckHeightFrac;   // the pickup/trigger reach while ducking (design v3: ducking halves the height)
+  // Design v3 Size: the collision box is 70 percent of the drawn width and 85 percent of the drawn height, anchored at the feet (the
+  // top 15 percent comes off), and ducking halves that height. It is the HURT box: hit and hurt overlap tests only. Floors, walls,
+  // platforms, the camera, the grapple and pickup reach keep BODY_W / BODY_H.
+  var HURT_W = BODY_W * TU.body.hitWidthFrac, HURT_H = BODY_H * TU.body.hitHeightFrac;
+  var HURT_DUCK_H = HURT_H * TU.body.duckHeightFrac;
+  var inTouch = false, touchHurtOk = true;   // set around def.touch: a hit() from a contact the hurt box does not reach is ignored
   var CAM = TU.camera;
   var META = window.BB_LEVEL_META;
   var COG_RING = Math.round(TU.collect.cogRingS * FPS);
@@ -129,6 +144,14 @@
   var AHEAD_RANGE = TU.ahead.rangeKL;
   var CAPTION_FRAMES = Math.round(TU.ui.captionS * FPS);
   var HINT_FRAMES = Math.round(TU.ui.hintS * FPS);
+  // Touch hint variant per desktop hint key (strings in localization; the touch wording is the touch layout's, no swipes).
+  var TOUCH_HINT = { 'tutorial.keys_flick': 'tutorial.touch_throw', 'tutorial.keys_cube': 'tutorial.touch_cube', 'tutorial.keys_pounce': 'tutorial.touch_pounce' };
+  // The event that ends a touch hint early (render only; the hint fades out over 0.25 s): a flick shot, the cube throw, the pounce bounce.
+  var TOUCH_DONE = { flick: 'shot', cube: 'throw', pounce: 'bounce' };
+  // A touch device before any press: a coarse pointer (phone or tablet), or ?touch=1 (the same switch as the touch layer).
+  function touchPointer() {
+    return (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || /[?&]touch=1/.test(location.search);
+  }
   var TSTICK = TU.touch.stick;   // the touch stick's ring, dead zone and knob (px)
   var DEADZONE = TU.input.deadzone, DEADZONE_REL = TU.input.deadzoneRelease;
   // Both edges of the stick (the dead zone, the walk-to-run step) are Schmitt triggers: enter at the higher figure, leave
@@ -150,7 +173,7 @@
   var EASE_LOG = Math.log(20);
 
   var M_LEFT = 1, M_RIGHT = 2, M_UP = 4, M_DOWN = 8, M_JUMP = 16, M_SPECIAL = 32;
-  var M_THROW = 64, M_SWAP = 128, M_PAUSE = 256, M_PURR = 512;
+  var M_THROW = 64, M_SWAP = 128, M_PAUSE = 256, M_PURR = 512, M_AIMLOCK = 1024;
 
   var SFX_CAPTION = {
     'kitten-jump': 'caption.sfx.jump', 'throw': 'caption.sfx.throw', 'pounce-land': 'caption.sfx.land',
@@ -420,7 +443,10 @@
 
   // The hit box height: halved while ducking on the ground (design v3 Size). The standing box (BODY_H) is what the camera, the
   // pickup reach and the drawing use; only the overlap with hazards and pickups reads this.
-  function hitHeight() { return P.duck && P.grounded ? DUCK_H : BODY_H; }
+  function hitHeight() { return P.duck && P.grounded ? HURT_DUCK_H : HURT_H; }
+  // The reach that decides whether a touch hook fires at all (pickups, checkpoints, exits, springboards): the full width, and the
+  // standing or ducked height of the drawn pair, exactly as before the hurt box was shrunk.
+  function touchHeight() { return P.duck && P.grounded ? DUCK_H : BODY_H; }
 
   // Duck again sets the carried object down (design v3 rule 8): a fresh Down press after Down was let go since the lift, grounded
   // and not running, after setDownMinCarryS. The cube is placed setDownAheadKL in front of the facing (on the pair if a solid is
@@ -555,13 +581,15 @@
       wallSide: 0, wallTouchF: -999, lockUntil: 0, swapCool: 0, cutDone: false,
       leader: 'button', fluttersLeft: FL_PER_AIRTIME, hbAirLeft: HB_PER_AIR, flut: 0, hoverLeft: 0, pounce: 0, pounceF: 0,
       rider: 'together', dazedUntil: 0, rideEnt: -1, graceUntil: 0, dodgeUntil: 0, planted: false, duck: false, carry: -1, carryAt: 0, carryDownRel: false,
-      // Headbutt: ph 0 none, 1 lunge, 2 hit-stop, 3 recover. See hbTick.
-      hb: { ph: 0, left: 0, rec: 0, stop: 0, stopNext: 0, age: 0, hits: 0, serial: 0, hold: false, speed: HB_SPEED, dir: 1 },
+      // Headbutt: ph 0 none, 1 lunge, 3 recover (2 was the hit-stop, now the global freeze). See hbTick.
+      hb: { ph: 0, left: 0, rec: 0, age: 0, hits: 0, serial: 0, hold: false, speed: HB_SPEED, dir: 1 },
       refuseF: 0, swapAt: -999, swapFrom: 'button', swapHold: 0,
       // First step a new Headbutt may start (HB_GAP after the last start), in S.frame steps.
       hbNext: 0,
       // True while a pounce's impact was on a surface that reacted to it, until the bounce counts (or not).
-      pounceReact: false
+      pounceReact: false,
+      // The pounce cone: where Down was pressed (the cone's apex) and the last verdict (degrees from straight down, inside or not).
+      pounceX0: x, pounceY0: y || 0, pounceDeg: 0, pounceInCone: true
     };
   }
 
@@ -570,7 +598,8 @@
     for (var i = 0; i < S.ents.length; i++) ents.push(cloneObj(S.ents[i]));
     return { idx: idx, x: x, y: y || 0, ents: ents, cogs: S.cogs, ribbons: S.ribbons, flags: cloneObj(S.flags),
       hushX: S.hush.x, hushChase: S.hush.chase, carry: P.carry, leader: P.leader, purr: S.purr.banked,
-      gun: S.gun ? { id: S.gun.id } : null };
+      gun: S.gun ? { id: S.gun.id } : null,
+      wake: S.wake ? { id: S.wake.id, left: S.wake.left, total: S.wake.total, flag: S.wake.flag } : null };   // remaining steps, never an absolute frame: S.frame is not reset by a restart
   }
 
   function checkpoint(e) {
@@ -601,9 +630,14 @@
     S.hissed = false;   // the Hush hiss may sound again after a restart
     // Purr: the banked steps come back as they were at the night-light; a chain in progress and a dash end.
     S.purr.banked = cp.purr; S.purr.chain = 0; S.purr.dashLeft = 0;
-    S.kickUntil = 0; S.fx = [];
+    S.kickUntil = 0; S.fx = []; clearFreeze();   // a restart during a freeze starts clean
     S.shots = []; S.clouds = []; S.gun = null; S.fireAt = 0; S.pickF = -1e9;   // pickF: render only, the pickup moment's frame
     if (cp.gun) giveGun(cp.gun.id);   // a refill sleeper at every night-light: a retry never costs the gun
+    // A gun still on its way when the light was lit (E.gunLater) keeps the steps it had left, so it lands once at the same moment; the
+    // flag that marks the start and the pickup moment are rebased on the running frame. A light lit before the wake restores null: the
+    // entities come back asleep and a second wake grants once.
+    S.wake = cp.wake ? { id: cp.wake.id, left: cp.wake.left, total: cp.wake.total, flag: cp.wake.flag } : null;
+    if (S.wake) { S.pickF = S.frame + S.wake.left; if (S.wake.flag) S.flags[S.wake.flag] = S.frame - (S.wake.total - S.wake.left); }
     // The hit grace window survives the restart, so a Hush or hazard contact cannot repeat on the spot.
     var keepGrace = P ? P.graceUntil : 0;
     resetPlayer(cp.x, cp.y);
@@ -645,10 +679,10 @@
       cogTotal: 0, ribbonTotal: 0, cp: null, cpIdx: -1, spare: 0, restarts: 0, hits: 0,
       hush: { x: -HUSH.startBehindKL, chase: false, slack: 0 },
       chaseX: chases ? L.lengthKL - HUSH.chaseLastKL : Infinity, lengthKL: L.lengthKL, prevMask: 0, prevDown: false,
-      slick: 1, slow: 1, sink: 0, lastHit: { x: 0, y: 0 }, card: null, cardQueue: [], exitShown: false, scaleDone: false, millEver: false, refilled: {}, expose: {}, pocket: 'flick', lockBlend: 0, pickF: -1e9,
+      slick: 1, slow: 1, sink: 0, lastHit: { x: 0, y: 0 }, card: null, cardQueue: [], exitShown: false, scaleDone: false, millEver: false, wake: null, refilled: {}, expose: {}, pocket: 'flick', lockBlend: 0, pickF: -1e9,
       beatIdx: 0, apexFloat: (opts && opts.apexFloat !== undefined) ? !!opts.apexFloat : TU.jump.apexFloat.enabled,
       cleared: false, hissed: false, beatS: beatSeconds(levelId), music: runMusic(levelId, L),
-      purr: { banked: 0, chain: 0, dmg: 0, dashLeft: 0, serial: 0 }, shots: [], clouds: [], gun: null, fireAt: 0, lastThrowP: -999, bells: 0, hbSerial: 0, kickUntil: 0, fx: [], hints: {}, hintKey: null, hintUntil: 0,
+      purr: { banked: 0, chain: 0, dmg: 0, dashLeft: 0, serial: 0 }, shots: [], clouds: [], gun: null, fireAt: 0, lastThrowP: -999, bells: 0, hbSerial: 0, freeze: 0, freezeKind: '', freezeTotal: 0, fzTicks: 0, fz: false, fzAsk: null, fzLast: -1e9, fzLog: [], fzEdge: 0, fzPrev: 0, fzCount: 0, victim: null, kickUntil: 0, fx: [], hints: {}, hintKey: null, hintUntil: 0,
       // Which of the moves this level has (level file `moves`, each defaults to on). Level 1 teaches Swap and Flutter only.
       moves: { headbutt: !(L.moves && L.moves.headbutt === false), purr: !(L.moves && L.moves.purr === false) }
     };
@@ -676,7 +710,16 @@
     dom.captionText = null;
     acc = 0;
     playTrack(S.music.main, true);
-    if (S.L.titleCard && !(testMode && opts && isFinite(opts.startX))) openCard('title');   // a test standing part-way along skips it
+    // Level 1's opening (design v3 "The opening") and its title card with the Pocket pick. Live play only: test mode and every route replay start
+    // with no card (a replay's recorded steps begin at step 0), unless a test opts in with BB.start(1, {testMode: true, opening: true}). Seen once,
+    // a replay goes straight to the title card (a retry too). Level 3 keeps its own title card, in test mode as before.
+    var standing = testMode && opts && isFinite(opts.startX);   // a test standing part-way along skips every card
+    if (S.L.opening) {
+      if ((!testMode || (opts && opts.opening === true)) && !standing) {
+        if (BB_SAVE.isSeen(SV.data, 'opening')) openCard({ kind: 'title', first: true });
+        else { S.cardQueue.push('title'); openCard({ kind: 'opening', first: true }); }
+      }
+    } else if (S.L.titleCard && !standing) openCard('title');
   }
 
   // The clear: ribbon ids come from the ribbons that are done in the entity list right now, so a ribbon lost to a
@@ -712,6 +755,7 @@
     dev.kb = 0; dev.touch = 0; dev.touchAxis = 0; dev.touchAxisY = 0; dev.gp = 0;
     optOpen = false;
     view.airWas = false; view.landF = -999;
+    resetAnimMemo();
   }
 
   function stopMusic() {
@@ -811,9 +855,12 @@
     // fires once per run per id. The seen-set lives on S, outside the checkpoint, so a restart at a night-light does not show it again.
     // Returns true when it was shown. Render only: the sim never reads it.
     hint: function (id, key) {
-      if (!S || inputSrc === 'touch' || S.hints[id]) return false;
-      S.hints[id] = 1; S.hintKey = key; S.hintUntil = S.frame + HINT_FRAMES;
-      ev('hint', { id: id, key: key });
+      if (!S || S.hints[id]) return false;
+      var touch = hintSrc === 'touch' || (hintSrc === 'none' && touchPointer());
+      if (touch && !TOUCH_HINT[key]) return false;   // no touch variant: show nothing rather than keyboard wording
+      var k = touch ? TOUCH_HINT[key] : key;
+      S.hints[id] = 1; S.hintKey = k; S.hintUntil = S.frame + HINT_FRAMES; S.hintTouch = touch ? id : null; S.hintT = S.simT;
+      ev('hint', { id: id, key: k });
       return true;
     },
     sneezeU: sneezeU,       // 0 outside the sneeze card, then 0 to 1 over it (eased): a boss draws its blast from it
@@ -858,6 +905,8 @@
     onPurrDash: function (fn) { if (typeof fn === 'function') PURR_LISTEN.push(fn); },
     purr: function () { return purrInfo(); },
     damage: damage, dealt: dealt, giveGun: giveGun, refillGun: refillGun,
+    // Ask for a hit-stop (a row of tuning.json hitstop.ms, e.g. 'bossPhase'); victim is the entity that trembles, or none.
+    freeze: freeze,
     gun: function () { return S.gun; },
     stalled: function (e) { return (e.stallUntil || 0) > S.frame; },
     solidAt: solidAt,
@@ -882,10 +931,24 @@
     spriteTint: function (name, box, color, tintA, drawA) { return drawSpriteTint(name, box, color, tintA, drawA); },
     // A tag for BB.state().layout.draws: what this frame painted that a test wants to see (reset every frame).
     noteDraw: function (tag) { LAY.draws.push(String(tag)); },
+    // Render only: 'ok' when the pounce now aimed at this entity is inside the cone, 'off' when it is outside, null when it is not the target.
+    pounceTell: function (e) { var t = S.pounceTell; return (t && S.ents[t.idx] === e) ? (t.ok ? 'ok' : 'off') : null; },
     // The pickup moment (design v3, gun pickup 100 ms): delayS from now the picture flashes for pickupFlashS and a glow rises on the gun,
     // and until then Bobbin's paws are drawn empty if the gun has not been fired (a level tosses it to him). Render only: the gun is
     // already in hand, the sim neither waits nor freezes.
     pickupMoment: function (delayS) { S.pickF = S.frame + Math.round(Math.max(0, delayS) * FPS); },
+    // A gun that is tossed to Bobbin (the wake gag): it is granted when delayS has run out in sim steps (the countdown is in step(), so a
+    // card or pause does not tick it), the same moment the picture lands it (it sets the pickup moment too, so the two cannot drift).
+    // startFlag, if given, is set to the running frame now and kept relative to the wake over a restart. One wake at a time; a second
+    // call while one is pending does nothing. The level's onGunWake(id, E) runs when it lands.
+    gunLater: function (id, delayS, startFlag) {
+      if (S.wake) return false;
+      var n = Math.max(1, Math.round(Math.max(0, delayS) * FPS));
+      S.wake = { id: id, left: n, total: n, flag: startFlag || null };
+      if (startFlag) S.flags[startFlag] = S.frame;
+      S.pickF = S.frame + n;
+      return true;
+    },
     // Render-only. hudClearKL: the highest world y (KL) a screen-space label may reach so that it stays below the Cogs panel; a kind
     // that draws such a label (the Crackle hit-point bar) holds its top at or under it. noteRect: record a world box as a CSS px
     // rectangle in BB.state().layout.rects[name] for the tests.
@@ -912,14 +975,58 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   var HB_DAMAGE = HB.damage;
   function ptl(n) { return n * PT; }
 
-  function gunMuzzle() { return { x: P.x + P.facing * BODY_W * 0.4, y: P.y + BODY_H * 0.5 }; }
-  function aimAngle() {
-    var up = (IN.mask & M_UP) !== 0 || IN.axisY < -0.5;
-    return up ? FLK.upDeg * Math.PI / 180 : 0;
+  function gunMuzzle(sx) { return { x: P.x + (sx || P.facing) * BODY_W * 0.4, y: P.y + BODY_H * 0.5 }; }
+  // 8-way aim (design v3 controls, tuning `aim`). The merged stick picks a sector: a push past the dead zone sideways is the
+  // horizontal part, a push past aim.minStick (or the Up key) the vertical part. Elevation under snapDeg is flat, within upConeDeg
+  // of vertical is straight up or down, anything between is the diagonal. No stick aims along the facing. Down is the duck on the
+  // ground, so the down sectors need the pair in the air. The result is {s, rel, sector, deg}: s is the side the shot leaves on
+  // (the sign of its x speed, not always the facing: the aim-lock keeps the facing while the stick turns the gun), rel the
+  // elevation in radians (up is positive), deg the angle from +x, counterclockwise, in (-180, 180].
+  var AIM = TU.aim, AIM_RAD = {};
+  for (var ak in AIM.anglesDeg) AIM_RAD[ak] = AIM.anglesDeg[ak] * Math.PI / 180;
+  function aimDeg(s, rel) {
+    var d = rel * 180 / Math.PI;
+    if (Math.abs(d) > 89.999) return d > 0 ? 90 : -90;
+    return round3(s > 0 ? d : (d >= 0 ? 180 - d : -180 - d));
   }
-  function spawnShot(kind, ang, speedPt, dmg, lifeS, rPt) {
-    var o = gunMuzzle();
-    var s = { kind: kind, x: o.x, y: o.y, x0: o.x, vx: Math.cos(ang) * P.facing * ptl(speedPt), vy: Math.sin(ang) * ptl(speedPt),
+  function aimDir() {
+    var ax = IN.axisX, ay = (IN.mask & M_UP) ? -1 : IN.axisY;
+    var h = Math.abs(ax) > DEADZONE ? (ax > 0 ? 1 : -1) : 0;
+    var v = Math.abs(ay) > AIM.minStick ? (ay < 0 ? 1 : -1) : 0;   // 1 up, -1 down
+    if (v < 0 && ((AIM.downOnlyAirborne && P.grounded) || ay >= POUNCE_MIN)) v = 0;   // a full Down push is the pounce, not an aim
+    var el = h === 0 ? 90 : Math.atan2(Math.abs(ay), Math.abs(ax)) * 180 / Math.PI;   // elevation of the push, degrees
+    if (v !== 0 && el < AIM.snapDeg) v = 0;
+    var s, rel, key;
+    if (v === 0) { s = h || P.facing; rel = 0; key = s === P.facing ? 'fwd' : 'back'; }
+    else if (el > 90 - AIM.upConeDeg) { s = P.facing; rel = v > 0 ? AIM_RAD.up : AIM_RAD.down; key = v > 0 ? 'up' : 'down'; }
+    else {
+      s = h; rel = v > 0 ? AIM_RAD.fwdUp : AIM_RAD.fwdDown;
+      key = (s === P.facing ? 'fwd' : 'back') + (v > 0 ? 'Up' : 'Down');
+    }
+    return { s: s, rel: rel, sector: key, deg: aimDeg(s, rel) };
+  }
+  // Auto-aim (Options, Auto-aim; on touch also the plant band): the nearest live enemy within aim.auto.rangeKL whose bearing from
+  // the muzzle is within coneDeg of the aimed direction takes the shot, at its true bearing. Without one the 8-way aim stands.
+  function autoAimOn() { return O.autoAim || (AIM.auto.onTouchPlant && inputSrc === 'touch' && P.planted); }
+  function autoAimed(a) {
+    var o = gunMuzzle(a.s), dx0 = a.s * Math.cos(a.rel), dy0 = Math.sin(a.rel), best = null, bd = 1e9;
+    var cone = Math.cos(AIM.auto.coneDeg * Math.PI / 180);
+    for (var i = 0; i < S.ents.length; i++) {
+      var t = S.ents[i];
+      if (!(t.hp > 0) || t.dead || t.hidden || t.x0 === undefined) continue;
+      var dx = (t.x0 + t.x1) * 0.5 - o.x, dy = (t.y0 + t.y1) * 0.5 - o.y, d = Math.sqrt(dx * dx + dy * dy);
+      if (d < 1e-6 || d > AIM.auto.rangeKL || d >= bd) continue;
+      if ((dx * dx0 + dy * dy0) / d < cone) continue;
+      bd = d; best = { dx: dx, dy: dy };
+    }
+    if (!best) return a;
+    var side = best.dx >= 0 ? 1 : -1, rel = Math.atan2(best.dy, Math.abs(best.dx));
+    return { s: side, rel: rel, sector: a.sector, deg: aimDeg(side, rel), auto: true };
+  }
+  function aimNow() { var a = aimDir(); return autoAimOn() ? autoAimed(a) : a; }
+  function spawnShot(kind, aim, speedPt, dmg, lifeS, rPt, relOff) {
+    var o = gunMuzzle(aim.s), rel = aim.rel + (relOff || 0);
+    var s = { kind: kind, x: o.x, y: o.y, x0: o.x, vx: Math.cos(rel) * aim.s * ptl(speedPt), vy: Math.sin(rel) * ptl(speedPt),
       dmg: dmg, r: ptl(rPt), life: Math.max(1, Math.round(lifeS * FPS)) };
     S.shots.push(s);
     return s;
@@ -939,7 +1046,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   }
   function tryFire() {
     if (P.carry >= 0 || S.frame < S.fireAt || P.hb.ph !== 0 || P.pounce !== 0 || S.purr.dashLeft > 0) return;
-    var base = aimAngle();
+    var base = aimNow();
     if (S.gun && S.gun.id === 'crossbow') {
       S.fireAt = S.frame + XB_GAP;
       var bolt = spawnShot('crossbow', base, XB.speedPtS, XB.damage, XB.rangePt / XB.speedPtS, XB.radiusPt);
@@ -952,8 +1059,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       S.fireAt = S.frame + PP_GAP;
       var n = PPR.pellets, fan = PPR.fanDeg * Math.PI / 180;
       for (var i = 0; i < n; i++) {
-        var a = base + (n === 1 ? 0 : (i / (n - 1) - 0.5) * fan);
-        spawnShot('pepper', a, PPR.speedPtS, PPR.damage, PPR.rangePt / PPR.speedPtS, PPR.radiusPt);
+        var a = n === 1 ? 0 : (i / (n - 1) - 0.5) * fan;
+        spawnShot('pepper', base, PPR.speedPtS, PPR.damage, PPR.rangePt / PPR.speedPtS, PPR.radiusPt, a);
       }
       if (!S.L.unlimitedAmmo) S.gun.ammo -= 1;
       ev('shot', { gun: 'pepper', ammo: round3(S.gun.ammo) });
@@ -969,6 +1076,45 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   function enemyHit(e, x0, x1, y0, y1) {
     return e.hp > 0 && !e.dead && !e.hidden && e.x0 !== undefined && x1 > e.x0 && x0 < e.x1 && y1 > e.y0 && y0 < e.y1;
   }
+  // ---------- hit-stop ----------
+  // freeze(kind, victim) asks for the freeze of one row of the table (tuning.json hitstop.ms). The asks of one step are merged (the
+  // longest wins, so a Salvo hitting five enemies freezes once) and committed when the step ends, where the budget is applied:
+  // a freeze is refused when the last one began under minGapMs of sim time ago, or when the freezes of the last second would add
+  // up to more than perSecondMs; the exempt kinds (phase breaks) are never refused and are not counted. A freeze pauses the sim:
+  // the ticks it lasts do not run a step, so S.frame, S.simT, every timer counted in steps, the recorded input and a replay's
+  // input feed all stand still, and the next step is the very one it would have been. victim (an entity, or 'pair') only
+  // trembles in the picture. Returns the steps asked for (0: no such row, or a zero row).
+  function freeze(kind, victim) {
+    if (!S) return 0;
+    var n = HS_STEPS[kind] || 0;
+    if (n <= 0) return 0;
+    if (!S.fzAsk || n > S.fzAsk.n) S.fzAsk = { kind: kind, n: n, victim: victim || null };
+    return n;
+  }
+  function commitFreeze() {
+    var a = S.fzAsk;
+    if (!a) return;
+    S.fzAsk = null;
+    if (S.screen !== 'play' || S.card) return;   // a card took the step: nothing queues behind it
+    if (HS.budget.exempt.indexOf(a.kind) < 0) {
+      if (S.frame - S.fzLast < HS_GAP) return;
+      var sum = 0;
+      for (var i = S.fzLog.length - 1; i >= 0; i--) {
+        if (S.frame - S.fzLog[i].f >= FPS) { S.fzLog.splice(0, i + 1); break; }
+        sum += S.fzLog[i].n;
+      }
+      if (sum + a.n > HS_CAP) return;
+      S.fzLast = S.frame; S.fzLog.push({ f: S.frame, n: a.n });
+    }
+    S.freeze = a.n; S.freezeTotal = a.n; S.freezeKind = a.kind; S.victim = a.victim; S.fzCount++;
+    S.fzPrev = dev.kb | dev.touch | dev.gp | script.mask;   // only a button that goes down inside the freeze is a new press after it
+    S.fzEdge = 0;
+    ev('freeze', { kind: a.kind, steps: a.n });
+  }
+  function clearFreeze() {
+    S.freeze = 0; S.fzAsk = null; S.victim = null; S.fzEdge = 0;   // freezeKind and freezeTotal stay as the last freeze's, for the state hook
+  }
+
   // Damage to anything with hp. opt.noPips keeps EX and dash damage from refilling the meter it was paid from.
   function damage(e, n, why, opt) {
     if (!(e.hp > 0) || e.dead) return 0;
@@ -981,6 +1127,9 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     ev('damage', { id: e.id, n: round3(real), raw: round3(n), hp: round3(Math.max(0, e.hp)), why: why });
     if (!(opt && opt.noPips)) dealt(real);
     var def = K[e.k];
+    // Hit-stop: a kill freezes for the kill row, a Headbutt Dash hit for the headbutt row, any other heavy source for heavyHit, and the
+    // light ones (the flick, the Pepper Mill) for lightHit, which is none. One freeze per step: the longest ask wins (see freeze()).
+    freeze(e.hp <= 0 ? 'kill' : (why === 'headbutt' ? 'headbutt' : (HS.heavyWhy.indexOf(why) >= 0 ? 'heavyHit' : 'lightHit')), e);
     if (e.hp <= 0) {
       e.hp = 0; e.dead = true;
       ev('kill', { id: e.id, kind: e.k });
@@ -992,16 +1141,16 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   function tryEX() {
     if (!S.moves.purr || S.purr.dashLeft > 0 || S.purr.banked < PU.exCostPips || P.carry >= 0) return false;
     S.purr.banked -= PU.exCostPips;
-    var o = gunMuzzle();
+    var ea = aimNow();   // the EX goes where the stick aims, like the shot it replaces
     if (S.gun && S.gun.id === 'crossbow') {
       // Splinter Bolt (design v3): one bolt, 70 damage, pierces everything in its line. It is an EX, so it pays no pips back.
-      var sp = spawnShot('splinter', aimAngle(), XB.ex.speedPtS, XB.ex.damage, XB.rangePt / XB.ex.speedPtS, XB.radiusPt * 1.4);
+      var sp = spawnShot('splinter', ea, XB.ex.speedPtS, XB.ex.damage, XB.rangePt / XB.ex.speedPtS, XB.radiusPt * 1.4);
       sp.pierce = 999; sp.hit = [];
       ev('ex', { gun: 'crossbow', banked: S.purr.banked });
       playSfx('crossbow-shot');
     } else if (S.gun) {
       var cw = ptl(PPR.cloud.widthPt), ch = ptl(PPR.cloud.heightPt);
-      var cx0 = P.facing > 0 ? P.x + BODY_W * 0.4 : P.x - BODY_W * 0.4 - cw;
+      var cx0 = ea.s > 0 ? P.x + BODY_W * 0.4 : P.x - BODY_W * 0.4 - cw;
       var cl = { x0: cx0, x1: cx0 + cw, y0: P.y - ch * 0.15, y1: P.y - ch * 0.15 + ch, until: S.frame + Math.round(PPR.cloud.lifeS * FPS) };
       S.clouds.push(cl);
       var stall = S.frame + Math.round(PPR.cloud.stallS * FPS);
@@ -1009,6 +1158,9 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
         var e = S.ents[i];
         if (e.hp > 0 && !e.dead && !e.hidden && e.x0 !== undefined && enemyHit(e, cl.x0, cl.x1, cl.y0, cl.y1)) {
           S.lastHit = { x: (cl.x0 + cl.x1) * 0.5, y: (cl.y0 + cl.y1) * 0.5 };
+          // A kind with onSneezeKnock (the Moth Usher) may take the cloud as a knock instead of damage: it returns true when it did.
+          var dk = K[e.k];
+          if (PPR.cloud.knocksMoths && dk && dk.onSneezeKnock && dk.onSneezeKnock(e, E)) continue;
           damage(e, PPR.cloud.damage, 'ex', { noPips: true });
           if (!e.dead) e.stallUntil = Math.max(e.stallUntil || 0, stall);   // never shortens a longer stall (the Old Sack's stagger)
         } else if (!e.hidden && e.x0 !== undefined && e.sneezes && e.x1 > cl.x0 && e.x0 < cl.x1 && e.y1 > cl.y0 && e.y0 < cl.y1) {
@@ -1022,24 +1174,23 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       var n = FLK.ex.buttons;
       for (var j = 0; j < n; j++) {
         var a = (n === 1 ? 0 : (j / (n - 1) - 0.5)) * FLK.ex.spreadDeg * 2 * Math.PI / 180;
-        spawnShot('button', a, FLK.ex.speedPtS, FLK.ex.damage, FLK.lifeS, FLK.radiusPt);
+        spawnShot('button', ea, FLK.ex.speedPtS, FLK.ex.damage, FLK.lifeS, FLK.radiusPt, a);
       }
       ev('ex', { gun: 'flick', banked: S.purr.banked });
       playSfx('flick-shot');
     }
-    void o;
     return true;
   }
   // Body attacks: the Headbutt Dash lunge and the Purr Dash hurt what they touch, once per attack.
   function bodyAttackTick() {
-    var dashing = S.purr.dashLeft > 0, lunge = P.hb.ph === 1 || P.hb.ph === 2;
+    var dashing = S.purr.dashLeft > 0, lunge = P.hb.ph === 1;
     if (!dashing && !lunge) return;
     var serial = dashing ? 'd' + S.purr.serial : 'h' + P.hb.serial;
-    var x0 = P.x - BODY_W * 0.5, x1 = P.x + BODY_W * 0.5 + (lunge ? P.facing * ptl(40) : 0);
+    var x0 = P.x - HURT_W * 0.5, x1 = P.x + HURT_W * 0.5 + (lunge ? P.facing * ptl(40) : 0);
     if (x1 < x0) { var t = x0; x0 = x1; x1 = t; }
     for (var i = 0; i < S.ents.length; i++) {
       var e = S.ents[i];
-      if (!enemyHit(e, x0, x1, P.y, P.y + BODY_H) || e.bodyHit === serial) continue;
+      if (!enemyHit(e, x0, x1, P.y, P.y + HURT_H) || e.bodyHit === serial) continue;
       e.bodyHit = serial;
       S.lastHit = { x: P.x + P.facing * BODY_W * 0.5, y: P.y + BODY_H * 0.5 };
       damage(e, dashing ? PU.dashDamage : HB_DAMAGE, dashing ? 'purr-dash' : 'headbutt', { noPips: dashing });
@@ -1100,12 +1251,13 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   // The 1.2 s safety after a hit still protects.
   function hit(scripted, why, opt) {
     void scripted;
+    if (inTouch && !touchHurtOk) return;   // the contact reaches the pickup box but not the hurt box: a graze
     if (opt && opt.ignoreDodge ? P.graceUntil > S.frame : safeNow()) return;
     S.hits++;
     P.graceUntil = S.frame + HIT_GRACE;
     S.bells--;
     ev('hit', { why: why || '', bells: S.bells, action: S.bells > 0 ? 'bell' : 'restart' });
-    if (S.bells > 0) { playSfx('rider-hit'); return; }
+    if (S.bells > 0) { playSfx('rider-hit'); freeze('hurt', 'pair'); return; }
     restoreCheckpoint('hit');
   }
 
@@ -1134,24 +1286,24 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   }
 
   // ---------- Headbutt (Button leading only) ----------
-  // Phases (P.hb.ph): 1 lunge, 2 hit-stop, 3 recover, 0 none. It launches on its first frame with no wind-up
+  // Phases (P.hb.ph): 1 lunge, 3 recover, 0 none (a hit-stop is a global freeze, see freeze()). It launches on its first frame with no wind-up
   // (audit "Takeoff response"). The lunge runs HB_ACTIVE moving steps at HB_SPEED, so its distance is
-  // HB_SPEED * HB_ACTIVE * DT. A smash adds HB_STOP frozen steps (the player stands still, the lunge frames do not
-  // count down); the recover is HB_REC steps, during which no new Headbutt can start. All of it is counted in fixed
-  // steps, so the game-speed and extra-hit assists leave every number as it is.
+  // HB_SPEED * HB_ACTIVE * DT. A smash freezes the whole game for the headbutt row of the hit-stop table (no step runs, so
+  // the lunge frames do not count down); the recover is HB_REC steps, during which no new Headbutt can start. All of it is
+  // counted in fixed steps, so the game-speed and extra-hit assists leave every number as it is.
   function hbNotify(type, ent) {
     for (var i = 0; i < HB_LISTEN.length; i++) HB_LISTEN[i]({ type: type, ent: ent || null, x: P.x, air: !P.grounded }, E);
   }
 
   function cancelHeadbutt() {
     var h = P.hb;
-    h.ph = 0; h.left = 0; h.rec = 0; h.stop = 0; h.stopNext = 0; h.hold = false;
+    h.ph = 0; h.left = 0; h.rec = 0; h.hold = false;
   }
 
   function startHeadbutt() {
     var h = P.hb;
     S.hbSerial++;
-    h.ph = 1; h.left = HB_ACTIVE; h.rec = 0; h.stop = 0; h.stopNext = 0; h.age = 0; h.hits = 0; h.serial = S.hbSerial;
+    h.ph = 1; h.left = HB_ACTIVE; h.rec = 0; h.age = 0; h.hits = 0; h.serial = S.hbSerial;
     h.hold = !P.grounded && !!HB.holdHeightInAir;
     // The next Headbutt may start HB_GAP steps from this one. Nothing that ends this Headbutt early (a Swap, a pounce,
     // a wall-kick, a bonk) gives the time back.
@@ -1200,24 +1352,14 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     else if (S.moves.headbutt) refuseHeadbutt();
   }
 
-  // Start of a step: moves the Headbutt through its phases. True when this is a hit-stop step (the player stands still).
-  function hbTick(jumpP) {
+  // Start of a step: moves the Headbutt through its phases.
+  function hbTick() {
     var h = P.hb;
-    if (h.ph === 0) return false;
+    if (h.ph === 0) return;
     h.age++;
-    if (h.stopNext > 0) { h.ph = 2; h.stop = h.stopNext; h.stopNext = 0; }
-    if (h.ph === 2) {
-      if (h.stop > 0) {
-        h.stop--;
-        if (jumpP) P.bufferUntil = S.frame + BUFFER();   // a jump pressed in the freeze still counts
-        return true;
-      }
-      h.ph = 1;
-    }
     // The dash is over: the follow phase carries followPtS and eases it to run speed over HB_REC steps (moveToward's ease).
     if (h.ph === 1 && h.left <= 0) { h.ph = 3; h.rec = HB_REC; P.vx = h.dir * HB_FOLLOW; P.easeF = HB_REC; }
     if (h.ph === 3) { if (h.rec <= 0) h.ph = 0; else h.rec--; }
-    return false;
   }
 
   // Before this step's move: what is in front of the head breaks (a smashable) or slides away (a shoveable). A
@@ -1242,7 +1384,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     e.smashed = 1; e.hidden = true;
     applyTargetEffects(e);
     h.hits++;
-    h.stopNext = HB_STOP;
+    freeze('headbutt', e);   // the hit-stop row: the crumbs fly and the crust trembles while the game holds
     ev('smash', { id: e.id, kind: e.k, x: round3(cx), air: !P.grounded });
     if (def.onSmash) def.onSmash(e, E);
     playSfx(def.smashSfx || 'scissor-crunch');
@@ -1285,7 +1427,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   // A solid that cannot be smashed stops the lunge: a short stumble (the recover) and no hit-stop.
   function hbBonk(s) {
     var h = P.hb;
-    h.ph = 3; h.rec = Math.max(0, HB_BONK_REC - 1); h.hold = false; h.stopNext = 0;
+    h.ph = 3; h.rec = Math.max(0, HB_BONK_REC - 1); h.hold = false;
     P.vx = 0;
     ev('headbutt-bonk', { id: s.id, kind: s.k, x: round3(P.x) });
     playSfx('pounce-land');
@@ -1297,7 +1439,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
 
   function hbInfo() {
     var h = P.hb;
-    return { phase: ['none', 'lunge', 'hitstop', 'recover'][h.ph], frame: h.ph === 0 ? 0 : h.age, hits: h.hits,
+    return { phase: ['none', 'lunge', 'retired', 'recover'][h.ph], frame: h.ph === 0 ? 0 : h.age, hits: h.hits,
       lungeLeft: h.ph === 0 ? 0 : Math.max(0, h.left), refuseFrames: P.refuseF,
       cooldownFrames: hbCooldown() };
   }
@@ -1390,6 +1532,27 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     purrBreak('land');
   }
 
+  // The pounce cone: the angle from straight down between the pounce's start (where Down was pressed) and a landing at (x, feetY).
+  // Inside when it is at most maxAngleDeg (the boundary counts), or when the drop is under coneMinDropKL (too short to judge).
+  function pounceCone(x, feetY) {
+    var dx = Math.abs(x - P.pounceX0), dy = P.pounceY0 - feetY;
+    var deg = dy > 1e-9 ? Math.atan2(dx, dy) * 180 / Math.PI : (dx > 1e-9 ? 90 : 0);
+    return { deg: deg, drop: dy, inCone: dy < POUNCE_MIN_DROP || dx <= dy * POUNCE_ANGLE + 1e-9 };
+  }
+  // The live tell (render only, nothing in the sim reads it): while the pounce hangs or drops, the solid below the feet and whether a
+  // landing there would count if the pair stopped moving sideways now; held through the hit-stop, cleared when the bounce starts.
+  function updatePounceTell() {
+    if (P.pounce === 3 && S.pounceTell) return;
+    S.pounceTell = null;
+    if (P.pounce !== 1 && P.pounce !== 2) return;
+    var best = -1e9, idx = -1, solids = S.ents;
+    for (var j = 0; j < solids.length; j++) {
+      var s2 = solids[j];
+      if (!s2.solid || s2.hidden || s2.x0 === undefined || !solidOverlapX(s2)) continue;
+      if (P.y >= s2.y1 - EPS && s2.y1 > best) { best = s2.y1; idx = j; }
+    }
+    if (idx >= 0) S.pounceTell = { idx: idx, ok: pounceCone(P.x, best).inCone };
+  }
   function solidOverlapX(s) { return P.x + BODY_W * 0.5 > s.x0 + EPS && P.x - BODY_W * 0.5 < s.x1 - EPS; }
 
   // One step of horizontal speed toward vt (signed KL/s). The size of the step depends on what the move is: speeding up,
@@ -1435,7 +1598,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     P.planted = P.moving && !P.gaitRun;
     P.duck = P.grounded && IN.axisY > 0.5 && P.hb.ph === 0 && P.pounce === 0 && !P.gaitRun;
     P.stick = Math.abs(P.stickX);
-    if (P.stickX !== 0 && P.hb.ph === 0 && P.lockUntil <= S.frame && S.purr.dashLeft <= 0) P.facing = P.stickX > 0 ? 1 : -1;
+    if (P.stickX !== 0 && P.hb.ph === 0 && P.lockUntil <= S.frame && S.purr.dashLeft <= 0 && !(IN.mask & M_AIMLOCK)) P.facing = P.stickX > 0 ? 1 : -1;
   }
 
   function stepPlayer(jumpP, jumpH, specP, throwHeld, swapP, downP, swapH, purrP) {
@@ -1470,7 +1633,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     if (specP) special();
 
     // Headbutt phases. A hit-stop step is spent standing still: only a buffered jump is kept.
-    if (hbTick(jumpP)) return;
+    hbTick();
 
     var sx = P.stickX;
     var vt;
@@ -1509,6 +1672,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     // pounce: airborne Down past the stick threshold, with no throw held
     if (downP && !P.grounded && P.pounce === 0 && !(throwHeld && P.carry >= 0)) {   // Throw held only blocks it when an object is in the paws (a throw down)
       P.pounce = 1; P.pounceF = POUNCE_HANG; P.flut = 0;
+      P.pounceX0 = P.x; P.pounceY0 = P.y;
       cancelHeadbutt();
     }
 
@@ -1635,7 +1799,13 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
         // Only a surface that answers the pounce (its kind has onPounce, and it did not return false) lets the bounce carry
         // the Purr chain on. Any other surface, the floor first of all, is touching down: the chain ends here, and the bounce
         // that follows does not count.
-        P.pounceReact = !!(ls.k && K[ls.k] && K[ls.k].onPounce && K[ls.k].onPounce(ls, E) !== false);
+        // The cone (design rule 7): from the Down press to the feet on the surface, 30 degrees off straight down at most. A pounce
+        // outside it is only a landing: onPounce is not called, so no wake, no crack, no pip and no refill; the bounce still happens.
+        var cone = pounceCone(P.x, P.y);
+        P.pounceDeg = cone.deg; P.pounceInCone = cone.inCone;
+        P.pounceReact = cone.inCone && !!(ls.k && K[ls.k] && K[ls.k].onPounce && K[ls.k].onPounce(ls, E) !== false);
+        S.pounceTell = { idx: landIdx, ok: cone.inCone };
+        ev('pounce', { deg: round3(cone.deg), drop: round3(cone.drop), inCone: cone.inCone, react: P.pounceReact, id: ls.id });
         if (!P.pounceReact) purrBreak('land');
         playSfx('pounce-land');
       } else if (P.pounce === 0) {
@@ -1695,13 +1865,18 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   }
 
   function touchEntities() {
-    var px0 = P.x - BODY_W * 0.5, px1 = P.x + BODY_W * 0.5, py0 = P.y, py1 = P.y + hitHeight();
+    var px0 = P.x - BODY_W * 0.5, px1 = P.x + BODY_W * 0.5, py0 = P.y, py1 = P.y + touchHeight();
+    var hx0 = P.x - HURT_W * 0.5, hx1 = P.x + HURT_W * 0.5, hy1 = P.y + hitHeight();
     for (var i = 0; i < S.ents.length; i++) {
       var e = S.ents[i];
       if (e.hidden || e.x0 === undefined) continue;
       var def = K[e.k];
       if (!def || !def.touch) continue;
-      if (px1 > e.x0 && px0 < e.x1 && py1 > e.y0 && py0 < e.y1) def.touch(e, E);
+      if (px1 > e.x0 && px0 < e.x1 && py1 > e.y0 && py0 < e.y1) {
+        touchHurtOk = hx1 > e.x0 && hx0 < e.x1 && hy1 > e.y0 && py0 < e.y1;
+        inTouch = true;
+        try { def.touch(e, E); } finally { inTouch = false; touchHurtOk = true; }
+      }
     }
   }
 
@@ -1727,7 +1902,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       S.hissed = true;
       playSfx('hush-wave-loop');
     }
-    if (S.hush.x >= P.x - BODY_W * 0.5) hit(false, 'hush');
+    if (S.hush.x >= P.x - HURT_W * 0.5) hit(false, 'hush');
   }
 
   function updateRider() {
@@ -1758,7 +1933,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       script = { mask: 0, axisX: null, axisY: null, dir: -1 };
     }
     // Down is never taken from a button bit: it comes from the stick value (pounce, throw down).
-    var mask = (dev.kb | dev.touch | dev.gp | script.mask | pendingMask) & ~M_DOWN;
+    var mask = (dev.kb | dev.touch | dev.gp | script.mask | pendingMask | S.fzEdge) & ~M_DOWN;   // fzEdge: a button tapped and let go inside a freeze
+    S.fzEdge = 0;
     // Each device is one entry in the max-magnitude merge. Digital Left/Right (and Down) are their own
     // entries, so a stick value given alongside them does not hide them.
     var scriptDigX = ((script.mask & M_RIGHT) ? 1 : 0) - ((script.mask & M_LEFT) ? 1 : 0);
@@ -1785,7 +1961,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   function setScriptMask(obj) {
     if (replay) return;   // a replay equals its log: script input is ignored while it runs
     var bits = [['left', M_LEFT], ['right', M_RIGHT], ['up', M_UP], ['down', M_DOWN], ['jump', M_JUMP],
-      ['special', M_SPECIAL], ['throwBtn', M_THROW], ['swap', M_SWAP], ['pause', M_PAUSE], ['purr', M_PURR]];
+      ['special', M_SPECIAL], ['throwBtn', M_THROW], ['swap', M_SWAP], ['pause', M_PAUSE], ['purr', M_PURR], ['aimLock', M_AIMLOCK]];
     for (var i = 0; i < bits.length; i++) {
       if (obj[bits[i][0]] !== undefined) {
         if (obj[bits[i][0]]) script.mask |= bits[i][1]; else script.mask &= ~bits[i][1];
@@ -1813,6 +1989,31 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   var CRK = TU.combat.crackle;
   var CARD_FREED_F = Math.round(CRK.cards.freedS * FPS), CARD_CUT_F = Math.round(CRK.cards.cutS * FPS), CARD_MIN_F = Math.round(CRK.cards.minPressS * FPS);
   var CAM_LOCK_BLEND = DT / CRK.camLockEaseS;
+  // The opening (design v3 Level 1, tuning.json "opening"): kind 'opening' is a self-ending card of six painted beats (opening.js) over the frozen
+  // run. Any press (or a tap on the screen) after OP_SKIP_F steps skips it; it ends itself after OP_LEN_F. Either way it is saved as seen.
+  var OP = TU.opening;
+  var OP_BEAT_F = OP.beatsS.map(function (x) { return Math.round(x * FPS); });
+  var OP_LEN_F = OP_BEAT_F.reduce(function (a, b) { return a + b; }, 0);
+  var OP_SKIP_F = Math.round(OP.skipAfterS * FPS), OP_IRIS_F = Math.round(OP.irisInS * FPS), OP_FADE_F = Math.round(OP.fadeS * FPS);
+  var OP_LETTER_F = Math.round(OP.letterS * FPS), OP_DIP_F = Math.round(OP.cutDipS * FPS);
+  var OP_CAP_W = 0.62;   // the caption's widest share of the screen: clear of the touch buttons on the right
+  var OP_KEYS = ['opening.tiptoe', 'opening.dare', 'opening.shrink', 'opening.key', 'opening.hush', 'opening.steam'];
+  function openingBeat(f) {
+    var i = 0, a = 0;
+    while (i < OP_BEAT_F.length - 1 && f >= a + OP_BEAT_F[i]) { a += OP_BEAT_F[i]; i++; }
+    return { i: i, start: a, u: Math.min(1, (f - a) / OP_BEAT_F[i]) };
+  }
+  // Sounds on the beats: Old Tock's chime on the dare, a pop with each squash-and-pop, a chirp for Mrs. Brewster.
+  function openingCues(c, b) {
+    if (b.i !== c.beat) { c.beat = b.i; if (b.i === 1) playSfx('old-tock-chime'); else if (b.i === 5) playSfx('bobbin-happy-chirp'); }
+    if (b.i === 2) { var pp = window.BB_OPENING.POPS; while (c.pops < pp.length && b.u >= pp[c.pops]) { playSfx('enemy-pop'); c.pops++; } }
+  }
+  // Seen once, either way (a full viewing or a skip): the save keeps it so a replay skips at once.
+  function finishOpening(skipped) {
+    BB_SAVE.markSeen(SV.data, 'opening');
+    SV.commit();
+    ev('opening-end', { skipped: !!skipped, f: S.card ? S.card.f : 0 });
+  }
   // The scale moment (design v3 Rule 3): a card of kind 'scale' lasts holdS, ends itself and draws no panel. The camera pulls back
   // (view.zoom 1 to zoomFar) over easeS, holds, and comes back over easeS. Reduce shake: no ease, the pulled-back view is a cut.
   var SCALE = TU.scaleMoment;
@@ -1836,7 +2037,10 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   function openCard(spec) {
     if (!S) return;
     var kind = typeof spec === 'string' ? spec : spec.kind;
-    S.card = { kind: kind, f: 0, sel: 0, opts: kind === 'title' ? pocketOptions() : null, who: typeof spec === 'string' ? null : (spec.who || null), pic: typeof spec === 'string' ? null : (spec.pic || null) };
+    clearFreeze();
+    S.card = { kind: kind, f: 0, sel: 0, opts: kind === 'title' ? pocketOptions() : null, who: typeof spec === 'string' ? null : (spec.who || null), pic: typeof spec === 'string' ? null : (spec.pic || null),
+      first: typeof spec !== 'string' && !!spec.first,   // the first card of a run: the iris (or the fade) opens it
+      beat: -1, pops: 0, tap: false, band: false };
     if (kind === 'scale') view.zoom = scaleZoom(0);
     ev('card', { kind: kind });
     if (kind === 'sneeze') playSfx('sneeze-cloud');
@@ -1859,7 +2063,14 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     var ok = (pressed & (M_JUMP | M_THROW | M_SPECIAL)) !== 0 && c.f >= CARD_MIN_F;
     if (c.kind === 'scale') {
       if (c.f >= SCALE_F) endCard(); else view.zoom = scaleZoom(c.f);
+    } else if (c.kind === 'opening') {
+      openingCues(c, openingBeat(c.f));
+      var anyIn = pressed !== 0 || c.tap;   // any input: a key, a button, a stick push or a tap on the screen
+      c.tap = false;
+      if (anyIn && c.f >= OP_SKIP_F) { finishOpening(true); endCard(); }
+      else if (c.f >= OP_LEN_F) { finishOpening(false); endCard(); }
     } else if (c.kind === 'title') {
+      if (c.f === OP_LETTER_F && S.L.titleKeys && S.L.titleKeys.letter) { c.band = true; playSfx('button-triumph'); }   // the band hit as the lettering lands
       if (pressed & M_LEFT) c.sel = (c.sel + c.opts.length - 1) % c.opts.length;
       if (pressed & M_RIGHT) c.sel = (c.sel + 1) % c.opts.length;
       if (ok) {
@@ -1893,8 +2104,15 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     }
   }
 
+  // One tick of the fixed clock. Most ticks run one step. A tick inside a freeze (S.freeze) is a frozen tick: it runs no step (S.fz is
+  // true after it), polls the pad and keeps the buttons that went down, and the next step carries them as a press.
   function step() {
+    stepTick();
+    if (S && S.fzAsk) commitFreeze();
+  }
+  function stepTick() {
     if (!S || !S.screen) return;
+    S.fz = false;
     if (S.screen === 'pause' || S.screen === 'options') {
       mergeInputs();
       var pp = (IN.mask & M_PAUSE) && !(S.prevMask & M_PAUSE);
@@ -1903,6 +2121,17 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       return;
     }
     if (S.screen !== 'play') { mergeInputs(); S.prevMask = IN.mask; return; }
+
+    if (S.freeze > 0 && !S.card) {
+      S.freeze--; S.fz = true; S.fzTicks++;
+      if (!replay) {
+        pollGamepad();
+        var held = dev.kb | dev.touch | dev.gp | script.mask;
+        S.fzEdge |= held & ~S.fzPrev; S.fzPrev = held;
+      }
+      if (S.freeze === 0) S.victim = null;
+      return;
+    }
 
     mergeInputs();
     var mask = IN.mask;
@@ -1913,6 +2142,13 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
 
     S.frame++;
     S.simT = S.frame * DT;
+    if (S.wake && --S.wake.left <= 0) {   // the toss lands (E.gunLater): the grant is here, not at the pounce
+      var wk = S.wake; S.wake = null;
+      giveGun(wk.id);
+      ev('gun-wake-land', { id: wk.id });
+      freeze('pickup');
+      if (S.L.onGunWake) S.L.onGunWake(wk.id, E);
+    }
 
     var jumpP = (pressed & M_JUMP) !== 0;
     var jumpH = (mask & M_JUMP) !== 0;
@@ -1948,6 +2184,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     updateCamera();
 
     if (P.pounce === 3 && P.pounceF <= 0) P.pounce = 0;
+    updatePounceTell();
 
     if (P.y < PIT_Y) {
       restoreCheckpoint('fall');
@@ -1974,7 +2211,14 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     showScreen();
   }
 
+  // n executed steps: the frozen ticks of a hit-stop in front of a step are run with it and do not count (BB.tick counts raw ticks).
   function advanceSteps(n) {
+    for (var i = 0; i < n; i++) {
+      if (!S || (S.screen !== 'play' && S.screen !== 'pause' && S.screen !== 'options')) break;
+      do { step(); } while (S && S.fz && S.screen === 'play');
+    }
+  }
+  function advanceTicks(n) {
     for (var i = 0; i < n; i++) {
       if (!S || (S.screen !== 'play' && S.screen !== 'pause' && S.screen !== 'options')) break;
       step();
@@ -2020,10 +2264,16 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     return out;
   }
 
+  function cardCopy(c) {
+    var r = { kind: c.kind, frame: c.f, sel: c.sel, options: c.opts ? c.opts.slice() : null, who: c.who, pic: c.pic };
+    if (c.kind === 'opening') { var b = openingBeat(c.f); r.beat = b.i; r.beatU = round3(b.u); r.lengthFrames = OP_LEN_F; r.skipFrames = OP_SKIP_F; }
+    if (c.first) r.transition = O.reduceFlashing ? 'fade' : 'iris';   // how the card opens: the iris on the pair, or under Reduce flashing a fade
+    return r;
+  }
   function stateObj() {
     var inp = { left: !!(IN.mask & M_LEFT), right: !!(IN.mask & M_RIGHT), up: !!(IN.mask & M_UP), down: !!(IN.mask & M_DOWN),
       jump: !!(IN.mask & M_JUMP), special: !!(IN.mask & M_SPECIAL), throwBtn: !!(IN.mask & M_THROW), swap: !!(IN.mask & M_SWAP),
-      pause: !!(IN.mask & M_PAUSE), purr: !!(IN.mask & M_PURR), axisX: IN.axisX, axisY: IN.axisY };
+      pause: !!(IN.mask & M_PAUSE), purr: !!(IN.mask & M_PURR), aimLock: !!(IN.mask & M_AIMLOCK), axisX: IN.axisX, axisY: IN.axisY };
     if (!S) return { t: 0, screen: optOpen ? 'options' : ui, level: { id: null, length: 0 }, player: null, hush: null,
       cogs: 0, ribbons: 0, checkpoint: null, hits: 0, held: null, thrown: [], options: optsCopy(), events: EVTS,
       ahead: [], input: inp, cleared: false, results: null, purr: null, camera: null, card: null, pocket: null };
@@ -2046,12 +2296,18 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
         airtime: round3(P.airtime), leader: P.leader, together: P.rider === 'together', fluttersLeft: P.fluttersLeft, headbuttsLeft: P.hbAirLeft,
         dazed: P.rider !== 'together', apexY: round3(P.apexY), apexT: round3(P.apexT),
         facing: P.facing < 0 ? 'left' : 'right', dir: P.facing,
+        aimDeg: aimNow().deg, aimSector: aimDir().sector, aimLock: (IN.mask & M_AIMLOCK) !== 0, aimAuto: !!aimNow().auto,
         gait: P.stick === 0 ? 'idle' : (P.gaitRun ? 'run' : 'plant'), planted: P.planted, duck: P.duck, stick: round3(P.stick), skid: P.skid,
         bells: S.bells, maxBells: maxBells(), safe: safeNow(), dodge: P.dodgeUntil > S.frame,
-        width: BODY_W, height: BODY_H, hitHeight: hitHeight(), sinkPt: S.sink, pounce: P.pounce, flutter: P.flut,
+        width: BODY_W, height: BODY_H, hitHeight: hitHeight(), hurtWidth: HURT_W, sinkPt: S.sink, pounce: P.pounce, flutter: P.flut,
+        pounceDeg: round3(P.pounceDeg), pounceInCone: P.pounceInCone,
+        pounceTell: S.pounceTell && S.ents[S.pounceTell.idx] ? { id: S.ents[S.pounceTell.idx].id, ok: S.pounceTell.ok } : null,
         action: P.pounce !== 0 ? 'pounce' : (P.hb.ph !== 0 ? 'headbutt' : (P.flut !== 0 ? 'flutter' : 'none')),
         headbutt: hbInfo()
       },
+      // Hit-stop: left is the frozen ticks still to run, kind and total those of the latest freeze, count the freezes so far and ticks the
+      // frozen ticks so far; frozen is true when the last tick was one. A frozen tick runs no step, so t and every counter stand still.
+      freeze: { left: S.freeze, kind: S.freezeKind, total: S.freezeTotal, count: S.fzCount, ticks: S.fzTicks, frozen: S.fz },
       purr: purrInfo(),
       gun: S.gun ? { id: S.gun.id, ammo: round3(S.gun.ammo), max: S.gun.max, frac: round3(S.gun.ammo / S.gun.max) } : null,
       shots: S.shots.length,
@@ -2066,6 +2322,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       cogTotal: S.cogTotal,
       ribbonTotal: S.ribbonTotal,
       checkpoint: { idx: S.cpIdx, x: S.cp ? round3(S.cp.x) : 0 },
+      wake: S.wake ? S.wake.left : null,   // steps left before a tossed gun lands (E.gunLater), null when none is on its way
       hits: S.hits,
       restarts: S.restarts,
       held: held,
@@ -2075,7 +2332,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       ahead: aheadList(),
       input: inp,
       cleared: S.cleared,
-      card: S.card ? { kind: S.card.kind, frame: S.card.f, sel: S.card.sel, options: S.card.opts ? S.card.opts.slice() : null, who: S.card.who, pic: S.card.pic } : null,
+      card: S.card ? cardCopy(S.card) : null,
       expose: cloneObj(S.expose),
       layout: layoutCopy(),
       pocket: S.pocket,
@@ -2102,7 +2359,9 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   // facing the camera is framed for (it follows the player's facing after turnHoldS); leadS is the time the current ease takes.
   var view = { sc: 1, camX: 0, camBottom: 0, w: 1, h: 1, dpr: 1, lead: 1 - CAM.leadAheadFrac, vh: VIEW_H, vw: VIEW_H * 16 / 9,
     camFacing: 1, faceHold: 0, leadS: CAM.leadEaseS, chaseWas: false, zoom: 1,
-    airWas: false, landF: -999 };   // render-only memo: the last landing frame, for the rider_land pose
+    airWas: false, landF: -999,     // render-only memo: the last landing frame, for the rider_land pose
+    airF: 0, landAmp: 1, takeF: -999, faceSign: 0, faceF: -999, lastF: 0,   // sprite life memo (SPEC "Sprite life"): the air start, landing squash weight, takeoff, facing change, last frame seen
+    blink: [{ at: 0, n: 0 }, { at: 0, n: 0 }] };   // blink timers, [Bobbin, Button], in sim seconds
 
   // ---------- art: sliced sprites (art.js manifest) ----------
   // Images load once, at script start. Nothing reads pixel data, so file:// is fine. A failed image is
@@ -2294,7 +2553,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     for (var i = EVTS.length - 1; i >= 0 && EVTS[i].t >= S.simT - THROW_POSE_S; i--) {
       if (EVTS[i].type === 'throw') return 'button_throw';
     }
-    if (P.hb.ph === 1 || P.hb.ph === 2) return 'pair_dash';   // the lunge: head first, speed lines (no dedicated Headbutt art yet)
+    if (P.hb.ph === 1) return 'pair_dash';   // the lunge: head first, speed lines (no dedicated Headbutt art yet)
     if (P.pounce) return 'pair_headbutt';
     if (!P.grounded) return 'button_glide';
     if (f - view.landF < LAND_FRAMES) return 'rider_land';
@@ -2306,11 +2565,86 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     return RUN_POSES[Math.floor(P.phase) % 4];
   }
 
-  // Landing memo: runs once per rendered frame, after the camera. Touchdown is an air-to-ground edge.
+  // ---------- sprite life: render only (SPEC "Sprite life") ----------
+  // Squash, stretch, breath, lean, the facing flip, blinks and the scarf tail are drawn about the feet from the sim state and the
+  // fixed-step clock (S.frame, S.simT). Nothing here writes to P or the world, uses real time or a random number, and the sim never
+  // reads it, so a replay is the same with or without it. Reduce shake turns the motion off; Reduce flashing turns the blink off.
+  var AN = TU.render.anim;
+  var AN_LAND_F = Math.max(1, Math.round(AN.squashLandS * FPS));
+  var AN_TAKE_F = Math.max(1, Math.round(AN.stretchTakeS * FPS));
+  var AN_TURN_F = Math.max(1, Math.round(AN.turnS * FPS));
+  var AN_BLINK_SEED = [1.7, 6.3];
+  var AN_VY_REF = Math.sqrt(2 * G_RISE * FL_RISE);   // the jump's launch speed, the scale for the air stretch
+  function animRnd(n, seed) { var x = Math.sin(n * 127.1 + seed * 311.7) * 43758.5453; return x - Math.floor(x); }
+  function blinkGap(who, n) { return AN.blinkMinS + (AN.blinkMaxS - AN.blinkMinS) * animRnd(n, AN_BLINK_SEED[who]); }
+  function resetAnimMemo() {
+    if (!AN) return;   // resetInputs can run before this block is set up
+    view.airF = 0; view.landAmp = 1; view.takeF = -999; view.faceSign = 0; view.faceF = -999; view.lastF = 0;
+    for (var w = 0; w < 2; w++) { view.blink[w].n = 0; view.blink[w].at = blinkGap(w, 0); }
+  }
+  // Landing and takeoff memo: runs once per rendered frame, after the camera. Touchdown is an air-to-ground edge.
   function noteLanding() {
     if (!P) return;
-    if (!P.grounded) view.airWas = true;
-    else if (view.airWas) { view.airWas = false; view.landF = S.frame; }
+    var f = S.frame;
+    if (f < view.lastF) resetAnimMemo();   // a restart put the clock back
+    view.lastF = f;
+    if (!P.grounded) {
+      if (!view.airWas) { view.airF = f; view.takeF = P.vy > 0 ? f : -999; }   // a jump stretches; walking off a ledge does not
+      view.airWas = true;
+    } else if (view.airWas) {
+      view.airWas = false; view.landF = f;
+      view.landAmp = Math.max(0.4, Math.min(1, (f - view.airF) / (0.3 * FPS)));   // a short hop squashes less than a fall
+    }
+    var fs = P.facing >= 0 ? 1 : -1;
+    if (view.faceSign === 0) view.faceSign = fs;
+    else if (fs !== view.faceSign) { view.faceSign = fs; view.faceF = f; }
+    var t = S.simT;
+    for (var w = 0; w < 2; w++) {
+      var b = view.blink[w];
+      while (t >= b.at + AN.blinkLenS) { b.n++; b.at = b.at + AN.blinkLenS + blinkGap(w, b.n); }
+    }
+  }
+  function blinkClosed(who) {
+    if (O.reduceFlashing) return false;
+    var b = view.blink[who], t = S.simT;
+    return t >= b.at && t < b.at + AN.blinkLenS;
+  }
+  // The squash about the feet: { x, y } scale. Exactly 1 and 1 under Reduce shake.
+  function animSquash() {
+    var r = { x: 1, y: 1 };
+    if (O.reduceShake || !P) return r;
+    var f = S.frame;
+    if (P.grounded) {
+      var ls = f - view.landF;
+      if (ls >= 0 && ls < AN_LAND_F) {
+        var e = 1 - ls / AN_LAND_F, k = view.landAmp * e * e;   // eases out: full squash on touchdown, back to 1 over squashLandS
+        r.y = 1 + (AN.squashLandY - 1) * k; r.x = 1 + (AN.squashLandX - 1) * k;
+      } else if (Math.abs(P.vx) < EPS && P.hb.ph === 0) {
+        r.y = 1 + AN.breathAmp * Math.sin(2 * Math.PI * S.simT / AN.breathPeriodS);   // breathing while the pair stands
+      }
+      if (P.carry >= 0) r.y *= 1.03;   // reaching up with the load
+    } else {
+      var air = 1 + AN.airStretchY * Math.min(1, Math.abs(P.vy) / AN_VY_REF), ts = f - view.takeF;
+      if (ts >= 0 && ts < AN_TAKE_F) { var u = 1 - ts / AN_TAKE_F; air = Math.max(air, 1 + (AN.stretchTakeY - 1) * u); r.x = 1 + (AN.stretchTakeX - 1) * u; }
+      r.y = air;
+      if (r.x === 1) r.x = 1 - (air - 1) * 0.5;
+    }
+    return r;
+  }
+  // The facing flip as an x scale: the facing sign, squashed through turnMinX for turnS (1 to turnMinX to -1). The sim's P.facing is untouched.
+  function animTurnX() {
+    var s = P.facing >= 0 ? 1 : -1;
+    if (O.reduceShake) return s;
+    var e = (S.frame - view.faceF) / AN_TURN_F;
+    if (!(e >= 0 && e < 1)) return s;
+    var m = AN.turnMinX;
+    return e < 0.5 ? -s * (1 - (1 - m) * 2 * e) : s * (m + (1 - m) * (2 * e - 1));
+  }
+  // The forward lean in radians for the ground gait (0 standing, leanWalkDeg at a walk, leanRunDeg at a run). 0 under Reduce shake.
+  function animLean() {
+    if (O.reduceShake || !P.grounded || P.rider !== 'together') return 0;
+    var a = Math.min(1, Math.abs(P.vx) / RUN), d = a <= 0.5 ? AN.leanWalkDeg * a / 0.5 : AN.leanWalkDeg + (AN.leanRunDeg - AN.leanWalkDeg) * (a - 0.5) / 0.5;
+    return d * Math.PI / 180;
   }
 
   function resize() {
@@ -2400,26 +2734,67 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     drawDresserEdges();
   }
 
-  // The scale moment's "whole dresser": faint, painted, line-free silhouettes of the dresser's uprights and top cornice, drawn only
-  // while the view is pulled back (zoom under 0.9). They are laid out for the fully pulled-back view and scale with the zoom about
-  // the floor line, so at 0.9 they are still off the edges and slide in as the camera pulls back. Render only.
+  // The scale moment's "whole dresser": silhouettes of the dresser's uprights, top cornice and a shelf rail, drawn only while the view
+  // is pulled back (zoom under 0.9). They are laid out for the fully pulled-back view and scale with the zoom about the floor line, so
+  // at 0.9 they are still off the edges and slide in as the camera pulls back. The look (warm wood fill, top-lit edge, inner shadow and
+  // a deep-plum painted edge band, so they read against the night window and never as ink) is in render.dresser in tuning.json. The
+  // fade is by zoom only; nothing pulses or moves, so Reduce flashing and Reduce shake draw the same. Render only.
   function drawDresserEdges() {
     var z = view.zoom;
     LAY.dresserEdges = false;
     if (!(z < 0.9) || !S || S.screen === 'title') return;
     LAY.dresserEdges = true;
+    var D = TU.render.dresser;
+    var fade = Math.max(0, Math.min(1, (0.9 - z) / (0.9 - SCALE.zoom)));   // 0 at zoom 0.9, 1 at the moment's far zoom
     var s = z / SCALE.zoom, w = view.w, h = view.h, cx = w * 0.5, py = h * (1 - GROUND_FRAC);
     var X = function (u) { return cx + (u * w - cx) * s; }, Y = function (v) { return py + (v * h - py) * s; };
+    var uw = X(0.05) - X(0);                                                 // an upright's width (drawn)
+    var band = Math.min(Math.max(D.minPx, view.sc * D.outlinePx * z), uw * 0.25);   // the edge band, px
+    var rgba = function (c, a) { return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + (a * fade).toFixed(3) + ')'; };
+    var top = Y(0), bottom = h * 2, cornB = Y(0.07), railT = Y(0.40), railB = Y(0.43);
+    var upL = [X(0), top, X(0.05) - X(0), bottom - top], upR = [X(0.95), top, X(1) - X(0.95), bottom - top];
+    var corn = [X(0), top, X(1) - X(0), cornB - top], rail = [X(0.05), railT, X(0.95) - X(0.05), railB - railT];
+    LAY.draws.push('dresser:' + fade.toFixed(2) + ':' + band.toFixed(1));   // for the test
     g.save();
-    g.fillStyle = 'rgba(96,52,58,0.22)';
-    g.fillRect(X(0), Y(0), X(0.05) - X(0), h * 2);                  // left upright
-    g.fillRect(X(0.95), Y(0), X(1) - X(0.95), h * 2);               // right upright
-    g.fillRect(X(0), Y(0), X(1) - X(0), Y(0.07) - Y(0));            // top cornice
-    g.fillRect(X(0.05), Y(0.40), X(0.95) - X(0.05), Y(0.43) - Y(0.40));   // a shelf rail
+    // 1. The warm wood: the uprights and the cornice in one path, then the rail a shade softer than them.
+    g.beginPath();
+    [upL, upR, corn].forEach(function (r) { g.rect(r[0], r[1], r[2], r[3]); });
+    g.fillStyle = rgba(D.woodRGB, D.fillAlpha); g.fill();
+    g.fillStyle = rgba(D.woodRGB, D.fillAlpha * D.railFactor);
+    g.fillRect(rail[0], rail[1], rail[2], rail[3]);
+    // 2. The top-lit edge: a strip along the top of the cornice and the outer side of each upright.
+    g.fillStyle = rgba(D.litRGB, D.litAlpha);
+    g.fillRect(corn[0], corn[1], corn[2], band);
+    g.fillRect(upL[0], upL[1], band, upL[3]);
+    g.fillRect(upR[0] + upR[2] - band, upR[1], band, upR[3]);
+    // 3. The inner shadow: two bands' width on the inside of each upright and under the cornice, behind the plum edge.
+    g.fillStyle = rgba(D.shadowRGB, D.shadowAlpha);
+    g.fillRect(upL[0] + upL[2] - 2 * band, cornB, 2 * band, upL[3]);
+    g.fillRect(upR[0], cornB, 2 * band, upR[3]);
+    g.fillRect(upL[0] + upL[2], cornB - 2 * band, corn[2] - upL[2] - upR[2], 2 * band);
+    // 4. The painted plum edge on the inside of each upright, under the cornice, and on the rail's top and bottom.
+    g.fillStyle = rgba(D.plumRGB, D.edgeAlpha);
+    g.fillRect(upL[0] + upL[2] - band, cornB, band, upL[3]);
+    g.fillRect(upR[0], cornB, band, upR[3]);
+    g.fillRect(upL[0] + upL[2], cornB - band, corn[2] - upL[2] - upR[2], band);
+    g.fillStyle = rgba(D.plumRGB, D.edgeAlpha * D.railFactor);
+    g.fillRect(rail[0], rail[1], rail[2], band);
+    g.fillRect(rail[0], rail[1] + rail[3] - band, rail[2], band);
     g.restore();
   }
 
   function inkW(px) { return px / view.sc; }
+
+  // Victim tremble (design v3 Feel: 'During the freeze the target trembles, not the attacker. 6 px decaying to 0; sideways on the ground,
+  // vertical in the air'). Render only: the offset in KL for what the freeze is about (an entity, or 'pair' when the pair was hurt), or
+  // null. It runs on the freeze's own ticks (S.frame stands still), flips sign every tick and is off under Reduce shake.
+  function victimShake(v) {
+    if (!S || S.freeze <= 0 || S.victim !== v || O.reduceShake) return null;
+    var amp = ptl(HS_SHAKE) * (S.freeze / S.freezeTotal) * (S.freeze % 2 ? 1 : -1);
+    var air = v === 'pair' ? !P.grounded : Math.abs(v.vy || 0) > 0.05;
+    LAY.draws.push('victimShake:' + (air ? 'y' : 'x'));
+    return air ? { x: 0, y: amp } : { x: amp, y: 0 };
+  }
 
   // Puts the world transform on the canvas (the caller saves and restores): KL units, Y up, with the smash kick and the Glass warp.
   function beginWorld() {
@@ -2462,8 +2837,10 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       if (e.hidden || e.x0 === undefined) continue;
       if (e.x1 < viewL() - 2 || e.x0 > viewR() + 2) continue;
       var def = K[e.k];
-      if (def && def.draw) { def.draw(g, e, E, view); continue; }
-      drawKindDefault(e);
+      var vs = victimShake(e);
+      if (vs) { g.save(); g.translate(vs.x, vs.y); }
+      if (def && def.draw) def.draw(g, e, E, view); else drawKindDefault(e);
+      if (vs) g.restore();
     }
     if (P.carry >= 0) drawKindDefault(S.ents[P.carry]);
     drawCrumbs();
@@ -2474,7 +2851,10 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     // The sneeze (Level 1): the sim is frozen, the picture carries the pair off to the right in an arc. Render only.
     var snU = sneezeU();
     if (snU > 0) { g.save(); g.translate(snU * TU.combat.sack.sneeze.carryKL, Math.sin(snU * Math.PI) * 1.4 + snU * 1.2); }
+    var pvs = victimShake('pair');
+    if (pvs) { g.save(); g.translate(pvs.x, pvs.y); }
     drawPlayer();
+    if (pvs) g.restore();
     if (snU > 0) g.restore();
     if (wobbled) g.restore();
     drawRefuseMark();
@@ -2534,6 +2914,20 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       g.beginPath(); g.rect(Math.min(gx, gx + fc * 0.5), gy, 0.5, 0.2); g.fill(); g.stroke();
       g.fillStyle = '#c9a36a'; g.fillRect(gx - 0.2, by0 + 0.5, 0.4 * frac, 0.06);   // ammo: a thin bar above him
       g.strokeRect(gx - 0.2, by0 + 0.5, 0.4, 0.06);
+    }
+    // Aim tick (draw only): while Throw is held and the aim is off the straight line ahead, a short inked chevron points where
+    // the shot will go, so a backward or diagonal aim reads. It is drawn from the same aim the shot uses and writes nothing.
+    if ((IN.mask & M_THROW) && P.carry < 0) {
+      var am = aimNow();
+      if (am.sector !== 'fwd' || am.auto) {
+        var mz = gunMuzzle(am.s), ar = am.rel, ux = am.s * Math.cos(ar), uy = Math.sin(ar);
+        g.strokeStyle = '#1c1a2b'; g.lineWidth = lw * 1.6; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(mz.x + ux * 0.55, mz.y + uy * 0.55); g.lineTo(mz.x + ux * 0.95, mz.y + uy * 0.95); g.stroke();
+        g.strokeStyle = '#f4d58a'; g.lineWidth = lw * 0.8;
+        g.beginPath(); g.moveTo(mz.x + ux * 0.55, mz.y + uy * 0.55); g.lineTo(mz.x + ux * 0.95, mz.y + uy * 0.95); g.stroke();
+        g.lineCap = 'butt';
+        LAY.draws.push('aimTick');
+      }
     }
   }
 
@@ -2702,19 +3096,120 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   };
   var BOBBIN_BOX_H = 1.0;   // Bobbin's own box, in KL: his placeholder reaches 1.0 (the thimble top)
 
-  // The sprites and placeholders are drawn facing right; facing left mirrors them about the player's x.
+  // Where each pair sprite's eyes and scarf knot are, as fractions of the sprite rect (x from the left, y from the bottom; the art faces right).
+  // Measured from the sliced PNGs: Bobbin's blue irises by colour, Button's eye ovals by eye. bob / btn: eye centres; er: the eye's half width
+  // and half height (fractions of W and H); knot: where the coral scarf knot sits. A pose with no entry gets no blink and no scarf tail.
+  var LIFE = {
+    rider_run_1: { bob: [[0.481, 0.754], [0.59, 0.763]], btn: [[0.767, 0.559], [0.859, 0.566]], knot: [0.37, 0.64], er: [0.026, 0.048] },
+    rider_run_2: { bob: [[0.463, 0.748], [0.572, 0.76]], btn: [[0.776, 0.54], [0.868, 0.548]], knot: [0.35, 0.63], er: [0.026, 0.048] },
+    rider_run_3: { bob: [[0.465, 0.739], [0.571, 0.758]], btn: [[0.783, 0.516], [0.865, 0.53]], knot: [0.35, 0.62], er: [0.026, 0.048] },
+    rider_run_4: { bob: [[0.439, 0.727], [0.544, 0.735]], btn: [[0.777, 0.501], [0.864, 0.509]], knot: [0.32, 0.61], er: [0.026, 0.048] },
+    rider_land: { bob: [[0.463, 0.685], [0.558, 0.694]], knot: [0.33, 0.55], er: [0.034, 0.062] },
+    bobbin_leap: { bob: [[0.517, 0.615], [0.644, 0.63]], knot: [0.24, 0.49], er: [0.045, 0.085] },
+    bobbin_flutter: { bob: [[0.685, 0.648], [0.832, 0.643]], er: [0.045, 0.08] }
+  };
+  var BTN_EYE = [0.038, 0.062];
+  var INK = '#1c1a2b', CORAL = '#ff7a6b';
+
+  // A closed eye: a fur-coloured oval over the open eye and an inked lid line.
+  function lid(rect, c, er, fill) {
+    var rw = rect.x1 - rect.x0, rh = rect.y1 - rect.y0, x = rect.x0 + c[0] * rw, y = rect.y0 + c[1] * rh, rx = er[0] * rw, ry = er[1] * rh;
+    g.fillStyle = fill; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = INK; g.lineWidth = inkW(view.sc * 0.03); g.lineCap = 'round';
+    g.beginPath(); g.moveTo(x - rx * 0.9, y + ry * 0.15); g.quadraticCurveTo(x, y - ry * 0.9, x + rx * 0.9, y + ry * 0.15); g.stroke();
+    g.lineCap = 'butt';
+  }
+
+  // Bobbin's coral scarf tail: a tapering inked ribbon from the knot, streaming behind (the art faces right, so behind is -x). It swings
+  // on a sine, lies flatter and runs longer the faster he goes. Under Reduce shake it hangs still.
+  function scarfTail(rect, knot) {
+    var rw = rect.x1 - rect.x0, rh = rect.y1 - rect.y0, bx = rect.x0 + knot[0] * rw, by = rect.y0 + knot[1] * rh;
+    var a = Math.min(1, Math.abs(P.vx) / RUN), still = O.reduceShake;
+    var sway = still ? 0 : AN.tailSwayRad * Math.sin(2 * Math.PI * S.simT / AN.tailPeriodS);
+    var th = 0.55 * (1 - (still ? 0 : a)) + sway, L = AN.scarfLenKL * (1 + (still ? 0 : AN.scarfLag * a));
+    var dx = -Math.cos(th), dy = -Math.sin(th), px = -dy, py = dx, N = 5, up = [], dn = [];
+    for (var i = 0; i <= N; i++) {
+      var u = i / N, w = 0.042 * (1 - u) + 0.008, wave = still ? 0 : Math.sin(2 * Math.PI * S.simT / AN.tailPeriodS * 1.3 - u * 4) * 0.03 * u;
+      var cx = bx + dx * L * u + px * wave, cy = by + dy * L * u + py * wave;
+      up.push([cx + px * w, cy + py * w]); dn.push([cx - px * w, cy - py * w]);
+    }
+    g.fillStyle = CORAL; g.strokeStyle = INK; g.lineWidth = inkW(view.sc * 0.025); g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(up[0][0], up[0][1]);
+    for (var j = 1; j <= N; j++) g.lineTo(up[j][0], up[j][1]);
+    for (var k = N; k >= 0; k--) g.lineTo(dn[k][0], dn[k][1]);
+    g.closePath(); g.fill(); g.stroke(); g.lineJoin = 'miter';
+    LAY.draws.push('scarf');
+  }
+
+  // Life drawn over a pair or Bobbin sprite already fitted to `box`: his blink, Button's blink (own timers) and the scarf tail.
+  function lifeOverlay(pose, box, withButton) {
+    var li = LIFE[pose], rect = li ? spriteRect(pose, box) : null;
+    if (!rect) return;
+    if (li.bob && blinkClosed(0)) { lid(rect, li.bob[0], li.er, '#f5e8c6'); lid(rect, li.bob[1], li.er, '#f5e8c6'); LAY.draws.push('blink:bobbin'); }
+    if (withButton && li.btn && blinkClosed(1)) { lid(rect, li.btn[0], BTN_EYE, '#f0d9aa'); lid(rect, li.btn[1], BTN_EYE, '#f0d9aa'); LAY.draws.push('blink:button'); }
+    if (li.knot) scarfTail(rect, li.knot);
+  }
+
+  // Carrying: Bobbin's arms reach from beside the thimble up to the cube overhead. Drawn over the body, untransformed (the cube is not squashed).
+  function drawCarryArms() {
+    if (P.carry < 0 || !S.ents[P.carry]) return;
+    var e = S.ents[P.carry], top = e.y0, y0 = P.y + BODY_H * 0.74, lw = inkW(view.sc * 0.2);
+    g.lineCap = 'round';
+    for (var s = -1; s <= 1; s += 2) {
+      var x0 = P.x + s * 0.3, x1 = P.x + s * Math.min(0.34, (e.x1 - e.x0) * 0.4);
+      g.strokeStyle = INK; g.lineWidth = lw * 1.0; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, top); g.stroke();
+      g.strokeStyle = '#f5e8c6'; g.lineWidth = lw * 0.55; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, top); g.stroke();
+      g.fillStyle = '#f5e8c6'; g.strokeStyle = INK; g.lineWidth = inkW(view.sc * 0.03);
+      g.beginPath(); g.ellipse(x1, top + 0.01, 0.085, 0.07, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    }
+    g.lineCap = 'butt';
+    LAY.draws.push('carry:arms');
+  }
+
+  // The leader chip: for swapChipS after a Swap, a small inked disc floats over the pair's heads. Coral with a thimble for Bobbin, green
+  // with a bell for Button (a shape as well as a colour). It fades out and rises a little; under Reduce shake it does not rise.
+  function drawSwapChip() {
+    var age = S.frame - P.swapAt, len = Math.round(AN.swapChipS * FPS);
+    if (!(age >= 0 && age < len)) return;
+    var u = age / len, bob = P.leader === 'bobbin', x = P.x, y = P.y + BODY_H + (P.carry >= 0 ? 0.9 : 0.45) + (O.reduceShake ? 0 : 0.25 * u), r = 0.24;
+    g.save(); g.globalAlpha = u < 0.6 ? 1 : 1 - (u - 0.6) / 0.4;
+    g.fillStyle = bob ? CORAL : '#2e6b3f'; g.strokeStyle = INK; g.lineWidth = inkW(view.sc * 0.035);
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.stroke();
+    if (bob) {
+      g.fillStyle = '#d7d2c4'; g.beginPath(); g.moveTo(x - 0.11, y - 0.08); g.lineTo(x - 0.08, y + 0.1); g.quadraticCurveTo(x, y + 0.16, x + 0.08, y + 0.1); g.lineTo(x + 0.11, y - 0.08); g.closePath(); g.fill(); g.stroke();
+    } else {
+      g.fillStyle = '#e9b949'; g.beginPath(); g.arc(x, y - 0.01, 0.09, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(x - 0.08, y - 0.03); g.lineTo(x + 0.08, y - 0.03); g.stroke();
+    }
+    g.restore();
+    LAY.draws.push('chip:' + P.leader);
+  }
+
+  // The sprites and placeholders are drawn facing right; facing left mirrors them about the player's x. The picture is squashed, tipped
+  // and flipped about the feet (animSquash, animLean, animTurnX), render only: P, the hit box and the camera do not move.
   function drawPlayer() {
     // A soft surface (sugar) sinks the feet: the picture goes down by S.sink pt, the body, camera and state stay put.
     var sunk = S && S.sink > 0;
     if (sunk) { g.save(); g.translate(0, -S.sink * PT); }
-    if (P.facing >= 0) drawPlayerBody();
-    else {
-      g.save();
-      g.translate(P.x, 0); g.scale(-1, 1); g.translate(-P.x, 0);
-      drawPlayerBody();
-      g.restore();
+    var sq = animSquash(), tx = animTurnX(), lean = animLean();
+    var plain = sq.x === 1 && sq.y === 1 && lean === 0 && tx === 1;
+    g.save();
+    if (!plain) {
+      g.translate(P.x, P.y); g.scale(tx * sq.x, sq.y); if (lean) g.rotate(-lean); g.translate(-P.x, -P.y);
     }
+    drawPlayerBody();
+    g.restore();
+    LAY.draws.push('anim:' + sq.x.toFixed(3) + ':' + sq.y.toFixed(3) + ':' + tx.toFixed(2) + ':' + lean.toFixed(3));
+    drawCarryArms();
+    drawSwapChip();
     if (sunk) g.restore();
+    // The hurt box (70 x 85 percent, feet anchored; half again while ducking), shown with the Hazard Outlines option. Draw only.
+    if (O.outlines) {
+      g.save(); g.setLineDash([inkW(8), inkW(5)]);
+      g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(5); g.strokeRect(P.x - HURT_W * 0.5, P.y, HURT_W, hitHeight());
+      g.strokeStyle = '#ff7a66'; g.lineWidth = inkW(2.5); g.strokeRect(P.x - HURT_W * 0.5, P.y, HURT_W, hitHeight()); g.restore();
+      LAY.draws.push('hurtbox');
+    }
   }
 
   function drawPlayerBody() {
@@ -2738,25 +3233,41 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     // Rider pose: one sprite for the pair, fitted to the body box (bottom-centre on P.x, P.y). If it is drawn,
     // the placeholders are skipped, except Bobbin's when dazed: he has no solo art, so his shape stays.
     var pose = riderPose();
+    LAY.draws.push('pose:' + pose);
+    // Bobbin leading, moving on the ground: the lighter kitten bounds out in front on his own sprite and Button trails behind him on his
+    // (no Bobbin-leading run cycle exists yet, so this stands in: SPEC "Art still missing"). Draw only; the boxes above do not change.
+    if (P.rider === 'together' && P.leader === 'bobbin' && P.grounded && Math.abs(P.vx) >= EPS && RUN_POSES.indexOf(pose) >= 0 && artOk('bobbin_leap') && artOk('button_glide')) {
+      var hop = O.reduceShake ? 0 : AN.bobbinLeadHopKL * Math.abs(Math.sin(Math.PI * P.phase * 0.5));
+      var bH = AN.bobbinLeadBobbinHKL, tH = AN.bobbinLeadButtonHKL, fx = x + AN.bobbinLeadFrontKL, tx0 = x - AN.bobbinLeadBackKL;
+      var trail = { x0: tx0 - tH, x1: tx0 + tH, y0: y, y1: y + tH };
+      var front = { x0: fx - bH * 0.55, x1: fx + bH * 0.55, y0: y + hop, y1: y + hop + bH };
+      drawSprite('button_glide', trail);
+      drawSprite('bobbin_leap', front);
+      lifeOverlay('bobbin_leap', front, false);
+      LAY.draws.push('lead:bobbin');
+      return;
+    }
     var solo = P.rider === 'together' ? SOLO_POSE[pose] : null;
     if (solo && artOk(pose) && artOk(solo.partner)) {
+      var soloBox = solo.who === 'bobbin' ? bobbinBox : buttonBox;
       drawSprite(solo.partner, solo.who === 'bobbin' ? buttonBox : bobbinBox);   // partner first, behind
-      drawSprite(pose, solo.who === 'bobbin' ? bobbinBox : buttonBox);
+      drawSprite(pose, soloBox);
+      if (solo.who === 'bobbin') lifeOverlay(pose, soloBox, false);
       return;
     }
     var art = drawSprite(pose, bodyBox);
-    if (art && P.rider !== 'dazed') return;
+    if (art && P.rider !== 'dazed') { lifeOverlay(pose, bodyBox, true); return; }
     // Dazed: Bobbin's own dazed sprite, in front of Button's tumble.
     if (art && drawSprite('bobbin_dazed', bobbinBox)) return;
-    // Bobbin (creamy white, thick ink outline, red bandana, blue-tinted thimble)
+    // Bobbin (creamy white, thick ink outline, coral scarf, warm silver thimble)
     g.lineWidth = lw * 1.4;
     if (P.flut) { g.fillStyle = '#f8e9ff'; g.strokeStyle = '#1c1a2b'; g.beginPath();
       g.ellipse(bobbinX - 0.25, bobbinY + 0.8, 0.28, 0.14, -0.6, 0, Math.PI * 2); g.fill(); g.stroke(); }
     g.fillStyle = '#fbf1dc'; g.strokeStyle = '#1c1a2b';
     g.beginPath(); g.ellipse(bobbinX, bobbinY + 0.45, 0.32, 0.3, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-    g.fillStyle = '#c93a3a';
+    g.fillStyle = CORAL;
     g.fillRect(bobbinX - 0.3, bobbinY + 0.5, 0.6, 0.1);
-    g.fillStyle = '#9fb8e0';
+    g.fillStyle = '#d7d2c4';
     g.beginPath(); g.arc(bobbinX, bobbinY + 0.85, 0.16, 0, Math.PI * 2); g.fill(); g.stroke();
     if (art) return;   // dazed: the tumble sprite is Button, so his placeholder is not drawn
     // Button (ginger body, cream muzzle and belly, charcoal paws, forest-green bandana, gold bell)
@@ -2830,17 +3341,38 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   // The chalk hint (Level 1, keyboard and controller): a slate panel with the catalog string lettered in dusty chalk on one line (the font
   // shrinks to fit, never below 12 px, because every drawn string must be a whole catalog value) and a wobbly chalk underline. The text is
   // the catalog key through T, never a literal. It fades in and out over 0.15 and 0.25 s (no flashing). Render only.
+  // Touch hints (S.hintTouch) may wrap to two lines within ui.hintTouchMaxWFrac of the view, centred; keyboard and controller hints stay on one line.
+  function wrapHint(txt, maxW) {
+    var sep = txt.indexOf(' ') >= 0 ? ' ' : '', parts = sep ? txt.split(' ') : txt.split(''), out = [], cur = '';
+    for (var i = 0; i < parts.length; i++) {
+      var t = cur ? cur + sep + parts[i] : parts[i];
+      if (cur && g.measureText(t).width > maxW) { out.push(cur); cur = parts[i]; } else cur = t;
+    }
+    if (cur) out.push(cur);
+    return out;
+  }
+
+  function hintDoneByPlay() {
+    var want = TOUCH_DONE[S.hintTouch];
+    for (var i = EVTS.length - 1; i >= 0 && EVTS[i].t >= S.hintT - 0.001; i--) if (EVTS[i].type === want) return true;
+    return false;
+  }
+
   function drawChalkHint(W, top) {
     var txt = T(S.hintKey), left = S.hintUntil - S.frame, age = HINT_FRAMES - left;
     var a = Math.max(0, Math.min(1, left / (0.25 * FPS), (age + 1) / (0.15 * FPS)));
-    var maxW = W * 0.94, padX = 16, padY = 8, px0 = 20, fs = px0;
+    var touch = !!S.hintTouch, maxW = W * (touch ? TU.ui.hintTouchMaxWFrac : 0.94), padX = 16, padY = 8, px0 = 20, fs = px0, lines = [txt];
     g.save();
     g.textAlign = 'center'; g.textBaseline = 'top';
-    for (; fs > 12; fs--) {
+    for (; ; fs--) {
       g.font = 'bold ' + fs + 'px "Chalkboard SE", "Comic Sans MS", Trebuchet MS, sans-serif';
-      if (g.measureText(txt).width <= maxW - 2 * padX) break;
+      lines = touch ? wrapHint(txt, maxW - 2 * padX) : [txt];
+      var fits = touch ? lines.length <= 2 : g.measureText(txt).width <= maxW - 2 * padX;
+      if (fits || fs <= 12) break;
     }
-    var tw = g.measureText(txt).width, lh = Math.round(fs * 1.3), pw = tw + 2 * padX, ph = lh + 2 * padY + 4, px = W * 0.5 - pw / 2, r = 10;
+    var lh = Math.round(fs * 1.3), tw = 0, r = 10;
+    for (var li = 0; li < lines.length; li++) tw = Math.max(tw, g.measureText(lines[li]).width);
+    var pw = tw + 2 * padX, ph = lines.length * lh + 2 * padY + 4, px = W * 0.5 - pw / 2;
     g.globalAlpha = a * 0.82; g.fillStyle = '#26324f';
     g.beginPath(); g.moveTo(px + r, top); g.lineTo(px + pw - r, top); g.quadraticCurveTo(px + pw, top, px + pw, top + r); g.lineTo(px + pw, top + ph - r);
     g.quadraticCurveTo(px + pw, top + ph, px + pw - r, top + ph); g.lineTo(px + r, top + ph); g.quadraticCurveTo(px, top + ph, px, top + ph - r);
@@ -2848,9 +3380,11 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     g.strokeStyle = '#d8c9a3'; g.lineWidth = 2; g.stroke();   // a chalked edge
     var ty = top + padY;
     g.fillStyle = '#f7f1e0';
-    g.globalAlpha = a * 0.35; g.fillText(txt, W * 0.5 + 1, ty + 1);   // the dust under the letters
-    g.globalAlpha = a * 0.92; g.fillText(txt, W * 0.5, ty);
-    var uy = ty + lh + 1;
+    for (var lj = 0; lj < lines.length; lj++) {
+      g.globalAlpha = a * 0.35; g.fillText(lines[lj], W * 0.5 + 1, ty + lj * lh + 1);   // the dust under the letters
+      g.globalAlpha = a * 0.92; g.fillText(lines[lj], W * 0.5, ty + lj * lh);
+    }
+    var uy = ty + lines.length * lh + 1;
     g.globalAlpha = a * 0.6; g.strokeStyle = '#f7f1e0'; g.lineWidth = 2; g.beginPath(); g.moveTo(px + 14, uy);
     g.bezierCurveTo(px + pw * 0.3, uy + 2, px + pw * 0.6, uy - 2, px + pw - 14, uy + 1); g.stroke();
     LAY.rects['hint'] = { x: px, y: top, w: pw, h: ph };
@@ -2904,6 +3438,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       g.fillText(txt, W * 0.5, cy + 5);
     }
     // chalk hint (keyboard and controller, once per run): under the caption row, centred
+    // A touch hint ends early when its move happens (the throw or the pounce bounce since it was shown): it fades out over 0.25 s.
+    if (S.hintKey && S.frame < S.hintUntil && S.hintTouch && hintDoneByPlay()) S.hintUntil = Math.min(S.hintUntil, S.frame + Math.round(0.25 * FPS));
     if (S.hintKey && S.frame < S.hintUntil) drawChalkHint(W, (hl.short ? hl.bottom + 8 : by + 94) + 38);
     g.restore();
     // cog ring (device pixels, in step with the world)
@@ -3006,7 +3542,9 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     var cx = W / 2, y = H * 0.2;
     g.strokeStyle = '#1c1a2b';
     LAY.cardLabels.length = 0;
-    if (c.kind === 'cut') {
+    if (c.kind === 'opening') {
+      drawOpening(c, W, H, big, mid);
+    } else if (c.kind === 'cut') {
       // A grey stripe creeping along a tail: the Hush, so grey is allowed here (placeholder card).
       var run = Math.min(1, c.f / Math.max(1, CARD_CUT_F * 0.8)), tw = W * 0.6;
       g.fillStyle = '#d98f4e'; g.fillRect(cx - tw / 2, H * 0.42, tw, 26);
@@ -3015,11 +3553,26 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       g.fillStyle = '#fff6e0'; g.font = 'bold ' + mid * 1.3 + 'px Trebuchet MS, sans-serif';
       g.fillText(T('cut.stripe'), cx, H * 0.66);
     } else if (c.kind === 'title') {
+      // The card's two lines come from the level (L.titleKeys {num, name, letter}); a level with none keeps Level 3's. With letter, the name letters
+      // itself over letterS on an ink band that lands with a hit (design v3 "Title cards letter themselves over 1.2 s with a band hit").
+      var tk = S.L.titleKeys || { num: 'level.3', name: 'card.crackle' };
       g.fillStyle = '#fff6e0'; g.font = 'bold ' + mid + 'px Trebuchet MS, sans-serif';
-      g.fillText(T('level.3'), cx, H * 0.1);
-      g.font = 'bold ' + big + 'px Trebuchet MS, sans-serif';
-      g.lineWidth = 6; g.strokeText(T('card.crackle'), cx, y); g.fillText(T('card.crackle'), cx, y);
-      g.font = 'bold ' + mid * 1.2 + 'px Trebuchet MS, sans-serif';
+      g.fillText(T(tk.num), cx, H * 0.1);
+      var nm = T(tk.name), np = fitFontPx(nm, big, W * 0.94);
+      g.font = 'bold ' + np + 'px Trebuchet MS, sans-serif';
+      g.lineWidth = 6;
+      if (tk.letter) {
+        var lu = Math.min(1, c.f / OP_LETTER_F), chars = Array.from(nm), shown = chars.slice(0, Math.floor(chars.length * lu)).join('');
+        var bump = (c.band && !O.reduceFlashing && c.f - OP_LETTER_F < OP_DIP_F * 1.5) ? 1.14 : 1;
+        var bandW = O.reduceFlashing ? W : W * Math.min(1, c.f / (OP_LETTER_F * 0.25)), bh2 = np * 1.7 * bump;
+        g.fillStyle = 'rgba(20,16,36,0.9)'; g.fillRect(0, y - bh2 / 2, bandW, bh2);
+        g.fillStyle = '#f0c24a'; g.fillRect(0, y - bh2 / 2 - 4, bandW, 4); g.fillRect(0, y + bh2 / 2, bandW, 4);
+        var fw = g.measureText(nm).width;
+        g.textAlign = 'left'; g.fillStyle = '#fff6e0';
+        g.strokeText(shown, cx - fw / 2, y); g.fillText(shown, cx - fw / 2, y);
+        g.textAlign = 'center';
+      } else { g.strokeText(nm, cx, y); g.fillText(nm, cx, y); }
+      g.fillStyle = '#fff6e0'; g.font = 'bold ' + mid * 1.2 + 'px Trebuchet MS, sans-serif';
       g.fillText(T('pocket.title'), cx, H * 0.4);
       var n = c.opts.length, bw = Math.min(210, W / (n + 0.6)), gap = bw * 0.12, x0 = cx - (n * bw + (n - 1) * gap) / 2, by = H * 0.5, bh = H * 0.2;
       for (var i = 0; i < n; i++) {
@@ -3054,7 +3607,62 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       g.font = 'bold ' + mid + 'px Trebuchet MS, sans-serif';
       g.fillText(T('menu.continue'), cx, H * 0.78);
     }
+    if (c.first && c.f < OP_IRIS_F) drawIris(c, W, H);
     g.restore();
+  }
+
+  // A sprite from the art manifest, bottom-centred at (cx, bottom), h tall, squashed by (sx, sy); false if it has not loaded (opening.js draws a blob).
+  function openSprite(name, cx, bottom, h, sx, sy) {
+    var a = ART.list[name];
+    if (!a || !a.ok) return false;
+    var w = a.w * h / a.h;
+    g.save(); g.translate(cx, bottom); g.scale(sx || 1, sy || 1); g.drawImage(a.img, -w / 2, -h, w, h); g.restore();
+    return true;
+  }
+
+  // The opening: opening.js paints the beat, then the caption strip (a catalog string, shrunk to fit one line, never wrapped) and, once skipping is
+  // allowed, the skip hint. A dip to ink marks each cut (not under Reduce flashing).
+  function drawOpening(c, W, H, big, mid) {
+    var b = openingBeat(c.f), still = O.reduceFlashing;
+    LAY.draws.push('opening:beat' + b.i);
+    c.focus = window.BB_OPENING.paint(g, W, H, b.i, b.u, { t: c.f * DT, still: still, sprite: openSprite });
+    var capPx = Math.max(14, Math.min(26, W * 0.03)), key = OP_KEYS[b.i], txt = T(key), px = fitFontPx(txt, capPx, W * OP_CAP_W);
+    g.font = 'bold ' + px + 'px Trebuchet MS, sans-serif';
+    var tw = g.measureText(txt).width, bh = px * 1.7, by = H * 0.985 - bh;
+    g.fillStyle = 'rgba(20,16,36,0.8)'; g.fillRect(W / 2 - tw / 2 - px, by, tw + px * 2, bh);
+    g.fillStyle = '#fff6e0'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(txt, W / 2, by + bh / 2);
+    LAY.cardLabels[0] = { key: key, w: round3(tw), boxW: round3(W * OP_CAP_W), px: round3(px), nominalPx: round3(capPx) };
+    if (c.f >= OP_SKIP_F) {
+      var hint = T('opening.skip_hint'), hp = fitFontPx(hint, Math.max(12, capPx * 0.7), W * 0.3);
+      g.font = 'bold ' + hp + 'px Trebuchet MS, sans-serif';
+      var hw = g.measureText(hint).width;
+      g.fillStyle = 'rgba(20,16,36,0.7)'; g.fillRect(W / 2 - hw / 2 - hp * 0.6, hp * 0.5, hw + hp * 1.2, hp * 1.8);   // top middle: the corners hold Pause and the full-screen button
+      g.fillStyle = '#fff6e0'; g.fillText(hint, W / 2, hp * 1.4);
+      LAY.cardLabels[1] = { key: 'opening.skip_hint', w: round3(hw), boxW: round3(W * 0.3), px: round3(hp), nominalPx: round3(Math.max(12, capPx * 0.7)) };
+    }
+    if (!still && b.i > 0 && c.f - b.start < OP_DIP_F) {
+      g.fillStyle = 'rgba(20,16,36,' + (0.9 * (1 - (c.f - b.start) / OP_DIP_F)).toFixed(3) + ')'; g.fillRect(0, 0, W, H);
+    }
+  }
+
+  // The first card of a run opens on the pair: a black screen with a round hole that grows from the pair over irisInS (not from the screen's
+  // middle), or under Reduce flashing a plain fade over fadeS, with no hole and nothing moving.
+  function drawIris(c, W, H) {
+    var u = c.f / OP_IRIS_F;
+    if (O.reduceFlashing) {
+      var fu = Math.min(1, c.f / OP_FADE_F);
+      g.fillStyle = 'rgba(8,8,20,' + (1 - fu).toFixed(3) + ')'; g.fillRect(0, 0, W, H);
+      LAY.draws.push('opening:fade');
+      return;
+    }
+    var k = view.dpr, fx = W * 0.5, fy = H * 0.7;
+    if (c.kind === 'opening' && c.focus) { fx = c.focus.x; fy = c.focus.y; }
+    else if (P) { fx = (P.x - view.camX) * view.sc / k; fy = (view.h + view.camBottom * view.sc - (P.y + 0.8) * view.sc) / k; }
+    var R = Math.sqrt(W * W + H * H) * u * u * (3 - 2 * u);
+    g.beginPath(); g.rect(0, 0, W, H); g.arc(fx, fy, R, 0, Math.PI * 2, true);
+    g.fillStyle = 'rgb(8,8,20)'; g.fill('evenodd');
+    LAY.draws.push('opening:iris');
   }
 
   function renderFrame() {
@@ -3375,7 +3983,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     function btnDown(btn) { return function (ev2) {
       stop(ev2);
       touchPtr[ev2.pointerId] = { btn: btn };
-      inputSrc = 'touch';
+      inputSrc = 'touch'; hintSrc = 'touch';
       if (btn === 'jump') { dev.touch |= M_JUMP; pendingMask |= M_JUMP; }
       if (btn === 'special') { dev.touch |= M_SPECIAL; pendingMask |= M_SPECIAL; }
       if (btn === 'swap') { dev.touch |= M_SWAP; pendingMask |= M_SWAP; }   // held too: a long press on Swap is the Purr Dash
@@ -3407,7 +4015,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     lt.addEventListener('pointerdown', function (e2) {
       stop(e2);
       touchPtr[e2.pointerId] = { btn: 'move', x0: e2.clientX, y0: e2.clientY };
-      inputSrc = 'touch';
+      inputSrc = 'touch'; hintSrc = 'touch';
       dev.touchAxis = 0; dev.touchAxisY = 0;
       showStick(true, e2.clientX, e2.clientY);
     });
@@ -3434,6 +4042,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     KeyQ: M_SWAP, ShiftLeft: M_SWAP, ShiftRight: M_SWAP, Escape: M_PAUSE, KeyP: M_PAUSE,
     KeyC: M_PURR, KeyK: M_PURR
   };
+  KEYMAP[AIM.lock.key] = M_AIMLOCK;   // the aim-lock key (tuning aim.lock.key; KeyV)
 
   function pollGamepad() {
     var pads = navigator.getGamepads ? navigator.getGamepads() : [];
@@ -3447,6 +4056,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       if (b[2] && b[2].pressed) m |= M_THROW;
       if (b[4] && b[4].pressed) m |= M_PURR;     // left shoulder: Purr Dash on a single button (audit: allow it beside the chord)
       if (b[5] && b[5].pressed) m |= M_SWAP;
+      var lk = b[AIM.lock.padButton];   // LT is analogue on most pads: pressed past padThreshold counts as held
+      if (lk && (lk.pressed || lk.value > AIM.lock.padThreshold)) m |= M_AIMLOCK;
       if (b[9] && b[9].pressed) m |= M_PAUSE;
       var ax = p.axes && p.axes.length > 0 ? p.axes[0] : 0;
       var ay = p.axes && p.axes.length > 1 ? p.axes[1] : 0;
@@ -3456,12 +4067,13 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       if (Math.abs(ay) > DEADZONE && Math.abs(ay) > Math.abs(y)) y = ay;
     }
     dev.gp = m; dev.gpX = x; dev.gpY = y;
+    if (m || Math.abs(x) > DEADZONE || Math.abs(y) > DEADZONE) hintSrc = 'controller';
   }
 
   function bindKeys() {
     window.addEventListener('keydown', function (e) {
       if (!cv) return;
-      inputSrc = 'controller';
+      inputSrc = 'controller'; hintSrc = 'controller';
       if (!audioState.unlocked) unlockAudio();
       if (e.code === 'Escape' && escapeBack()) { e.preventDefault(); return; }
       var m = KEYMAP[e.code];
@@ -3484,7 +4096,11 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       dev.kb = recomputeKb();
     });
     window.addEventListener('blur', function () { kbDown = {}; dev.kb = 0; });
-    window.addEventListener('pointerdown', function () { if (!audioState.unlocked) unlockAudio(); });
+    window.addEventListener('pointerdown', function (e3) {
+      if (!audioState.unlocked) unlockAudio();
+      // A tap anywhere skips the opening (once it has been up skipAfterS; cardStep decides). The pause button does not count.
+      if (S && S.card && S.card.kind === 'opening' && !(dom.btnPause && dom.btnPause.contains && dom.btnPause.contains(e3.target))) S.card.tap = true;
+    }, true);   // capture: the touch layer stops its own events from bubbling
   }
 
   function recomputeKb() {
@@ -3583,7 +4199,11 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     // Test mode only: set the Purr pips banked (0 to the meter size), so a test has an EX in hand without earning it. A no-op outside test mode.
     givePips: function (n) { if (!(testMode && S && S.moves.purr)) return false; S.purr.banked = Math.max(0, Math.min(PU_STEPS, n | 0)); return true; },
     // Test mode only: send the pair back to the last night-light as a lost life does (restoreCheckpoint), so a test can read what a retry puts back.
+    // Test mode only: light a night-light where the pair stands (the snapshot a restart returns to), so a test can restart in the middle of a wake.
+    checkpointHere: function () { if (!(testMode && S && P)) return false; S.cp = snapshot(Math.max(0, S.cpIdx), P.x, P.y); return true; },
     restartAtCheckpoint: function () { if (!(testMode && S && S.cp)) return false; restoreCheckpoint('hit'); return true; },
+    // Test mode only: put the pair at (x, y) with horizontal speed vx (KL/s), airborne when y is above the floor under it, vy 0. Used to aim a pounce.
+    placePlayer: function (x, y, vx) { if (!(testMode && S && P)) return false; P.x = x; P.y = y; P.vx = vx || 0; P.vy = 0; P.grounded = false; P.rideEnt = -1; P.airKind = 'fall'; P.airF = 1; return true; },
     poke: function (id, patch) { var e = (testMode && S) ? byId(id) : null; if (!e) return false; for (var k in patch) if (Object.prototype.hasOwnProperty.call(patch, k)) e[k] = patch[k]; return true; },
     // Test mode only: the ids of every entity of a kind (or all), so a test can count kills and landings.
     entIds: function (kind) { var out = []; if (testMode && S) for (var i = 0; i < S.ents.length; i++) if ((!kind || S.ents[i].k === kind) && S.ents[i].id !== undefined) out.push(S.ents[i].id); return out; },
@@ -3592,6 +4212,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     events: EVTS,
     start: function (levelId, opts) { return start(levelId, opts); },
     advance: function (n) { advanceSteps(n | 0); return stateObj(); },
+    // Raw ticks of the fixed clock, frozen ones (hit-stop) included: advance(n) runs n steps, tick(n) runs n ticks.
+    tick: function (n) { advanceTicks(n | 0); return stateObj(); },
     tickSeconds: function (s) {
       if (!S) return stateObj();
       acc += s * FPS * O.gameSpeed + EPS;

@@ -44,7 +44,8 @@
   function ink(g, lw) { g.lineWidth = lw; g.strokeStyle = '#1c1a2b'; }
   function setBox(e, w, h) { e.x0 = e.x - w * 0.5; e.x1 = e.x + w * 0.5; e.y0 = e.y; e.y1 = e.y + h; }
   function away(e) { e.x0 = -1e6; e.x1 = -1e6 + 1; e.y0 = -1e6; e.y1 = -1e6 + 1; }
-  function flash(e) { return e.hurtF > 0; }
+  // The hurt flash is a cream fill swap for 6 frames; Reduce flashing keeps the fill constant (render only).
+  function flash(e, E) { var on = e.hurtF > 0 && !E.option('reduceFlashing'); if (on) E.noteDraw('hitFlash'); return on; }
   function onIt(e, P) { return P.grounded && P.x > e.x0 && P.x < e.x1 && Math.abs(P.y - e.y1) < 0.03; }
   // Rack plates and pads are warm, flat colours with an ink outline (CLAUDE.md: grey is only ever the Hush). FORK is a bright yellow with tines
   // (a shape cue as well as colour). The grey suds below are the Hush on purpose.
@@ -250,7 +251,7 @@
     draw: function (g, e, E) {
       if (e.hidden) return;
       var sz = e.state === 'nap' ? 0.9 : 1, cx = (e.x0 + e.x1) / 2;
-      ink(g, E.hazardInk()); g.fillStyle = flash(e) ? '#fff2f0' : '#c9b6e4';
+      ink(g, E.hazardInk()); g.fillStyle = flash(e, E) ? '#fff2f0' : '#c9b6e4';
       g.beginPath(); g.ellipse(cx, e.y0 + 0.4 * sz, 0.4 * sz, 0.36 * sz, 0, 0, Math.PI * 2); g.fill(); g.stroke();
       g.fillStyle = '#1c1a2b';
       if (e.state === 'nap') { g.fillRect(cx - 0.2, e.y0 + 0.4, 0.14, 0.03); g.fillRect(cx + 0.06, e.y0 + 0.4, 0.14, 0.03); }
@@ -291,7 +292,7 @@
     draw: function (g, e, E) {
       if (e.hidden) return;
       var cx = (e.x0 + e.x1) / 2, cy = e.y0 + 0.4, up = e.wing ? 0.5 : 0.15;
-      ink(g, E.hazardInk()); g.fillStyle = flash(e) ? '#fff2f0' : '#d9c8ee';
+      ink(g, E.hazardInk()); g.fillStyle = flash(e, E) ? '#fff2f0' : '#d9c8ee';
       g.beginPath(); g.moveTo(cx, cy); g.quadraticCurveTo(cx - 0.9, cy + up * 2, cx - 0.55, cy - 0.1); g.closePath(); g.fill(); g.stroke();
       g.beginPath(); g.moveTo(cx, cy); g.quadraticCurveTo(cx + 0.9, cy + up * 2, cx + 0.55, cy - 0.1); g.closePath(); g.fill(); g.stroke();
       g.beginPath(); g.ellipse(cx, cy, 0.2, 0.3, 0, 0, Math.PI * 2); g.fill(); g.stroke();
@@ -480,7 +481,7 @@
       }
       if (!e.turned && e.hp <= e.maxHp * LD.turnFrac) {
         e.turned = true; e.jetT = LD.jet.telegraphS + 0.4;
-        E.setFlag('bossTurn', true); E.sfx('tap-open'); E.event('ladle-turn', { hp: e.hp });
+        E.setFlag('bossTurn', true); E.sfx('tap-open'); E.event('ladle-turn', { hp: e.hp }); E.freeze('bossPhase');
       }
       if (E.stalled(e)) { setBox(e, e.w, e.h); return; }
       e.t += DT;
@@ -530,7 +531,7 @@
       if (e.dead) return;
       var cx = (e.x0 + e.x1) / 2, cy = (e.y0 + e.y1) / 2;
       ink(g, 0.1); g.beginPath(); g.moveTo(e.cx, e.baseY + 9); g.lineTo(cx, cy + 0.4); g.stroke();
-      ink(g, E.hazardInk()); g.fillStyle = flash(e) ? BRASS_HIT : e.fill;
+      ink(g, E.hazardInk()); g.fillStyle = flash(e, E) ? BRASS_HIT : e.fill;
       g.beginPath(); g.ellipse(cx, cy, 1.3, 0.95, 0, 0, Math.PI * 2); g.fill(); g.stroke();
       g.fillStyle = '#1c1a2b';
       g.beginPath(); g.arc(cx - 0.4, cy + 0.15, 0.1, 0, Math.PI * 2); g.fill(); g.beginPath(); g.arc(cx + 0.4, cy + 0.15, 0.1, 0, Math.PI * 2); g.fill();

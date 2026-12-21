@@ -10,11 +10,43 @@ window.BB_TUNING = Object.freeze({
   "pitRestartKL": -6.0,
   "maxFrameS": 0.1
  },
+ "hitstop": {
+  "ms": {
+   "lightHit": 0,
+   "kill": 66,
+   "heavyHit": 50,
+   "hurt": 100,
+   "bossPhase": 125,
+   "headbutt": 50,
+   "pickup": 100,
+   "pounce": 50
+  },
+  "budget": {
+   "minGapMs": 150,
+   "perSecondMs": 150,
+   "exempt": [
+    "bossPhase"
+   ]
+  },
+  "heavyWhy": [
+   "crossbow",
+   "splinter",
+   "ex",
+   "cube",
+   "purr-dash"
+  ],
+  "victimShakePt": 6,
+  "note": "Global hit-stop table (design v3 Feel: 'Flick and rapid fire: none. Heavy gun shot, carried throw, EX, Headbutt Dash hit: 50 ms. Enemy kill: 66 ms. Gun pickup: 100 ms. Pair hurt: 100 ms. Phase break: 125 ms. At most one freeze per 150 ms and 150 ms per second (phase breaks excepted); a Salvo hitting five enemies freezes once'). ms is the freeze in milliseconds; the engine turns each row into whole fixed steps once, round(ms / 1000 * physics.fixedHz), and every freeze goes through one function. A freeze pauses the simulation (the step counter, the clock, the recorded input and every timer counted in steps), not the picture or the sound. budget: a freeze is refused when the last one began less than minGapMs of sim time ago, or when the freezes of the last second would add up to more than perSecondMs; the kinds in exempt (phase breaks) are never refused and do not count; several freezes asked for on the same step become one, the longest (a Salvo hitting five enemies freezes once). PLAYTEST: the budget rule (a refused freeze is dropped, not shortened), the sim-time clock for the window, and heavyWhy (which damage sources are 'heavy': the crossbow bolt and Splinter Bolt, an EX, a carried throw and the Purr Dash; the flick and the Pepper Mill pellets are light, so none). The pounce row is the player-only hold on impact (the world keeps moving), PLAYTEST: it is not a global freeze, so the recorded routes keep their step numbers. victimShakePt 6 is design v3 ('Victim shake: 6 px decaying to 0; sideways on the ground, vertical in the air'): render only, off under Reduce shake. Reduce shake and Reduce flashing never shorten a freeze."
+ },
  "body": {
   "heightKL": 1.35,
   "widthKL": 0.8,
   "duckHeightFrac": 0.5,
-  "duckNote": "Design v3 Spec v3 Size: 'ducking halves the height'. While ducking the hit box is heightKL * duckHeightFrac (0.675 KL); the standing box, the camera, the pickup reach and the drawing stay on heightKL. The same Spec line gives a collision box of 70 percent of the drawn width and 85 percent of the drawn height; that resize is NOT built (it would move every hazard, the camera and the tests that read player.height), an owner decision to take separately."
+  "hitWidthFrac": 0.7,
+  "hitHeightFrac": 0.85,
+  "hitAnchor": "feet",
+  "duckNote": "Design v3 Spec v3 Size: 'ducking halves the height'. While ducking on the ground the hurt box is heightKL * hitHeightFrac * duckHeightFrac (0.574 KL); the standing camera, the pickup reach and the drawing stay on heightKL.",
+  "hitNote": "Design v3 Spec v3 Size: 'Collision box 70% of the drawn width, 85% of the drawn height; ducking halves the height'. Built for the PAIR only (the design line sits in the heroes section); enemy boxes are unchanged. hitAnchor feet: the box is centred on the pair and its bottom stays at the feet, so the top 15 percent comes off and low hazards stay lethal (PLAYTEST: the design does not say where the cut comes from). It applies to hit and hurt overlaps only (contact hits, the Hush front, the pair's own Headbutt and Purr Dash reach); floors, walls, platforms, ceiling bonk, the camera, grapple and pickup or trigger reach keep widthKL x heightKL."
  },
  "run": {
   "speedPtS": 520,
@@ -77,11 +109,12 @@ window.BB_TUNING = Object.freeze({
  "pounce": {
   "minDownStick": 0.8,
   "maxAngleDeg": 30,
+  "coneMinDropKL": 0.3,
   "hangFrames": 3,
   "dropKLs": 25.0,
-  "hitstopFrames": 3,
   "bounceKL": 2.5,
-  "bounceHeldKL": 3.5
+  "bounceHeldKL": 3.5,
+  "note": "The pounce only counts inside a cone of maxAngleDeg (30) measured from straight down, from where Down was pressed to where the feet land (BROWSER-TO-SWIFT rule 7; design v3 is silent on the number, so Herman confirms it). Outside it the bounce still happens but the surface does not react and no pip or refill comes. A drop under coneMinDropKL (0.3, PLAYTEST) is not judged, so a tiny hop never fails."
  },
  "throw": {
   "forwardKLs": 15.0,
@@ -90,7 +123,6 @@ window.BB_TUNING = Object.freeze({
   "carryLimit": 1,
   "lobAngleDeg": 45,
   "carryGapKL": 0.1,
-  "hitstopFrames": 3,
   "rescoopLockS": 0.5,
   "setDownAheadKL": 0.9,
   "setDownMinCarryS": 0.25,
@@ -105,7 +137,6 @@ window.BB_TUNING = Object.freeze({
   "reachKL": 0.6,
   "holdHeightInAir": true,
   "perAirtime": 1,
-  "hitstopFrames": 3,
   "smearFrames": 2,
   "shoveKLs": 9.0,
   "shoveFrames": 18,
@@ -166,6 +197,23 @@ window.BB_TUNING = Object.freeze({
    "note": "PLAYTEST, not v3 (the spec has no Climb camera). A Climb level file sets camera:{climb:true}. The frame is fixed 50/50 across (wall-jumps would swing a leading pan) and follows the feet up and down: it moves only when the feet leave the band from feetFrac to feetMaxFrac of the view height above the frame bottom, and never goes below the floor line. Falling drips from above get warning because the feet sit low in frame."
   }
  },
+ "opening": {
+  "lengthS": 40,
+  "beatsS": [
+   7,
+   6,
+   9,
+   6,
+   5,
+   7
+  ],
+  "skipAfterS": 1.0,
+  "irisInS": 0.4,
+  "fadeS": 0.4,
+  "letterS": 1.2,
+  "cutDipS": 0.12,
+  "note": "Design v3 Level 1 'The opening (about 40 s on first play, skippable)': six beats, tiptoe past Mother, the dare, the cream-jug shrink (twelve licks, three squash-and-pops), the teapot's eye and the Count's bow, the first Hush wisp, Mrs. Brewster's steam key. lengthS 40 is the design's figure; the split beatsS (7, 6, 9, 6, 5, 7, summing to lengthS) is PLAYTEST. skipAfterS 1.0: any input skips once the opening has been up that long (a press earlier is ignored); a full viewing or a skip is saved (save.js seen.opening) and a replay goes straight to the title card. irisInS 0.4 matches the iris close of design v3 'Transitions' (400 ms), here the iris OPENS on the pair at the start of the first card; Reduce flashing swaps it for a black fade of fadeS (PLAYTEST, same length). letterS 1.2 is the title card lettering time, from design v3 ('Title cards letter themselves over 1.2 s with a band hit; a press skips'). cutDipS 0.12 (PLAYTEST) is the dip to ink at each beat cut; not drawn under Reduce flashing. Test mode and every route replay bypass the opening (BB.start opts.opening true opts in)."
+ },
  "scaleMoment": {
   "holdS": 2.0,
   "easeS": 0.5,
@@ -200,8 +248,8 @@ window.BB_TUNING = Object.freeze({
   "cogsPerLevelFull": 200,
   "cogsPerLevelPlaytest": 40,
   "ribbonsPerLevel": 3,
-  "nightLightMinS": 20,
-  "nightLightMaxS": 40,
+  "nightLightMinS": 45,
+  "nightLightMaxS": 75,
   "cogRingS": 0.6,
   "itemHalfKL": 0.4
  },
@@ -260,7 +308,8 @@ window.BB_TUNING = Object.freeze({
  },
  "ui": {
   "captionS": 1.5,
-  "hintS": 2.0
+  "hintS": 2.0,
+  "hintTouchMaxWFrac": 0.62
  },
  "hud": {
   "note": "PLAYTEST values (design v3 has no HUD spec). The Cogs panel is laid out in CSS px. In a view shorter than shortViewBelowPx the panel takes the short layout: wider, two text rows plus one row that holds the ribbon slots and count on the left and the Purr pips on the right, so its bottom stays at or above maxBottomPx (clear of the Level 1 lid band and the bells). clearGapPx is the gap a screen-space label (the Ol' Crackle hit-point bar) keeps below the panel. Taller views keep the original tall layout (panel y 2 to 94 with the Purr row, 2 to 70 without).",
@@ -331,6 +380,30 @@ window.BB_TUNING = Object.freeze({
   "deadzoneRelease": 0.1,
   "note": "deadzone 0.15 is the magnitude a stick must exceed to start moving; deadzoneRelease 0.1 (a PROPOSAL, not in the audit) is the magnitude it must drop BELOW to stop again, so a stick resting at the dead-zone edge does not flip between standing and walking every step. Both are applied in the engine's stick reading (readStick), which sees the raw merged axis; run.stickThreshold and run.stickReleaseThreshold do the same for walk and run."
  },
+ "aim": {
+  "note": "8-way aim and the aim-lock (design v3 controls: 'a light push aims in 8 directions without moving'). Aim reads the merged stick: a push past input.deadzone sideways counts as a horizontal part, a push past minStick (or the Up key) as a vertical part. The pair of parts picks a sector: elevation below snapDeg (22.5, half a sector) is flat, elevation past 90 minus upConeDeg is straight up or down, anything between is the diagonal. No stick aims along the facing. Down is the duck on the ground, so the two down sectors only count while airborne (downOnlyAirborne), and a Down push past pounce.minDownStick (the keyboard's Down is always one) is the pounce, not an aim: the down sectors are the light push between minStick and the pounce threshold. PLAYTEST numbers: anglesDeg.fwdUp is 55 on purpose, not the 45 of an exact 8-way: it is the angle the flick has always flown when aiming up while moving, and the recorded routes 1 and 2 shoot moths on it (a 45 would miss; re-record both to move to 45). upConeDeg 10 is also a PLAYTEST figure: the routes hold Up with a light 0.2 push sideways (78.7 degrees), which must still be the diagonal, so straight up is only within 10 degrees of vertical (about the dead zone at full Up). The back sectors mirror the front ones (180 minus the angle). lock: holding the aim-lock (key KeyV, gamepad LT = button 6 read as pressed past padThreshold) keeps the facing while the stick moves the pair, so a shot can fly backward; touch has no lock button (design: exactly 4 discs), its lock is the plant band (stick 10 to 22 px), where auto aim snaps to the nearest enemy. auto: the aim assist (Options, Auto-aim) and the touch plant band snap the shot to the nearest enemy within rangeKL whose bearing is within coneDeg of the 8-way direction; the angle is then the true bearing, not a table angle. rangeKL 9 and coneDeg 35 follow the throw assist's range and the design's 35 degree cone for Up + Special.",
+  "snapDeg": 22.5,
+  "upConeDeg": 10,
+  "minStick": 0.5,
+  "anglesDeg": {
+   "fwd": 0,
+   "fwdUp": 55,
+   "up": 90,
+   "fwdDown": -45,
+   "down": -90
+  },
+  "downOnlyAirborne": true,
+  "lock": {
+   "key": "KeyV",
+   "padButton": 6,
+   "padThreshold": 0.5
+  },
+  "auto": {
+   "coneDeg": 35,
+   "rangeKL": 9,
+   "onTouchPlant": true
+  }
+ },
  "v3": {
   "note": "Design v3 Spec v3 frame and size numbers, read by the engine for the pt to KL conversion. The movement, jump, Special, bells and purr numbers are in run, jump, headbutt, rider and purr.",
   "frame": {
@@ -361,9 +434,32 @@ window.BB_TUNING = Object.freeze({
  },
  "level1": {
   "note": "PLAYTEST, not v3 (design v3 Level 1 only says the teapot tips, its spout becomes a bridge, its pour a waterfall you climb on stacked saucers and its lid a rolling wall you duck). Layout x and y stay in web-playtest/level1.js. raft: the cold-tea pit and its sugar-cube raft under the teacup (design v3 gives the 6 s, the 0.6x and the 40 pt sink; the layout, reform time and look are PLAYTEST, see the block). pour: the waterfall pool at the foot of the teapot, as before: off for offS, a drip for dripS, then on until cycleS ends; each pour starts offsetsS seconds into the cycle (pour1, pour2, pour3). finale.lid: the rolling lid rolls back and forth along a fixed span on the teapot's shoulder at speedKLs; its box is widthKL wide and heightKL tall, hanging bottomAboveKL above the walking surface (0.9 to 2.2 KL above it, on the shoulder y 2.3 to 3.6), an overhead rolling wall: a standing pair is hit and so is a jump (the apex is 1.84 KL), so only a duck gets past. A ducked pair passes by geometry: ducking halves the hit box (body.duckHeightFrac), so a ducked head (0.675 KL) is under the band (0.9 KL up). finale.saucers: steps stacked beside the last pour's stream, each riseKL higher than the last and treadKL deep, no gap between treads; the top must stay at or under maxTopKL above the floor so the frame keeps it, and a jump (apex jump.heightPt) clears a rise of at most maxRiseKL with margin.",
+  "nightLight": {
+   "xs": [
+    18,
+    150,
+    270,
+    404,
+    490
+   ],
+   "gapS": [
+    45,
+    75
+   ],
+   "firstLightExempt": true,
+   "humanMultiplier": [
+    1.3,
+    1.8
+   ],
+   "note": "Design v3 Stages: 'Night-lights every 45 to 75 s of play' (docs/design-v3.md lines 223 and 566). Five lights on Level 1: x 18 is the tutorial light, so the span from the start to it is exempt (firstLightExempt); x 150 (before lock-room 1, 166 to 200), x 270 (past the field waves and the moth at 258), x 404 (past the last pour and the hazard zone 346 to 400, before the napping bunnies at 410; it is the scale-moment light) and x 490 (the Old Sack's, with the refill sleeper). No light lies inside a lock-room (166 to 200, 440 to 484), the pit and cups (334 to 341), the lid and the pours (346 to 400) or the arena (500 on). gapS is measured on the BOT clock (the recorded route1.json replayed, sim seconds between two 'checkpoint' events, and the last light to the clear): 47.0, 61.9, 58.6 and 48.0 between lights, 46.6 from the last light to the clear. The 4:30 route budget is on the same clock, so the test uses it. PLAYTEST humanMultiplier: a first-time player is slower than the bot (stops, retries, reads), so a gap of 45 to 75 bot-seconds is about 60 to 135 s for a person; the earlier 60 to 150 s figure fits that slower clock, not the bot's. The three lights the old build also had at x 240, 330 and 341.5 were removed (37, 7 and 35 s gaps); a retry in the finale now starts at x 270 or x 404, never in the tea."
+  },
   "tin": {
    "pounces": 2,
    "note": "PLAYTEST (design v3 Level 1: a ribbon 'inside the cookie tin (pounce the lid twice)'). The cookie tin sits on the floor in the Develop run; each coral pounce on its lid dents it and gives the usual bounce, the pounces-th one pops the lid and shows its ribbon. A pounce on an open tin is plain touching down."
+  },
+  "porcelain": {
+   "gripMult": 0.6,
+   "note": "Design v3 Rule 7: 'Porcelain slides (friction 0.6)'. The teacup rim and the swinging cups are porcelain: while the pair stands on one (or lands on it, the same grounded-on-rim test the ring uses) the ground speed-change rate (start-up, stopping and turning) is scaled by gripMult through E.slick, the same hook as the butter pat (the smaller of two slick floors wins). The jump and the top speed are untouched, so the floors in Rule 7 (no surface cuts a jump below 272 or the run below 0.6x) hold. Off the rim the rate is back to normal at once. The saucers and the teapot are not porcelain here. The one knob if the rim feels too icy is gripMult."
   },
   "teacupRibbon": {
    "aboveRimKL": 0.9,
@@ -411,6 +507,10 @@ window.BB_TUNING = Object.freeze({
    "wallHKL": 9,
    "nextWaveS": 9,
    "nextWaveLeft": 1,
+   "minWaveGapS": {
+    "room1": 6,
+    "room2": 5
+   },
    "spawnOffKL": 8.4,
    "heavyOffKL": 8.2,
    "mothOffKL": 10,
@@ -424,6 +524,10 @@ window.BB_TUNING = Object.freeze({
     "hopS": 1.0
    },
    "mix": {
+    "roomS": [
+     20,
+     30
+    ],
     "killsMin": 46,
     "killsMax": 56,
     "fodderFrac": [
@@ -458,6 +562,8 @@ window.BB_TUNING = Object.freeze({
   },
   "dress": {
    "shakerGagS": 1.5,
+   "millLenKL": 1.0,
+   "millSpinTurns": 2,
    "shakerHopKL": 0.22,
    "shakerHopS": 0.45,
    "webTearS": 0.4,
@@ -466,6 +572,9 @@ window.BB_TUNING = Object.freeze({
    "pickupGlowS": 0.5,
    "coralDashKL": 0.18,
    "coralGapKL": 0.12,
+   "coralTellThickMult": 1.3,
+   "coralOffDashMult": 0.5,
+   "coralMarkKL": 0.45,
    "seesawLateS": 0.1,
    "seesawTweenS": 0.15,
    "seesawWobbles": 2,
@@ -492,7 +601,7 @@ window.BB_TUNING = Object.freeze({
    "hintCubeKL": 5,
    "hintPounceKL": 8,
    "sfxNearKL": 12,
-   "note": "Render only (the Introduce and Develop render pass, then the enemy art and hints pass): nothing here is read by the sim, so the route and every hit box are unchanged. Enemy art pass: startleS 0.3 is the '!' tell and startleHopKL the small hop of the sprite when a napping Dust Bunny wakes (the real hop and the hit timing are unchanged); startleMarkKL is how far above the sprite the '!' stands; bunnyArtScale and mothArtScale are the sprite height as a multiple of the hit box (the fur and wings spill past it); puffS is how long bunny_puff shows on the pop (times puffScale), then a pepper kill draws burstPepperN dust puffs spread burstPepperKL over burstPepperS (the sneeze) and any other kill draws burstFlickN small puffs over burstFlickS (the plain poof); zzzPeriodS is the rise of the nap's Zs. The chalk hint (ui.hintS, keyboard and controller only, once per run) shows when the pair is within hintFlickKL of the nap bunny, hintCubeKL of the first cube or hintPounceKL of the first sugar bowl; sfxNearKL is how near the pair must be for the pour drip to sound. shakerGagS 1.5 is design v3 Spec ('the first coral pounce on the shaker wakes it in colour with a 1.5 s gag, and it tosses Bobbin the gun'); the gun itself is granted at the pounce as before (owner decision, a delay would move the recorded route), and the gag only draws: the shaker hops shakerHopKL over shakerHopS, the web tears over webTearS, the sprite goes from warm taupe to colour, and a Pepper Mill sprite arcs to Bobbin over shakerGagS. pickupFlashS 0.1 is design v3 'Gun pickup: 100 ms' (drawn as a flash of pickupFlashAlpha, off with Reduce flashing, no sim freeze) with a glow that fades over pickupGlowS. coralDashKL and coralGapKL are the stitched-dash pattern (design v3 Readability: 'Coral means pounce or weak spot and always carries a stitched-dash pattern'). seesawLateS 0.1 is Rule 6 ('fixed things ring, wobble or slosh 0.1 s late'): the spoon's drawn tilt starts seesawLateS after the snap, eases over seesawTweenS and then wobbles seesawWobbles times over seesawWobbleS, damped, by seesawWobbleFrac of the travel; seesawRockRad is the rock about its middle. The snap itself (the collision) is instant. drawerEndX is where the cutlery-drawer dressing ends and windowFullX where the window backdrop is fully back. PLAYTEST numbers except shakerGagS, pickupFlashS and seesawLateS."
+   "note": "Render only (the Introduce and Develop render pass, then the enemy art and hints pass): nothing here is read by the sim, so the route and every hit box are unchanged. Enemy art pass: startleS 0.3 is the '!' tell and startleHopKL the small hop of the sprite when a napping Dust Bunny wakes (the real hop and the hit timing are unchanged); startleMarkKL is how far above the sprite the '!' stands; bunnyArtScale and mothArtScale are the sprite height as a multiple of the hit box (the fur and wings spill past it); puffS is how long bunny_puff shows on the pop (times puffScale), then a pepper kill draws burstPepperN dust puffs spread burstPepperKL over burstPepperS (the sneeze) and any other kill draws burstFlickN small puffs over burstFlickS (the plain poof); zzzPeriodS is the rise of the nap's Zs. The chalk hint (ui.hintS, keyboard and controller only, once per run) shows when the pair is within hintFlickKL of the nap bunny, hintCubeKL of the first cube or hintPounceKL of the first sugar bowl; sfxNearKL is how near the pair must be for the pour drip to sound. shakerGagS 1.5 is design v3 Spec ('the first coral pounce on the shaker wakes it in colour with a 1.5 s gag, and it tosses Bobbin the gun'); the gun is granted when the gag ends, shakerGagS in sim steps (E.gunLater), the same moment the toss lands, and Bobbin's paws are empty until then: the shaker hops shakerHopKL over shakerHopS, the web tears over webTearS, the sprite goes from warm taupe to colour, and the Pepper Mill (drawn procedurally, an inked hourglass mill millLenKL long, as long as Bobbin, turning millSpinTurns times over the toss) arcs to Bobbin over shakerGagS. pickupFlashS 0.1 is design v3 'Gun pickup: 100 ms' (drawn as a flash of pickupFlashAlpha, off with Reduce flashing, 100 ms hit-stop at the landing) with a glow that fades over pickupGlowS. coralDashKL and coralGapKL are the stitched-dash pattern (design v3 Readability: 'Coral means pounce or weak spot and always carries a stitched-dash pattern'). seesawLateS 0.1 is Rule 6 ('fixed things ring, wobble or slosh 0.1 s late'): the spoon's drawn tilt starts seesawLateS after the snap, eases over seesawTweenS and then wobbles seesawWobbles times over seesawWobbleS, damped, by seesawWobbleFrac of the travel; seesawRockRad is the rock about its middle. The snap itself (the collision) is instant. drawerEndX is where the cutlery-drawer dressing ends and windowFullX where the window backdrop is fully back. PLAYTEST numbers except shakerGagS, pickupFlashS and seesawLateS. millLenKL and millSpinTurns are PLAYTEST render only (the mill is not a sim object)."
   },
   "finale": {
    "lid": {
@@ -512,6 +621,67 @@ window.BB_TUNING = Object.freeze({
    }
   }
  },
+ "render": {
+  "dresser": {
+   "note": "PLAYTEST, not v3 (design v3 says 'the whole dresser' and nothing about its look). Draw-only: the scale moment's pulled-back silhouettes of the dresser's uprights, top cornice and a shelf rail (drawDresserEdges in game.js). Geometry is unchanged; these set the colours and bands so they read against the night window. woodRGB is the warm fill, litRGB the top-lit edge, shadowRGB the inner shadow band, plumRGB the painted edge (a deep plum, not the touchable ink). fillAlpha, edgeAlpha, litAlpha and shadowAlpha scale those. outlinePx is the edge band as a fraction of view.sc (times the pull-back zoom), with a floor of minPx and a cap of a quarter of an upright's width. railFactor softens the shelf rail against the uprights. Static: no pulse, so Reduce flashing and Reduce shake change nothing here.",
+   "woodRGB": [
+    176,
+    112,
+    78
+   ],
+   "litRGB": [
+    222,
+    160,
+    112
+   ],
+   "shadowRGB": [
+    40,
+    20,
+    30
+   ],
+   "plumRGB": [
+    58,
+    31,
+    42
+   ],
+   "fillAlpha": 0.85,
+   "edgeAlpha": 0.9,
+   "litAlpha": 0.9,
+   "shadowAlpha": 0.35,
+   "outlinePx": 0.05,
+   "minPx": 2,
+   "railFactor": 0.6
+  },
+  "anim": {
+   "note": "PLAYTEST, not v3 (design v3 names 'squash-and-pops' and idle arcs but gives no numbers). Draw-only life on the one pair sprite: every figure here moves the picture about the feet (P.x, P.y), never the body, hit box, camera or timing, and none of it is read by the sim. squashLand is the touchdown squash (y squashLandY, x squashLandX, easing back to 1 over squashLandS); stretchTake is the takeoff stretch for stretchTakeS; airStretchY is the extra height at full rise speed (and the width gives back as much). breath is a slow y scale of breathAmp over breathPeriodS while the pair stands. A blink is blinkLenS long, every blinkMinS to blinkMaxS (a seeded counter, not random; Button and Bobbin use different seeds). leanRunDeg and leanWalkDeg tip the pair forward by speed. tailSwayRad and tailPeriodS swing Bobbin's coral scarf tail; scarfLag is the extra tail length at a full run (a fraction of scarfLenKL; it also lies flatter the faster he goes). turnS is the facing flip, squashed through x to turnMinX on the way. swapChipS is how long the leader chip floats after a Swap. bobbinLead* place the Bobbin-leading composition when moving on the ground (bobbin_leap in front, button_glide trailing, until a real Bobbin-leading run cycle exists): the two offsets from P.x, the hop and the two sprite heights, all draw sizes in KL. Kept small so Bobbin's nose stays within about 0.3 KL of the hit box. Reduce shake turns squash, stretch, breath, lean, sway and the flip squash off (they become exactly 1 or 0); Reduce flashing turns the blink off.",
+   "squashLandY": 0.82,
+   "squashLandX": 1.14,
+   "squashLandS": 0.2,
+   "stretchTakeY": 1.1,
+   "stretchTakeX": 0.92,
+   "stretchTakeS": 0.12,
+   "airStretchY": 0.06,
+   "breathAmp": 0.015,
+   "breathPeriodS": 2.4,
+   "blinkMinS": 3,
+   "blinkMaxS": 5,
+   "blinkLenS": 0.12,
+   "leanRunDeg": 4,
+   "leanWalkDeg": 2,
+   "tailSwayRad": 0.25,
+   "tailPeriodS": 1.1,
+   "scarfLenKL": 0.2,
+   "scarfLag": 0.35,
+   "turnS": 0.08,
+   "turnMinX": 0.15,
+   "swapChipS": 0.6,
+   "bobbinLeadFrontKL": 0.15,
+   "bobbinLeadBackKL": 0.8,
+   "bobbinLeadHopKL": 0.1,
+   "bobbinLeadBobbinHKL": 0.95,
+   "bobbinLeadButtonHKL": 0.75
+  }
+ },
  "combat": {
   "_note": "Design v3 'Arsenal' and 'Level 1 Shelf Life'. Distances and speeds in pt (1920x1080 frame), converted to KL once in game.js (KL per pt = body.heightKL / v3.size.pairHeightPt). Enemy hit points are NOT in design v3 (only Old Sack 750): dustBunny and moth hp are playtest guesses sized so the flick kills a bunny in 0.4 s and a Pepper Mill volley in 1 shot at close range.",
   "flick": {
@@ -520,7 +690,6 @@ window.BB_TUNING = Object.freeze({
    "speedPtS": 1600,
    "lifeS": 1.4,
    "radiusPt": 16,
-   "upDeg": 55,
    "ex": {
     "buttons": 5,
     "damage": 10,
@@ -547,7 +716,9 @@ window.BB_TUNING = Object.freeze({
     "widthPt": 300,
     "heightPt": 300,
     "stallS": 1.0,
-    "lifeS": 0.6
+    "lifeS": 0.6,
+    "knocksMoths": true,
+    "knocksMothsNote": "PLAYTEST: true means a cloud knocks a moth in its swoop out of the arc (combat.enemy.moth.knock) instead of doing cloud damage to it; false keeps the old kill."
    },
    "arrivesAfterS": 1.0,
    "bunniesAfterS": 20,
@@ -578,13 +749,24 @@ window.BB_TUNING = Object.freeze({
     "hitHPt": 130,
     "ampPt": 230,
     "periodS": 2.2,
-    "cogs": 1
+    "cogs": 1,
+    "knock": {
+     "stunS": 1.5,
+     "fallKLps2": 9,
+     "driftFrac": 0.25,
+     "recoverS": 0.8,
+     "recoverToKL": 3.4,
+     "starsKL": 0.35,
+     "note": "PLAYTEST (design v3 Pepper Mill: 'Moth Ushers sneeze out of their arc'; it gives no numbers). A Sneeze Cloud that overlaps a moth in its swoop knocks it out of the arc instead of killing it: it falls at fallKLps2 (gravity in KL/s2, about 0.9 s from 3.4 KL) onto the ground under it, drifting on in its flight direction at driftFrac of its swoop speed, lies stunned for stunS (a free shot, and a kill pays its cog as usual), then rises for recoverS back to recoverToKL and flies off (state gone; a lock room sends it round again). While knocked, stunned or rising it never hurts the pair (touch only counts in the swoop) and a second cloud does not stall it. The knock takes no cloud damage: the moth keeps its hit points. starsKL is how far above the box the stars of the stun are drawn (render only)."
+    }
    }
   },
   "sack": {
    "hp": 750,
    "turnFrac": 0.5,
    "weakMult": 1.25,
+   "flickMult": 0.7143,
+   "flickMultNote": "design v3 Arsenal rule 9: 'Effective boss damage a second stays between 18.5 and 24 for every gun, against 20 for the flick' and the mid-boss floor of 34 s clean. The flick is 4 x 7 = 28 a second raw, so Old Sack takes it at 20 / 28 = 0.7143 (20 a second effective, 750 hp in 37.5 s of pure fire; the bot measures 37.2 s from wake to kill planted at x 522.9 without clouds, 42.7 s from x 519 with them; it was 27 to 31 s). Applies to the flick on him only (gunMult.flick on his entity); the Pepper Mill (25 a second), EX, Headbutt and Purr damage keep their numbers, so the Mill route stays the faster one. hp stays 750 (design v3).",
    "cloudEveryS": 2.6,
    "cloudDropPtS": 260,
    "cloudHangKL": 1.5,
@@ -611,7 +793,7 @@ window.BB_TUNING = Object.freeze({
     "note": "The flour dune of the turn (design v3 L1: 'a flour dune rises as sinking floor'). PLAYTEST: it rises over riseS once Old Sack turns, over the stretch of the arena where the Pepper Mill is in point-blank range of him (x 519 to 525; the mill's pellets die 3.24 KL out). Standing on it is the sugar surface: the pair runs at level1.raft.speedMult (0.6x) with the feet level1.raft.sinkPt (40 pt) lower, and the jump is untouched; on top of that the old sink timer stays: sinkS on it costs a bell and restarts the timer, draining at twice the rate off it (owner decision: no real sinking, only the timer)."
    },
    "slump": {
-    "fromX": 240,
+    "fromX": 226,
     "fadeInKL": 6,
     "fadeOutFromX": 440,
     "fadeOutToX": 500,
