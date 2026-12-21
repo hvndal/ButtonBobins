@@ -147,3 +147,8 @@
 - Shots take an absolute angle from the stick or keys (8 sectors, `aim` in tuning; forward-up stays 55 PLAYTEST so routes 1 to 3 replay shot for shot). Down aims only in the air, light push (a full Down is the pounce).
 - Aim-lock: key V, pad LT, bit 1024 in input logs; keeps the facing while the stick moves the pair. Touch has no new disc: the plant band is the lock and auto-aims at the nearest enemy in a 35 degree cone; the Auto-aim option now covers shots.
 - Tests 160 to 164 new; full suite green. Herman to confirm: 55 or 45 degrees (45 means re-recording routes 1 and 2), V as the key, the lock keeping the facing versus the design's LT plant, Auto-aim default for an Assist preset.
+
+## 2026-12-21 · F-hitstop: the global hit-stop table
+- One `freeze()` for kill 66, heavy hit 50, Headbutt hit 50, hurt 100, phase break 125 and pickup 100 ms (`hitstop` in tuning.json); the simulation pauses, the input log and replay do not move, so routes stay valid (route 2 clears at step 21807, was 21814, nothing re-recorded).
+- Budget 150 ms between and per second, phase breaks exempt; a Salvo freezes once; a press inside a freeze is kept; the victim tremble and hit flash honour Reduce shake and Reduce flashing (Levels 2 and 3 flashes now do too).
+- Tests 165 to 169 new, 35, 39, 135 changed; full suite green. Herman to confirm: the heavy-gun list, drop-not-shorten when over budget, the pounce hold staying player-only.

@@ -10,6 +10,26 @@
     "pitRestartKL": -6.0,
     "maxFrameS": 0.1
   },
+  "hitstop": {
+    "ms": {
+      "lightHit": 0,
+      "kill": 66,
+      "heavyHit": 50,
+      "hurt": 100,
+      "bossPhase": 125,
+      "headbutt": 50,
+      "pickup": 100,
+      "pounce": 50
+    },
+    "budget": {
+      "minGapMs": 150,
+      "perSecondMs": 150,
+      "exempt": ["bossPhase"]
+    },
+    "heavyWhy": ["crossbow", "splinter", "ex", "cube", "purr-dash"],
+    "victimShakePt": 6,
+    "note": "Global hit-stop table (design v3 Feel: 'Flick and rapid fire: none. Heavy gun shot, carried throw, EX, Headbutt Dash hit: 50 ms. Enemy kill: 66 ms. Gun pickup: 100 ms. Pair hurt: 100 ms. Phase break: 125 ms. At most one freeze per 150 ms and 150 ms per second (phase breaks excepted); a Salvo hitting five enemies freezes once'). ms is the freeze in milliseconds; the engine turns each row into whole fixed steps once, round(ms / 1000 * physics.fixedHz), and every freeze goes through one function. A freeze pauses the simulation (the step counter, the clock, the recorded input and every timer counted in steps), not the picture or the sound. budget: a freeze is refused when the last one began less than minGapMs of sim time ago, or when the freezes of the last second would add up to more than perSecondMs; the kinds in exempt (phase breaks) are never refused and do not count; several freezes asked for on the same step become one, the longest (a Salvo hitting five enemies freezes once). PLAYTEST: the budget rule (a refused freeze is dropped, not shortened), the sim-time clock for the window, and heavyWhy (which damage sources are 'heavy': the crossbow bolt and Splinter Bolt, an EX, a carried throw and the Purr Dash; the flick and the Pepper Mill pellets are light, so none). The pounce row is the player-only hold on impact (the world keeps moving), PLAYTEST: it is not a global freeze, so the recorded routes keep their step numbers. victimShakePt 6 is design v3 ('Victim shake: 6 px decaying to 0; sideways on the ground, vertical in the air'): render only, off under Reduce shake. Reduce shake and Reduce flashing never shorten a freeze."
+  },
   "body": {
     "heightKL": 1.35,
     "widthKL": 0.8,
@@ -80,7 +100,6 @@
     "coneMinDropKL": 0.3,
     "hangFrames": 3,
     "dropKLs": 25.0,
-    "hitstopFrames": 3,
     "bounceKL": 2.5,
     "bounceHeldKL": 3.5,
     "note": "The pounce only counts inside a cone of maxAngleDeg (30) measured from straight down, from where Down was pressed to where the feet land (BROWSER-TO-SWIFT rule 7; design v3 is silent on the number, so Herman confirms it). Outside it the bounce still happens but the surface does not react and no pip or refill comes. A drop under coneMinDropKL (0.3, PLAYTEST) is not judged, so a tiny hop never fails."
@@ -92,7 +111,6 @@
     "carryLimit": 1,
     "lobAngleDeg": 45,
     "carryGapKL": 0.1,
-    "hitstopFrames": 3,
     "rescoopLockS": 0.5,
     "setDownAheadKL": 0.9,
     "setDownMinCarryS": 0.25,
@@ -107,7 +125,6 @@
     "reachKL": 0.6,
     "holdHeightInAir": true,
     "perAirtime": 1,
-    "hitstopFrames": 3,
     "smearFrames": 2,
     "shoveKLs": 9.0,
     "shoveFrames": 18,
@@ -506,7 +523,7 @@
       "hintCubeKL": 5,
       "hintPounceKL": 8,
       "sfxNearKL": 12,
-      "note": "Render only (the Introduce and Develop render pass, then the enemy art and hints pass): nothing here is read by the sim, so the route and every hit box are unchanged. Enemy art pass: startleS 0.3 is the '!' tell and startleHopKL the small hop of the sprite when a napping Dust Bunny wakes (the real hop and the hit timing are unchanged); startleMarkKL is how far above the sprite the '!' stands; bunnyArtScale and mothArtScale are the sprite height as a multiple of the hit box (the fur and wings spill past it); puffS is how long bunny_puff shows on the pop (times puffScale), then a pepper kill draws burstPepperN dust puffs spread burstPepperKL over burstPepperS (the sneeze) and any other kill draws burstFlickN small puffs over burstFlickS (the plain poof); zzzPeriodS is the rise of the nap's Zs. The chalk hint (ui.hintS, keyboard and controller only, once per run) shows when the pair is within hintFlickKL of the nap bunny, hintCubeKL of the first cube or hintPounceKL of the first sugar bowl; sfxNearKL is how near the pair must be for the pour drip to sound. shakerGagS 1.5 is design v3 Spec ('the first coral pounce on the shaker wakes it in colour with a 1.5 s gag, and it tosses Bobbin the gun'); the gun is granted when the gag ends, shakerGagS in sim steps (E.gunLater), the same moment the toss lands, and Bobbin's paws are empty until then: the shaker hops shakerHopKL over shakerHopS, the web tears over webTearS, the sprite goes from warm taupe to colour, and the Pepper Mill (drawn procedurally, an inked hourglass mill millLenKL long, as long as Bobbin, turning millSpinTurns times over the toss) arcs to Bobbin over shakerGagS. pickupFlashS 0.1 is design v3 'Gun pickup: 100 ms' (drawn as a flash of pickupFlashAlpha, off with Reduce flashing, no sim freeze) with a glow that fades over pickupGlowS. coralDashKL and coralGapKL are the stitched-dash pattern (design v3 Readability: 'Coral means pounce or weak spot and always carries a stitched-dash pattern'). seesawLateS 0.1 is Rule 6 ('fixed things ring, wobble or slosh 0.1 s late'): the spoon's drawn tilt starts seesawLateS after the snap, eases over seesawTweenS and then wobbles seesawWobbles times over seesawWobbleS, damped, by seesawWobbleFrac of the travel; seesawRockRad is the rock about its middle. The snap itself (the collision) is instant. drawerEndX is where the cutlery-drawer dressing ends and windowFullX where the window backdrop is fully back. PLAYTEST numbers except shakerGagS, pickupFlashS and seesawLateS. millLenKL and millSpinTurns are PLAYTEST render only (the mill is not a sim object)."
+      "note": "Render only (the Introduce and Develop render pass, then the enemy art and hints pass): nothing here is read by the sim, so the route and every hit box are unchanged. Enemy art pass: startleS 0.3 is the '!' tell and startleHopKL the small hop of the sprite when a napping Dust Bunny wakes (the real hop and the hit timing are unchanged); startleMarkKL is how far above the sprite the '!' stands; bunnyArtScale and mothArtScale are the sprite height as a multiple of the hit box (the fur and wings spill past it); puffS is how long bunny_puff shows on the pop (times puffScale), then a pepper kill draws burstPepperN dust puffs spread burstPepperKL over burstPepperS (the sneeze) and any other kill draws burstFlickN small puffs over burstFlickS (the plain poof); zzzPeriodS is the rise of the nap's Zs. The chalk hint (ui.hintS, keyboard and controller only, once per run) shows when the pair is within hintFlickKL of the nap bunny, hintCubeKL of the first cube or hintPounceKL of the first sugar bowl; sfxNearKL is how near the pair must be for the pour drip to sound. shakerGagS 1.5 is design v3 Spec ('the first coral pounce on the shaker wakes it in colour with a 1.5 s gag, and it tosses Bobbin the gun'); the gun is granted when the gag ends, shakerGagS in sim steps (E.gunLater), the same moment the toss lands, and Bobbin's paws are empty until then: the shaker hops shakerHopKL over shakerHopS, the web tears over webTearS, the sprite goes from warm taupe to colour, and the Pepper Mill (drawn procedurally, an inked hourglass mill millLenKL long, as long as Bobbin, turning millSpinTurns times over the toss) arcs to Bobbin over shakerGagS. pickupFlashS 0.1 is design v3 'Gun pickup: 100 ms' (drawn as a flash of pickupFlashAlpha, off with Reduce flashing, 100 ms hit-stop at the landing) with a glow that fades over pickupGlowS. coralDashKL and coralGapKL are the stitched-dash pattern (design v3 Readability: 'Coral means pounce or weak spot and always carries a stitched-dash pattern'). seesawLateS 0.1 is Rule 6 ('fixed things ring, wobble or slosh 0.1 s late'): the spoon's drawn tilt starts seesawLateS after the snap, eases over seesawTweenS and then wobbles seesawWobbles times over seesawWobbleS, damped, by seesawWobbleFrac of the travel; seesawRockRad is the rock about its middle. The snap itself (the collision) is instant. drawerEndX is where the cutlery-drawer dressing ends and windowFullX where the window backdrop is fully back. PLAYTEST numbers except shakerGagS, pickupFlashS and seesawLateS. millLenKL and millSpinTurns are PLAYTEST render only (the mill is not a sim object)."
     },
     "finale": {
       "lid": {

@@ -77,7 +77,6 @@
   var POUNCE_MIN_DROP = TU.pounce.coneMinDropKL;
   var POUNCE_HANG = rf(TU.pounce.hangFrames);
   var POUNCE_DROP = TU.pounce.dropKLs;
-  var POUNCE_STOP = rf(TU.pounce.hitstopFrames);
   var BOUNCE = TU.pounce.bounceKL;
   var BOUNCE_HELD = TU.pounce.bounceHeldKL;
   var THROW_V = TU.throw.forwardKLs;
@@ -100,7 +99,6 @@
   var HB_BONK_REC = Math.max(1, Math.round(HB.bonkRecoverS * FPS));
   var HB_REACH = HB.reachKL;
   var HB_PER_AIR = HB.perAirtime;   // Headbutts per airtime, like Flutter's perAirtime
-  var HB_STOP = rf(HB.hitstopFrames);
   var HB_SMEAR = rf(HB.smearFrames);
   var HB_SHOVE_V = HB.shoveKLs;
   var HB_SHOVE_F = rf(HB.shoveFrames);
@@ -108,6 +106,13 @@
   var HB_KICK = HB.kickKL;
   var HB_KICK_F = rf(HB.kickFrames);
   var HB_CRUMB_F = rf(HB.crumbFrames);
+  // Hit-stop (design v3 Feel, tuning.json hitstop): the table in milliseconds, turned once into whole fixed steps. Everything that
+  // freezes the game goes through freeze() below; the budget caps how often (minGapMs apart, perSecondMs in any second).
+  var HS = TU.hitstop, HS_STEPS = {};
+  for (var hsk in HS.ms) HS_STEPS[hsk] = Math.round(HS.ms[hsk] / 1000 * FPS);
+  var HS_GAP = Math.round(HS.budget.minGapMs / 1000 * FPS), HS_CAP = Math.round(HS.budget.perSecondMs / 1000 * FPS);
+  var HS_SHAKE = HS.victimShakePt;   // pt, render only
+  var POUNCE_STOP = HS_STEPS.pounce;   // the pounce's impact hold: the pair only (the world keeps moving), not a global freeze (PLAYTEST, see tuning.json hitstop.note)
   // The least number of steps from one Headbutt start to the next: the cooldown, never shorter than the dash plus its follow.
   var HB_GAP = Math.max(Math.round(HB.cooldownS * FPS), HB_ACTIVE + HB_REC);
   var PU_STEPS = PU.pips;
@@ -567,8 +572,8 @@
       wallSide: 0, wallTouchF: -999, lockUntil: 0, swapCool: 0, cutDone: false,
       leader: 'button', fluttersLeft: FL_PER_AIRTIME, hbAirLeft: HB_PER_AIR, flut: 0, hoverLeft: 0, pounce: 0, pounceF: 0,
       rider: 'together', dazedUntil: 0, rideEnt: -1, graceUntil: 0, dodgeUntil: 0, planted: false, duck: false, carry: -1, carryAt: 0, carryDownRel: false,
-      // Headbutt: ph 0 none, 1 lunge, 2 hit-stop, 3 recover. See hbTick.
-      hb: { ph: 0, left: 0, rec: 0, stop: 0, stopNext: 0, age: 0, hits: 0, serial: 0, hold: false, speed: HB_SPEED, dir: 1 },
+      // Headbutt: ph 0 none, 1 lunge, 3 recover (2 was the hit-stop, now the global freeze). See hbTick.
+      hb: { ph: 0, left: 0, rec: 0, age: 0, hits: 0, serial: 0, hold: false, speed: HB_SPEED, dir: 1 },
       refuseF: 0, swapAt: -999, swapFrom: 'button', swapHold: 0,
       // First step a new Headbutt may start (HB_GAP after the last start), in S.frame steps.
       hbNext: 0,
@@ -616,7 +621,7 @@
     S.hissed = false;   // the Hush hiss may sound again after a restart
     // Purr: the banked steps come back as they were at the night-light; a chain in progress and a dash end.
     S.purr.banked = cp.purr; S.purr.chain = 0; S.purr.dashLeft = 0;
-    S.kickUntil = 0; S.fx = [];
+    S.kickUntil = 0; S.fx = []; clearFreeze();   // a restart during a freeze starts clean
     S.shots = []; S.clouds = []; S.gun = null; S.fireAt = 0; S.pickF = -1e9;   // pickF: render only, the pickup moment's frame
     if (cp.gun) giveGun(cp.gun.id);   // a refill sleeper at every night-light: a retry never costs the gun
     // A gun still on its way when the light was lit (E.gunLater) keeps the steps it had left, so it lands once at the same moment; the
@@ -668,7 +673,7 @@
       slick: 1, slow: 1, sink: 0, lastHit: { x: 0, y: 0 }, card: null, cardQueue: [], exitShown: false, scaleDone: false, millEver: false, wake: null, refilled: {}, expose: {}, pocket: 'flick', lockBlend: 0, pickF: -1e9,
       beatIdx: 0, apexFloat: (opts && opts.apexFloat !== undefined) ? !!opts.apexFloat : TU.jump.apexFloat.enabled,
       cleared: false, hissed: false, beatS: beatSeconds(levelId), music: runMusic(levelId, L),
-      purr: { banked: 0, chain: 0, dmg: 0, dashLeft: 0, serial: 0 }, shots: [], clouds: [], gun: null, fireAt: 0, lastThrowP: -999, bells: 0, hbSerial: 0, kickUntil: 0, fx: [], hints: {}, hintKey: null, hintUntil: 0,
+      purr: { banked: 0, chain: 0, dmg: 0, dashLeft: 0, serial: 0 }, shots: [], clouds: [], gun: null, fireAt: 0, lastThrowP: -999, bells: 0, hbSerial: 0, freeze: 0, freezeKind: '', freezeTotal: 0, fzTicks: 0, fz: false, fzAsk: null, fzLast: -1e9, fzLog: [], fzEdge: 0, fzPrev: 0, fzCount: 0, victim: null, kickUntil: 0, fx: [], hints: {}, hintKey: null, hintUntil: 0,
       // Which of the moves this level has (level file `moves`, each defaults to on). Level 1 teaches Swap and Flutter only.
       moves: { headbutt: !(L.moves && L.moves.headbutt === false), purr: !(L.moves && L.moves.purr === false) }
     };
@@ -882,6 +887,8 @@
     onPurrDash: function (fn) { if (typeof fn === 'function') PURR_LISTEN.push(fn); },
     purr: function () { return purrInfo(); },
     damage: damage, dealt: dealt, giveGun: giveGun, refillGun: refillGun,
+    // Ask for a hit-stop (a row of tuning.json hitstop.ms, e.g. 'bossPhase'); victim is the entity that trembles, or none.
+    freeze: freeze,
     gun: function () { return S.gun; },
     stalled: function (e) { return (e.stallUntil || 0) > S.frame; },
     solidAt: solidAt,
@@ -1051,6 +1058,45 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   function enemyHit(e, x0, x1, y0, y1) {
     return e.hp > 0 && !e.dead && !e.hidden && e.x0 !== undefined && x1 > e.x0 && x0 < e.x1 && y1 > e.y0 && y0 < e.y1;
   }
+  // ---------- hit-stop ----------
+  // freeze(kind, victim) asks for the freeze of one row of the table (tuning.json hitstop.ms). The asks of one step are merged (the
+  // longest wins, so a Salvo hitting five enemies freezes once) and committed when the step ends, where the budget is applied:
+  // a freeze is refused when the last one began under minGapMs of sim time ago, or when the freezes of the last second would add
+  // up to more than perSecondMs; the exempt kinds (phase breaks) are never refused and are not counted. A freeze pauses the sim:
+  // the ticks it lasts do not run a step, so S.frame, S.simT, every timer counted in steps, the recorded input and a replay's
+  // input feed all stand still, and the next step is the very one it would have been. victim (an entity, or 'pair') only
+  // trembles in the picture. Returns the steps asked for (0: no such row, or a zero row).
+  function freeze(kind, victim) {
+    if (!S) return 0;
+    var n = HS_STEPS[kind] || 0;
+    if (n <= 0) return 0;
+    if (!S.fzAsk || n > S.fzAsk.n) S.fzAsk = { kind: kind, n: n, victim: victim || null };
+    return n;
+  }
+  function commitFreeze() {
+    var a = S.fzAsk;
+    if (!a) return;
+    S.fzAsk = null;
+    if (S.screen !== 'play' || S.card) return;   // a card took the step: nothing queues behind it
+    if (HS.budget.exempt.indexOf(a.kind) < 0) {
+      if (S.frame - S.fzLast < HS_GAP) return;
+      var sum = 0;
+      for (var i = S.fzLog.length - 1; i >= 0; i--) {
+        if (S.frame - S.fzLog[i].f >= FPS) { S.fzLog.splice(0, i + 1); break; }
+        sum += S.fzLog[i].n;
+      }
+      if (sum + a.n > HS_CAP) return;
+      S.fzLast = S.frame; S.fzLog.push({ f: S.frame, n: a.n });
+    }
+    S.freeze = a.n; S.freezeTotal = a.n; S.freezeKind = a.kind; S.victim = a.victim; S.fzCount++;
+    S.fzPrev = dev.kb | dev.touch | dev.gp | script.mask;   // only a button that goes down inside the freeze is a new press after it
+    S.fzEdge = 0;
+    ev('freeze', { kind: a.kind, steps: a.n });
+  }
+  function clearFreeze() {
+    S.freeze = 0; S.fzAsk = null; S.victim = null; S.fzEdge = 0;   // freezeKind and freezeTotal stay as the last freeze's, for the state hook
+  }
+
   // Damage to anything with hp. opt.noPips keeps EX and dash damage from refilling the meter it was paid from.
   function damage(e, n, why, opt) {
     if (!(e.hp > 0) || e.dead) return 0;
@@ -1063,6 +1109,9 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     ev('damage', { id: e.id, n: round3(real), raw: round3(n), hp: round3(Math.max(0, e.hp)), why: why });
     if (!(opt && opt.noPips)) dealt(real);
     var def = K[e.k];
+    // Hit-stop: a kill freezes for the kill row, a Headbutt Dash hit for the headbutt row, any other heavy source for heavyHit, and the
+    // light ones (the flick, the Pepper Mill) for lightHit, which is none. One freeze per step: the longest ask wins (see freeze()).
+    freeze(e.hp <= 0 ? 'kill' : (why === 'headbutt' ? 'headbutt' : (HS.heavyWhy.indexOf(why) >= 0 ? 'heavyHit' : 'lightHit')), e);
     if (e.hp <= 0) {
       e.hp = 0; e.dead = true;
       ev('kill', { id: e.id, kind: e.k });
@@ -1116,7 +1165,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   }
   // Body attacks: the Headbutt Dash lunge and the Purr Dash hurt what they touch, once per attack.
   function bodyAttackTick() {
-    var dashing = S.purr.dashLeft > 0, lunge = P.hb.ph === 1 || P.hb.ph === 2;
+    var dashing = S.purr.dashLeft > 0, lunge = P.hb.ph === 1;
     if (!dashing && !lunge) return;
     var serial = dashing ? 'd' + S.purr.serial : 'h' + P.hb.serial;
     var x0 = P.x - BODY_W * 0.5, x1 = P.x + BODY_W * 0.5 + (lunge ? P.facing * ptl(40) : 0);
@@ -1189,7 +1238,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     P.graceUntil = S.frame + HIT_GRACE;
     S.bells--;
     ev('hit', { why: why || '', bells: S.bells, action: S.bells > 0 ? 'bell' : 'restart' });
-    if (S.bells > 0) { playSfx('rider-hit'); return; }
+    if (S.bells > 0) { playSfx('rider-hit'); freeze('hurt', 'pair'); return; }
     restoreCheckpoint('hit');
   }
 
@@ -1218,24 +1267,24 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   }
 
   // ---------- Headbutt (Button leading only) ----------
-  // Phases (P.hb.ph): 1 lunge, 2 hit-stop, 3 recover, 0 none. It launches on its first frame with no wind-up
+  // Phases (P.hb.ph): 1 lunge, 3 recover, 0 none (a hit-stop is a global freeze, see freeze()). It launches on its first frame with no wind-up
   // (audit "Takeoff response"). The lunge runs HB_ACTIVE moving steps at HB_SPEED, so its distance is
-  // HB_SPEED * HB_ACTIVE * DT. A smash adds HB_STOP frozen steps (the player stands still, the lunge frames do not
-  // count down); the recover is HB_REC steps, during which no new Headbutt can start. All of it is counted in fixed
-  // steps, so the game-speed and extra-hit assists leave every number as it is.
+  // HB_SPEED * HB_ACTIVE * DT. A smash freezes the whole game for the headbutt row of the hit-stop table (no step runs, so
+  // the lunge frames do not count down); the recover is HB_REC steps, during which no new Headbutt can start. All of it is
+  // counted in fixed steps, so the game-speed and extra-hit assists leave every number as it is.
   function hbNotify(type, ent) {
     for (var i = 0; i < HB_LISTEN.length; i++) HB_LISTEN[i]({ type: type, ent: ent || null, x: P.x, air: !P.grounded }, E);
   }
 
   function cancelHeadbutt() {
     var h = P.hb;
-    h.ph = 0; h.left = 0; h.rec = 0; h.stop = 0; h.stopNext = 0; h.hold = false;
+    h.ph = 0; h.left = 0; h.rec = 0; h.hold = false;
   }
 
   function startHeadbutt() {
     var h = P.hb;
     S.hbSerial++;
-    h.ph = 1; h.left = HB_ACTIVE; h.rec = 0; h.stop = 0; h.stopNext = 0; h.age = 0; h.hits = 0; h.serial = S.hbSerial;
+    h.ph = 1; h.left = HB_ACTIVE; h.rec = 0; h.age = 0; h.hits = 0; h.serial = S.hbSerial;
     h.hold = !P.grounded && !!HB.holdHeightInAir;
     // The next Headbutt may start HB_GAP steps from this one. Nothing that ends this Headbutt early (a Swap, a pounce,
     // a wall-kick, a bonk) gives the time back.
@@ -1284,24 +1333,14 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     else if (S.moves.headbutt) refuseHeadbutt();
   }
 
-  // Start of a step: moves the Headbutt through its phases. True when this is a hit-stop step (the player stands still).
-  function hbTick(jumpP) {
+  // Start of a step: moves the Headbutt through its phases.
+  function hbTick() {
     var h = P.hb;
-    if (h.ph === 0) return false;
+    if (h.ph === 0) return;
     h.age++;
-    if (h.stopNext > 0) { h.ph = 2; h.stop = h.stopNext; h.stopNext = 0; }
-    if (h.ph === 2) {
-      if (h.stop > 0) {
-        h.stop--;
-        if (jumpP) P.bufferUntil = S.frame + BUFFER();   // a jump pressed in the freeze still counts
-        return true;
-      }
-      h.ph = 1;
-    }
     // The dash is over: the follow phase carries followPtS and eases it to run speed over HB_REC steps (moveToward's ease).
     if (h.ph === 1 && h.left <= 0) { h.ph = 3; h.rec = HB_REC; P.vx = h.dir * HB_FOLLOW; P.easeF = HB_REC; }
     if (h.ph === 3) { if (h.rec <= 0) h.ph = 0; else h.rec--; }
-    return false;
   }
 
   // Before this step's move: what is in front of the head breaks (a smashable) or slides away (a shoveable). A
@@ -1326,7 +1365,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     e.smashed = 1; e.hidden = true;
     applyTargetEffects(e);
     h.hits++;
-    h.stopNext = HB_STOP;
+    freeze('headbutt', e);   // the hit-stop row: the crumbs fly and the crust trembles while the game holds
     ev('smash', { id: e.id, kind: e.k, x: round3(cx), air: !P.grounded });
     if (def.onSmash) def.onSmash(e, E);
     playSfx(def.smashSfx || 'scissor-crunch');
@@ -1369,7 +1408,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   // A solid that cannot be smashed stops the lunge: a short stumble (the recover) and no hit-stop.
   function hbBonk(s) {
     var h = P.hb;
-    h.ph = 3; h.rec = Math.max(0, HB_BONK_REC - 1); h.hold = false; h.stopNext = 0;
+    h.ph = 3; h.rec = Math.max(0, HB_BONK_REC - 1); h.hold = false;
     P.vx = 0;
     ev('headbutt-bonk', { id: s.id, kind: s.k, x: round3(P.x) });
     playSfx('pounce-land');
@@ -1381,7 +1420,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
 
   function hbInfo() {
     var h = P.hb;
-    return { phase: ['none', 'lunge', 'hitstop', 'recover'][h.ph], frame: h.ph === 0 ? 0 : h.age, hits: h.hits,
+    return { phase: ['none', 'lunge', 'retired', 'recover'][h.ph], frame: h.ph === 0 ? 0 : h.age, hits: h.hits,
       lungeLeft: h.ph === 0 ? 0 : Math.max(0, h.left), refuseFrames: P.refuseF,
       cooldownFrames: hbCooldown() };
   }
@@ -1575,7 +1614,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     if (specP) special();
 
     // Headbutt phases. A hit-stop step is spent standing still: only a buffered jump is kept.
-    if (hbTick(jumpP)) return;
+    hbTick();
 
     var sx = P.stickX;
     var vt;
@@ -1870,7 +1909,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       script = { mask: 0, axisX: null, axisY: null, dir: -1 };
     }
     // Down is never taken from a button bit: it comes from the stick value (pounce, throw down).
-    var mask = (dev.kb | dev.touch | dev.gp | script.mask | pendingMask) & ~M_DOWN;
+    var mask = (dev.kb | dev.touch | dev.gp | script.mask | pendingMask | S.fzEdge) & ~M_DOWN;   // fzEdge: a button tapped and let go inside a freeze
+    S.fzEdge = 0;
     // Each device is one entry in the max-magnitude merge. Digital Left/Right (and Down) are their own
     // entries, so a stick value given alongside them does not hide them.
     var scriptDigX = ((script.mask & M_RIGHT) ? 1 : 0) - ((script.mask & M_LEFT) ? 1 : 0);
@@ -1948,6 +1988,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   function openCard(spec) {
     if (!S) return;
     var kind = typeof spec === 'string' ? spec : spec.kind;
+    clearFreeze();
     S.card = { kind: kind, f: 0, sel: 0, opts: kind === 'title' ? pocketOptions() : null, who: typeof spec === 'string' ? null : (spec.who || null), pic: typeof spec === 'string' ? null : (spec.pic || null) };
     if (kind === 'scale') view.zoom = scaleZoom(0);
     ev('card', { kind: kind });
@@ -2005,8 +2046,15 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     }
   }
 
+  // One tick of the fixed clock. Most ticks run one step. A tick inside a freeze (S.freeze) is a frozen tick: it runs no step (S.fz is
+  // true after it), polls the pad and keeps the buttons that went down, and the next step carries them as a press.
   function step() {
+    stepTick();
+    if (S && S.fzAsk) commitFreeze();
+  }
+  function stepTick() {
     if (!S || !S.screen) return;
+    S.fz = false;
     if (S.screen === 'pause' || S.screen === 'options') {
       mergeInputs();
       var pp = (IN.mask & M_PAUSE) && !(S.prevMask & M_PAUSE);
@@ -2015,6 +2063,17 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       return;
     }
     if (S.screen !== 'play') { mergeInputs(); S.prevMask = IN.mask; return; }
+
+    if (S.freeze > 0 && !S.card) {
+      S.freeze--; S.fz = true; S.fzTicks++;
+      if (!replay) {
+        pollGamepad();
+        var held = dev.kb | dev.touch | dev.gp | script.mask;
+        S.fzEdge |= held & ~S.fzPrev; S.fzPrev = held;
+      }
+      if (S.freeze === 0) S.victim = null;
+      return;
+    }
 
     mergeInputs();
     var mask = IN.mask;
@@ -2029,6 +2088,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       var wk = S.wake; S.wake = null;
       giveGun(wk.id);
       ev('gun-wake-land', { id: wk.id });
+      freeze('pickup');
       if (S.L.onGunWake) S.L.onGunWake(wk.id, E);
     }
 
@@ -2093,7 +2153,14 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     showScreen();
   }
 
+  // n executed steps: the frozen ticks of a hit-stop in front of a step are run with it and do not count (BB.tick counts raw ticks).
   function advanceSteps(n) {
+    for (var i = 0; i < n; i++) {
+      if (!S || (S.screen !== 'play' && S.screen !== 'pause' && S.screen !== 'options')) break;
+      do { step(); } while (S && S.fz && S.screen === 'play');
+    }
+  }
+  function advanceTicks(n) {
     for (var i = 0; i < n; i++) {
       if (!S || (S.screen !== 'play' && S.screen !== 'pause' && S.screen !== 'options')) break;
       step();
@@ -2174,6 +2241,9 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
         action: P.pounce !== 0 ? 'pounce' : (P.hb.ph !== 0 ? 'headbutt' : (P.flut !== 0 ? 'flutter' : 'none')),
         headbutt: hbInfo()
       },
+      // Hit-stop: left is the frozen ticks still to run, kind and total those of the latest freeze, count the freezes so far and ticks the
+      // frozen ticks so far; frozen is true when the last tick was one. A frozen tick runs no step, so t and every counter stand still.
+      freeze: { left: S.freeze, kind: S.freezeKind, total: S.freezeTotal, count: S.fzCount, ticks: S.fzTicks, frozen: S.fz },
       purr: purrInfo(),
       gun: S.gun ? { id: S.gun.id, ammo: round3(S.gun.ammo), max: S.gun.max, frac: round3(S.gun.ammo / S.gun.max) } : null,
       shots: S.shots.length,
@@ -2419,7 +2489,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     for (var i = EVTS.length - 1; i >= 0 && EVTS[i].t >= S.simT - THROW_POSE_S; i--) {
       if (EVTS[i].type === 'throw') return 'button_throw';
     }
-    if (P.hb.ph === 1 || P.hb.ph === 2) return 'pair_dash';   // the lunge: head first, speed lines (no dedicated Headbutt art yet)
+    if (P.hb.ph === 1) return 'pair_dash';   // the lunge: head first, speed lines (no dedicated Headbutt art yet)
     if (P.pounce) return 'pair_headbutt';
     if (!P.grounded) return 'button_glide';
     if (f - view.landF < LAND_FRAMES) return 'rider_land';
@@ -2651,6 +2721,17 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
 
   function inkW(px) { return px / view.sc; }
 
+  // Victim tremble (design v3 Feel: 'During the freeze the target trembles, not the attacker. 6 px decaying to 0; sideways on the ground,
+  // vertical in the air'). Render only: the offset in KL for what the freeze is about (an entity, or 'pair' when the pair was hurt), or
+  // null. It runs on the freeze's own ticks (S.frame stands still), flips sign every tick and is off under Reduce shake.
+  function victimShake(v) {
+    if (!S || S.freeze <= 0 || S.victim !== v || O.reduceShake) return null;
+    var amp = ptl(HS_SHAKE) * (S.freeze / S.freezeTotal) * (S.freeze % 2 ? 1 : -1);
+    var air = v === 'pair' ? !P.grounded : Math.abs(v.vy || 0) > 0.05;
+    LAY.draws.push('victimShake:' + (air ? 'y' : 'x'));
+    return air ? { x: 0, y: amp } : { x: amp, y: 0 };
+  }
+
   // Puts the world transform on the canvas (the caller saves and restores): KL units, Y up, with the smash kick and the Glass warp.
   function beginWorld() {
     var sc = view.sc;
@@ -2692,8 +2773,10 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       if (e.hidden || e.x0 === undefined) continue;
       if (e.x1 < viewL() - 2 || e.x0 > viewR() + 2) continue;
       var def = K[e.k];
-      if (def && def.draw) { def.draw(g, e, E, view); continue; }
-      drawKindDefault(e);
+      var vs = victimShake(e);
+      if (vs) { g.save(); g.translate(vs.x, vs.y); }
+      if (def && def.draw) def.draw(g, e, E, view); else drawKindDefault(e);
+      if (vs) g.restore();
     }
     if (P.carry >= 0) drawKindDefault(S.ents[P.carry]);
     drawCrumbs();
@@ -2704,7 +2787,10 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     // The sneeze (Level 1): the sim is frozen, the picture carries the pair off to the right in an arc. Render only.
     var snU = sneezeU();
     if (snU > 0) { g.save(); g.translate(snU * TU.combat.sack.sneeze.carryKL, Math.sin(snU * Math.PI) * 1.4 + snU * 1.2); }
+    var pvs = victimShake('pair');
+    if (pvs) { g.save(); g.translate(pvs.x, pvs.y); }
     drawPlayer();
+    if (pvs) g.restore();
     if (snU > 0) g.restore();
     if (wobbled) g.restore();
     drawRefuseMark();
@@ -3979,6 +4065,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     events: EVTS,
     start: function (levelId, opts) { return start(levelId, opts); },
     advance: function (n) { advanceSteps(n | 0); return stateObj(); },
+    // Raw ticks of the fixed clock, frozen ones (hit-stop) included: advance(n) runs n steps, tick(n) runs n ticks.
+    tick: function (n) { advanceTicks(n | 0); return stateObj(); },
     tickSeconds: function (s) {
       if (!S) return stateObj();
       acc += s * FPS * O.gameSpeed + EPS;

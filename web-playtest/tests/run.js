@@ -1652,7 +1652,9 @@ const T99_INIT = `(() => {
   // a test that wants to stand still sets __t.base = {}.
   const T = { NONE, slow: false, base: { right: true } };
   T.set = (o) => BB.setInput(Object.assign({}, NONE, T.base, o || {}));
-  T.adv = (n) => { if (!T.slow) BB.advance(n); else for (let i = 0; i < n; i++) BB.tickSeconds(2 / window.__HZ); };
+  // advance(n) is n executed steps; the slow helper does the same through the live accumulator, one tick a call, so the frozen ticks of a
+  // hit-stop (state.freeze.frozen) are ticked through and do not count.
+  T.adv = (n) => { if (!T.slow) BB.advance(n); else for (let i = 0; i < n; i++) { let g = 0; do { BB.tickSeconds(2 / window.__HZ); g++; } while (BB.state().freeze.frozen && g < 1000); } };
   T.hold = (o, n) => { T.set(o); T.adv(n); T.set(); };
   T.press = (o) => T.hold(o, 1);
   T.start = (cfg) => {
@@ -1674,7 +1676,7 @@ const T99_INIT = `(() => {
   T.swapTo = (who) => { if (BB.state().player.leader !== who) { T.press({ swap: true }); T.adv(14 * __K); } return BB.state().player.leader; };
   T.snap = () => {
     const s = BB.state(), p = s.player;
-    return { x: p.x, y: p.y, vx: p.vx, vy: p.vy, grounded: p.grounded, action: p.action, phase: p.headbutt.phase, frame: p.headbutt.frame, lunge: p.headbutt.lungeLeft, refuse: p.headbutt.refuseFrames, hits: p.headbutt.hits, purr: s.purr };
+    return { x: p.x, y: p.y, vx: p.vx, vy: p.vy, grounded: p.grounded, action: p.action, phase: p.headbutt.phase, frame: p.headbutt.frame, lunge: p.headbutt.lungeLeft, refuse: p.headbutt.refuseFrames, hits: p.headbutt.hits, purr: s.purr, freeze: s.freeze };
   };
   T.sample = (n) => { const out = []; for (let i = 0; i < n; i++) { T.adv(1); out.push(T.snap()); } return out; };
   // Banks Purr steps with Bobbin leading: a jump, then Flutter and a pounce bounce over and over (each pair is two
@@ -1720,6 +1722,8 @@ const tuningOf = async (page) => {
   return t;
 };
 const near = (a, b, tol) => Math.abs(a - b) <= tol;
+// The hit-stop table (tuning.json hitstop.ms) in whole fixed steps: round(ms / 1000 * fixedHz), as the engine turns it.
+const HSN = (kind) => Math.round(TUNING_JSON.hitstop.ms[kind] / 1000 * HZ);
 const noErrors = (errors) => ({ ok: errors.length === 0, msg: errors.length ? `${errors.length} console errors: ${errors.slice(0, 2).join(' | ')}` : 'no console errors' });
 const countPhase = (samples, ph) => samples.filter((s) => s.phase === ph).length;
 const longPressFrames = (TU) => Math.round(TU.pu.longPressS * HZ);
@@ -1893,15 +1897,27 @@ async function t35(browser) {
     T.press({ special: true });
     const samples = [T.snap()].concat(T.sample(60));
     const st = BB.state();
-    out.smash = { x0, samples, smashes: T.ev('smash', n0).map((e) => e.data), bonks: T.ev('headbutt-bonk', n0).length, crustAfter: wallAt(st, 60), sfx: T.ev('sfx', n0).map((e) => e.data.id), cogs: T.ev('cog', n0).length, cogsState: st.cogs };
+    out.smash = { x0, samples, fz: st.freeze, fzSteps: samples.map((q) => q.freeze.total + ':' + q.freeze.kind), smashes: T.ev('smash', n0).map((e) => e.data), bonks: T.ev('headbutt-bonk', n0).length, crustAfter: wallAt(st, 60), sfx: T.ev('sfx', n0).map((e) => e.data.id), cogs: T.ev('cog', n0).length, cogsState: st.cogs };
+    // 1b. the freeze, tick by tick: run to the step that smashes, then tick the clock through the hit-stop
+    T.start({ startX: 50 });
+    T.runTo(60 - width / 2 - 1.0);
+    T.press({ special: true });
+    T.until((s) => s.freeze.left > 0, 60 * __K);
+    const snapT = (q) => ({ x: q.player.x, vx: q.player.vx, t: q.t, frame: BB.world().frame, frozen: q.freeze.frozen, lunge: q.player.headbutt.lungeLeft });
+    const pb = snapT(BB.state());
+    const during = [];
+    for (let i = 0; i < 40 && BB.state().freeze.left > 0; i++) { BB.tick(1); during.push(snapT(BB.state())); }
+    BB.tick(1);
+    const pa = snapT(BB.state());
+    out.probe = { before: pb, during, after: pa, lungeBefore: pb.lunge, lungeAfter: pa.lunge };
     // 2. the plain wall at 80
     T.start({ startX: 70 }); T.runTo(80 - width / 2 - 1.0);
     n0 = BB.events.length;
-    const wallBefore = wallAt(BB.state(), 80);
+    const wallBefore = wallAt(BB.state(), 80), fc0 = BB.state().freeze.count;
     T.press({ special: true });
     const ws = [T.snap()].concat(T.sample(40));
     const wst = BB.state();
-    out.wall = { wallBefore, wallAfter: wallAt(wst, 80), smashes: T.ev('smash', n0).length, bonks: T.ev('headbutt-bonk', n0).map((e) => e.data), maxX: Math.max(...ws.map((s) => s.x)), phases: ws.map((s) => s.phase), width, stops: phases(ws, 'hitstop') };
+    out.wall = { freezes: BB.state().freeze.count - fc0, wallBefore, wallAfter: wallAt(wst, 80), smashes: T.ev('smash', n0).length, bonks: T.ev('headbutt-bonk', n0).map((e) => e.data), maxX: Math.max(...ws.map((s) => s.x)), phases: ws.map((s) => s.phase), width, stops: phases(ws, 'hitstop') };
     // 3. walking into the crust without a Headbutt breaks nothing
     T.start({ startX: 50 }); T.runTo(58.5);
     n0 = BB.events.length;
@@ -1913,24 +1929,22 @@ async function t35(browser) {
     n0 = BB.events.length;
     T.press({ special: true });
     const as = [T.snap()].concat(T.sample(30));
-    out.air = { smashes: T.ev('smash', n0).map((e) => e.data), started: T.ev('headbutt', n0).map((e) => e.data.air), purr: T.ev('purr', n0).map((e) => e.data.why), hitstop: phases(as, 'hitstop') };
+    out.air = { freezeKinds: [as[as.length - 1].freeze.kind], smashes: T.ev('smash', n0).map((e) => e.data), started: T.ev('headbutt', n0).map((e) => e.data.air), purr: T.ev('purr', n0).map((e) => e.data.why), hitstop: phases(as, 'hitstop') };
     return out;
   });
   const sm = r.smash, ss = sm.samples;
-  const lungeN = countPhase(ss, 'lunge'), stopN = countPhase(ss, 'hitstop'), recN = countPhase(ss, 'recover');
-  const stopSamples = ss.filter((s) => s.phase === 'hitstop');
-  const firstStop = ss.find((s) => s.phase === 'hitstop');
+  const lungeN = countPhase(ss, 'lunge'), recN = countPhase(ss, 'recover');
   const w = r.wall;
   const items = [
     { ok: r.crustBefore, msg: 'the crust is in the ahead list before (kind wall at x 60)' },
     { ok: sm.smashes.length === 1 && sm.smashes[0].id === 'crust1' && !sm.crustAfter && sm.bonks === 0, msg: `crust: ${sm.smashes.length} smash event (${sm.smashes[0] ? sm.smashes[0].id : 'none'}), gone from ahead ${!sm.crustAfter}, ${sm.bonks} bonk` },
     { ok: sm.sfx.includes('scissor-crunch') && sm.sfx.includes('headbutt-dash'), msg: `sounds ${sm.sfx.join(',')}` },
-    { ok: stopN === TU.hb.hitstopFrames, msg: `hit-stop ${stopN} steps (want tuning hitstopFrames ${TU.hb.hitstopFrames})` },
-    { ok: lungeN === TU.hb.activeFrames && recN === TU.hb.recoverFrames, msg: `lunge ${lungeN} steps and recover ${recN} steps as in tuning (hit-stop steps are not lunge steps)` },
-    { ok: stopSamples.length > 0 && stopSamples.every((s) => s.x === stopSamples[0].x && s.vx === stopSamples[0].vx) && firstStop && sm.x0 < firstStop.x, msg: `the player stands still through the hit-stop (x ${stopSamples.length ? stopSamples[0].x : 'n/a'} on all ${stopSamples.length})` },
+    { ok: sm.fz.ticks === HSN('headbutt') && sm.fz.count === 1 && sm.fz.kind === 'headbutt' && sm.fz.total === HSN('headbutt'), msg: `hit-stop: ${sm.fz.count} freeze (${sm.fz.kind}) of ${sm.fz.total} frozen ticks, ${sm.fz.ticks} in all (want the table's headbutt row ${TUNING_JSON.hitstop.ms.headbutt} ms = ${HSN('headbutt')} ticks)` },
+    { ok: lungeN === TU.hb.activeFrames && recN === TU.hb.recoverFrames, msg: `lunge ${lungeN} steps and recover ${recN} steps as in tuning (frozen ticks are not steps, so the lunge does not count them)` },
+    { ok: r.probe.during.length === HSN('headbutt') && r.probe.during.every((q) => q.frozen && q.x === r.probe.before.x && q.t === r.probe.before.t && q.frame === r.probe.before.frame && q.vx === r.probe.before.vx) && r.probe.after.frame === r.probe.before.frame + 1 && r.probe.after.x > r.probe.before.x && r.probe.lungeBefore === r.probe.lungeAfter + 1, msg: `the whole game stands still through the hit-stop: ${r.probe.during.length} frozen ticks, x ${r.probe.before.x} and the clock ${r.probe.before.t} unchanged on each, the lunge count held at ${r.probe.lungeBefore}; the next tick is step ${r.probe.after.frame} and moves on` },
     // v3: retired item (the cog behind the crust: the crust sits mid-route and the follow-through moved; the smash itself is still checked)
     { ok: w.wallBefore && w.wallAfter && w.smashes === 0 && w.bonks.length === 1 && w.bonks[0].id === 'wallPlain', msg: `plain wall: ${w.smashes} smash, ${w.bonks.length} bonk (${w.bonks[0] ? w.bonks[0].id : 'none'}), wall still there ${w.wallAfter}` },
-    { ok: w.maxX <= 80 - w.width / 2 + 1e-6 && w.stops === 0, msg: `the player never passes the wall (max x ${w.maxX.toFixed(3)}, wall face at ${(80 - w.width / 2).toFixed(3)}), ${w.stops} hit-stop steps` },
+    { ok: w.maxX <= 80 - w.width / 2 + 1e-6 && w.freezes === 0, msg: `the player never passes the wall (max x ${w.maxX.toFixed(3)}, wall face at ${(80 - w.width / 2).toFixed(3)}), ${w.freezes} freezes (a bonk has no hit-stop)` },
     { ok: countPhase(w.phases.map((p) => ({ phase: p })), 'recover') >= 1 && w.phases[w.phases.length - 1] === 'none', msg: 'after the bonk: a recover, then none' },
     { ok: r.walk.smashes === 0 && r.walk.crust && r.walk.x <= 60 - 0.4 + 1e-6, msg: `walking into the crust for 1.5 s breaks nothing (x ${r.walk.x.toFixed(3)})` },
     // v3: retired item (the 6 KL column is out of reach of the v3 jump; air smash of a column is not a v3 case)
@@ -2016,7 +2030,7 @@ async function t39(browser) {
     let n0 = BB.events.length;
     T.press({ special: true });
     const hs = T.sample(34 * __K);
-    out.headbutt = { x0, xs: hs.map((s) => s.x), phases: hs.map((s) => s.phase).join(','), events: BB.events.slice(n0).map((e) => e.type + '@' + e.t + (e.data.id ? ':' + e.data.id : '')) };
+    out.headbutt = { x0, freezeTicks: BB.state().freeze.ticks, xs: hs.map((s) => s.x), phases: hs.map((s) => s.phase).join(','), events: BB.events.slice(n0).map((e) => e.type + '@' + e.t + (e.data.id ? ':' + e.data.id : '')) };
     // B. the meter and the dash
     T.start(cfg);
     n0 = BB.events.length;
@@ -2044,7 +2058,7 @@ async function t39(browser) {
     { ok: dSlow.length === 0, msg: `game speed 50%: ${dSlow.length ? 'differs in ' + dSlow.join(', ') : 'headbutt, meter, dash and hit results identical to 100%'}` },
     { ok: dExtra.length === 0, msg: `Extra hit: ${dExtra.length ? 'differs in ' + dExtra.join(', ') : 'identical'}` },
     { ok: dBoth.length === 0, msg: `both together: ${dBoth.length ? 'differs in ' + dBoth.join(', ') : 'identical'}` },
-    { ok: base.headbutt.phases.split(',').filter((p) => p === 'hitstop').length === TU.hb.hitstopFrames && base.dash.dashing === dashFrames(TU) && base.dash.holdSteps === longPressFrames(TU) && base.dash.hushPush === Math.round(TU.pu.hushPushKL * 1000), msg: `the shared numbers are the tuning ones (hit-stop ${TU.hb.hitstopFrames}, dash ${dashFrames(TU)} steps, long press ${longPressFrames(TU)} steps, push ${TU.pu.hushPushKL} KL; lunge ${wantDist.toFixed(2)} KL)` },
+    { ok: base.headbutt.freezeTicks === HSN('headbutt') && base.dash.dashing === dashFrames(TU) && base.dash.holdSteps === longPressFrames(TU) && base.dash.hushPush === Math.round(TU.pu.hushPushKL * 1000), msg: `the shared numbers are the tuning ones (hit-stop ${HSN('headbutt')} ticks, dash ${dashFrames(TU)} steps, long press ${longPressFrames(TU)} steps, push ${TU.pu.hushPushKL} KL; lunge ${wantDist.toFixed(2)} KL)` },
     noErrors(errors),
   ];
   return checkAll(items);
@@ -2107,7 +2121,7 @@ async function t42(browser) {
     try { await page.evaluate(fn); await shotTo(page, name, shots); } catch (e) { problems.push(`${name}: ${firstLine(e.message)}`); }
   };
   await grab('headbutt-lunge', () => { const T = __t; T.start(); T.runTo(20); T.press({ special: true }); T.adv(2); });
-  await grab('headbutt-smash', () => { const T = __t; T.start({ startX: 50 }); T.runTo(60 - BB.state().player.width / 2 - 1.0); T.press({ special: true }); T.until((s) => s.player.headbutt.phase === 'hitstop', 30 * __K); });
+  await grab('headbutt-smash', () => { const T = __t; T.start({ startX: 50 }); T.runTo(60 - BB.state().player.width / 2 - 1.0); T.press({ special: true }); T.until((s) => s.freeze.left > 0, 60 * __K); });
   await grab('bobbin-refuse', () => { const T = __t; T.start(); T.swapTo('bobbin'); T.runTo(8); T.press({ special: true }); T.adv(4 * __K); });
   await grab('purr-full', () => { const T = __t; T.start(); T.fill(5); T.until((s) => s.player.grounded, 200 * __K); T.adv(6 * __K); });
   await grab('purr-dash', () => { const T = __t; T.press({ purr: true }); T.adv(40 * __K); });
@@ -5774,7 +5788,7 @@ async function t135(browser) {
       __pounceShaker(); if (reduce) BB.options({ reduceFlashing: true });
       const f0 = E.flagVal('millF');
       const seen = [];
-      const probe = async (at) => { BB.advance(f0 + at - E.frame()); await wait(); const d = BB.state().layout.draws; seen.push({ at, flash: d.includes('pickupFlash'), glow: d.includes('gunGlow'), gun: !!BB.state().gun, t: BB.state().t }); };
+      const probe = async (at) => { BB.advance(f0 + at - E.frame()); await wait(); const d = BB.state().layout.draws; seen.push({ at, flash: d.includes('pickupFlash'), glow: d.includes('gunGlow'), gun: !!BB.state().gun, t: BB.state().t, fz: BB.state().freeze }); };
       await probe(GAG - 1); await probe(GAG); await probe(GAG + FL - 1); await probe(GAG + FL); await probe(GAG + GL - 1); await probe(GAG + GL);
       return seen;
     }, { reduce, GAG, FL, GL });
@@ -5787,7 +5801,8 @@ async function t135(browser) {
     { ok: by(a.r, GAG).flash && by(a.r, GAG).glow && by(a.r, GAG).gun, msg: `as it lands (step ${GAG}): the flash and the glow, and the gun is granted` },
     { ok: by(a.r, GAG + FL - 1).flash && !by(a.r, GAG + FL).flash, msg: `the flash lasts ${DR.pickupFlashS} s = ${FL} steps (on at +${FL - 1}, off at +${FL})` },
     { ok: by(a.r, GAG + GL - 1).glow && !by(a.r, GAG + GL).glow, msg: `the glow lasts ${DR.pickupGlowS} s = ${GL} steps` },
-    { ok: a.r[a.r.length - 1].t > a.r[0].t, msg: `the clock ran through it (t ${a.r[0].t.toFixed(3)} to ${a.r[a.r.length - 1].t.toFixed(3)}): no sim freeze` },
+    { ok: by(a.r, GAG).fz.kind === 'pickup' && by(a.r, GAG).fz.total === HSN('pickup') && by(a.r, GAG).fz.left === HSN('pickup') && by(a.r, GAG - 1).fz.count === 0, msg: `the landing is one hit-stop: ${TUNING_JSON.hitstop.ms.pickup} ms = ${HSN('pickup')} steps (kind ${by(a.r, GAG).fz.kind}), none before it` },
+    { ok: a.r[a.r.length - 1].t > a.r[0].t && by(a.r, GAG + FL - 1).fz.left === 0, msg: `the clock ran on after it (t ${a.r[0].t.toFixed(3)} to ${a.r[a.r.length - 1].t.toFixed(3)}); the freeze has ended by step +${FL - 1}` },
     { ok: b.r.every((x) => !x.flash) && by(b.r, GAG).glow, msg: `Reduce flashing: no flash in any frame, the glow stays` },
     noErrors(a.errors), noErrors(b.errors),
   ]);
@@ -6996,6 +7011,211 @@ async function t164(browser) {
   ]);
 }
 
+// 165. Hit-stop, one test row per table event: each freeze is exactly the table's length in fixed steps. The frame counter, the clock, the
+// player and the recorded input log do not move for that many ticks, and the very next tick runs a step again (SPEC, Hit-stop).
+async function t165(browser) {
+  const HS = TUNING_JSON.hitstop;
+  const { page, errors } = await newGame(browser, { start: false });
+  const r = await page.evaluate(({ NONE, HZ, SK }) => {
+    const E = window.BBENG.E;
+    const fresh = () => { BB.start(1, { testMode: true, startX: 5 }); BB.setInput(NONE); BB.recordInputs(true); BB.advance(2); };
+    const probe = (name, trigger) => {
+      const f0 = BB.state().freeze.count;
+      trigger(); BB.advance(1);
+      const fz = BB.state().freeze, w1 = BB.world().frame, s1 = BB.state(), t1 = s1.t, x1 = s1.player.x, rec1 = BB.recordedLog().frames;
+      let n = 0, still = true;
+      while (BB.state().freeze.left > 0 && n < 200) {
+        BB.tick(1); n++;
+        const q = BB.state();
+        if (BB.world().frame !== w1 || q.t !== t1 || q.player.x !== x1 || BB.recordedLog().frames !== rec1) still = false;
+      }
+      BB.tick(1);
+      return { name, started: fz.count - f0, kind: fz.kind, total: fz.total, left: fz.left, frozenTicks: n, still, resumed: BB.world().frame === w1 + 1, recMoved: BB.recordedLog().frames === rec1 + 1 };
+    };
+    const out = [];
+    const dmg = (id, hp, n, why) => () => { BB.poke(id, { hp }); E.damage(E.byId(id), n, why); };
+    fresh(); out.push(probe('lightHit', dmg('nap', 5000, 5, 'pepper')));
+    fresh(); out.push(probe('lightHit-flick', dmg('nap', 5000, 5, 'flick')));
+    fresh(); out.push(probe('kill', dmg('nap', 1, 5, 'pepper')));
+    for (const why of ['crossbow', 'splinter', 'ex', 'cube', 'purr-dash']) { fresh(); out.push(probe('heavyHit-' + why, dmg('nap', 5000, 5, why))); }
+    fresh(); out.push(probe('headbutt', dmg('nap', 5000, 5, 'headbutt')));
+    fresh(); out.push(probe('hurt', () => E.hit(false, 'test')));
+    // the last bell is a restart, not a hit-stop: no freeze is held over the checkpoint
+    fresh(); E.hit(false, 'a'); BB.advance(HZ * 2); E.hit(false, 'b'); BB.advance(HZ * 2);
+    const c0 = BB.state().freeze.count; E.hit(false, 'c'); BB.advance(1);
+    out.push({ name: 'lastBell', started: BB.state().freeze.count - c0, left: BB.state().freeze.left, bells: E.bells() });
+    // the Old Sack's turn is a phase break: the real fight, half health reached
+    BB.start(1, { testMode: true, startX: SK.arena.wakeX + 0.15 }); BB.poke('sack', { cloudT: 1e9, burpT: 1e9 }); BB.setInput(NONE); BB.advance(1);
+    BB.poke('sack', { hp: BB.ent('sack').maxHp * SK.turnFrac });
+    let took = 0, kind = '', total = 0;
+    for (let i = 0; i < 4 * HZ && !took; i++) { BB.advance(1); const f = BB.state().freeze; if (f.count > 0) { took = f.count; kind = f.kind; total = f.total; } }
+    out.push({ name: 'sackTurn', started: took, kind, total });
+    return out;
+  }, { NONE: NONE_IN, HZ, SK: TUNING_JSON.combat.sack });
+  const by = (n) => r.find((x) => x.name === n);
+  const rows = [['kill', 'kill'], ['headbutt', 'headbutt'], ['hurt', 'hurt']].map(([n, k]) => ({ n, k, steps: HSN(k) }));
+  const heavy = ['crossbow', 'splinter', 'ex', 'cube', 'purr-dash'].map((w) => 'heavyHit-' + w);
+  return checkAll([
+    { ok: HS.ms.lightHit === 0 && by('lightHit').started === 0 && by('lightHit-flick').started === 0 && by('lightHit').frozenTicks === 0, msg: `lightHit (${HS.ms.lightHit} ms): the Pepper Mill and the flick freeze nothing` },
+    ...rows.map((w) => ({ ok: by(w.n).started === 1 && by(w.n).kind === w.k && by(w.n).total === w.steps && by(w.n).frozenTicks === w.steps && by(w.n).still && by(w.n).resumed && by(w.n).recMoved, msg: `${w.n}: ${HS.ms[w.k]} ms = ${w.steps} steps; ${by(w.n).frozenTicks} frozen ticks, frame, clock, player and input log still, then the next tick runs (kind ${by(w.n).kind}, total ${by(w.n).total})` })),
+    ...heavy.map((n) => ({ ok: by(n).started === 1 && by(n).kind === 'heavyHit' && by(n).total === HSN('heavyHit') && by(n).frozenTicks === HSN('heavyHit') && by(n).still && by(n).resumed, msg: `${n}: ${HS.ms.heavyHit} ms = ${HSN('heavyHit')} steps, exactly (${by(n).frozenTicks} frozen ticks)` })),
+    { ok: by('lastBell').started === 0 && by('lastBell').left === 0 && by('lastBell').bells > 0, msg: `the last bell is a restart, not a hit-stop (no freeze held, bells back to ${by('lastBell').bells})` },
+    { ok: by('sackTurn').started === 1 && by('sackTurn').kind === 'bossPhase' && by('sackTurn').total === HSN('bossPhase'), msg: `bossPhase: ${HS.ms.bossPhase} ms = ${HSN('bossPhase')} steps, the Old Sack's real turn at half health (${by('sackTurn').kind}, ${by('sackTurn').total})` },
+    { ok: JSON.stringify(HS.heavyWhy) === JSON.stringify(['crossbow', 'splinter', 'ex', 'cube', 'purr-dash']), msg: `heavy sources are the table's heavyWhy list: ${HS.heavyWhy.join(', ')}` },
+    noErrors(errors),
+  ]);
+}
+
+// 166. The hit-stop budget (design v3 line "at most one freeze per 150 ms and 150 ms per second, phase breaks excepted") and the salvo rule
+// (a Salvo that hits five enemies freezes once; the longest ask in a step wins). Refused freezes are dropped, not shortened.
+async function t166(browser) {
+  const HS = TUNING_JSON.hitstop, GAP = Math.round(HS.budget.minGapMs / 1000 * HZ), CAP = Math.round(HS.budget.perSecondMs / 1000 * HZ);
+  const { page, errors } = await newGame(browser, { start: false });
+  const r = await page.evaluate(({ NONE, GAP }) => {
+    const E = window.BBENG.E, cnt = () => BB.state().freeze.count;
+    const fresh = () => { BB.start(1, { testMode: true, startX: 5 }); BB.setInput(NONE); BB.advance(2); };
+    const ids = ['nap', 'guard1', 'guard2', 'guard2b', 'wave0'];
+    const out = {};
+    // minimum gap between two freezes
+    const gapRun = (gap) => {
+      fresh(); BB.poke('nap', { hp: 1 }); BB.poke('guard1', { hp: 1 });
+      E.damage(E.byId('nap'), 5, 'pepper'); BB.advance(1);
+      BB.advance(gap - 1); const c = cnt();
+      E.damage(E.byId('guard1'), 5, 'pepper'); BB.advance(1);
+      return cnt() - c;
+    };
+    out.gap = { g17: gapRun(GAP - 1), g18: gapRun(GAP) };
+    // per second: kills at 0 and 18 pass (16 of 18 steps), 36 and a heavy at 54 and a kill at 119 are refused, 120 passes (the one at 0 is a second old)
+    fresh(); for (const id of ids) BB.poke(id, { hp: id === 'wave0' ? 5000 : 1 });
+    const seq = [];
+    // k counts executed steps since the start; a freeze asked for at step k is committed at its end
+    let cur = 0;
+    const at = (k, fn) => { BB.advance(k - cur - 1); const c = cnt(); fn(); BB.advance(1); cur = k; seq.push({ step: k - 1, took: cnt() - c }); };
+    at(1, () => E.damage(E.byId('nap'), 5, 'pepper'));
+    at(19, () => E.damage(E.byId('guard1'), 5, 'pepper'));
+    at(37, () => E.damage(E.byId('guard2'), 5, 'pepper'));
+    at(55, () => E.damage(E.byId('wave0'), 5, 'crossbow'));
+    at(120, () => E.damage(E.byId('guard2b'), 5, 'pepper'));
+    at(121, () => E.damage(E.byId('wave0'), 5, 'crossbow'));
+    out.seq = seq;
+    // a phase break is exempt from the gap and costs the budget nothing
+    fresh(); BB.poke('nap', { hp: 1 }); BB.poke('guard1', { hp: 1 });
+    E.damage(E.byId('nap'), 5, 'pepper'); BB.advance(1);
+    E.freeze('bossPhase'); BB.advance(1);
+    out.phase = { count: cnt(), kind: BB.state().freeze.kind, total: BB.state().freeze.total };
+    BB.advance(GAP - 2);
+    { const c = cnt(); E.damage(E.byId('guard1'), 5, 'pepper'); BB.advance(1); out.afterPhase = cnt() - c; }
+    // the salvo: five heavy hits in one step freeze once
+    fresh(); for (const id of ids) BB.poke(id, { hp: 5000 });
+    for (const id of ids) E.damage(E.byId(id), 5, 'crossbow');
+    BB.advance(1);
+    out.salvo = { count: cnt(), kind: BB.state().freeze.kind, total: BB.state().freeze.total };
+    // a heavy hit and a kill in the same step: the longer ask (the kill) is the one freeze
+    fresh(); BB.poke('nap', { hp: 5000 }); BB.poke('guard1', { hp: 1 });
+    E.damage(E.byId('nap'), 5, 'crossbow'); E.damage(E.byId('guard1'), 5, 'crossbow');
+    BB.advance(1);
+    out.mixed = { count: cnt(), kind: BB.state().freeze.kind, total: BB.state().freeze.total };
+    return out;
+  }, { NONE: NONE_IN, GAP });
+  const sq = (n) => r.seq.find((x) => x.step === n);
+  return checkAll([
+    { ok: r.gap.g17 === 0 && r.gap.g18 === 1, msg: `minimum gap ${HS.budget.minGapMs} ms = ${GAP} steps: a second freeze ${GAP - 1} steps after the first is dropped (${r.gap.g17}), at ${GAP} it passes (${r.gap.g18})` },
+    { ok: sq(0).took === 1 && sq(18).took === 1 && sq(36).took === 0 && sq(54).took === 0 && sq(119).took === 0 && sq(120).took === 1, msg: `${HS.budget.perSecondMs} ms (${CAP} steps) per second: freezes at 0 and 18 pass, at 36, 54 and 119 they are dropped, at 120 one passes again (${r.seq.map((x) => x.step + ':' + x.took).join(' ')})` },
+    { ok: r.phase.count === 2 && r.phase.kind === 'bossPhase' && r.phase.total === HSN('bossPhase') && r.afterPhase === 1, msg: `a phase break (${HS.ms.bossPhase} ms = ${r.phase.total} steps) is exempt: it freezes right behind a kill, and a kill ${GAP} steps after the first still passes (${r.afterPhase}), so it used none of the budget` },
+    { ok: r.salvo.count === 1 && r.salvo.kind === 'heavyHit' && r.salvo.total === HSN('heavyHit'), msg: `a Salvo hitting five enemies freezes once (${r.salvo.count}, ${r.salvo.total} steps)` },
+    { ok: r.mixed.count === 1 && r.mixed.kind === 'kill' && r.mixed.total === HSN('kill'), msg: `a heavy hit and a kill in one step make one freeze, the longer one (${r.mixed.kind}, ${r.mixed.total} steps)` },
+    noErrors(errors),
+  ]);
+}
+
+// 167. Presses are not lost to a freeze: a button tapped and let go inside the hit-stop is acted on by the first step after it. Held buttons
+// carry on as they were, and a run without the tap does nothing.
+async function t167(browser) {
+  const { page, errors } = await newGame(browser, { start: false });
+  const r = await page.evaluate(({ NONE }) => {
+    const E = window.BBENG.E;
+    const run = (tap) => {
+      BB.start(1, { testMode: true, startX: 5 }); BB.setInput(NONE); BB.advance(30);
+      BB.poke('nap', { hp: 1 }); E.damage(E.byId('nap'), 5, 'pepper'); BB.advance(1);
+      const left0 = BB.state().freeze.left, p0 = BB.state().player;
+      const vy0 = p0.vy, g0 = p0.grounded;
+      BB.tick(2);
+      if (tap) { BB.setInput({ ...NONE, jump: true }); BB.tick(1); BB.setInput(NONE); }
+      let n = 0; while (BB.state().freeze.left > 0 && n < 100) { BB.tick(1); n++; }
+      BB.advance(1);
+      const p = BB.state().player;
+      return { left0, vy0, g0, vy: p.vy, grounded: p.grounded, y: p.y };
+    };
+    return { tap: run(true), none: run(false) };
+  }, { NONE: NONE_IN });
+  return checkAll([
+    { ok: r.tap.left0 === HSN('kill') && r.tap.g0, msg: `the freeze held ${r.tap.left0} steps with the pair on the floor` },
+    { ok: !r.tap.grounded && r.tap.vy > 0, msg: `Jump tapped and released inside the freeze: the first step after it jumps (vy ${r.tap.vy.toFixed(2)}, off the floor)` },
+    { ok: r.none.grounded && r.none.vy === 0, msg: `no tap, no jump: the pair stays down (vy ${r.none.vy})` },
+    noErrors(errors),
+  ]);
+}
+
+// 168. Reduce shake and Reduce flashing never shorten a freeze and never leave the screen: the victim's tremble is drawn only with Reduce shake
+// off, the hit flash only with Reduce flashing off, and the freeze is the same length either way.
+async function t168(browser) {
+  const { page, errors } = await newGame(browser, { start: false });
+  const run = async (o) => page.evaluate(async ({ NONE, o }) => {
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms || 130));
+    const E = window.BBENG.E;
+    BB.start(1, { testMode: true, startX: 52 }); BB.options(o); BB.setInput(NONE); BB.advance(2);
+    BB.poke('nap', { hp: 5000 }); E.damage(E.byId('nap'), 5, 'crossbow'); BB.advance(1);
+    await wait();
+    const draws = BB.state().layout.draws.slice();
+    return { total: BB.state().freeze.total, left: BB.state().freeze.left, draws };
+  }, { NONE: NONE_IN, o });
+  const base = await run({ reduceShake: false, reduceFlashing: false });
+  const rs = await run({ reduceShake: true, reduceFlashing: false });
+  const rf = await run({ reduceShake: false, reduceFlashing: true });
+  const has = (a, tag) => a.draws.some((d) => d === tag || String(d).indexOf(tag) === 0);
+  return checkAll([
+    { ok: has(base, 'victimShake') && has(base, 'hitFlash'), msg: `default: the victim trembles and flashes during the freeze (${base.draws.filter((d) => /victimShake|hitFlash/.test(d)).join(', ')})` },
+    { ok: !has(rs, 'victimShake') && has(rs, 'hitFlash'), msg: `Reduce shake: no tremble, the flash stays` },
+    { ok: has(rf, 'victimShake') && !has(rf, 'hitFlash'), msg: `Reduce flashing: no hit flash, the tremble stays` },
+    { ok: base.total === rs.total && base.total === rf.total && base.total === HSN('heavyHit') && rs.left > 0 && rf.left > 0, msg: `the freeze is ${base.total} steps in all three cases (the options change what is drawn, never how long the world stops)` },
+    noErrors(errors),
+  ]);
+}
+
+// 169. The recorded input log and the freeze: frozen ticks are not recorded, so a log made through a Headbutt smash replays step for step.
+async function t169(browser) {
+  const { page, errors } = await new99(browser);
+  const r = await page.evaluate(() => {
+    const T = __t;
+    const width = BB.state().player.width;
+    const snap = () => { const s = BB.state(); return { x: s.player.x, vx: s.player.vx, t: s.t, frame: BB.world().frame, cogs: s.cogs }; };
+    T.start({ startX: 50 });
+    BB.recordInputs(true);
+    T.runTo(60 - width / 2 - 1.0);
+    T.press({ special: true });
+    T.adv(120);
+    const end = snap(), log = BB.recordedLog(), fz = BB.state().freeze;
+    BB.recordInputs(false);
+    T.start({ startX: 50 });
+    BB.replayInputs(log);
+    BB.advance(log.frames);
+    const again = snap();
+    T.start({ startX: 50 });
+    BB.replayInputs(log);
+    BB.tick(log.frames + fz.ticks);
+    const viaTicks = snap();
+    return { end, again, viaTicks, frames: log.frames, frame: end.frame, ticks: fz.ticks, freezes: fz.count };
+  });
+  const same = (a, b) => a.x === b.x && a.vx === b.vx && a.t === b.t && a.frame === b.frame && a.cogs === b.cogs;
+  return checkAll([
+    { ok: r.freezes >= 1 && r.ticks >= HSN('headbutt'), msg: `the smash froze the world (${r.freezes} freeze, ${r.ticks} frozen ticks)` },
+    { ok: r.frames === r.frame, msg: `the log holds one entry per executed step (${r.frames} entries, ${r.frame} steps), none for the ${r.ticks} frozen ticks` },
+    { ok: same(r.end, r.again), msg: `replayed through advance(${r.frames}) it ends in the same place (x ${r.again.x.toFixed(3)}, frame ${r.again.frame})` },
+    { ok: same(r.end, r.viaTicks), msg: `replayed through ${r.frames + r.ticks} raw ticks it ends in the same place too` },
+    noErrors(errors),
+  ]);
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -7120,7 +7340,7 @@ const TESTS = [
   { n: 132, name: "Shaker draw: webbed sprite in warm taupe, no X, no flat box, the old grey gone", run: t132 },
   { n: 133, name: "Coral stitch (0.18 on, 0.12 off, ink under-stroke) is drawn on the shaker, both bowls and the cookie tin", run: t133 },
   { n: 134, name: "Wake gag: 1.5 s (180 steps, 90 frames at 60 fps); the Mill is granted when it ends, not at the pounce step", run: t134 },
-  { n: 135, name: "Gun pickup moment: 100 ms flash and a brief glow where the toss lands, no sim freeze, no flash under Reduce flashing", run: t135 },
+  { n: 135, name: "Gun pickup moment: 100 ms flash and a brief glow where the toss lands, 100 ms hit-stop at the landing, no flash under Reduce flashing", run: t135 },
   { n: 136, name: "Seesaw: the box snaps at once, the picture is 0.1 s late, eases 0.15 s, wobbles twice and ends on the snapped position", run: t136 },
   { n: 137, name: "Cutlery drawer is painted scenery to x 46 with the window held back to x 60; level1.js has no grey literal", run: t137 },
   { n: 138, name: "Old Sack fight on the recorded route: wake to kill takes 34 to 52 s", run: t138 },
@@ -7150,6 +7370,11 @@ const TESTS = [
   { n: 162, name: 'Aim and the lock from the keyboard (arrows, X, V) and the gamepad (stick, X, LT as a button and as an analogue trigger)', run: t162 },
   { n: 163, name: 'Touch: the plant band is the lock and snaps to the nearest enemy in the cone, running does not, still four discs', run: t163 },
   { n: 164, name: 'Auto-aim assist snaps shots to the nearest enemy in the cone of the 8-way aim and the range; off by default', run: t164 },
+  { n: 165, name: 'Hit-stop table: every event row (light, kill, heavy sources, headbutt, hurt) freezes exactly its table length in steps; frame, clock, player and input log stand still', run: t165 },
+  { n: 166, name: 'Hit-stop budget: 150 ms between freezes, 150 ms per second, phase breaks exempt; a Salvo of five hits freezes once; the longest ask wins', run: t166 },
+  { n: 167, name: 'A press tapped and released inside a freeze is acted on by the first step after it (no lost jump)', run: t167 },
+  { n: 168, name: 'Reduce shake drops the victim tremble, Reduce flashing the hit flash; neither shortens the freeze', run: t168 },
+  { n: 169, name: 'Hit-stop and the input log: frozen ticks are not recorded, a log through a Headbutt smash replays step for step', run: t169 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83, 122, 123, 129].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;

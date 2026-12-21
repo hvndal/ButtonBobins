@@ -61,7 +61,7 @@
     c.hidden = false; c.done = 0;
   }
   // The hurt flash is a fill swap for 6 frames; Reduce flashing (an accessibility option) keeps the fill constant (render only).
-  function flash(e, E) { return e.hurtF > 0 && !E.option('reduceFlashing'); }
+  function flash(e, E) { var on = e.hurtF > 0 && !E.option('reduceFlashing'); if (on) E.noteDraw('hitFlash'); return on; }
   // A waiting enemy is not hidden (a hidden entity is never stepped): its box sits far outside the world until it arrives.
   function away(e) { e.x0 = -1e6; e.x1 = -1e6 + 1; e.y0 = -1e6; e.y1 = -1e6 + 1; }
 
@@ -999,7 +999,7 @@
         }
         return;
       }
-      if (!e.turned && e.hp <= e.maxHp * SK.turnFrac) { e.turned = true; E.sfx('boss-telegraph'); E.setFlag('bossTurn', true); }
+      if (!e.turned && e.hp <= e.maxHp * SK.turnFrac) { e.turned = true; E.sfx('boss-telegraph'); E.setFlag('bossTurn', true); E.freeze('bossPhase'); }
       if (E.stalled(e)) return;
       var f = e.turned ? 0.6 : 1;
       e.cloudT -= DT; e.burpT -= DT;

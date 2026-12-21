@@ -45,7 +45,8 @@
   // ---------- helpers ----------
   function ink(g, lw) { g.lineWidth = lw; g.strokeStyle = '#1c1a2b'; }
   function away(e) { e.x0 = -1e6; e.x1 = -1e6 + 1; e.y0 = -1e6; e.y1 = -1e6 + 1; }
-  function flash(e) { return e.hurtF > 0; }
+  // The hurt flash is a cream fill swap for 6 frames; Reduce flashing keeps the fill constant (render only).
+  function flash(e, E) { var on = e.hurtF > 0 && !E.option('reduceFlashing'); if (on) E.noteDraw('hitFlash'); return on; }
   function rect(g, e) { var w = e.x1 - e.x0, h = e.y1 - e.y0; g.fillRect(e.x0, e.y0, w, h); g.strokeRect(e.x0, e.y0, w, h); }
   // Colours: every one is a flat, saturated colour (never a grey: grey is only the Hush).
   var C = { toast: '#c98a3a', crust: '#9a5a22', chrome: '#e6b04a', chromeHit: '#fff4c8', copper: '#c9703a', tray: '#d9a05a', cup: '#f2cf63',
@@ -99,7 +100,7 @@
     onKill: function (e, E) { e.hidden = true; e.solid = false; E.event('wall-crumble', { id: e.id }); E.sfx('scissor-crunch'); },
     draw: function (g, e, E) {
       if (e.hidden) return;
-      ink(g, 0.09); g.fillStyle = flash(e) ? C.chromeHit : e.fill; rect(g, e);
+      ink(g, 0.09); g.fillStyle = flash(e, E) ? C.chromeHit : e.fill; rect(g, e);
       ink(g, 0.05); g.beginPath();
       var n = Math.round((e.y1 - e.y0) / 0.7);
       for (var i = 1; i < n; i++) { g.moveTo(e.x0, e.y0 + i * 0.7); g.lineTo(e.x1, e.y0 + i * 0.7 - 0.2); }
@@ -284,10 +285,10 @@
       else c.hp = c.floorHp;
     },
     draw: function () {},   // drawn by overlay, after the Cogs panel, so the panel never hides a knot
-    overlay: function (g, e) {
+    overlay: function (g, e, E) {
       if (e.hidden) return;
       var cx = (e.x0 + e.x1) / 2, cy = (e.y0 + e.y1) / 2;
-      ink(g, 0.07); g.fillStyle = flash(e) ? C.chromeHit : e.fill;
+      ink(g, 0.07); g.fillStyle = flash(e, E) ? C.chromeHit : e.fill;
       g.beginPath(); g.ellipse(cx, cy, 0.38, 0.3, 0, 0, Math.PI * 2); g.fill(); g.stroke();
       g.beginPath(); g.moveTo(cx - 0.3, cy - 0.25); g.lineTo(cx + 0.3, cy + 0.25); g.moveTo(cx + 0.3, cy - 0.25); g.lineTo(cx - 0.3, cy + 0.25); g.stroke();
     }
@@ -313,9 +314,9 @@
       e.hp = e.maxHp;
       if (why === 'cube' && e.state === 'up') { e.state = 'down'; e.solid = false; away(e); E.sfx('crumb-tray'); E.event('tray-down', {}); }
     },
-    draw: function (g, e) {
+    draw: function (g, e, E) {
       if (e.state !== 'up') return;
-      ink(g, 0.09); g.fillStyle = flash(e) ? C.chromeHit : e.fill; rect(g, e);
+      ink(g, 0.09); g.fillStyle = flash(e, E) ? C.chromeHit : e.fill; rect(g, e);
       ink(g, 0.05); g.fillStyle = C.crumb;
       for (var y = 0.6; y < e.y1 - 0.3; y += 0.8) g.fillRect(e.x0 + 0.06, y, e.x1 - e.x0 - 0.12, 0.25);
     }
@@ -380,6 +381,7 @@
     e.phase = ph; e.t = 0; e.skip = 0;
     for (var i = 0; i < 3; i++) { e['s' + i] = 0; e['d' + i] = 0; }
     E.event('phase', { phase: ph, hp: Math.round(e.hp) });
+    E.freeze('bossPhase');
     E.sfx('boss-telegraph');
   }
   function lockCam(E, x) { E.setFlag('camLockX', x); }
@@ -532,7 +534,7 @@
       E.card('freed');
     },
     draw: function (g, e, E) {
-      var x0 = e.x0, cx = x0 + BODY_W / 2, fr_ = flash(e);
+      var x0 = e.x0, cx = x0 + BODY_W / 2, fr_ = flash(e, E);
       var freed = e.state === 'freed', t = E.t();
       // body
       ink(g, E.hazardInk ? 0.1 : 0.1); g.fillStyle = fr_ ? C.chromeHit : e.fill;
