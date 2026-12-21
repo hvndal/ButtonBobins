@@ -276,7 +276,7 @@ Removed from `tuning.json`: `run.trotKLs`, `sprintKLs`, `groundBlendS`, `release
 
 - Rule 4, the Level 1 run gap (see the retune list below).
 - Rule 6, `input.airJumpFlutters` (Jump in the air also Flutters when Bobbin leads). The key is not in `tuning.json` and no code reads it.
-- Rule 7, the pounce edge trigger and its 30-degree cone. The browser still pounces on `down` held in the air at the old threshold, so walking off a ledge with Down held pounces. Keyboard Right+Down must keep working.
+- Rule 7, the pounce edge trigger (the 30-degree cone is built: Down press to impact, `pounce.maxAngleDeg`, `coneMinDropKL`; Swift keeps it, with the coral tell). The browser still pounces on `down` held in the air at the old threshold, so walking off a ledge with Down held pounces. Keyboard Right+Down must keep working.
 - Rule 9, hit-stop on a pounce or a throw. Only the existing Headbutt hit-stop exists.
 - Rule 10, dazed locks (Swap and Flutter locked for 3 s). The engine never had a dazed lock.
 - The moth's `moth.followKLs` 3.5. The Level 1 moth still locks onto the player's x, so a walking or standing player under it cannot avoid a hit.

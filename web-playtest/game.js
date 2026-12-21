@@ -74,6 +74,7 @@
   var FL_PER_AIRTIME = TU.flutter.perAirtime;
   var POUNCE_MIN = TU.pounce.minDownStick;
   var POUNCE_ANGLE = Math.tan(TU.pounce.maxAngleDeg * Math.PI / 180);
+  var POUNCE_MIN_DROP = TU.pounce.coneMinDropKL;
   var POUNCE_HANG = rf(TU.pounce.hangFrames);
   var POUNCE_DROP = TU.pounce.dropKLs;
   var POUNCE_STOP = rf(TU.pounce.hitstopFrames);
@@ -572,7 +573,9 @@
       // First step a new Headbutt may start (HB_GAP after the last start), in S.frame steps.
       hbNext: 0,
       // True while a pounce's impact was on a surface that reacted to it, until the bounce counts (or not).
-      pounceReact: false
+      pounceReact: false,
+      // The pounce cone: where Down was pressed (the cone's apex) and the last verdict (degrees from straight down, inside or not).
+      pounceX0: x, pounceY0: y || 0, pounceDeg: 0, pounceInCone: true
     };
   }
 
@@ -903,6 +906,8 @@
     spriteTint: function (name, box, color, tintA, drawA) { return drawSpriteTint(name, box, color, tintA, drawA); },
     // A tag for BB.state().layout.draws: what this frame painted that a test wants to see (reset every frame).
     noteDraw: function (tag) { LAY.draws.push(String(tag)); },
+    // Render only: 'ok' when the pounce now aimed at this entity is inside the cone, 'off' when it is outside, null when it is not the target.
+    pounceTell: function (e) { var t = S.pounceTell; return (t && S.ents[t.idx] === e) ? (t.ok ? 'ok' : 'off') : null; },
     // The pickup moment (design v3, gun pickup 100 ms): delayS from now the picture flashes for pickupFlashS and a glow rises on the gun,
     // and until then Bobbin's paws are drawn empty if the gun has not been fired (a level tosses it to him). Render only: the gun is
     // already in hand, the sim neither waits nor freezes.
@@ -1423,6 +1428,27 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     purrBreak('land');
   }
 
+  // The pounce cone: the angle from straight down between the pounce's start (where Down was pressed) and a landing at (x, feetY).
+  // Inside when it is at most maxAngleDeg (the boundary counts), or when the drop is under coneMinDropKL (too short to judge).
+  function pounceCone(x, feetY) {
+    var dx = Math.abs(x - P.pounceX0), dy = P.pounceY0 - feetY;
+    var deg = dy > 1e-9 ? Math.atan2(dx, dy) * 180 / Math.PI : (dx > 1e-9 ? 90 : 0);
+    return { deg: deg, drop: dy, inCone: dy < POUNCE_MIN_DROP || dx <= dy * POUNCE_ANGLE + 1e-9 };
+  }
+  // The live tell (render only, nothing in the sim reads it): while the pounce hangs or drops, the solid below the feet and whether a
+  // landing there would count if the pair stopped moving sideways now; held through the hit-stop, cleared when the bounce starts.
+  function updatePounceTell() {
+    if (P.pounce === 3 && S.pounceTell) return;
+    S.pounceTell = null;
+    if (P.pounce !== 1 && P.pounce !== 2) return;
+    var best = -1e9, idx = -1, solids = S.ents;
+    for (var j = 0; j < solids.length; j++) {
+      var s2 = solids[j];
+      if (!s2.solid || s2.hidden || s2.x0 === undefined || !solidOverlapX(s2)) continue;
+      if (P.y >= s2.y1 - EPS && s2.y1 > best) { best = s2.y1; idx = j; }
+    }
+    if (idx >= 0) S.pounceTell = { idx: idx, ok: pounceCone(P.x, best).inCone };
+  }
   function solidOverlapX(s) { return P.x + BODY_W * 0.5 > s.x0 + EPS && P.x - BODY_W * 0.5 < s.x1 - EPS; }
 
   // One step of horizontal speed toward vt (signed KL/s). The size of the step depends on what the move is: speeding up,
@@ -1542,6 +1568,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     // pounce: airborne Down past the stick threshold, with no throw held
     if (downP && !P.grounded && P.pounce === 0 && !(throwHeld && P.carry >= 0)) {   // Throw held only blocks it when an object is in the paws (a throw down)
       P.pounce = 1; P.pounceF = POUNCE_HANG; P.flut = 0;
+      P.pounceX0 = P.x; P.pounceY0 = P.y;
       cancelHeadbutt();
     }
 
@@ -1668,7 +1695,13 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
         // Only a surface that answers the pounce (its kind has onPounce, and it did not return false) lets the bounce carry
         // the Purr chain on. Any other surface, the floor first of all, is touching down: the chain ends here, and the bounce
         // that follows does not count.
-        P.pounceReact = !!(ls.k && K[ls.k] && K[ls.k].onPounce && K[ls.k].onPounce(ls, E) !== false);
+        // The cone (design rule 7): from the Down press to the feet on the surface, 30 degrees off straight down at most. A pounce
+        // outside it is only a landing: onPounce is not called, so no wake, no crack, no pip and no refill; the bounce still happens.
+        var cone = pounceCone(P.x, P.y);
+        P.pounceDeg = cone.deg; P.pounceInCone = cone.inCone;
+        P.pounceReact = cone.inCone && !!(ls.k && K[ls.k] && K[ls.k].onPounce && K[ls.k].onPounce(ls, E) !== false);
+        S.pounceTell = { idx: landIdx, ok: cone.inCone };
+        ev('pounce', { deg: round3(cone.deg), drop: round3(cone.drop), inCone: cone.inCone, react: P.pounceReact, id: ls.id });
         if (!P.pounceReact) purrBreak('land');
         playSfx('pounce-land');
       } else if (P.pounce === 0) {
@@ -1987,6 +2020,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     updateCamera();
 
     if (P.pounce === 3 && P.pounceF <= 0) P.pounce = 0;
+    updatePounceTell();
 
     if (P.y < PIT_Y) {
       restoreCheckpoint('fall');
@@ -2088,6 +2122,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
         gait: P.stick === 0 ? 'idle' : (P.gaitRun ? 'run' : 'plant'), planted: P.planted, duck: P.duck, stick: round3(P.stick), skid: P.skid,
         bells: S.bells, maxBells: maxBells(), safe: safeNow(), dodge: P.dodgeUntil > S.frame,
         width: BODY_W, height: BODY_H, hitHeight: hitHeight(), sinkPt: S.sink, pounce: P.pounce, flutter: P.flut,
+        pounceDeg: round3(P.pounceDeg), pounceInCone: P.pounceInCone,
+        pounceTell: S.pounceTell && S.ents[S.pounceTell.idx] ? { id: S.ents[S.pounceTell.idx].id, ok: S.pounceTell.ok } : null,
         action: P.pounce !== 0 ? 'pounce' : (P.hb.ph !== 0 ? 'headbutt' : (P.flut !== 0 ? 'flutter' : 'none')),
         headbutt: hbInfo()
       },
@@ -3869,6 +3905,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     // Test mode only: light a night-light where the pair stands (the snapshot a restart returns to), so a test can restart in the middle of a wake.
     checkpointHere: function () { if (!(testMode && S && P)) return false; S.cp = snapshot(Math.max(0, S.cpIdx), P.x, P.y); return true; },
     restartAtCheckpoint: function () { if (!(testMode && S && S.cp)) return false; restoreCheckpoint('hit'); return true; },
+    // Test mode only: put the pair at (x, y) with horizontal speed vx (KL/s), airborne when y is above the floor under it, vy 0. Used to aim a pounce.
+    placePlayer: function (x, y, vx) { if (!(testMode && S && P)) return false; P.x = x; P.y = y; P.vx = vx || 0; P.vy = 0; P.grounded = false; P.rideEnt = -1; P.airKind = 'fall'; P.airF = 1; return true; },
     poke: function (id, patch) { var e = (testMode && S) ? byId(id) : null; if (!e) return false; for (var k in patch) if (Object.prototype.hasOwnProperty.call(patch, k)) e[k] = patch[k]; return true; },
     // Test mode only: the ids of every entity of a kind (or all), so a test can count kills and landings.
     entIds: function (kind) { var out = []; if (testMode && S) for (var i = 0; i < S.ents.length; i++) if ((!kind || S.ents[i].k === kind) && S.ents[i].id !== undefined) out.push(S.ents[i].id); return out; },

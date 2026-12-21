@@ -127,3 +127,8 @@
 - The gun is granted when the 1.5 s gag ends (`E.gunLater`, 180 sim steps, `shakerGagS`), not at the pounce; one `gun` event, plus `gun-wake-land`. Flag `mill` is set then. Paws are empty until it lands.
 - A night-light lit mid-toss saves the steps left; a retry before any such light puts the shaker back to sleep with nothing pending. No double or lost grant.
 - Routes 1 to 3 unchanged (route1's first Mill shot is at the lock-room entry, after the toss). Tests 134 and 135 rewritten, 154 new; full suite green.
+
+## 2026-12-21 · B-pounce-cone: a pounce counts only in the 30 degree cone
+- Angle from straight down, Down press to feet on the surface, at most `pounce.maxAngleDeg` 30 (boundary counts); drops under `coneMinDropKL` 0.3 (PLAYTEST) are not judged. Outside: the bounce happens but no reaction, pip or refill. Event `pounce`, state `pounceDeg/InCone/Tell`.
+- Coral tell: `ok` brighter dashes plus chevron, `off` short dashes plus cross (Level 1 kinds only). `BB.placePlayer` added for tests.
+- Routes 1 to 3 untouched (worst pounce 15.5 degrees). Test 155 new. Full suite 144/144. Herman to confirm: 30 degrees from vertical (design v3 is silent).

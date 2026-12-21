@@ -5792,6 +5792,93 @@ async function t135(browser) {
   ]);
 }
 
+// 155. The pounce cone (design v3 rule 7): a pounce counts only inside maxAngleDeg of straight down, measured from the Down press to the
+// feet on the surface. Inside: the surface reacts, a pip comes. Outside: the bounce still happens, but no reaction, no pip. The boundary
+// (exactly maxAngleDeg) counts, a drop under coneMinDropKL is not judged, the live tell flips ok/off with the angle, and every pounce the
+// three recorded routes make is at least 5 degrees inside the cone.
+async function t155(browser) {
+  const PN = TUNING_JSON.pounce, MAX = PN.maxAngleDeg, MIN = PN.coneMinDropKL, TAN = Math.tan(MAX * Math.PI / 180);
+  const a = await new99(browser, { cfg: { stand: true, startX: 20 } });
+  const ra = await a.page.evaluate(({ TAN }) => {
+    const T = __t;
+    const aim = (x0, y0, dx) => {
+      T.set({}); T.adv(2);
+      BB.placePlayer(x0, y0, 0);
+      const n0 = BB.events.length, banked0 = BB.state().purr.banked;
+      T.set({ axisY: 1 }); T.adv(1); T.set({ axisY: 1 });
+      const hung = BB.state().player.pounce;
+      BB.placePlayer(x0 + dx, y0, 0); T.adv(1);   // the sideways drift, put in by hand so the angle is exact
+      const tell = BB.state().player.pounceTell;
+      for (let i = 0; i < 400 && BB.state().player.pounce !== 3; i++) T.adv(1);
+      const held = BB.state().player.pounce, tellAtImpact = BB.state().player.pounceTell;
+      T.set({}); T.adv(40);
+      const evs = BB.events.slice(n0);
+      const pv = evs.filter((e) => e.type === 'pounce').map((e) => e.data);
+      return { hung, tell, held, tellAtImpact, pv, bounces: evs.filter((e) => e.type === 'bounce').length, pips: BB.state().purr.banked - banked0, deg: BB.state().player.pounceDeg, inCone: BB.state().player.pounceInCone };
+    };
+    const out = {};
+    out.inside = aim(20, 1.5, 0.2);
+    out.outside = aim(20, 1.0, 1.5);
+    out.edge = aim(20, 1.5, 1.5 * TAN);
+    out.justOut = aim(20, 1.5, 1.5 * TAN + 1e-4);
+    out.tiny = aim(20, 0.2, 3);
+    return out;
+  }, { TAN });
+  const r1 = await newGame(browser, { start: false, init: NONE1_INIT });
+  const rb = await r1.page.evaluate(async ({ TAN }) => {
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms || 130));
+    const set = (o) => BB.setInput(Object.assign({}, window.__NONE1, o || {}));
+    const out = {};
+    for (const [name, dx] of [['outside', 1.4], ['inside', 0.2]]) {
+      BB.start(1, { testMode: true, startX: 152 }); BB.poke('room1', { state: 'done' }); set(); BB.advance(4);
+      const sh = BB.world().ents.find((e) => e.id === 'shaker'), cx = (sh.x0 + sh.x1) / 2;
+      const y0 = sh.y1 + 1.2, x0 = name === 'outside' ? cx - dx : cx - dx / 2;
+      BB.placePlayer(x0, y0, 0); BB.advance(1);
+      set({ axisY: 1 }); BB.advance(1); set({ axisY: 1 });
+      BB.placePlayer(x0 + dx, y0, 0); BB.advance(1); await wait();
+      const o = { tell: BB.state().player.pounceTell, draws: BB.state().layout.draws.filter((d) => /^coral/.test(d)) };
+      for (let i = 0; i < 400 && BB.state().player.pounce !== 3; i++) BB.advance(1);
+      set(); BB.advance(30);
+      o.awake = !!BB.ent('shaker').awake; o.gun = BB.state().gun; o.pv = BB.events.filter((e) => e.type === 'pounce').map((e) => e.data);
+      o.wakeEv = BB.events.filter((e) => e.type === 'gun-wake' || e.type === 'gun').length; o.bounces = BB.events.filter((e) => e.type === 'bounce').length;
+      o.banked = BB.state().purr.banked;
+      out[name] = o;
+    }
+    return out;
+  }, { TAN });
+  // The recorded routes: every pounce at least 5 degrees inside the cone.
+  const rt = await newGame(browser, { start: false });
+  const routes = [1, 2, 3].map((n) => loadRoute(path.resolve(TESTS_DIR, `route${n}.json`), `route${n}.json`));
+  const rr = routes.some((x) => !x.ok) ? null : await rt.page.evaluate(({ logs }) => {
+    const hz = window.__HZ, out = [];
+    logs.forEach((log, i) => {
+      BB.start(i + 1, { testMode: true }); BB.replayInputs(log);
+      const len = Math.round(log.frames * hz / (log.fps || hz));
+      for (let f = 0; f < len + 400; f++) BB.advance(1);
+      out.push({ id: i + 1, pv: BB.events.filter((e) => e.type === 'pounce').map((e) => e.data), cleared: BB.events.some((e) => e.type === 'clear') });
+    });
+    return out;
+  }, { logs: routes.map((x) => x.log) });
+  const one = (o) => o.pv.length === 1 ? o.pv[0] : null;
+  const i = ra.inside, o = ra.outside, e = ra.edge, j = ra.justOut, t = ra.tiny;
+  const sIn = rb.inside, sOut = rb.outside;
+  const routePv = rr ? rr.flatMap((x) => x.pv.map((p) => Object.assign({ route: x.id }, p))) : [];
+  const worst = routePv.reduce((m, p) => Math.max(m, p.deg), 0);
+  return checkAll([
+    { ok: i.hung === 1 && one(i) && one(i).inCone && one(i).react && near(one(i).deg, 7.6, 0.1) && i.bounces === 1 && i.pips === 1, msg: `inside (dx 0.2, drop 1.5, ${one(i) && one(i).deg} deg): the surface reacts, one bounce, one pip (${i.pips})` },
+    { ok: one(o) && !one(o).inCone && !one(o).react && near(one(o).deg, 56.3, 0.1) && o.bounces === 1 && o.pips === 0 && o.inCone === false, msg: `outside (dx 1.5, drop 1.0, ${one(o) && one(o).deg} deg): the bounce still happens (${o.bounces}), no reaction, no pip (${o.pips})` },
+    { ok: one(e) && one(e).inCone && one(e).react && e.pips === 1 && near(one(e).deg, MAX, 0.01), msg: `exactly ${MAX} degrees counts (${one(e) && one(e).deg}), one pip` },
+    { ok: one(j) && !one(j).inCone && j.pips === 0 && j.bounces === 1, msg: `just over ${MAX} degrees (${one(j) && one(j).deg}) does not count, still bounces` },
+    { ok: one(t) && one(t).drop < MIN && one(t).inCone && one(t).deg > MAX && one(t).react && t.pips === 1, msg: `a drop of ${one(t) && one(t).drop} KL (under ${MIN}) is not judged even at ${one(t) && one(t).deg} degrees` },
+    { ok: i.tell && i.tell.ok === true && o.tell && o.tell.ok === false && j.tell && j.tell.ok === false && e.tell && e.tell.ok === true && i.tellAtImpact && i.tellAtImpact.ok === true && o.tellAtImpact && o.tellAtImpact.ok === false && i.held === 3, msg: `the live tell: ok inside (${JSON.stringify(i.tell)}), off outside (${JSON.stringify(o.tell)}), held through the hit-stop (${JSON.stringify(o.tellAtImpact)})` },
+    { ok: sOut.awake === false && sOut.gun === null && sOut.wakeEv === 0 && sOut.pv.length === 1 && !sOut.pv[0].inCone && sOut.bounces === 1 && sOut.banked === 0, msg: `shaker, outside the cone: still asleep, no gun, no wake event, still bounces, no pip (${sOut.pv[0] && sOut.pv[0].deg} deg)` },
+    { ok: sIn.awake === true && sIn.pv.length === 1 && sIn.pv[0].inCone && sIn.pv[0].react && sIn.banked === 1, msg: `shaker, inside the cone: wakes, one pip (${sIn.pv[0] && sIn.pv[0].deg} deg)` },
+    { ok: sOut.tell && sOut.tell.ok === false && sOut.draws.includes('coralTell:off:shaker') && sIn.tell && sIn.tell.ok === true && sIn.draws.includes('coralTell:ok:shaker') && sIn.draws.includes('coral:shaker'), msg: `the shaker's coral tell is drawn: off outside (${sOut.draws.join(', ')}), ok inside (${sIn.draws.join(', ')})` },
+    { ok: !!rr && rr.every((x) => x.cleared) && routePv.length >= 3 && routePv.every((p) => p.inCone && p.deg <= MAX - 5), msg: rr ? `routes 1 to 3 still clear, and their ${routePv.length} pounces are ${routePv.map((p) => `r${p.route} ${p.deg}`).join(', ')} degrees (worst ${worst}, want at most ${MAX - 5})` : 'a route file is missing' },
+    noErrors(a.errors.concat(r1.errors, rt.errors)),
+  ]);
+}
+
 // 154. The grant and a restart. (a) a retry in the middle of the delay with no light lit after the pounce: the shaker is asleep again, nothing is
 // pending, no gun lands, and a second pounce grants once. (b) a light lit in the middle of the delay: a retry restores the steps that were left (not
 // a fresh 180), the start flag is rebased, and the gun lands once, on time. (c) a light lit after the landing: a retry keeps the gun and nothing lands twice.
@@ -6586,6 +6673,7 @@ const TESTS = [
   { n: 152, name: "Scale moment dresser silhouettes read at 1280x600 and 844x390 (pulled back only, full fade)", run: t152 },
   { n: 153, name: "Pepper Mill toss: an inked hourglass mill as long as Bobbin, length and spin from tuning", run: t153 },
   { n: 154, name: "Pepper Mill grant: lands when the 1.5 s toss ends; a retry mid-delay grants once, restores the steps left, never twice", run: t154 },
+  { n: 155, name: "Pounce cone: counts inside 30 degrees of straight down, a plain landing outside; the coral tell flips ok/off; the routes stay inside it", run: t155 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83, 122, 123, 129].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;

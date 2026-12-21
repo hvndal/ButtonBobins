@@ -77,11 +77,13 @@
   "pounce": {
     "minDownStick": 0.8,
     "maxAngleDeg": 30,
+    "coneMinDropKL": 0.3,
     "hangFrames": 3,
     "dropKLs": 25.0,
     "hitstopFrames": 3,
     "bounceKL": 2.5,
-    "bounceHeldKL": 3.5
+    "bounceHeldKL": 3.5,
+    "note": "The pounce only counts inside a cone of maxAngleDeg (30) measured from straight down, from where Down was pressed to where the feet land (BROWSER-TO-SWIFT rule 7; design v3 is silent on the number, so Herman confirms it). Outside it the bounce still happens but the surface does not react and no pip or refill comes. A drop under coneMinDropKL (0.3, PLAYTEST) is not judged, so a tiny hop never fails."
   },
   "throw": {
     "forwardKLs": 15.0,
@@ -447,6 +449,9 @@
       "pickupGlowS": 0.5,
       "coralDashKL": 0.18,
       "coralGapKL": 0.12,
+      "coralTellThickMult": 1.3,
+      "coralOffDashMult": 0.5,
+      "coralMarkKL": 0.45,
       "seesawLateS": 0.1,
       "seesawTweenS": 0.15,
       "seesawWobbles": 2,

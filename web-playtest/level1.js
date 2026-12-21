@@ -68,20 +68,36 @@
   // The stitched-dash outline that means 'pounce here' (design v3 Readability: coral always carries a stitched-dash pattern, so it never
   // rests on colour alone): coral dashes of coralDashKL on coralGapKL off over a slightly longer ink under-stroke, so they show against
   // cream. box.ellipse draws an ellipse inscribed in the box, otherwise a rectangle. tag goes to BB.state().layout.draws as 'coral:<tag>'.
-  function coralDash(g, box, E, tag) {
+  // The tell (while a pounce is aimed at it, e is the entity: E.pounceTell(e)): 'ok' is a landing inside the cone, drawn with brighter,
+  // thicker dashes and an inked down chevron over it; 'off' is a landing outside it, drawn with short dashes and wide gaps and an inked
+  // cross over it. The marks differ in shape, not only in colour, and take the Hazard Outlines ink width.
+  function coralDash(g, box, E, tag, e) {
     var cx = (box.x0 + box.x1) * 0.5, cy = (box.y0 + box.y1) * 0.5, rx = (box.x1 - box.x0) * 0.5, ry = (box.y1 - box.y0) * 0.5;
+    var tell = (E && e) ? E.pounceTell(e) : null, thick = tell === 'ok' ? DR.coralTellThickMult : 1;
+    var dash = tell === 'off' ? DR.coralDashKL * DR.coralOffDashMult : DR.coralDashKL;
+    var gap = tell === 'off' ? DR.coralGapKL + DR.coralDashKL * (1 - DR.coralOffDashMult) : DR.coralGapKL;
     function path() {
       g.beginPath();
       if (box.ellipse) g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); else g.rect(box.x0, box.y0, box.x1 - box.x0, box.y1 - box.y0);
     }
     g.save();
     g.lineCap = 'butt'; g.lineJoin = 'round';
-    g.setLineDash([DR.coralDashKL + 0.05, DR.coralGapKL - 0.05]); g.lineDashOffset = 0.025;
-    g.strokeStyle = '#1c1a2b'; g.lineWidth = 0.11; path(); g.stroke();
-    g.setLineDash([DR.coralDashKL, DR.coralGapKL]); g.lineDashOffset = 0;
-    g.strokeStyle = '#f3a58a'; g.lineWidth = 0.06; path(); g.stroke();
+    g.setLineDash([dash + 0.05, gap - 0.05]); g.lineDashOffset = 0.025;
+    g.strokeStyle = '#1c1a2b'; g.lineWidth = 0.11 * thick; path(); g.stroke();
+    g.setLineDash([dash, gap]); g.lineDashOffset = 0;
+    g.strokeStyle = tell === 'ok' ? '#ffc7ae' : '#f3a58a'; g.lineWidth = 0.06 * thick; path(); g.stroke();
+    g.setLineDash([]);
+    if (tell) {
+      var m = DR.coralMarkKL, top = box.y1 + 0.12 + m, iw = E.hazardInk();
+      g.lineCap = 'round';
+      g.beginPath();
+      if (tell === 'ok') { g.moveTo(cx - m * 0.6, top); g.lineTo(cx, top - m * 0.55); g.lineTo(cx + m * 0.6, top); }
+      else { g.moveTo(cx - m * 0.5, top - m * 0.5); g.lineTo(cx + m * 0.5, top + m * 0.5); g.moveTo(cx - m * 0.5, top + m * 0.5); g.lineTo(cx + m * 0.5, top - m * 0.5); }
+      g.strokeStyle = '#fff6ec'; g.lineWidth = iw + 0.1; g.stroke();   // a pale under-stroke lifts the mark off a painted background
+      g.strokeStyle = '#1c1a2b'; g.lineWidth = iw; g.stroke();
+    }
     g.restore();
-    if (E && tag) E.noteDraw('coral:' + tag);
+    if (E && tag) { E.noteDraw('coral:' + tag); if (tell) E.noteDraw('coralTell:' + tell + ':' + tag); }
   }
   function smooth01(u) { u = u < 0 ? 0 : (u > 1 ? 1 : u); return u * u * (3 - 2 * u); }
 
@@ -325,13 +341,13 @@
         // The crust is the bowl's top lid (about the top third of the art: x 9 to 91 percent, y 2 to 31): the coral stitch rings it until it cracks.
         if (!e.cracked) {
           var rw = R.x1 - R.x0, rh = R.y1 - R.y0;
-          coralDash(g, { x0: R.x0 + rw * 0.09, x1: R.x0 + rw * 0.91, y0: R.y1 - rh * 0.31, y1: R.y1 - rh * 0.02, ellipse: true }, E, e.id);
+          coralDash(g, { x0: R.x0 + rw * 0.09, x1: R.x0 + rw * 0.91, y0: R.y1 - rh * 0.31, y1: R.y1 - rh * 0.02, ellipse: true }, E, e.id, e);
         }
         return;
       }
       ink(g, 0.07); g.fillStyle = e.cracked ? '#f7e7b5' : '#f3a58a';
       boxPath(g, e); g.fill(); g.stroke();
-      if (!e.cracked) coralDash(g, { x0: e.x0 + 0.1, x1: e.x1 - 0.1, y0: e.y0 + 0.1, y1: e.y1 - 0.1 }, E, e.id);
+      if (!e.cracked) coralDash(g, { x0: e.x0 + 0.1, x1: e.x1 - 0.1, y0: e.y0 + 0.1, y1: e.y1 - 0.1 }, E, e.id, e);
     }
   });
 
@@ -358,7 +374,7 @@
       if (!e.open) {   // the lid is the pounce target: the coral stitch rings the tin's top rim (the left two thirds of the art, y 2 to 38 percent)
         var R = E.spriteRect('tin_cookie', { x0: e.x0, x1: e.x1, y0: e.y0, y1: top }) || { x0: e.x0, x1: e.x1, y0: e.y0, y1: top };
         var tw = R.x1 - R.x0, th = R.y1 - R.y0;
-        coralDash(g, { x0: R.x0 + tw * 0.02, x1: R.x0 + tw * 0.58, y0: R.y1 - th * 0.40, y1: R.y1 - th * 0.02, ellipse: true }, E, 'tin');
+        coralDash(g, { x0: R.x0 + tw * 0.02, x1: R.x0 + tw * 0.58, y0: R.y1 - th * 0.40, y1: R.y1 - th * 0.02, ellipse: true }, E, 'tin', e);
         return;
       }
       // The lid is off: a dark mouth on the top and the round lid tipped aside, so the open tin reads without a second sprite.
@@ -461,7 +477,7 @@
         ink(g, 0.07); g.fillStyle = e.awake ? '#e9d3a8' : '#b39a7c';
         g.beginPath(); g.rect(R.x0, R.y0, R.x1 - R.x0, R.y1 - R.y0); g.fill(); g.stroke();
       }
-      if (!e.awake) { drawWeb(g, R, 0); coralDash(g, { x0: R.x0 - 0.1, x1: R.x1 + 0.1, y0: R.y0 - 0.06, y1: R.y1 + 0.08 }, E, 'shaker'); }
+      if (!e.awake) { drawWeb(g, R, 0); coralDash(g, { x0: R.x0 - 0.1, x1: R.x1 + 0.1, y0: R.y0 - 0.06, y1: R.y1 + 0.08 }, E, 'shaker', e); }
       else if (t < DR.webTearS) drawWeb(g, R, smooth01(t / DR.webTearS));
       if (e.awake && u < 1) {   // the toss: a Pepper Mill from the shaker's top to Bobbin's paws, an arc a good deal higher than either
         var P = E.player(), sx = (R.x0 + R.x1) * 0.5, sy = R.y1, tx = P.x + P.facing * 0.4, ty = P.y + E.tuning.body.heightKL * 0.62, k = smooth01(u);
