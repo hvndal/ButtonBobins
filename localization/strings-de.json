@@ -171,5 +171,7 @@
   "caption.sfx.drip": "[Tee tropft]",
   "tutorial.keys_flick": "Halte X, um zu schnippen.",
   "tutorial.keys_cube": "Halte Runter über dem Zuckerwürfel, um ihn zu heben. X wirft ihn. Runter noch einmal setzt ihn ab.",
-  "tutorial.keys_pounce": "Spring, dann drück in der Luft Runter, um auf die korallenrote Kruste zu plumpsen."
+  "tutorial.keys_pounce": "Spring, dann drück in der Luft Runter, um auf die korallenrote Kruste zu plumpsen.",
+  "tutorial.touch_cube": "Drück den Stick über dem Zuckerwürfel nach unten, um ihn zu heben. Tippe auf „Wurf“, um ihn zu werfen.",
+  "tutorial.touch_pounce": "Spring über der korallenroten Kruste, um darauf zu plumpsen."
 }

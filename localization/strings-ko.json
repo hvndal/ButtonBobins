@@ -171,5 +171,7 @@
   "caption.sfx.drip": "[차가 똑 떨어진다]",
   "tutorial.keys_flick": "X를 길게 누르면 탁 튕겨요.",
   "tutorial.keys_cube": "각설탕 위에서 아래를 길게 누르면 들어 올려요. X로 던지고, 아래를 다시 누르면 내려놓아요.",
-  "tutorial.keys_pounce": "점프한 뒤 공중에서 아래를 누르면 산호색 껍질을 덮쳐요."
+  "tutorial.keys_pounce": "점프한 뒤 공중에서 아래를 누르면 산호색 껍질을 덮쳐요.",
+  "tutorial.touch_cube": "각설탕 위에서 스틱을 아래로 밀면 들어 올려요. '던지기'를 탭하면 던져요.",
+  "tutorial.touch_pounce": "산호색 껍질 위에서 점프하면 덮쳐요."
 }

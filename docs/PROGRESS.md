@@ -117,3 +117,8 @@
 - Pepper Mill toss is an inked flat-coloured hourglass mill, `dress.millLenKL` 1.0 KL (as long as Bobbin), turning `millSpinTurns` 2 times; drawn only, no asset, route unchanged.
 - Seesaw spoon not changed: `spoon.png` is a diagonal spoon on a sugar-cube tray, so it cannot be split into halves. Owner to choose new side-on art or keep the procedural spoon.
 - Test 153 new; full suite 142/142. Screenshots in scratchpad only.
+
+## 2026-12-21 · H-touch-hints: touch players get the chalk hints
+- Touch gets the `tutorial.touch_*` hint at the flick, cube and pounce zones (`TOUCH_HINT` in game.js), keyboard and controller keep `keys_*`; a pad or key press switches back. New strings `tutorial.touch_cube` and `tutorial.touch_pounce` in 7 languages; `touch_throw` catalog value fixed (was swipe wording).
+- Touch hint wraps to two lines within `ui.hintTouchMaxWFrac` 0.62 (PLAYTEST), centred, fades on use (flick shot, cube throw, pounce bounce). Clear of the discs at 844x390 and 1280x600.
+- Test 146 flipped and extended; routes 1 to 3 unchanged. Full suite 142/142.

@@ -171,5 +171,7 @@
   "caption.sfx.drip": "［お茶がぽたりと落ちる］",
   "tutorial.keys_flick": "Xを押し続けると、ピシッとはじくよ。",
   "tutorial.keys_cube": "角砂糖の上で下を押し続けると持ち上がるよ。Xで投げる。もう一度下で置く。",
-  "tutorial.keys_pounce": "ジャンプして、空中で下を押すと、サンゴ色のふたにとびかかれるよ。"
+  "tutorial.keys_pounce": "ジャンプして、空中で下を押すと、サンゴ色のふたにとびかかれるよ。",
+  "tutorial.touch_cube": "角砂糖の上でスティックを下に倒すと持ち上がるよ。「投げる」をタップで投げる。",
+  "tutorial.touch_pounce": "サンゴ色のふたの上でジャンプすると、とびかかれるよ。"
 }

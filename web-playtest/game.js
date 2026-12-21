@@ -58,6 +58,9 @@
   var COYOTE_C = Math.round(TU.jump.coyoteS.controller * FPS), COYOTE_T = Math.round(TU.jump.coyoteS.touch * FPS);
   var BUFFER_C = Math.round(TU.jump.bufferS.controller * FPS), BUFFER_T = Math.round(TU.jump.bufferS.touch * FPS);
   var inputSrc = 'controller';
+  // Which device the chalk hints speak to (render only; the sim never reads it, and routes do not move it): 'none' until the first
+  // real press, then 'touch' or 'controller'. Kept apart from inputSrc so COYOTE and BUFFER stay as they are.
+  var hintSrc = 'none';
   function COYOTE() { return inputSrc === 'touch' ? COYOTE_T : COYOTE_C; }
   function BUFFER() { return inputSrc === 'touch' ? BUFFER_T : BUFFER_C; }
   var WK_AWAY = TU.jump.wallKick.awayKLs;
@@ -129,6 +132,14 @@
   var AHEAD_RANGE = TU.ahead.rangeKL;
   var CAPTION_FRAMES = Math.round(TU.ui.captionS * FPS);
   var HINT_FRAMES = Math.round(TU.ui.hintS * FPS);
+  // Touch hint variant per desktop hint key (strings in localization; the touch wording is the touch layout's, no swipes).
+  var TOUCH_HINT = { 'tutorial.keys_flick': 'tutorial.touch_throw', 'tutorial.keys_cube': 'tutorial.touch_cube', 'tutorial.keys_pounce': 'tutorial.touch_pounce' };
+  // The event that ends a touch hint early (render only; the hint fades out over 0.25 s): a flick shot, the cube throw, the pounce bounce.
+  var TOUCH_DONE = { flick: 'shot', cube: 'throw', pounce: 'bounce' };
+  // A touch device before any press: a coarse pointer (phone or tablet), or ?touch=1 (the same switch as the touch layer).
+  function touchPointer() {
+    return (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || /[?&]touch=1/.test(location.search);
+  }
   var TSTICK = TU.touch.stick;   // the touch stick's ring, dead zone and knob (px)
   var DEADZONE = TU.input.deadzone, DEADZONE_REL = TU.input.deadzoneRelease;
   // Both edges of the stick (the dead zone, the walk-to-run step) are Schmitt triggers: enter at the higher figure, leave
@@ -812,9 +823,12 @@
     // fires once per run per id. The seen-set lives on S, outside the checkpoint, so a restart at a night-light does not show it again.
     // Returns true when it was shown. Render only: the sim never reads it.
     hint: function (id, key) {
-      if (!S || inputSrc === 'touch' || S.hints[id]) return false;
-      S.hints[id] = 1; S.hintKey = key; S.hintUntil = S.frame + HINT_FRAMES;
-      ev('hint', { id: id, key: key });
+      if (!S || S.hints[id]) return false;
+      var touch = hintSrc === 'touch' || (hintSrc === 'none' && touchPointer());
+      if (touch && !TOUCH_HINT[key]) return false;   // no touch variant: show nothing rather than keyboard wording
+      var k = touch ? TOUCH_HINT[key] : key;
+      S.hints[id] = 1; S.hintKey = k; S.hintUntil = S.frame + HINT_FRAMES; S.hintTouch = touch ? id : null; S.hintT = S.simT;
+      ev('hint', { id: id, key: k });
       return true;
     },
     sneezeU: sneezeU,       // 0 outside the sneeze card, then 0 to 1 over it (eased): a boss draws its blast from it
@@ -3048,17 +3062,38 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   // The chalk hint (Level 1, keyboard and controller): a slate panel with the catalog string lettered in dusty chalk on one line (the font
   // shrinks to fit, never below 12 px, because every drawn string must be a whole catalog value) and a wobbly chalk underline. The text is
   // the catalog key through T, never a literal. It fades in and out over 0.15 and 0.25 s (no flashing). Render only.
+  // Touch hints (S.hintTouch) may wrap to two lines within ui.hintTouchMaxWFrac of the view, centred; keyboard and controller hints stay on one line.
+  function wrapHint(txt, maxW) {
+    var sep = txt.indexOf(' ') >= 0 ? ' ' : '', parts = sep ? txt.split(' ') : txt.split(''), out = [], cur = '';
+    for (var i = 0; i < parts.length; i++) {
+      var t = cur ? cur + sep + parts[i] : parts[i];
+      if (cur && g.measureText(t).width > maxW) { out.push(cur); cur = parts[i]; } else cur = t;
+    }
+    if (cur) out.push(cur);
+    return out;
+  }
+
+  function hintDoneByPlay() {
+    var want = TOUCH_DONE[S.hintTouch];
+    for (var i = EVTS.length - 1; i >= 0 && EVTS[i].t >= S.hintT - 0.001; i--) if (EVTS[i].type === want) return true;
+    return false;
+  }
+
   function drawChalkHint(W, top) {
     var txt = T(S.hintKey), left = S.hintUntil - S.frame, age = HINT_FRAMES - left;
     var a = Math.max(0, Math.min(1, left / (0.25 * FPS), (age + 1) / (0.15 * FPS)));
-    var maxW = W * 0.94, padX = 16, padY = 8, px0 = 20, fs = px0;
+    var touch = !!S.hintTouch, maxW = W * (touch ? TU.ui.hintTouchMaxWFrac : 0.94), padX = 16, padY = 8, px0 = 20, fs = px0, lines = [txt];
     g.save();
     g.textAlign = 'center'; g.textBaseline = 'top';
-    for (; fs > 12; fs--) {
+    for (; ; fs--) {
       g.font = 'bold ' + fs + 'px "Chalkboard SE", "Comic Sans MS", Trebuchet MS, sans-serif';
-      if (g.measureText(txt).width <= maxW - 2 * padX) break;
+      lines = touch ? wrapHint(txt, maxW - 2 * padX) : [txt];
+      var fits = touch ? lines.length <= 2 : g.measureText(txt).width <= maxW - 2 * padX;
+      if (fits || fs <= 12) break;
     }
-    var tw = g.measureText(txt).width, lh = Math.round(fs * 1.3), pw = tw + 2 * padX, ph = lh + 2 * padY + 4, px = W * 0.5 - pw / 2, r = 10;
+    var lh = Math.round(fs * 1.3), tw = 0, r = 10;
+    for (var li = 0; li < lines.length; li++) tw = Math.max(tw, g.measureText(lines[li]).width);
+    var pw = tw + 2 * padX, ph = lines.length * lh + 2 * padY + 4, px = W * 0.5 - pw / 2;
     g.globalAlpha = a * 0.82; g.fillStyle = '#26324f';
     g.beginPath(); g.moveTo(px + r, top); g.lineTo(px + pw - r, top); g.quadraticCurveTo(px + pw, top, px + pw, top + r); g.lineTo(px + pw, top + ph - r);
     g.quadraticCurveTo(px + pw, top + ph, px + pw - r, top + ph); g.lineTo(px + r, top + ph); g.quadraticCurveTo(px, top + ph, px, top + ph - r);
@@ -3066,9 +3101,11 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     g.strokeStyle = '#d8c9a3'; g.lineWidth = 2; g.stroke();   // a chalked edge
     var ty = top + padY;
     g.fillStyle = '#f7f1e0';
-    g.globalAlpha = a * 0.35; g.fillText(txt, W * 0.5 + 1, ty + 1);   // the dust under the letters
-    g.globalAlpha = a * 0.92; g.fillText(txt, W * 0.5, ty);
-    var uy = ty + lh + 1;
+    for (var lj = 0; lj < lines.length; lj++) {
+      g.globalAlpha = a * 0.35; g.fillText(lines[lj], W * 0.5 + 1, ty + lj * lh + 1);   // the dust under the letters
+      g.globalAlpha = a * 0.92; g.fillText(lines[lj], W * 0.5, ty + lj * lh);
+    }
+    var uy = ty + lines.length * lh + 1;
     g.globalAlpha = a * 0.6; g.strokeStyle = '#f7f1e0'; g.lineWidth = 2; g.beginPath(); g.moveTo(px + 14, uy);
     g.bezierCurveTo(px + pw * 0.3, uy + 2, px + pw * 0.6, uy - 2, px + pw - 14, uy + 1); g.stroke();
     LAY.rects['hint'] = { x: px, y: top, w: pw, h: ph };
@@ -3122,6 +3159,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       g.fillText(txt, W * 0.5, cy + 5);
     }
     // chalk hint (keyboard and controller, once per run): under the caption row, centred
+    // A touch hint ends early when its move happens (the throw or the pounce bounce since it was shown): it fades out over 0.25 s.
+    if (S.hintKey && S.frame < S.hintUntil && S.hintTouch && hintDoneByPlay()) S.hintUntil = Math.min(S.hintUntil, S.frame + Math.round(0.25 * FPS));
     if (S.hintKey && S.frame < S.hintUntil) drawChalkHint(W, (hl.short ? hl.bottom + 8 : by + 94) + 38);
     g.restore();
     // cog ring (device pixels, in step with the world)
@@ -3593,7 +3632,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     function btnDown(btn) { return function (ev2) {
       stop(ev2);
       touchPtr[ev2.pointerId] = { btn: btn };
-      inputSrc = 'touch';
+      inputSrc = 'touch'; hintSrc = 'touch';
       if (btn === 'jump') { dev.touch |= M_JUMP; pendingMask |= M_JUMP; }
       if (btn === 'special') { dev.touch |= M_SPECIAL; pendingMask |= M_SPECIAL; }
       if (btn === 'swap') { dev.touch |= M_SWAP; pendingMask |= M_SWAP; }   // held too: a long press on Swap is the Purr Dash
@@ -3625,7 +3664,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     lt.addEventListener('pointerdown', function (e2) {
       stop(e2);
       touchPtr[e2.pointerId] = { btn: 'move', x0: e2.clientX, y0: e2.clientY };
-      inputSrc = 'touch';
+      inputSrc = 'touch'; hintSrc = 'touch';
       dev.touchAxis = 0; dev.touchAxisY = 0;
       showStick(true, e2.clientX, e2.clientY);
     });
@@ -3674,12 +3713,13 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       if (Math.abs(ay) > DEADZONE && Math.abs(ay) > Math.abs(y)) y = ay;
     }
     dev.gp = m; dev.gpX = x; dev.gpY = y;
+    if (m || Math.abs(x) > DEADZONE || Math.abs(y) > DEADZONE) hintSrc = 'controller';
   }
 
   function bindKeys() {
     window.addEventListener('keydown', function (e) {
       if (!cv) return;
-      inputSrc = 'controller';
+      inputSrc = 'controller'; hintSrc = 'controller';
       if (!audioState.unlocked) unlockAudio();
       if (e.code === 'Escape' && escapeBack()) { e.preventDefault(); return; }
       var m = KEYMAP[e.code];

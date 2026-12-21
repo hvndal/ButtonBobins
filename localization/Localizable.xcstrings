@@ -1640,43 +1640,43 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Swipe up to throw."
+            "value": "Tap Throw to keep flicking. Push the stick lightly to aim without moving."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "translated",
-            "value": "上にスワイプで投げる。"
+            "state": "needs_review",
+            "value": "「投げる」をタップで連続ではじく。スティックを軽く倒すと、その場でねらえるよ。"
           }
         },
         "ko": {
           "stringUnit": {
-            "state": "translated",
-            "value": "위로 스와이프하면 던져요."
+            "state": "needs_review",
+            "value": "'던지기'를 탭하면 계속 튕겨요. 스틱을 살짝 밀면 제자리에서 조준해요."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "translated",
-            "value": "Wische nach oben, um zu werfen."
+            "state": "needs_review",
+            "value": "Tippe auf „Wurf“, um dauerhaft zu schnippen. Drück den Stick nur leicht, um im Stand zu zielen."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "translated",
-            "value": "Balaie vers le haut pour lancer."
+            "state": "needs_review",
+            "value": "Touche Lancer pour tirer en continu. Pousse un peu le stick pour viser sans bouger."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "translated",
-            "value": "Desliza hacia arriba para lanzar."
+            "state": "needs_review",
+            "value": "Toca Lanzar para disparar sin parar. Mueve el stick un poco para apuntar sin moverte."
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "translated",
-            "value": "Deslize para cima para arremessar."
+            "state": "needs_review",
+            "value": "Toque em Arremessar para disparar sem parar. Mova o direcional de leve para mirar sem se mexer."
           }
         }
       }
@@ -10269,6 +10269,102 @@
           "stringUnit": {
             "state": "needs_review",
             "value": "Pule e aperte Baixo no ar para quicar na crosta coral."
+          }
+        }
+      }
+    },
+    "tutorial.touch_cube": {
+      "comment": "Touch chalk hint at the first sugar cube: push the left stick down to lift it, tap Throw to throw it. Chalk hint on Level 1, shown for 2 s once per run on touch only (keyboard and controller have tutorial.keys_cube). Throw is the name of the Throw button (move.throw). Warm, short, plain style. No swipes. Max 110 characters.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Push the stick down over the sugar cube to lift it. Tap Throw to throw it."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "角砂糖の上でスティックを下に倒すと持ち上がるよ。「投げる」をタップで投げる。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "각설탕 위에서 스틱을 아래로 밀면 들어 올려요. '던지기'를 탭하면 던져요."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Drück den Stick über dem Zuckerwürfel nach unten, um ihn zu heben. Tippe auf „Wurf“, um ihn zu werfen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pousse le stick vers le bas sur le sucre pour le soulever. Touche Lancer pour le lancer."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Empuja el stick hacia abajo sobre el terrón para levantarlo. Toca Lanzar para lanzarlo."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Empurre o direcional para baixo sobre o cubo para erguê-lo. Toque em Arremessar para lançá-lo."
+          }
+        }
+      }
+    },
+    "tutorial.touch_pounce": {
+      "comment": "Touch chalk hint at the first sugar bowl: jump while over the coral crust to pounce on it (the touch layer has no stick push in the air). Chalk hint on Level 1, shown for 2 s once per run on touch only (keyboard and controller have tutorial.keys_pounce). Warm, short, plain style. Max 90 characters.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jump while over the coral crust to pounce on it."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "サンゴ色のふたの上でジャンプすると、とびかかれるよ。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "산호색 껍질 위에서 점프하면 덮쳐요."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Spring über der korallenroten Kruste, um darauf zu plumpsen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Saute au-dessus de la croûte corail pour piquer dessus."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Salta sobre la corteza coral para pisarla."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pule sobre a crosta coral para quicar nela."
           }
         }
       }

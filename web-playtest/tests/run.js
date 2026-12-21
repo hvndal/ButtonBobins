@@ -6077,11 +6077,14 @@ async function t145(browser) {
   ]);
 }
 
-// 146. Keyboard and controller hints: a 2 s chalk hint (ui.hintS) through BB_t at the nap bunny (flick), the first sugar cube (carry) and the first sugar bowl
-// (pounce); once per run (and not again after a night-light restart); none after a touch; every string is in all 7 languages and fits 844 px.
+// 146. Chalk hints: keyboard and controller get the 2 s hint at the nap bunny (flick), the first sugar cube (carry) and the first sugar bowl
+// (pounce), once per run (not again after a night-light restart). A touch device gets the touch_* variant at the same three moments and
+// no keyboard wording; a key or pad press after a touch brings the keyboard wording back. Hints fade out when the move happens (touch).
+// Every string is in all 7 languages and fits 844 px.
 async function t146(browser) {
   const { page, ctx, errors } = await newGame(browser, { start: false });
-  const hints = () => page.evaluate(() => BB.events.filter((e) => e.type === 'hint').map((e) => e.data.id));
+  // a keyboard player: F9 is unmapped, so the press only tells the game the device (no input changes)
+  await page.keyboard.press('F9');
   const r = await page.evaluate(async ({ NONE, hintS }) => {
     const wait = (ms) => new Promise((res) => setTimeout(res, ms || 130)), out = {};
     const keys = { flick: 'tutorial.keys_flick', cube: 'tutorial.keys_cube', pounce: 'tutorial.keys_pounce' };
@@ -6097,30 +6100,75 @@ async function t146(browser) {
     BB.advance(Math.round(2.4 * __HZ)); const n0 = BB.events.filter((e) => e.type === 'hint').length;
     BB.restartAtCheckpoint(); BB.advance(2); BB.advance(Math.round(0.5 * __HZ));
     out.again = BB.events.filter((e) => e.type === 'hint').length - n0;
+    out.textTouch = BB.textLog.filter((s) => /^(Swipe|Tap the right|Tap Throw|Push the stick|Jump while|Jump, then)/.test(s)).length;
     return out;
   }, { NONE: NONE_IN, hintS: TUNING_JSON.ui.hintS });
-  // touch: one tap on a touch button sets the input source; no hint after it. A key press brings it back.
+  // touch: a press on a touch button sets the device; each zone then shows its touch_* variant, not the keyboard line
   await page.evaluate(() => BB.start(1, { testMode: true, startX: 30 }));
   const cdp = await ctx.newCDPSession(page);
   const jb = await page.locator('[data-testid="btn-jump"]').boundingBox();
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: jb.x + jb.width / 2, y: jb.y + jb.height / 2, id: 1 }] });
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  const touch = await page.evaluate(() => { BB.start(1, { testMode: true, startX: 44.5 }); BB.setInput({ left: false, right: false, down: false, up: false, jump: false, special: false, throwBtn: false, swap: false, pause: false, purr: false, axisX: 0 }); BB.advance(4); return BB.events.filter((e) => e.type === 'hint').length; });
+  const touch = await page.evaluate(async ({ NONE, hintS }) => {
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms || 130)), out = {};
+    for (const [id, x] of [['flick', 44.5], ['cube', 72], ['pounce', 183]]) {
+      BB.start(1, { testMode: true, startX: x }); BB.setInput(NONE); BB.advance(2); await wait(260);
+      const hasRect = !!BB.state().layout.rects.hint;
+      BB.advance(Math.round((hintS - 0.1) * __HZ)); await wait(260); const stillUp = !!BB.state().layout.rects.hint;
+      BB.advance(Math.round(0.3 * __HZ)); await wait(260); const gone = !BB.state().layout.rects.hint;
+      out[id] = { ev: BB.events.filter((e) => e.type === 'hint').map((e) => e.data), hasRect, stillUp, gone, text: BB.textLog.includes(window.BB_STRINGS.en[{ flick: 'tutorial.touch_throw', cube: 'tutorial.touch_cube', pounce: 'tutorial.touch_pounce' }[id]]) };
+    }
+    // a flick shot while the touch flick hint is up ends it early (it fades over 0.25 s, so it is gone well before the 2 s)
+    BB.start(1, { testMode: true, startX: 44.5 }); BB.setInput(NONE); BB.advance(2); await wait(260);
+    BB.setInput(Object.assign({}, NONE, { throwBtn: true })); BB.advance(2); BB.setInput(NONE); await wait(130); BB.advance(Math.round(0.4 * __HZ)); await wait(260);
+    out.thrown = { shots: BB.events.filter((e) => e.type === 'shot' && e.data.gun === 'flick').length, gone: !BB.state().layout.rects.hint };
+    return out;
+  }, { NONE: NONE_IN, hintS: TUNING_JSON.ui.hintS });
+  // a key press after the touch brings the keyboard hint back (P pauses and resumes)
   await page.keyboard.press('KeyP'); await page.keyboard.press('KeyP');
-  const keyed = await page.evaluate(() => { BB.start(1, { testMode: true, startX: 44.5 }); BB.advance(4); return BB.events.filter((e) => e.type === 'hint').length; });
+  const keyed = await page.evaluate(async ({ NONE }) => { BB.start(1, { testMode: true, startX: 44.5 }); BB.setInput(NONE); BB.advance(4); return BB.events.filter((e) => e.type === 'hint').map((e) => e.data.key); }, { NONE: NONE_IN });
+  // a gamepad-only player on a touch device (coarse pointer) never sees touch wording: the pad's press sets the device
+  const pad = await newGame(browser, { start: false });
+  const padRun = await pad.page.evaluate(async ({ NONE, hintS }) => {
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms || 130));
+    Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [{ buttons: [{ pressed: true }], axes: [0, 0] }] });
+    BB.start(1, { testMode: true, startX: 44.5 }); BB.setInput(NONE); BB.advance(2); await wait(260);
+    return { keys: BB.events.filter((e) => e.type === 'hint').map((e) => e.data.key), touch: BB.textLog.filter((s) => /^(Tap Throw|Push the stick|Jump while)/.test(s)).length };
+  }, { NONE: NONE_IN, hintS: TUNING_JSON.ui.hintS });
+  await pad.ctx.close();
+  // the touch hints fit the layout: no overlap with the four discs or the pause box, at 844x390 and at 1280x600
+  const layoutRes = [];
+  for (const vp of [{ width: 844, height: 390 }, { width: 1280, height: 600 }]) {
+    const c2 = await newGame(browser, { start: false, viewport: vp });
+    const rect = await c2.page.evaluate(async ({ NONE }) => {
+      const wait = (ms) => new Promise((res) => setTimeout(res, ms || 130));
+      BB.start(1, { testMode: true, startX: 44.5 }); BB.setInput(NONE); BB.advance(2); await wait(260);
+      return BB.state().layout.rects.hint || null;
+    }, { NONE: NONE_IN });
+    const boxes = {};
+    for (const id of ['btn-jump', 'btn-throw', 'btn-special', 'btn-swap', 'btn-pause']) boxes[id] = await c2.page.locator(`[data-testid="${id}"]`).boundingBox();
+    const hit = Object.keys(boxes).filter((id) => rect && boxes[id] && rect.x < boxes[id].x + boxes[id].width && boxes[id].x < rect.x + rect.w && rect.y < boxes[id].y + boxes[id].height && boxes[id].y < rect.y + rect.h);
+    layoutRes.push({ vp: vp.width + 'x' + vp.height, rect, hit });
+    await c2.ctx.close();
+  }
   const langs = await page.evaluate(() => {
-    const ks = ['tutorial.keys_flick', 'tutorial.keys_cube', 'tutorial.keys_pounce', 'caption.sfx.flour', 'caption.sfx.dune', 'caption.sfx.drip'], out = { langs: Object.keys(window.BB_STRINGS).sort(), miss: [], wide: [] };
+    const ks = ['tutorial.keys_flick', 'tutorial.keys_cube', 'tutorial.keys_pounce', 'tutorial.touch_throw', 'tutorial.touch_cube', 'tutorial.touch_pounce', 'caption.sfx.flour', 'caption.sfx.dune', 'caption.sfx.drip'], out = { langs: Object.keys(window.BB_STRINGS).sort(), miss: [], wide: [] };
     const c = document.createElement('canvas').getContext('2d'); c.font = 'bold 12px "Chalkboard SE", "Comic Sans MS", Trebuchet MS, sans-serif';
     for (const l of out.langs) for (const k of ks) { const v = window.BB_STRINGS[l][k]; if (typeof v !== 'string' || !v.trim()) out.miss.push(l + ':' + k); else if (k.indexOf('tutorial') === 0 && c.measureText(v).width > 844 * 0.94 - 32) out.wide.push(l + ':' + k + ':' + Math.round(c.measureText(v).width)); }
     return out;
   });
-  const ok = (id) => r[id].ev.length >= 1 && r[id].ev[r[id].ev.length - 1].id === id && r[id].hasRect && r[id].stillUp && r[id].gone && r[id].text;
+  const ok = (id) => r[id].ev.length >= 1 && r[id].ev[r[id].ev.length - 1].id === id && r[id].ev[r[id].ev.length - 1].key === { flick: 'tutorial.keys_flick', cube: 'tutorial.keys_cube', pounce: 'tutorial.keys_pounce' }[id] && r[id].hasRect && r[id].stillUp && r[id].gone && r[id].text;
+  const okT = (id, key) => touch[id].ev.length >= 1 && touch[id].ev[touch[id].ev.length - 1].key === key && touch[id].hasRect && touch[id].stillUp && touch[id].gone && touch[id].text;
   return checkAll([
-    { ok: ok('flick') && ok('cube') && ok('pounce'), msg: `each zone shows its hint (flick ${ok('flick')}, cube ${ok('cube')}, pounce ${ok('pounce')}), through BB_t (the catalog string reaches the text log), up for ${TUNING_JSON.ui.hintS} s and gone just after` },
+    { ok: ok('flick') && ok('cube') && ok('pounce'), msg: `keyboard: each zone shows its keys_* hint (flick ${ok('flick')}, cube ${ok('cube')}, pounce ${ok('pounce')}), through BB_t (the catalog string reaches the text log), up for ${TUNING_JSON.ui.hintS} s and gone just after` },
     { ok: r.again === 0, msg: `once per run: a night-light restart in the zone shows no second hint (${r.again} more)` },
-    { ok: touch === 0, msg: `after a touch press no hint is shown (${touch})` },
-    { ok: keyed >= 1, msg: `a key press brings the hints back (${keyed})` },
-    { ok: langs.langs.length === 7 && langs.miss.length === 0, msg: `the six new keys exist in all ${langs.langs.length} languages (${langs.miss.length} missing)` },
+    { ok: r.textTouch === 0, msg: `keyboard run: no touch wording in the text log (${r.textTouch})` },
+    { ok: okT('flick', 'tutorial.touch_throw') && okT('cube', 'tutorial.touch_cube') && okT('pounce', 'tutorial.touch_pounce'), msg: `touch: each zone shows its tutorial.touch_* hint (flick ${okT('flick', 'tutorial.touch_throw')}, cube ${okT('cube', 'tutorial.touch_cube')}, pounce ${okT('pounce', 'tutorial.touch_pounce')}), through BB_t, for ${TUNING_JSON.ui.hintS} s` },
+    { ok: touch.thrown.shots >= 1 && touch.thrown.gone, msg: `a flick shot while the touch hint is up ends it early (shots ${touch.thrown.shots}, gone ${touch.thrown.gone})` },
+    { ok: keyed.length >= 1 && keyed[keyed.length - 1] === 'tutorial.keys_flick', msg: `a key press after a touch brings the keyboard hint back (${keyed.join(',')})` },
+    { ok: padRun.keys.length >= 1 && padRun.keys[padRun.keys.length - 1] === 'tutorial.keys_flick' && padRun.touch === 0, msg: `a gamepad-only run on a coarse pointer shows the keyboard hint, no touch wording (${padRun.keys.join(',')}, touch ${padRun.touch})` },
+    { ok: layoutRes.every((x) => x.rect && x.hit.length === 0), msg: `touch hint clear of the discs and pause box: ${layoutRes.map((x) => x.vp + ' rect ' + JSON.stringify(x.rect && { x: Math.round(x.rect.x), y: Math.round(x.rect.y), w: Math.round(x.rect.w), h: Math.round(x.rect.h) }) + ' hits ' + (x.hit.join('/') || 'none')).join('; ')}` },
+    { ok: langs.langs.length === 7 && langs.miss.length === 0, msg: `the nine hint keys exist in all ${langs.langs.length} languages (${langs.miss.length} missing)` },
     { ok: langs.wide.length === 0, msg: langs.wide.length ? `too wide at 12 px for 844 px: ${langs.wide.join(', ')}` : `every hint string fits one line at 12 px inside 844 px in all 7 languages` },
     noErrors(errors),
   ]);
@@ -6465,7 +6513,7 @@ const TESTS = [
   { n: 143, name: "Reduce flashing keeps the Old Sack's fill (and the bunny and moth) constant after a hit", run: t143 },
   { n: 144, name: "Startle: a 0.3 s '!' when the nap bunny wakes, Zs while it sleeps, kept under Reduce shake", run: t144 },
   { n: 145, name: "Burst gag: pepper kills sneeze a burst of dust puffs, flick kills a plain poof, both draw only", run: t145 },
-  { n: 146, name: "Keyboard and controller hints: 2 s chalk hint at the nap bunny, sugar cube and sugar bowl, once per run, none on touch, 7 languages", run: t146 },
+  { n: 146, name: "Chalk hints: 2 s at the nap bunny, sugar cube and sugar bowl, once per run; keyboard and controller get the keys_* line, touch the touch_* line (fades on use, clear of the discs), gamepad never touch wording; 7 languages", run: t146 },
   { n: 147, name: "Sound captions and events: boss warning, flour drop, dune rise, pour drip", run: t147 },
   { n: 148, name: "Sprite wiring: every pair pose reads its own sprite", run: t148 },
   { n: 149, name: "Sprite life: squash, stretch, breath, flip and blink; Reduce shake and flashing; sim unchanged", run: t149 },
