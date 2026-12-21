@@ -20,8 +20,10 @@
   var PT = TU.body.heightKL / TU.v3.size.pairHeightPt;   // KL per pt
   var RUN = TU.run.speedPtS * PT;
   var EN_ = TU.combat.enemy, SK = TU.combat.sack, PP = TU.combat.pepper;
-  var L1 = TU.level1, TIN = L1.tin, CUPR = L1.teacupRibbon, POUR = L1.pour, LID = L1.finale.lid, SAUC = L1.finale.saucers;
+  var L1 = TU.level1, TIN = L1.tin, CUPR = L1.teacupRibbon, CT = L1.teacupTip, CUP = TU.cup, RF = L1.raft, POUR = L1.pour, LID = L1.finale.lid, SAUC = L1.finale.saucers;
   var LEVEL_KL = 560;
+  // The cold-tea pit under the teacup (Section 3): the floor stops at PIT_X0 and starts again at PIT_X1, where the teapot's spout stands.
+  var PIT_X0 = 332.4, PIT_X1 = 340;
   var FLOOR_BOTTOM_KL = -20;
   var NL_HALF = 0.5, NL_TOP = 1.3;
   var ITEM = TU.collect.itemHalfKL;
@@ -33,7 +35,7 @@
   function wall(x0, x1, y0, y1, id) { return add({ k: 'wall', wall: true, x0: x0, x1: x1, y0: y0, y1: y1, id: id }); }
   function cog(x, y, id, hidden) { return add({ k: 'cog', x: x, y: y, id: id, hidden: !!hidden }); }
   function ribbon(x, y, id, hidden) { return add({ k: 'ribbon', x: x, y: y, id: id, hidden: !!hidden }); }
-  function nl(x, idx) { return add({ k: 'nl', x: x, idx: idx, x0: x - NL_HALF, x1: x + NL_HALF, y0: 0, y1: NL_TOP }); }
+  function nl(x, idx, y) { var y0 = y || 0; return add({ k: 'nl', x: x, idx: idx, x0: x - NL_HALF, x1: x + NL_HALF, y0: y0, y1: y0 + NL_TOP }); }   // y: the height of the surface it stands on
   function cube(x0, y0, id) {
     var s = TU.combat.cube.sizePt * PT;
     return add({ k: 'box', cube: true, x0: x0, y0: y0, x1: x0 + s, y1: y0 + s, id: id });
@@ -247,22 +249,194 @@
     }
   });
 
-  // Teacup rim platform: it rings when stood on, then tips (dips) for 0.8 s and rises again. Bobbin and Button are never pushed.
+  // Rule 4 ("objects react behind you"): a cup rattles CT.rattleDelayS after the pair lands within CT.rattleNearKL of it. Drawn only: the
+  // landing is noted on the entity (e.ratF, the step the rattle starts) and the draw reads it. Reduce shake turns it off.
+  var RATTLE_F = Math.max(1, Math.round(CT.rattleDelayS * FPS)), RATTLE_LEN_F = Math.round(0.45 * FPS);
+  function rattleWatch(e, E) {
+    var P = E.player();
+    if (P.grounded && !e.pg && Math.abs((e.x0 + e.x1) * 0.5 - P.x) <= (e.x1 - e.x0) * 0.5 + CT.rattleNearKL && Math.abs(P.y - e.y1) <= 3) e.ratF = E.frame() + RATTLE_F;
+    e.pg = P.grounded;
+  }
+  // The draw offset of a rattling cup: a damped shake of its rim (rotation about the cup's middle, in radians).
+  function rattleAng(e, E) {
+    if (!(e.ratF >= 0) || E.option('reduceShake')) return 0;
+    var age = E.frame() - e.ratF;
+    if (age < 0 || age >= RATTLE_LEN_F) return 0;
+    var u = age / RATTLE_LEN_F;
+    return 0.07 * Math.exp(-3 * u) * Math.sin(2 * Math.PI * 3 * u);
+  }
+  // The rim's dip below its rest height at tip time t (s since it tipped): eased in over CT.easeInS (a quadratic), held, then back over the
+  // last CT.returnS (a smoothstep). It is never above the rest height, so y1 falls monotonically, holds, and rises monotonically.
+  function dipAt(t) {
+    var r0 = CT.tipS - CT.returnS;
+    if (t < CT.easeInS) { var u = t / CT.easeInS; return CT.dipKL * u * u; }
+    if (t < r0) return CT.dipKL;
+    var v = Math.min(1, (t - r0) / CT.returnS);
+    return CT.dipKL * (1 - v * v * (3 - 2 * v));
+  }
+
+  // Teacup rim platform: it rings when stood on, CT.ringS later it tips (the rim eases down CT.dipKL carrying the pair, see dipAt) and is
+  // back CT.tipS after the tip began; it does not carry the pair back up, so a pair still on it is left over the tea. Then it wobbles
+  // (drawn only). Bobbin and Button are never pushed.
   defineKind('teacup', {
     solid: true,
     ahead: 'ledge',
-    make: function (e) { e.top0 = e.y1; e.state = 'idle'; e.t = 0; },
+    make: function (e) { e.top0 = e.y1; e.state = 'idle'; e.t = 0; e.dy = 0; e.pg = false; e.ratF = -1; e.backF = -1e9; },
     step: function (e, E) {
       var P = E.player();
       var on = P.grounded && P.x > e.x0 && P.x < e.x1 && Math.abs(P.y - e.y1) < 0.03;
+      e.dy = 0;
+      rattleWatch(e, E);
       if (e.state === 'idle' && on) { e.state = 'ring'; e.t = 0; E.sfx('cup-ring'); }
-      if (e.state === 'ring') { e.t += DT; if (e.t >= 0.5) { e.state = 'tip'; e.t = 0; e.y1 = e.top0 - 0.7; } }
-      else if (e.state === 'tip') { e.t += DT; if (e.t >= 1.4) { e.state = 'idle'; e.y1 = e.top0; } }
+      if (e.state === 'ring') { e.t += DT; if (e.t >= CT.ringS) { e.state = 'tip'; e.t = 0; } }
+      else if (e.state === 'tip') {
+        e.t += DT;
+        if (e.t >= CT.tipS) { e.state = 'idle'; e.y1 = e.top0; e.backF = E.frame(); }
+        else {
+          var ny = e.top0 - dipAt(e.t);
+          if (e.t < CT.easeInS) e.dy = ny - e.y1;   // only the way down carries the pair
+          e.y1 = ny;
+        }
+      }
     },
     draw: function (g, e, E) {
-      if (E.sprite('cup', e)) return;
-      ink(g, 0.07); g.fillStyle = e.state === 'ring' ? '#f7c0cf' : '#f0a6b8';
-      boxPath(g, e); g.fill(); g.stroke();
+      // After the return the rim wobbles CT.wobbles times over CT.wobbleS, damped; the hit box stays at rest.
+      var off = 0, wu = (E.frame() - e.backF) / (CT.wobbleS * FPS);
+      if (e.state === 'idle' && wu >= 0 && wu < 1 && !E.option('reduceShake')) off = CT.wobbleKL * Math.exp(-3 * wu) * Math.sin(2 * Math.PI * CT.wobbles * wu);
+      var ang = rattleAng(e, E);
+      g.save();
+      if (off || ang) { var mx = (e.x0 + e.x1) * 0.5; g.translate(mx, e.y1); g.rotate(ang); g.translate(-mx, -e.y1 + off); }
+      if (!E.sprite('cup', e)) {
+        ink(g, 0.07); g.fillStyle = e.state === 'ring' ? '#f7c0cf' : '#f0a6b8';
+        boxPath(g, e); g.fill(); g.stroke();
+      }
+      g.restore();
+    }
+  });
+
+  // Swinging cup (design v3 Level 1: "Cups swing from hooks on the beat"): a one-way platform hung from an inked hook and chain. Its x is a
+  // pure function of sim time, x(t) = cx + CUP.swingAmpKL * sin(2 pi t / (CUP.swingBeats * beat) + phase), so a replay and a respawn agree
+  // (nothing is accumulated). It reports e.dx (this step's move, from the formula) and the engine carries the pair standing on it. One-way:
+  // the pair lands on its top and rises through its underside. It rings on a landing. A cup with e.ribbon carries that ribbon along.
+  function swingX(e, t, beatS) { return e.cx + CUP.swingAmpKL * Math.sin(2 * Math.PI * t / (CUP.swingBeats * beatS) + e.phase); }
+  function swingPlace(e, x) { e.x = x; e.x0 = x - e.w * 0.5; e.x1 = x + e.w * 0.5; e.y0 = e.y1 - e.h; }
+  function swingRibbon(e, E) {
+    var r = e.ribbon ? E.byId(e.ribbon) : null;
+    if (!r) return;
+    r.x = e.x; r.x0 = e.x - ITEM; r.x1 = e.x + ITEM;
+    r.y = e.y1 + CUPR.aboveRimKL; r.y0 = r.y - ITEM; r.y1 = r.y + ITEM;
+  }
+  defineKind('swingCup', {
+    solid: true,
+    oneWay: true,
+    ahead: 'ledge',
+    make: function (e) {
+      e.oneWay = true; e.w = CUP.widthKL; e.h = CUP.heightKL; e.phase = e.phase || 0; e.dx = 0; e.on = false; e.pg = false; e.ratF = -1;
+      swingPlace(e, swingX(e, 0, 60 / TU.beat.bpmByLevel['1']));
+    },
+    step: function (e, E) {
+      var t = E.t(), b = E.beatS(), P = E.player();
+      var x1 = swingX(e, t, b);
+      e.dx = x1 - swingX(e, t - DT, b);
+      swingPlace(e, x1);
+      swingRibbon(e, E);
+      var on = P.grounded && P.x > e.x0 && P.x < e.x1 && Math.abs(P.y - e.y1) < 0.03;
+      if (on && !e.on) E.sfx('cup-ring');
+      e.on = on;
+      rattleWatch(e, E);
+    },
+    draw: function (g, e, E) {
+      var cx = (e.x0 + e.x1) * 0.5, w = e.x1 - e.x0, h = e.y1 - e.y0, hookX = e.cx, hookY = e.y1 + 8;
+      var ang = rattleAng(e, E);
+      // The chain: from the hook straight to the cup's handle, drawn as links.
+      var sx = hookX, sy = hookY, ex = cx, ey = e.y1 + 0.55, n = 14;
+      ink(g, 0.05); g.fillStyle = '#d9d2c4';
+      for (var i = 0; i <= n; i++) {
+        var f = i / n, lx = sx + (ex - sx) * f, ly = sy + (ey - sy) * f;
+        g.beginPath(); g.ellipse(lx, ly, 0.09, (i % 2 ? 0.16 : 0.11), 0, 0, Math.PI * 2); g.fill(); g.stroke();
+      }
+      ink(g, 0.07); g.fillStyle = '#7a6f5f';
+      g.beginPath(); g.arc(hookX, hookY, 0.16, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.save();
+      if (ang) { g.translate(cx, e.y1); g.rotate(ang); g.translate(-cx, -e.y1); }
+      // The cup: a bowl under a flat rim (the walking surface is the rim, y1), a small handle on the right.
+      ink(g, 0.07); g.fillStyle = e.fill || '#9fd0e4';
+      g.beginPath(); g.moveTo(e.x0, e.y1); g.lineTo(e.x1, e.y1); g.lineTo(cx + w * 0.3, e.y0); g.lineTo(cx - w * 0.3, e.y0); g.closePath(); g.fill(); g.stroke();
+      g.beginPath(); g.ellipse(cx + w * 0.5 + 0.02, e.y1 - h * 0.5, 0.16, h * 0.32, 0, 0, Math.PI * 2); g.stroke();
+      g.fillStyle = '#fff2d8'; g.fillRect(e.x0 + w * 0.06, e.y1 - 0.06, w * 0.88, 0.06);
+      g.strokeStyle = '#1c1a2b'; g.lineWidth = 0.05; g.beginPath(); g.moveTo(e.x0 + 0.1, e.y1); g.lineTo(e.x1 - 0.1, e.y1); g.stroke();
+      g.restore();
+    }
+  });
+
+  // The cold-tea bed: the solid floor of the pit under the teacup, drawn pale aqua (never pure white) with an ink surface line and
+  // a tea body above it. It counts as floor for BB.state().ahead (floorLike), so the pit is not listed as a gap: it costs nothing to
+  // fall into (no hit), the pair can always climb out to the left, and the teapot's spout stands too high to climb from here.
+  defineKind('teabed', {
+    solid: true,
+    floorLike: true,
+    draw: function (g, e, E) {
+      ink(g, 0.07); g.fillStyle = '#bfe8ee';
+      g.fillRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0);
+      // The tea: a paler body from the bed up to the surface, with a wavy ink line on top.
+      var lvl = RF.teaLevelKL, w = e.x1 - e.x0;
+      g.fillStyle = 'rgba(191,232,238,0.55)';
+      g.fillRect(e.x0, e.y1, w, lvl - e.y1);
+      g.beginPath(); g.moveTo(e.x0, e.y1); g.lineTo(e.x1, e.y1); g.stroke();
+      g.strokeStyle = '#4a8fa3'; g.lineWidth = 0.05;
+      g.beginPath();
+      for (var i = 0; i <= 18; i++) {
+        var xx = e.x0 + w * i / 18, yy = lvl + Math.sin(i * 1.7 + E.t() * 2) * 0.04;
+        if (i === 0) g.moveTo(xx, yy); else g.lineTo(xx, yy);
+      }
+      g.stroke();
+    }
+  });
+
+  // Sugar-cube raft: a solid ledge hanging in the cold tea. The first stand starts a dissolve that ends RF.dissolveS later (counted in
+  // whole steps from that stand): the cubes shrink and turn pale aqua, then the raft is gone and not solid. Once it has been gone RF.reformS
+  // and the pair's body is clear of its box it forms again, so a retry works. While stood on it sugar sinks the feet RF.sinkPt (drawn only)
+  // and runs at RF.speedMult (the engine's E.slow); the jump is unchanged. Every field lives on the entity, so a checkpoint restores it whole.
+  var RAFT_DISSOLVE_F = Math.max(1, Math.round(RF.dissolveS * FPS)), RAFT_REFORM_F = Math.max(1, Math.round(RF.reformS * FPS));
+  defineKind('raft', {
+    solid: true,
+    ahead: function (e) { return e.solid ? 'ledge' : null; },
+    make: function (e) { e.state = 'whole'; e.f0 = 0; e.fGone = 0; e.u = 0; },
+    step: function (e, E) {
+      var P = E.player(), f = E.frame(), hw = E.tuning.body.widthKL * 0.5;
+      var overlapX = P.x + hw > e.x0 && P.x - hw < e.x1;
+      if (e.state === 'gone') {
+        // Back again only once the pair's body is clear of the box (it can be standing in the tea where the raft was).
+        var inside = overlapX && P.y + E.tuning.body.heightKL > e.y0 && P.y < e.y1;
+        if (f - e.fGone >= RAFT_REFORM_F && !inside) { e.state = 'whole'; e.solid = true; e.u = 0; E.event('raft', { state: 'whole' }); }
+        return;
+      }
+      var on = P.grounded && overlapX && Math.abs(P.y - e.y1) < 0.03;
+      if (on) E.slow(RF.speedMult, RF.sinkPt);
+      if (e.state === 'whole' && on) { e.state = 'dissolve'; e.f0 = f; E.event('raft', { state: 'stand' }); }
+      if (e.state === 'dissolve') {
+        e.u = Math.min(1, (f - e.f0) / RAFT_DISSOLVE_F);
+        if (f - e.f0 >= RAFT_DISSOLVE_F) { e.state = 'gone'; e.solid = false; e.fGone = f; e.u = 1; E.event('raft', { state: 'gone' }); }
+      }
+    },
+    draw: function (g, e, E) {
+      if (e.state === 'gone') return;
+      var n = 6, cw = (e.x1 - e.x0) / n, h = e.y1 - e.y0, u = e.u;
+      for (var i = 0; i < n; i++) {
+        // Each cube starts to go a little after the one before it, so the raft eats away from the left; all are gone at u = 1.
+        var cu = Math.max(0, Math.min(1, (u * (1 + 0.5) - i * 0.5 / n) / 1)), sc = 1 - 0.75 * cu;
+        var cx = e.x0 + cw * (i + 0.5), cy = e.y0 + h * 0.5 * (1 - cu * 0.3);
+        var r = Math.round(255 + (191 - 255) * cu), gg = Math.round(250 + (232 - 250) * cu), b = Math.round(240 + (238 - 240) * cu);
+        g.save(); g.globalAlpha = 1 - 0.55 * cu;
+        ink(g, 0.06); g.fillStyle = 'rgb(' + r + ',' + gg + ',' + b + ')';
+        g.fillRect(cx - cw * 0.5 * sc, cy - h * 0.5 * sc, cw * sc, h * sc); g.strokeRect(cx - cw * 0.5 * sc, cy - h * 0.5 * sc, cw * sc, h * sc);
+        g.fillStyle = '#e8dcc0'; g.globalAlpha *= 0.8;
+        g.fillRect(cx - cw * 0.3 * sc, cy - h * 0.3 * sc, cw * 0.2 * sc, h * 0.2 * sc);
+        g.restore();
+      }
+      // The tea laps over the lower part of the raft.
+      g.fillStyle = 'rgba(191,232,238,0.55)';
+      g.fillRect(e.x0, e.y0, e.x1 - e.x0, RF.teaLevelKL - e.y0);
     }
   });
 
@@ -300,8 +474,8 @@
   // Rolling lid: the teapot's lid is an overhead wall that rolls back and forth along a fixed span of the shoulder (tuning
   // level1.finale.lid: a band bottomAboveKL to bottomAboveKL + heightKL above the walking surface). Its position is a pure
   // function of sim time, so replays and restarts agree. A standing pair is hit and so is a jump (the apex is below the band's
-  // top); only a ducked pair (Down held, standing still) passes: ducking does not lower the collision box in this build, so the lid
-  // reads the duck flag instead. e.speedKLs and e.phaseKL may be set by a test (BB.poke).
+  // top); only a ducked pair (Down held, standing still) passes, by geometry: ducking halves the hit box (body.duckHeightFrac), so
+  // a ducked head (0.675 KL) stays under the band (0.9 KL up). e.speedKLs and e.phaseKL may be set by a test (BB.poke).
   defineKind('rollLid', {
     ahead: 'hazard',
     make: function (e) {
@@ -317,7 +491,7 @@
         if (Math.abs(E.player().x - e.x) < 12) E.sfx('cup-ring');   // a clink at each turnaround, only when the pair is near
       }
     },
-    touch: function (e, E) { if (!E.player().duck) E.hit(false, 'lid'); },
+    touch: function (e, E) { E.hit(false, 'lid'); },
     draw: function (g, e, E) {
       var rx = e.w * 0.5, ry = e.h * 0.5, cx = e.x, cy = e.y0 + ry;
       ink(g, E.hazardInk()); g.fillStyle = '#d9a441';
@@ -441,7 +615,9 @@
   });
 
   // ---------- layout ----------
-  floor(-5, 560);
+  floor(-5, PIT_X0);
+  add({ k: 'teabed', x0: PIT_X0, x1: PIT_X1, y0: FLOOR_BOTTOM_KL, y1: RF.bedTopKL, id: 'teaBed' });
+  floor(PIT_X1, 560);
 
   // Section 1, Introduce: the cutlery drawer. The seesaw, the napping bunny, the sugar cube.
   nl(18, 0);
@@ -485,13 +661,24 @@
 
   // Section 3, Twist: a teacup that rings and tips as you walk its rim.
   add({ k: 'teacup', x0: 334, x1: 337.4, y0: 0.2, y1: 1.0, id: 'cupT' });
-  // Ribbon r1 hangs above the idle rim (the swinging cups are not built; this tipping cup stands in for the highest one). Its height is
-  // fixed, not tied to the dip: a hop from the rim takes it inside the 0.5 s before the cup tips, and it stays in reach while it is down.
-  ribbon(335.7, 1.0 + CUPR.aboveRimKL, 'r1');
+  // Under it the floor drops into cold tea (the tea bed, x 332.4 to 340) and a sugar-cube raft hangs in it. A pair that walks the rim and
+  // drops off its right end lands on the raft (x 337.8 to 339.8 is clear of the cup's box above it); the raft dissolves 6 s after the
+  // first stand, and from the raft the spout is a hop. A pair that falls into the tea climbs back out to the left (rise 1.2).
+  add({ k: 'raft', x0: 336.2, x1: 339.8, y0: RF.topKL - RF.thicknessKL, y1: RF.topKL, id: 'raft' });
+  // Three cups swing from hooks over the pit (design v3: "Cups swing from hooks on the beat"), one-way, at three heights and three phases:
+  // a low one over the rim (cupA, top 1.9, one jump from the rim's 1.0), the highest (cupH, top 3.0) and a middle one over the spout end (cupC,
+  // top 2.4) from which a pair drops to the first spout. They are an alternative to the raft. Every top is above the floor jump's apex
+  // (1.84), so the hop from the floor to the rim and the raft-to-spout hop never land on one by chance.
+  add({ k: 'swingCup', cx: 335.9, y1: 1.9, phase: 0.0, id: 'cupA', fill: '#f7c0cf' });
+  add({ k: 'swingCup', cx: 337.9, y1: 3.0, phase: 2.1, id: 'cupH', fill: '#9fd0e4', ribbon: 'r1' });
+  add({ k: 'swingCup', cx: 339.3, y1: 2.4, phase: 4.2, id: 'cupC', fill: '#f2d68a' });
+  // Ribbon r1 rides atop the highest cup (design v3: "atop the highest swinging cup"), CUPR.aboveRimKL over its rim; cupH moves it each step.
+  ribbon(337.9, 3.0 + CUPR.aboveRimKL, 'r1');
 
   // Section 4, Finale: the teapot. The spout bridge up, the rolling lid on the shoulder, then the pour waterfalls and the
   // stacked saucers climbed beside the middle one, then the dust bunnies.
-  nl(338.6, 4);
+  // The night-light stands on the spout itself (the far side of the tea), so a retry in the finale never starts in the tea or on the raft.
+  nl(341.5, 4, 0.8);
   ledge(340, 343, 0.8, 0, 'spout1');
   ledge(343, 346, 1.4, 0, 'spout2');
   ledge(346, 372, 1.4, 0, 'teapot');                          // the teapot's shoulder; the lid rolls on it
@@ -512,7 +699,9 @@
   add({ k: 'dbun', id: 'tp2', x: 418, popId: 'cogTP2' }); cog(418, 0.6, 'cogTP2', true);
 
   // Section 5, the run to the arena: a long arc of cogs.
-  nl(430, 5);
+  // The scale moment (design v3: "Scale moment: the whole dresser") fires here. v3 does not say which of the seven lights; this is the
+  // one right after the teapot set piece (owner decision, smallest faithful choice).
+  var nlScale = nl(430, 5); nlScale.scale = true; nlScale.id = 'nlScale';
   arc(436, 470, 10, 1.3, 0.8);
   // Ribbon r3 (behind the spice rack) needs Bobbin's gap, which opens once Level 2 is cleared in the save. The run sets the flag
   // 'spiceRack' at its start when it is (game.js buildRun); with a clean save the gate keeps it unseen and untakeable.

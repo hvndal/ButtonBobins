@@ -118,6 +118,7 @@
   var HIT_GRACE = Math.round(TU.rider.hitGraceS * FPS);
   var BODY_H = TU.body.heightKL;
   var BODY_W = TU.body.widthKL;
+  var DUCK_H = BODY_H * TU.body.duckHeightFrac;   // the hit box while ducking (design v3: ducking halves the height)
   var CAM = TU.camera;
   var META = window.BB_LEVEL_META;
   var COG_RING = Math.round(TU.collect.cogRingS * FPS);
@@ -141,6 +142,8 @@
   var WK_CONTACT = TU.jump.wallKick.contactInsetKL;
   var CARRY_GAP = TU.throw.carryGapKL;
   var RESCOOP_F = Math.round(TU.throw.rescoopLockS * FPS);
+  var SETDOWN_AHEAD = TU.throw.setDownAheadKL;
+  var SETDOWN_MIN_F = Math.round(TU.throw.setDownMinCarryS * FPS);
   var GROUND_FRAC = CAM.groundFromBottomFrac;
   // A first-order ease with time constant tau reaches 95 percent after tau * ln(20).
   var EASE_LOG = Math.log(20);
@@ -339,6 +342,9 @@
       if (e.lit) return;
       e.lit = 1;
       if (e.idx > S.cpIdx) checkpoint(e);
+      // The scale moment (design v3 Rule 3): once per run, at the light a level file marks `scale`. S.scaleDone is a run field, not a
+      // flag, so a checkpoint snapshot never carries it and a restart does not play the moment again.
+      if (e.scale && !S.scaleDone) { S.scaleDone = true; openCard('scale'); }
     }
   });
   // Loose matchbox: scooped by running into it, carried overhead, thrown, falls, stops on solids.
@@ -372,6 +378,7 @@
     if (idx < 0 || P.carry >= 0) return;
     e.state = 'carried';
     P.carry = idx;
+    P.carryAt = S.frame; P.carryDownRel = false;   // a set-down needs Down let go once since this lift
     ev('scoop', { id: e.id });
   }
 
@@ -406,6 +413,31 @@
     P.rescoopUntil = S.frame + RESCOOP_F;   // no auto-scoop for a moment after a throw (variable-audit, Input conflicts)
     ev('throw', { id: e.id, vx: round3(vx), range: THROW_RANGE });
     playSfx('throw');
+  }
+
+  // The hit box height: halved while ducking on the ground (design v3 Size). The standing box (BODY_H) is what the camera, the
+  // pickup reach and the drawing use; only the overlap with hazards and pickups reads this.
+  function hitHeight() { return P.duck && P.grounded ? DUCK_H : BODY_H; }
+
+  // Duck again sets the carried object down (design v3 rule 8): a fresh Down press after Down was let go since the lift, grounded
+  // and not running, after setDownMinCarryS. The cube is placed setDownAheadKL in front of the facing (on the pair if a solid is
+  // there) and settles on what is below. A Throw on the same step has already cleared the carry, so Throw wins.
+  function setDownTick(downNow, downP) {
+    if (P.carry < 0) return;
+    if (!downNow) { P.carryDownRel = true; return; }
+    if (!downP || !P.carryDownRel || !P.duck || !P.grounded || S.frame - P.carryAt < SETDOWN_MIN_F) return;
+    var e = S.ents[P.carry], w = e.x1 - e.x0, h = e.y1 - e.y0;
+    var cx = P.x + P.facing * SETDOWN_AHEAD;
+    for (var i = 0; i < S.ents.length; i++) {
+      var s = S.ents[i];
+      if (!s.solid || s.hidden || s.oneWay || s.x0 === undefined) continue;
+      if (cx + w * 0.5 > s.x0 && cx - w * 0.5 < s.x1 && P.y + h > s.y0 + EPS && P.y < s.y1 - EPS) { cx = P.x; break; }
+    }
+    e.x0 = cx - w * 0.5; e.x1 = cx + w * 0.5; e.y0 = P.y; e.y1 = P.y + h;
+    e.state = 'falling'; e.vx = 0; e.vy = 0;
+    P.carry = -1;
+    P.rescoopUntil = S.frame + RESCOOP_F;   // not lifted again on the spot
+    ev('setdown', { id: e.id });
   }
 
   function flyStep(e) {
@@ -519,7 +551,7 @@
       airKind: 'none', airF: 0, airtime: 0, apexY: 0, apexT: 0, bufferUntil: -1,
       wallSide: 0, wallTouchF: -999, lockUntil: 0, swapCool: 0, cutDone: false,
       leader: 'button', fluttersLeft: FL_PER_AIRTIME, hbAirLeft: HB_PER_AIR, flut: 0, hoverLeft: 0, pounce: 0, pounceF: 0,
-      rider: 'together', dazedUntil: 0, rideEnt: -1, graceUntil: 0, dodgeUntil: 0, planted: false, duck: false, carry: -1,
+      rider: 'together', dazedUntil: 0, rideEnt: -1, graceUntil: 0, dodgeUntil: 0, planted: false, duck: false, carry: -1, carryAt: 0, carryDownRel: false,
       // Headbutt: ph 0 none, 1 lunge, 2 hit-stop, 3 recover. See hbTick.
       hb: { ph: 0, left: 0, rec: 0, stop: 0, stopNext: 0, age: 0, hits: 0, serial: 0, hold: false, speed: HB_SPEED, dir: 1 },
       refuseF: 0, swapAt: -999, swapFrom: 'button', swapHold: 0,
@@ -570,7 +602,7 @@
     resetPlayer(cp.x, cp.y);
     P.graceUntil = keepGrace;
     resetCamera();
-    P.carry = cp.carry;
+    P.carry = cp.carry; P.carryAt = S.frame; P.carryDownRel = false;
     P.leader = cp.leader;
     S.bells = maxBells();
     S.restarts++;
@@ -606,7 +638,7 @@
       cogTotal: 0, ribbonTotal: 0, cp: null, cpIdx: -1, spare: 0, restarts: 0, hits: 0,
       hush: { x: -HUSH.startBehindKL, chase: false, slack: 0 },
       chaseX: chases ? L.lengthKL - HUSH.chaseLastKL : Infinity, lengthKL: L.lengthKL, prevMask: 0, prevDown: false,
-      slick: 1, lastHit: { x: 0, y: 0 }, card: null, cardQueue: [], exitShown: false, pocket: 'flick', lockBlend: 0,
+      slick: 1, slow: 1, sink: 0, lastHit: { x: 0, y: 0 }, card: null, cardQueue: [], exitShown: false, scaleDone: false, pocket: 'flick', lockBlend: 0,
       beatIdx: 0, apexFloat: (opts && opts.apexFloat !== undefined) ? !!opts.apexFloat : TU.jump.apexFloat.enabled,
       cleared: false, hissed: false, beatS: beatSeconds(levelId), music: runMusic(levelId, L),
       purr: { banked: 0, chain: 0, dmg: 0, dashLeft: 0, serial: 0 }, shots: [], clouds: [], gun: null, fireAt: 0, lastThrowP: -999, bells: 0, hbSerial: 0, kickUntil: 0, fx: [],
@@ -777,6 +809,10 @@
     // Slick floor (butter): a kind's step calls E.slick(f) while the pair stands on it; f < 1 scales the ground speed-change
     // rate for that step, so starting, stopping and turning all slide. Reset every step.
     slick: function (f) { if (f < S.slick) S.slick = f; },
+    // Soft surface (sugar): a kind's step calls E.slow(f, sinkPt) while the pair stands on it; f < 1 scales the top run speed for that
+    // step (the jump is untouched: no surface cuts it below 272 pt), and sinkPt draws the feet that many pt lower (render only: the
+    // body, the camera and BB.state().player.y stay where they are). Reset every step.
+    slow: function (f, sinkPt) { if (f < S.slow) S.slow = f; if (sinkPt > S.sink) S.sink = sinkPt; },
     // Cards (title with the Pocket pick, freed, cut, act end) freeze the sim and are drawn over it; see openCard.
     card: function (kind) { openCard(kind); },
     // Climb hooks (Level 2). launch: send the pair up to a height (KL) from where they are, as a bounce does. option: an assist
@@ -1415,7 +1451,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     } else {
       // Plant (the stick between the dead zone and the run threshold) stands still and only aims; past it the pair runs.
       // Bobbin leading is 0.9x.
-      vt = sx === 0 || !P.gaitRun ? 0 : (sx > 0 ? 1 : -1) * RUN * (P.leader === 'bobbin' ? BOBBIN_MULT : 1);
+      vt = sx === 0 || !P.gaitRun ? 0 : (sx > 0 ? 1 : -1) * RUN * (P.leader === 'bobbin' ? BOBBIN_MULT : 1) * S.slow;   // S.slow: a soft surface (E.slow)
     }
 
     // jump starts: buffer on the ground, coyote after a ledge, wall-kick against a wall
@@ -1626,7 +1662,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   }
 
   function touchEntities() {
-    var px0 = P.x - BODY_W * 0.5, px1 = P.x + BODY_W * 0.5, py0 = P.y, py1 = P.y + BODY_H;
+    var px0 = P.x - BODY_W * 0.5, px1 = P.x + BODY_W * 0.5, py0 = P.y, py1 = P.y + hitHeight();
     for (var i = 0; i < S.ents.length; i++) {
       var e = S.ents[i];
       if (e.hidden || e.x0 === undefined) continue;
@@ -1739,10 +1775,22 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   // A card is a full-screen overlay on the sim clock: it freezes the run (the step only counts the card's frames and reads
   // its input from the normal input mask, so a test or a recorded route drives it with ordinary presses). Kinds: 'title'
   // (the boss name card with the Pocket pick), 'freed' (the boss is freed), 'cut' (the Mother's-tail beat, a placeholder
-  // card), 'act' (the end of Act I; the unlock paywall is a later milestone). All text is catalog keys.
+  // card), 'act' (the end of Act I; the unlock paywall is a later milestone), 'scale' (the night-light scale moment: no text, no press,
+  // it ends itself after scaleMoment.holdS). All text is catalog keys.
   var CRK = TU.combat.crackle;
   var CARD_FREED_F = Math.round(CRK.cards.freedS * FPS), CARD_CUT_F = Math.round(CRK.cards.cutS * FPS), CARD_MIN_F = Math.round(CRK.cards.minPressS * FPS);
   var CAM_LOCK_BLEND = DT / CRK.camLockEaseS;
+  // The scale moment (design v3 Rule 3): a card of kind 'scale' lasts holdS, ends itself and draws no panel. The camera pulls back
+  // (view.zoom 1 to zoomFar) over easeS, holds, and comes back over easeS. Reduce shake: no ease, the pulled-back view is a cut.
+  var SCALE = TU.scaleMoment;
+  var SCALE_F = Math.round(SCALE.holdS * FPS), SCALE_EASE_F = Math.round(SCALE.easeS * FPS);
+  function scaleZoom(f) {
+    if (O.reduceShake) return f < SCALE_F ? SCALE.zoom : 1;
+    var u = Math.min(f, SCALE_F - f) / SCALE_EASE_F;
+    if (u >= 1) return SCALE.zoom;
+    if (u <= 0) return 1;
+    return 1 + (SCALE.zoom - 1) * u * u * (3 - 2 * u);
+  }
   function pocketOptions() {
     var out = ['flick'];
     var d = SV ? SV.data : BB_SAVE.defaults();
@@ -1753,11 +1801,13 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   function openCard(kind) {
     if (!S) return;
     S.card = { kind: kind, f: 0, sel: 0, opts: kind === 'title' ? pocketOptions() : null };
+    if (kind === 'scale') view.zoom = scaleZoom(0);
     ev('card', { kind: kind });
   }
   function endCard() {
     var c = S.card;
     S.card = null;
+    if (c.kind === 'scale') view.zoom = 1;
     ev('card-end', { kind: c.kind });
     if (S.cardQueue.length) openCard(S.cardQueue.shift());
   }
@@ -1765,7 +1815,9 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     var c = S.card;
     c.f++;
     var ok = (pressed & (M_JUMP | M_THROW | M_SPECIAL)) !== 0 && c.f >= CARD_MIN_F;
-    if (c.kind === 'title') {
+    if (c.kind === 'scale') {
+      if (c.f >= SCALE_F) endCard(); else view.zoom = scaleZoom(c.f);
+    } else if (c.kind === 'title') {
       if (pressed & M_LEFT) c.sel = (c.sel + c.opts.length - 1) % c.opts.length;
       if (pressed & M_RIGHT) c.sel = (c.sel + 1) % c.opts.length;
       if (ok) {
@@ -1826,12 +1878,13 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     var downP = downNow && !S.prevDown;
     S.prevDown = downNow;
 
-    S.slick = 1;
+    S.slick = 1; S.slow = 1; S.sink = 0;
     readStick();
     if (throwP && P.carry >= 0) throwCarried(IN.throwDir);
     else if (throwP) {
       if (S.frame - S.lastThrowP <= EX_TAP_F && tryEX()) S.lastThrowP = -999; else S.lastThrowP = S.frame;
     }
+    setDownTick(downNow, downP);
     if (throwHeld) tryFire();
 
     updateEntities();
@@ -1894,8 +1947,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     for (var i = 0; i < S.ents.length; i++) {
       var e = S.ents[i];
       if (e.hidden || e.done || e.x0 === undefined) continue;
-      if (e.k === 'floor') { floors.push(e); continue; }
       var def = K[e.k];
+      if (e.k === 'floor' || (def && def.floorLike)) { floors.push(e); continue; }
       var kind = def && def.ahead ? (typeof def.ahead === 'function' ? def.ahead(e) : def.ahead) : null;
       if (!kind) continue;
       if (dir > 0 ? (e.x0 > lim || e.x1 < px) : (e.x1 < lim || e.x0 > px)) continue;
@@ -1940,7 +1993,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
         facing: P.facing < 0 ? 'left' : 'right', dir: P.facing,
         gait: P.stick === 0 ? 'idle' : (P.gaitRun ? 'run' : 'plant'), planted: P.planted, duck: P.duck, stick: round3(P.stick), skid: P.skid,
         bells: S.bells, maxBells: maxBells(), safe: safeNow(), dodge: P.dodgeUntil > S.frame,
-        width: BODY_W, height: BODY_H, pounce: P.pounce, flutter: P.flut,
+        width: BODY_W, height: BODY_H, hitHeight: hitHeight(), sinkPt: S.sink, pounce: P.pounce, flutter: P.flut,
         action: P.pounce !== 0 ? 'pounce' : (P.hb.ph !== 0 ? 'headbutt' : (P.flut !== 0 ? 'flutter' : 'none')),
         headbutt: hbInfo()
       },
@@ -1975,7 +2028,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
 
   // Where the last frame put things, in CSS px. cardLabels: the card's option labels, their measured width and their box.
   function layoutCopy() {
-    var r = { cardLabels: LAY.cardLabels.map(cloneObj), rects: {}, order: LAY.order.slice() };
+    var r = { cardLabels: LAY.cardLabels.map(cloneObj), rects: {}, order: LAY.order.slice(), dresserEdges: LAY.dresserEdges };
     for (var k in LAY.rects) r.rects[k] = cloneObj(LAY.rects[k]);
     if (S && S.screen !== 'title') { var hl = hudLayout(); r.rects.hud = { x: hl.x, y: hl.top, w: hl.w, h: hl.h, short: hl.short }; }   // the Cogs panel, always live
     return r;
@@ -1987,11 +2040,11 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   var cv = null, g = null;
   // Render-side layout memo for BB.state().layout (SPEC "Test hook"): rectangles in CSS px, filled while drawing, so a test reads
   // where things were put without reading pixels. Nothing in the sim reads it.
-  var LAY = { cardLabels: [], rects: {}, order: [] };   // order: what the last frame drew, in order ('world', 'hud', 'overlay:<kind>', 'hud-text', 'card')
+  var LAY = { cardLabels: [], rects: {}, order: [], dresserEdges: false };   // order: what the last frame drew, in order ('world', 'hud', 'overlay:<kind>', 'hud-text', 'card')
   // lead: where the player stands across the view, as a fraction of its width from the LEFT edge. camFacing is the
   // facing the camera is framed for (it follows the player's facing after turnHoldS); leadS is the time the current ease takes.
   var view = { sc: 1, camX: 0, camBottom: 0, w: 1, h: 1, dpr: 1, lead: 1 - CAM.leadAheadFrac, vh: VIEW_H, vw: VIEW_H * 16 / 9,
-    camFacing: 1, faceHold: 0, leadS: CAM.leadEaseS, chaseWas: false,
+    camFacing: 1, faceHold: 0, leadS: CAM.leadEaseS, chaseWas: false, zoom: 1,
     airWas: false, landF: -999 };   // render-only memo: the last landing frame, for the rider_land pose
 
   // ---------- art: sliced sprites (art.js manifest) ----------
@@ -2062,12 +2115,15 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   // Tiles are world-aligned so they do not slide with the camera, and clipped to the floor's own span.
   // Deliberate deviation from the box fit (review R2): the floor box runs from y -20 to 0, so a fit to
   // the box would draw a 20 KL counter. The strip is FLOOR_ART_KL high instead.
+  // The world x range on screen: the view, or the wider range the scale moment's pull-back shows (zoom 1 gives exactly camX to camX + vw).
+  function viewL() { var z = view.zoom; return z === 1 ? view.camX : view.camX + view.vw * 0.5 * (1 - 1 / z); }
+  function viewR() { var z = view.zoom; return z === 1 ? view.camX + view.vw : view.camX + view.vw * 0.5 * (1 + 1 / z); }
   var FLOOR_ART_KL = 1.0;
   function drawFloorArt(e) {
     var a = ART.list.counter_strip;
     if (!a || !a.ok) return false;
     var H = FLOOR_ART_KL, tw = a.w * H / a.h, y0 = e.y1 - H;
-    var xs = Math.max(e.x0, view.camX - tw), xe = Math.min(e.x1, view.camX + view.vw + tw);
+    var xs = Math.max(e.x0, viewL() - tw), xe = Math.min(e.x1, viewR() + tw);
     g.save();
     g.beginPath(); g.rect(e.x0, y0, e.x1 - e.x0, H); g.clip();
     for (var x = Math.floor(xs / tw) * tw; x < xe; x += tw) blit(a, x, y0, H);
@@ -2205,8 +2261,11 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     view.camBottom += (want - view.camBottom) * kv;
   }
 
-  function wx(x) { return (x - view.camX) * view.sc; }
-  function wy(y) { return view.h - (y - view.camBottom) * view.sc; }
+  // The scale moment's draw zoom (view.zoom, 1 outside it) is about the floor line at the bottom centre of the view.
+  function zoomX(sx) { var z = view.zoom; return z === 1 ? sx : view.w * 0.5 + (sx - view.w * 0.5) * z; }
+  function zoomY(sy) { var z = view.zoom; return z === 1 ? sy : view.h * (1 - GROUND_FRAC) + (sy - view.h * (1 - GROUND_FRAC)) * z; }
+  function wx(x) { return zoomX((x - view.camX) * view.sc); }
+  function wy(y) { return zoomY(view.h - (y - view.camBottom) * view.sc); }
 
   function drawBackground() {
     var gr = g.createLinearGradient(0, 0, 0, view.h);
@@ -2216,6 +2275,26 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     g.fillStyle = gr;
     g.fillRect(0, 0, view.w, view.h);
     drawWindowBackdrop();
+    drawDresserEdges();
+  }
+
+  // The scale moment's "whole dresser": faint, painted, line-free silhouettes of the dresser's uprights and top cornice, drawn only
+  // while the view is pulled back (zoom under 0.9). They are laid out for the fully pulled-back view and scale with the zoom about
+  // the floor line, so at 0.9 they are still off the edges and slide in as the camera pulls back. Render only.
+  function drawDresserEdges() {
+    var z = view.zoom;
+    LAY.dresserEdges = false;
+    if (!(z < 0.9) || !S || S.screen === 'title') return;
+    LAY.dresserEdges = true;
+    var s = z / SCALE.zoom, w = view.w, h = view.h, cx = w * 0.5, py = h * (1 - GROUND_FRAC);
+    var X = function (u) { return cx + (u * w - cx) * s; }, Y = function (v) { return py + (v * h - py) * s; };
+    g.save();
+    g.fillStyle = 'rgba(96,52,58,0.22)';
+    g.fillRect(X(0), Y(0), X(0.05) - X(0), h * 2);                  // left upright
+    g.fillRect(X(0.95), Y(0), X(1) - X(0.95), h * 2);               // right upright
+    g.fillRect(X(0), Y(0), X(1) - X(0), Y(0.07) - Y(0));            // top cornice
+    g.fillRect(X(0.05), Y(0.40), X(0.95) - X(0.05), Y(0.43) - Y(0.40));   // a shelf rail
+    g.restore();
   }
 
   function inkW(px) { return px / view.sc; }
@@ -2226,7 +2305,9 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     // Smash kick: the picture jolts sideways for a few steps, shrinking. Not drawn under Reduce shake (never set then).
     var kick = 0;
     if (S.kickUntil > S.frame) { var kl = S.kickUntil - S.frame; kick = (Math.floor(kl / FR) % 2 ? 1 : -1) * HB_KICK * kl / HB_KICK_F; }
-    g.setTransform(sc, 0, 0, -sc, -(view.camX + kick) * sc, view.h + view.camBottom * sc);
+    // Scale moment: the whole picture scales about the floor line at the bottom centre (the HUD is drawn after, unscaled).
+    var z = view.zoom, cx = view.w * 0.5, py = view.h * (1 - GROUND_FRAC);
+    g.setTransform(sc * z, 0, 0, -sc * z, cx * (1 - z) - (view.camX + kick) * sc * z, py * (1 - z) + z * (view.h + view.camBottom * sc));
     // Inside the Glass (Level 2, SIMPLE VERSION): render-only scale about the pair for about 3 s. It never touches the sim, and it is
     // off under Reduce shake so a player who asked for calm gets a still room.
     var warp = (S.flags.warp && !O.reduceShake) ? S.flags.warp : 0;
@@ -2242,7 +2323,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     for (var i = 0; i < S.ents.length; i++) {
       var e = S.ents[i], def = K[e.k];
       if (!def || !def.overlay || e.hidden || e.x0 === undefined) continue;
-      if (e.x1 < view.camX - 2 || e.x0 > view.camX + view.vw + 2) continue;
+      if (e.x1 < viewL() - 2 || e.x0 > viewR() + 2) continue;
       if (LAY.order.indexOf('overlay:' + e.k) < 0) LAY.order.push('overlay:' + e.k);
       def.overlay(g, e, E, view);
     }
@@ -2257,7 +2338,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     for (var i = 0; i < S.ents.length; i++) {
       var e = S.ents[i];
       if (e.hidden || e.x0 === undefined) continue;
-      if (e.x1 < view.camX - 2 || e.x0 > view.camX + view.vw + 2) continue;
+      if (e.x1 < viewL() - 2 || e.x0 > viewR() + 2) continue;
       var def = K[e.k];
       if (def && def.draw) { def.draw(g, e, E, view); continue; }
       drawKindDefault(e);
@@ -2472,11 +2553,17 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
 
   // The sprites and placeholders are drawn facing right; facing left mirrors them about the player's x.
   function drawPlayer() {
-    if (P.facing >= 0) { drawPlayerBody(); return; }
-    g.save();
-    g.translate(P.x, 0); g.scale(-1, 1); g.translate(-P.x, 0);
-    drawPlayerBody();
-    g.restore();
+    // A soft surface (sugar) sinks the feet: the picture goes down by S.sink pt, the body, camera and state stay put.
+    var sunk = S && S.sink > 0;
+    if (sunk) { g.save(); g.translate(0, -S.sink * PT); }
+    if (P.facing >= 0) drawPlayerBody();
+    else {
+      g.save();
+      g.translate(P.x, 0); g.scale(-1, 1); g.translate(-P.x, 0);
+      drawPlayerBody();
+      g.restore();
+    }
+    if (sunk) g.restore();
   }
 
   function drawPlayerBody() {
@@ -2723,7 +2810,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
 
   function drawCard() {
     var c = S && S.card;
-    if (!c) return;
+    if (!c || c.kind === 'scale') return;   // the scale moment is the world seen from farther away: no panel, no text
     LAY.order.push('card');
     var k = view.dpr, W = view.w / k, H = view.h / k;
     g.save();
@@ -3307,6 +3394,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     giveGun: function (id) { return (testMode && S) ? giveGun(id) : false; },
     // Test mode only: set the Purr pips banked (0 to the meter size), so a test has an EX in hand without earning it. A no-op outside test mode.
     givePips: function (n) { if (!(testMode && S && S.moves.purr)) return false; S.purr.banked = Math.max(0, Math.min(PU_STEPS, n | 0)); return true; },
+    // Test mode only: send the pair back to the last night-light as a lost life does (restoreCheckpoint), so a test can read what a retry puts back.
+    restartAtCheckpoint: function () { if (!(testMode && S && S.cp)) return false; restoreCheckpoint('hit'); return true; },
     poke: function (id, patch) { var e = (testMode && S) ? byId(id) : null; if (!e) return false; for (var k in patch) if (Object.prototype.hasOwnProperty.call(patch, k)) e[k] = patch[k]; return true; },
     // Test mode only: the ids of every entity of a kind (or all), so a test can count kills and landings.
     entIds: function (kind) { var out = []; if (testMode && S) for (var i = 0; i < S.ents.length; i++) if ((!kind || S.ents[i].k === kind) && S.ents[i].id !== undefined) out.push(S.ents[i].id); return out; },

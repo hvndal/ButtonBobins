@@ -12,7 +12,9 @@ window.BB_TUNING = Object.freeze({
  },
  "body": {
   "heightKL": 1.35,
-  "widthKL": 0.8
+  "widthKL": 0.8,
+  "duckHeightFrac": 0.5,
+  "duckNote": "Design v3 Spec v3 Size: 'ducking halves the height'. While ducking the hit box is heightKL * duckHeightFrac (0.675 KL); the standing box, the camera, the pickup reach and the drawing stay on heightKL. The same Spec line gives a collision box of 70 percent of the drawn width and 85 percent of the drawn height; that resize is NOT built (it would move every hazard, the camera and the tests that read player.height), an owner decision to take separately."
  },
  "run": {
   "speedPtS": 520,
@@ -90,6 +92,9 @@ window.BB_TUNING = Object.freeze({
   "carryGapKL": 0.1,
   "hitstopFrames": 3,
   "rescoopLockS": 0.5,
+  "setDownAheadKL": 0.9,
+  "setDownMinCarryS": 0.25,
+  "setDownNote": "Design v3 rule 8: duck over a carryable to hoist it, 'duck again to set it down'. PLAYTEST, not v3: the set-down needs a fresh Down press after Down was let go since the lift (so the lift's own hold does not drop it), the pair grounded and not running, at least setDownMinCarryS of carry, and the cube lands setDownAheadKL in front of the facing and settles on what is below it. Throw wins if pressed on the same step.",
   "note": "rescoopLockS 0.5 is variable-audit 'Input conflicts' (disable auto-scoop for 0.5 s after a Toss input), applied here to every throw: after a throw input nothing is scooped for this long, so a throw straight down in the air, or one at a wall, cannot be taken back at once by the box landing on the brothers. Under manual movement the brothers can stand still where the box lands."
  },
  "swap": {
@@ -160,6 +165,12 @@ window.BB_TUNING = Object.freeze({
    "feetMaxFrac": 0.55,
    "note": "PLAYTEST, not v3 (the spec has no Climb camera). A Climb level file sets camera:{climb:true}. The frame is fixed 50/50 across (wall-jumps would swing a leading pan) and follows the feet up and down: it moves only when the feet leave the band from feetFrac to feetMaxFrac of the view height above the frame bottom, and never goes below the floor line. Falling drips from above get warning because the feet sit low in frame."
   }
+ },
+ "scaleMoment": {
+  "holdS": 2.0,
+  "easeS": 0.5,
+  "zoom": 0.45,
+  "note": "Design v3 Rule 3: 'You see a whole object only in the opening shrink and the night-light scale moments: once per level play pauses and the camera pulls back for 2 s'. holdS 2.0 is the pause (a card of kind 'scale': the sim does not advance, no press needed). easeS 0.5 and zoom 0.45 are PLAYTEST: the view eases out over easeS, holds for holdS minus two eases (1.0 s), eases back over easeS, so the card is exactly holdS long. zoom is the draw scale about the floor line at the bottom centre of the view (0.45 shows about 2.2 times the width, and the floor line stays where it is, in the bottom 12 to 18 percent). Reduce shake: no ease, the pulled-back view is a cut for the whole holdS. Level 1 fires it at its sixth night-light (idx 5, x 430, after the teapot set piece); the design does not say which of the seven lights it is."
  },
  "beat": {
   "bpmByLevel": {
@@ -239,7 +250,10 @@ window.BB_TUNING = Object.freeze({
  },
  "cup": {
   "swingAmpKL": 0.8,
-  "swingBeats": 2
+  "swingBeats": 4,
+  "widthKL": 2.4,
+  "heightKL": 0.5,
+  "note": "Design v3 Level 1 Twist: 'Cups swing from hooks on the beat.' x(t) = x0 + swingAmpKL * sin(2 pi t / (swingBeats * beat) + phase), a pure function of sim time, so a replay and a respawn agree. swingBeats is PLAYTEST: 2 beats at 112 BPM is a 1.07 s period with a peak of 4.7 KL/s, faster than the run (520 pt/s is 2.81 KL/s), so a pair could neither walk against it nor line up a landing; 4 beats is a 2.14 s period with a peak of 2.35 KL/s, under the run, still locked to the beat. widthKL and heightKL are the drawn rim box of a swinging cup (PLAYTEST). A swinging cup is a one-way platform: the pair lands on its top and rises through its underside, and rides it by the engine's e.dx carry."
  },
  "ahead": {
   "rangeKL": 12.0
@@ -345,14 +359,38 @@ window.BB_TUNING = Object.freeze({
   "beatAssistWindowMs": 200
  },
  "level1": {
-  "note": "PLAYTEST, not v3 (design v3 Level 1 only says the teapot tips, its spout becomes a bridge, its pour a waterfall you climb on stacked saucers and its lid a rolling wall you duck). Layout x and y stay in web-playtest/level1.js. pour: the waterfall pool at the foot of the teapot, as before: off for offS, a drip for dripS, then on until cycleS ends; each pour starts offsetsS seconds into the cycle (pour1, pour2, pour3). finale.lid: the rolling lid rolls back and forth along a fixed span on the teapot's shoulder at speedKLs; its box is widthKL wide and heightKL tall, hanging bottomAboveKL above the walking surface (0.9 to 2.2 KL above it, on the shoulder y 2.3 to 3.6), an overhead rolling wall: a standing pair is hit and so is a jump (the apex is 1.84 KL), so only a duck gets past. A ducked pair passes: the lid reads the duck flag (ducking does not lower the collision box here, a known gap with design v3 'ducking halves the height'). finale.saucers: steps stacked beside the last pour's stream, each riseKL higher than the last and treadKL deep, no gap between treads; the top must stay at or under maxTopKL above the floor so the frame keeps it, and a jump (apex jump.heightPt) clears a rise of at most maxRiseKL with margin.",
+  "note": "PLAYTEST, not v3 (design v3 Level 1 only says the teapot tips, its spout becomes a bridge, its pour a waterfall you climb on stacked saucers and its lid a rolling wall you duck). Layout x and y stay in web-playtest/level1.js. raft: the cold-tea pit and its sugar-cube raft under the teacup (design v3 gives the 6 s, the 0.6x and the 40 pt sink; the layout, reform time and look are PLAYTEST, see the block). pour: the waterfall pool at the foot of the teapot, as before: off for offS, a drip for dripS, then on until cycleS ends; each pour starts offsetsS seconds into the cycle (pour1, pour2, pour3). finale.lid: the rolling lid rolls back and forth along a fixed span on the teapot's shoulder at speedKLs; its box is widthKL wide and heightKL tall, hanging bottomAboveKL above the walking surface (0.9 to 2.2 KL above it, on the shoulder y 2.3 to 3.6), an overhead rolling wall: a standing pair is hit and so is a jump (the apex is 1.84 KL), so only a duck gets past. A ducked pair passes by geometry: ducking halves the hit box (body.duckHeightFrac), so a ducked head (0.675 KL) is under the band (0.9 KL up). finale.saucers: steps stacked beside the last pour's stream, each riseKL higher than the last and treadKL deep, no gap between treads; the top must stay at or under maxTopKL above the floor so the frame keeps it, and a jump (apex jump.heightPt) clears a rise of at most maxRiseKL with margin.",
   "tin": {
    "pounces": 2,
    "note": "PLAYTEST (design v3 Level 1: a ribbon 'inside the cookie tin (pounce the lid twice)'). The cookie tin sits on the floor in the Develop run; each coral pounce on its lid dents it and gives the usual bounce, the pounces-th one pops the lid and shows its ribbon. A pounce on an open tin is plain touching down."
   },
   "teacupRibbon": {
-   "aboveRimKL": 2.0,
-   "note": "PLAYTEST (design v3 Level 1: a ribbon 'atop the highest swinging cup'; the swinging cups are not built, the tipping teacup stands in for it). The ribbon hangs this far above the idle rim, at a fixed height that does not follow the dip, so a hop from the rim takes it while the cup is idle (it rings 0.5 s before it tips) and it is still in reach when the rim has dipped."
+   "aboveRimKL": 0.9,
+   "note": "PLAYTEST (design v3 Level 1: a ribbon 'atop the highest swinging cup'). Ribbon r1 rides atop the highest of the three swinging cups over the tea pit (level1.js), aboveRimKL over its rim, following the cup's x each step. A pair standing on that cup (head 1.35 KL up) already overlaps it, so the ribbon is taken by getting onto the cup: from the tipping teacup's rim that is two hops, to a cup in the middle height and then up to the highest."
+  },
+  "teacupTip": {
+   "ringS": 0.5,
+   "tipS": 1.4,
+   "dipKL": 0.7,
+   "easeInS": 0.3,
+   "returnS": 0.3,
+   "wobbles": 2.5,
+   "wobbleS": 0.7,
+   "wobbleKL": 0.16,
+   "rattleDelayS": 0.1,
+   "rattleNearKL": 3.0,
+   "note": "Design v3 Rule 6 ('Big things wind up for at least 0.5 s, ease in and settle in 2 to 3 wobbles') and Rule 4 ('objects react behind you'). The tipping teacup rings ringS (0.5 s) before it tips and is back tipS (1.4 s) after the tip began; these two are unchanged from the first build. Its rim eases in over easeInS (0.3 s, a quadratic) down dipKL (0.7 KL), carrying a pair standing on it (e.dy), holds, then rises back over the last returnS (0.3 s) without carrying, so the pair is left over the tea as before. After it is back it wobbles `wobbles` times over wobbleS, damped, by up to wobbleKL: drawn only, the hit box is at rest. The cup rattles rattleDelayS (0.1 s) after the pair lands within rattleNearKL of it, drawn only (off with Reduce shake). PLAYTEST numbers except the two Rule numbers."
+  },
+  "raft": {
+   "dissolveS": 6.0,
+   "speedMult": 0.6,
+   "sinkPt": 40,
+   "reformS": 3.0,
+   "bedTopKL": -1.2,
+   "topKL": -0.2,
+   "thicknessKL": 0.6,
+   "teaLevelKL": -0.45,
+   "note": "dissolveS 6, speedMult 0.6 and sinkPt 40 are design v3 (Level 1 Twist: 'you drop into cold tea onto a sugar-cube raft that dissolves in 6 s'; Rule 7: 'Sugar sinks you 40 and runs at 0.6x', no surface cuts a jump or the run below its floor). The rest is PLAYTEST. The sugar-cube raft hangs in the cold-tea pit under the teacup (x 336.2 to 339.8 in level1.js): its first stand starts the dissolve (the cubes shrink and turn pale aqua), at dissolveS it is gone, and it forms again reformS after that once the pair is clear of it, so a retry works. While the pair stands on it the engine's E.slow hook scales the top run speed by speedMult and draws the feet sinkPt lower (render only); the jump is untouched. bedTopKL is the tea bed's walking surface and topKL the raft top: the bed lies deeper than a jump climbs to the teapot's spout (spout top 0.8 minus bedTopKL is 2.0, over the jump apex 1.84), so the raft is the way out to the right, while the left wall (0 minus bedTopKL is 1.2) always lets the pair climb back out. thicknessKL is the raft box height; teaLevelKL is where the tea's surface is drawn. Falling into the tea costs nothing (no hit)."
   },
   "pour": {
    "cycleS": 3.0,
