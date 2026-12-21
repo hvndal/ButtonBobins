@@ -6142,6 +6142,148 @@ async function t147(browser) {
 }
 
 
+// 148. Sprite wiring: every pair pose reads its own sprite (the draw log carries 'pose:<name>'), and the stand-ins are the ones SPEC lists.
+async function t148(browser) {
+  const { page, errors } = await new99(browser, { cfg: { stand: true } });
+  const r = await page.evaluate(async ({ NONE }) => {
+    const T = __t, wait = (ms) => new Promise((res) => setTimeout(res, ms || 60));
+    const pose = async () => { await wait(); const d = BB.state().layout.draws.find((x) => x.indexOf('pose:') === 0); return d ? d.slice(5) : null; };
+    const out = {};
+    T.start({ stand: true }); T.adv(30); out.stand = await pose();
+    T.start({ stand: true }); T.adv(10); const runs = new Set(); T.set({ right: true });
+    for (let i = 0; i < 40; i++) { T.adv(10); runs.add(await pose()); }
+    out.runs = [...runs].sort();
+    // A jump: leap on the rise lock, glide on the fall, the landing squash after.
+    T.start({ stand: true }); T.adv(10); T.press({ jump: true }); const air = new Set();
+    for (let i = 0; i < 60; i++) { T.adv(4); air.add(await pose()); }
+    out.air = [...air];
+    // Bobbin leading: a Flutter in the air.
+    T.start({ stand: true }); T.swapTo('bobbin'); T.adv(10); T.press({ jump: true }); T.adv(40); T.press({ special: true }); T.adv(2); out.flutter = await pose();
+    // Button leading: the Headbutt lunge shows the dash pose.
+    T.start({ stand: true }); T.adv(10); T.press({ special: true }); out.dash = await pose();
+    // A pounce: Down held in the air.
+    T.start({ stand: true }); T.adv(10); T.set({ jump: true }); T.adv(14); T.set({ jump: true, axisY: 0.9 }); const pz = new Set();
+    for (let i = 0; i < 40; i++) { T.adv(3); pz.add(await pose()); }
+    out.pounce = [...pz];
+    // A throw (Level 1's cube): the throw pose for a moment after the release.
+    BB.start(1, { testMode: true, startX: 70 }); BB.setInput(NONE); BB.advance(4);
+    BB.setInput({ ...NONE, right: true }); for (let i = 0; i < 600 && BB.state().player.x < 76.0; i++) BB.advance(1);
+    BB.setInput(NONE); BB.advance(30); BB.setInput({ ...NONE, axisY: 1 }); for (let i = 0; i < 120 && !BB.state().held; i++) BB.advance(1);
+    BB.setInput(NONE); BB.advance(20); out.heldPose = await pose(); out.armsHeld = BB.state().layout.draws.includes('carry:arms');
+    BB.setInput({ ...NONE, throwBtn: true }); BB.advance(2); BB.setInput(NONE); out.throw = await pose();
+    return out;
+  }, { NONE: NONE_IN });
+  const runsOk = ['rider_run_1', 'rider_run_2', 'rider_run_3', 'rider_run_4'].every((n) => r.runs.includes(n));
+  return checkAll([
+    { ok: r.stand === 'rider_run_1', msg: `standing shows rider_run_1 (${r.stand})` },
+    { ok: runsOk && r.runs.length === 4, msg: `running cycles all four run frames, and only them (${r.runs.join(', ')})` },
+    { ok: r.air.includes('button_glide') && r.air.includes('rider_land') && !r.air.includes('bobbin_leap'), msg: `a jump shows button_glide in the air and rider_land on touchdown; bobbin_leap is the wall-kick only (${r.air.join(', ')})` },
+    { ok: r.flutter === 'bobbin_flutter', msg: `a Flutter shows bobbin_flutter (${r.flutter})` },
+    { ok: r.dash === 'pair_dash', msg: `the Headbutt lunge shows pair_dash (${r.dash})` },
+    { ok: r.pounce.includes('pair_headbutt'), msg: `a pounce shows pair_headbutt (${r.pounce.join(', ')})` },
+    { ok: r.throw === 'button_throw', msg: `a throw shows button_throw (${r.throw})` },
+    { ok: r.armsHeld, msg: 'a carried cube draws Bobbin\'s arms up to it (carry:arms)' },
+    noErrors(errors),
+  ]);
+}
+
+// 149. Sprite life: squash, stretch, breath, the facing flip and the blink move the picture about the feet and never the sim; Reduce shake and
+// Reduce flashing turn them off. The draw log carries 'anim:<sx>:<sy>:<turnX>:<lean>', 'blink:bobbin' and 'blink:button'.
+async function t149(browser) {
+  const { page, errors } = await new99(browser, { cfg: { stand: true } });
+  const run = (opts) => page.evaluate(async ({ opts }) => {
+    const T = __t, wait = (ms) => new Promise((res) => setTimeout(res, ms || 50));
+    const anim = async () => { await wait(); const d = BB.state().layout.draws.find((x) => x.indexOf('anim:') === 0).split(':'); return { sx: +d[1], sy: +d[2], tx: +d[3], lean: +d[4] }; };
+    const out = {};
+    T.start({ stand: true }); BB.options(opts); T.adv(20);
+    const stand = []; for (let i = 0; i < 24; i++) { T.adv(15); stand.push(await anim()); }
+    out.standY = [Math.min(...stand.map((a) => a.sy)), Math.max(...stand.map((a) => a.sy))];
+    T.start({ stand: true }); BB.options(opts); T.adv(10); T.press({ jump: true }); const air = [];
+    for (let i = 0; i < 80; i++) { T.adv(5); air.push(await anim()); }
+    out.airY = [Math.min(...air.map((a) => a.sy)), Math.max(...air.map((a) => a.sy))]; out.airX = [Math.min(...air.map((a) => a.sx)), Math.max(...air.map((a) => a.sx))];
+    T.start({ stand: true }); BB.options(opts); T.set({ right: true }); T.adv(200); const run = await anim(); out.runLean = run.lean;
+    T.set({ left: true }); T.adv(1); out.t0 = await anim(); T.adv(5); out.tMid = await anim(); T.adv(30); out.tEnd = await anim();
+    out.facing = BB.state().player.dir;
+    return out;
+  }, { opts });
+  const blinks = (opts, seconds) => page.evaluate(async ({ opts, seconds }) => {
+    const T = __t, wait = (ms) => new Promise((res) => setTimeout(res, ms || 40));
+    T.start({ stand: true }); BB.options(opts); const seen = new Set(); let steps = 0;
+    while (steps < seconds * __HZ) { T.adv(10); steps += 10; await wait(); for (const d of BB.state().layout.draws) if (d.indexOf('blink:') === 0) seen.add(d); }
+    return [...seen].sort();
+  }, { opts, seconds });
+  const on = await run({ reduceShake: false }), off = await run({ reduceShake: true });
+  const bl = await blinks({ reduceFlashing: false }, 12), blOff = await blinks({ reduceFlashing: true }, 7);
+  // The sim is the same with the life on or off: the same inputs give the same player state, rendered or not.
+  const sim = (opts, render) => page.evaluate(async ({ opts, render }) => {
+    const T = __t; T.start({ stand: true }); BB.options(opts); T.set({ right: true });
+    for (let i = 0; i < 40; i++) { T.adv(15); if (i === 10) T.hold({ jump: true }, 20); if (i === 25) T.set({ left: true }); if (render) await new Promise((res) => setTimeout(res, 20)); }
+    const p = BB.state().player; return [p.x, p.y, p.vx, p.vy, p.grounded, p.facing].join(',');
+  }, { opts, render });
+  const s1 = await sim({ reduceShake: false }, true), s2 = await sim({ reduceShake: true }, false), s3 = await sim({ reduceShake: false }, false);
+  const flat = (a) => a.sx === 1 && a.sy === 1 && a.lean === 0 && Math.abs(a.tx) === 1;
+  return checkAll([
+    { ok: on.standY[0] < 0.995 && on.standY[1] > 1.005 && on.standY[0] > 0.97 && on.standY[1] < 1.03, msg: `standing breathes about 1 (${on.standY.map((v) => v.toFixed(3)).join(' to ')})` },
+    { ok: on.airY[1] >= 1.08 && on.airY[0] <= 0.9 && on.airX[1] >= 1.1, msg: `a jump stretches and the landing squashes (y ${on.airY.map((v) => v.toFixed(3)).join(' to ')}, x up to ${on.airX[1].toFixed(3)})` },
+    { ok: on.runLean > 0.03 && on.runLean < 0.1, msg: `a run leans forward (${on.runLean.toFixed(3)} rad)` },
+    { ok: Math.abs(on.tMid.tx) < 0.9 && on.tEnd.tx === -1 && on.facing === -1, msg: `the flip squashes through x (mid ${on.tMid.tx.toFixed(2)}) and ends mirrored (${on.tEnd.tx})` },
+    { ok: off.standY[0] === 1 && off.standY[1] === 1 && off.airY[0] === 1 && off.airY[1] === 1 && off.airX[0] === 1 && off.airX[1] === 1 && off.runLean === 0 && flat(off.t0) && flat(off.tMid) && flat(off.tEnd), msg: 'Reduce shake: squash, stretch, breath, lean and the flip squash are exactly 1 and 0' },
+    { ok: off.tMid.tx === -1 && off.facing === -1, msg: 'Reduce shake: the flip is instant, still mirrored' },
+    { ok: bl.includes('blink:bobbin') && bl.includes('blink:button'), msg: `both kittens blink on their own timers within 12 s (${bl.join(', ')})` },
+    { ok: blOff.length === 0, msg: `Reduce flashing: no blink in 7 s (${blOff.join(', ') || 'none'})` },
+    { ok: s1 === s2 && s2 === s3, msg: `the sim is identical rendered or not, life on or off (${s1})` },
+    noErrors(errors),
+  ]);
+}
+
+// 150. Who is who: Bobbin leading and moving is drawn as himself out in front with Button trailing; the Swap floats a chip (coral thimble or
+// green bell) for swapChipS; the coral scarf tail is on the pair; a carried cube has arms up to it.
+async function t150(browser) {
+  const { page, errors } = await new99(browser, { cfg: { stand: true } });
+  const r = await page.evaluate(async () => {
+    const T = __t, wait = (ms) => new Promise((res) => setTimeout(res, ms || 60));
+    const tags = async () => { await wait(); return BB.state().layout.draws.slice(); };
+    const out = {};
+    T.start({ stand: true }); T.adv(30); out.stand = await tags();
+    T.set({ right: true }); T.adv(300); out.buttonRun = await tags();
+    T.start({ stand: true }); T.adv(10); T.press({ swap: true }); T.adv(2); out.chipB = await tags();
+    T.adv(Math.round(0.8 * __HZ)); out.chipGone = await tags();
+    out.leader = BB.state().player.leader;
+    T.set({ right: true }); T.adv(300); out.bobbinRun = await tags();
+    T.start({ stand: true }); T.adv(10); T.swapTo('bobbin'); T.adv(10); T.press({ swap: true }); T.adv(2); out.chipBtn = await tags();
+    T.start({ stand: true }); BB.options({ reduceShake: true }); T.swapTo('bobbin'); T.set({ right: true }); T.adv(300); out.bobbinRunStill = await tags();
+    return out;
+  });
+  const has = (a, v) => a.includes(v);
+  return checkAll([
+    { ok: has(r.stand, 'scarf'), msg: 'the coral scarf tail is drawn on the standing pair' },
+    { ok: !has(r.buttonRun, 'lead:bobbin') && has(r.buttonRun, 'scarf'), msg: 'Button leading and running: the pair sprite, no Bobbin-leading composition' },
+    { ok: has(r.chipB, 'chip:bobbin') && !has(r.chipGone, 'chip:bobbin') && r.leader === 'bobbin', msg: 'a Swap to Bobbin floats his chip, gone after 0.8 s' },
+    { ok: has(r.bobbinRun, 'lead:bobbin') && has(r.bobbinRun, 'scarf'), msg: 'Bobbin leading and running: the Bobbin-leading composition (his own sprite in front, Button trailing) with his scarf tail' },
+    { ok: has(r.chipBtn, 'chip:button'), msg: 'a Swap back to Button floats his chip' },
+    { ok: has(r.bobbinRunStill, 'lead:bobbin'), msg: 'Reduce shake keeps the composition (only the hop stops)' },
+    noErrors(errors),
+  ]);
+}
+
+// 151. Sprite life screenshots at 1280x600 and 844x390: Button leading on the run, then Bobbin leading on the run.
+async function t151(browser) {
+  const shots = [], problems = [];
+  for (const [w, h] of [[1280, 600], [844, 390]]) {
+    try {
+      const { page } = await newGame(browser, { viewport: { width: w, height: h }, opts: { startX: 70 } });
+      await page.evaluate((NONE) => { BB.setInput({ ...NONE, right: true, axisX: 1 }); BB.advance(150); }, NONE_IN);
+      await shotTo(page, `sprite-life-run-${w}x${h}`, shots);
+      await page.evaluate((NONE) => { BB.setInput({ ...NONE, swap: true }); BB.advance(2); BB.setInput({ ...NONE, right: true, axisX: 1 }); BB.advance(160); }, NONE_IN);
+      await shotTo(page, `sprite-life-bobbin-${w}x${h}`, shots);
+    } catch (e) { problems.push(`${w}x${h}: ${firstLine(e.message)}`); }
+  }
+  const expected = ['1280x600', '844x390'].flatMap((v) => [`sprite-life-run-${v}`, `sprite-life-bobbin-${v}`]);
+  const missing = expected.filter((n) => !fs.existsSync(path.join(SHOT_DIR, `${n}.png`)));
+  return { pass: missing.length === 0 && problems.length === 0, detail: [missing.length ? `missing: ${missing.join(', ')}` : `all ${expected.length} screenshots written`, ...problems].join(' | ') };
+}
+
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -6279,6 +6421,10 @@ const TESTS = [
   { n: 145, name: "Burst gag: pepper kills sneeze a burst of dust puffs, flick kills a plain poof, both draw only", run: t145 },
   { n: 146, name: "Keyboard and controller hints: 2 s chalk hint at the nap bunny, sugar cube and sugar bowl, once per run, none on touch, 7 languages", run: t146 },
   { n: 147, name: "Sound captions and events: boss warning, flour drop, dune rise, pour drip", run: t147 },
+  { n: 148, name: "Sprite wiring: every pair pose reads its own sprite", run: t148 },
+  { n: 149, name: "Sprite life: squash, stretch, breath, flip and blink; Reduce shake and flashing; sim unchanged", run: t149 },
+  { n: 150, name: "Who is who: Bobbin-leading composition, swap chip, scarf tail, carry arms", run: t150 },
+  { n: 151, name: "Screenshots: sprite life at 1280x600 and 844x390", run: t151 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83, 122, 123, 129].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;

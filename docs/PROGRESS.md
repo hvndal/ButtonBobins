@@ -102,3 +102,8 @@
 ## 2026-12-21 · Level 1: enemy art, startle, accessibility, hints, tests
 - Bunny and moth sprites (nap with Zs, '!' startle, puff and pepper-sneeze or flick-poof bursts), Reduce flashing on the Old Sack, 3 caption sounds, 2 s keyboard and controller chalk hints (7 languages), moth Home bonus (2x). Tests 138 to 147 new, 136 of 136 pass; route1 unchanged, test 122 now 49 cogs.
 - SPEC Level 1 rewritten; open items listed. Owner questions: Level 1 moves flag is true/true (v3 says Level 2 introduces them); `wakeKL` 10 wakes the bunny off screen; touch hints not wired.
+
+## 2026-12-21 · Sprite life: the cats stop looking like two sprites
+- Audit: every sliced pose was already wired; the gaps were single-frame poses and no sign of who leads. Draw only, about the feet: landing squash and takeoff stretch, breath, forward lean, a 0.08 s squashed facing flip, per-kitten blinks, Bobbin's coral scarf tail, carry arms, a Swap chip, and Bobbin-leading drawn as `bobbin_leap` in front with `button_glide` behind. `render.anim` in tuning.json (PLAYTEST); Reduce shake and Reduce flashing honoured.
+- Routes 1 to 3 unchanged (sim never reads the draw). Tests 148 to 151 new. No art generated; SPEC "Sprite life" lists the art still missing for approval. Swift build not run (no Xcode here).
+- Left: Button's tail cannot sway (baked into the sprite); idle, walk and skid art; a real Bobbin-leading run.

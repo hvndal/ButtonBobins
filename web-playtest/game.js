@@ -712,6 +712,7 @@
     dev.kb = 0; dev.touch = 0; dev.touchAxis = 0; dev.touchAxisY = 0; dev.gp = 0;
     optOpen = false;
     view.airWas = false; view.landF = -999;
+    resetAnimMemo();
   }
 
   function stopMusic() {
@@ -2102,7 +2103,9 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   // facing the camera is framed for (it follows the player's facing after turnHoldS); leadS is the time the current ease takes.
   var view = { sc: 1, camX: 0, camBottom: 0, w: 1, h: 1, dpr: 1, lead: 1 - CAM.leadAheadFrac, vh: VIEW_H, vw: VIEW_H * 16 / 9,
     camFacing: 1, faceHold: 0, leadS: CAM.leadEaseS, chaseWas: false, zoom: 1,
-    airWas: false, landF: -999 };   // render-only memo: the last landing frame, for the rider_land pose
+    airWas: false, landF: -999,     // render-only memo: the last landing frame, for the rider_land pose
+    airF: 0, landAmp: 1, takeF: -999, faceSign: 0, faceF: -999, lastF: 0,   // sprite life memo (SPEC "Sprite life"): the air start, landing squash weight, takeoff, facing change, last frame seen
+    blink: [{ at: 0, n: 0 }, { at: 0, n: 0 }] };   // blink timers, [Bobbin, Button], in sim seconds
 
   // ---------- art: sliced sprites (art.js manifest) ----------
   // Images load once, at script start. Nothing reads pixel data, so file:// is fine. A failed image is
@@ -2306,11 +2309,86 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     return RUN_POSES[Math.floor(P.phase) % 4];
   }
 
-  // Landing memo: runs once per rendered frame, after the camera. Touchdown is an air-to-ground edge.
+  // ---------- sprite life: render only (SPEC "Sprite life") ----------
+  // Squash, stretch, breath, lean, the facing flip, blinks and the scarf tail are drawn about the feet from the sim state and the
+  // fixed-step clock (S.frame, S.simT). Nothing here writes to P or the world, uses real time or a random number, and the sim never
+  // reads it, so a replay is the same with or without it. Reduce shake turns the motion off; Reduce flashing turns the blink off.
+  var AN = TU.render.anim;
+  var AN_LAND_F = Math.max(1, Math.round(AN.squashLandS * FPS));
+  var AN_TAKE_F = Math.max(1, Math.round(AN.stretchTakeS * FPS));
+  var AN_TURN_F = Math.max(1, Math.round(AN.turnS * FPS));
+  var AN_BLINK_SEED = [1.7, 6.3];
+  var AN_VY_REF = Math.sqrt(2 * G_RISE * FL_RISE);   // the jump's launch speed, the scale for the air stretch
+  function animRnd(n, seed) { var x = Math.sin(n * 127.1 + seed * 311.7) * 43758.5453; return x - Math.floor(x); }
+  function blinkGap(who, n) { return AN.blinkMinS + (AN.blinkMaxS - AN.blinkMinS) * animRnd(n, AN_BLINK_SEED[who]); }
+  function resetAnimMemo() {
+    if (!AN) return;   // resetInputs can run before this block is set up
+    view.airF = 0; view.landAmp = 1; view.takeF = -999; view.faceSign = 0; view.faceF = -999; view.lastF = 0;
+    for (var w = 0; w < 2; w++) { view.blink[w].n = 0; view.blink[w].at = blinkGap(w, 0); }
+  }
+  // Landing and takeoff memo: runs once per rendered frame, after the camera. Touchdown is an air-to-ground edge.
   function noteLanding() {
     if (!P) return;
-    if (!P.grounded) view.airWas = true;
-    else if (view.airWas) { view.airWas = false; view.landF = S.frame; }
+    var f = S.frame;
+    if (f < view.lastF) resetAnimMemo();   // a restart put the clock back
+    view.lastF = f;
+    if (!P.grounded) {
+      if (!view.airWas) { view.airF = f; view.takeF = P.vy > 0 ? f : -999; }   // a jump stretches; walking off a ledge does not
+      view.airWas = true;
+    } else if (view.airWas) {
+      view.airWas = false; view.landF = f;
+      view.landAmp = Math.max(0.4, Math.min(1, (f - view.airF) / (0.3 * FPS)));   // a short hop squashes less than a fall
+    }
+    var fs = P.facing >= 0 ? 1 : -1;
+    if (view.faceSign === 0) view.faceSign = fs;
+    else if (fs !== view.faceSign) { view.faceSign = fs; view.faceF = f; }
+    var t = S.simT;
+    for (var w = 0; w < 2; w++) {
+      var b = view.blink[w];
+      while (t >= b.at + AN.blinkLenS) { b.n++; b.at = b.at + AN.blinkLenS + blinkGap(w, b.n); }
+    }
+  }
+  function blinkClosed(who) {
+    if (O.reduceFlashing) return false;
+    var b = view.blink[who], t = S.simT;
+    return t >= b.at && t < b.at + AN.blinkLenS;
+  }
+  // The squash about the feet: { x, y } scale. Exactly 1 and 1 under Reduce shake.
+  function animSquash() {
+    var r = { x: 1, y: 1 };
+    if (O.reduceShake || !P) return r;
+    var f = S.frame;
+    if (P.grounded) {
+      var ls = f - view.landF;
+      if (ls >= 0 && ls < AN_LAND_F) {
+        var e = 1 - ls / AN_LAND_F, k = view.landAmp * e * e;   // eases out: full squash on touchdown, back to 1 over squashLandS
+        r.y = 1 + (AN.squashLandY - 1) * k; r.x = 1 + (AN.squashLandX - 1) * k;
+      } else if (Math.abs(P.vx) < EPS && P.hb.ph === 0) {
+        r.y = 1 + AN.breathAmp * Math.sin(2 * Math.PI * S.simT / AN.breathPeriodS);   // breathing while the pair stands
+      }
+      if (P.carry >= 0) r.y *= 1.03;   // reaching up with the load
+    } else {
+      var air = 1 + AN.airStretchY * Math.min(1, Math.abs(P.vy) / AN_VY_REF), ts = f - view.takeF;
+      if (ts >= 0 && ts < AN_TAKE_F) { var u = 1 - ts / AN_TAKE_F; air = Math.max(air, 1 + (AN.stretchTakeY - 1) * u); r.x = 1 + (AN.stretchTakeX - 1) * u; }
+      r.y = air;
+      if (r.x === 1) r.x = 1 - (air - 1) * 0.5;
+    }
+    return r;
+  }
+  // The facing flip as an x scale: the facing sign, squashed through turnMinX for turnS (1 to turnMinX to -1). The sim's P.facing is untouched.
+  function animTurnX() {
+    var s = P.facing >= 0 ? 1 : -1;
+    if (O.reduceShake) return s;
+    var e = (S.frame - view.faceF) / AN_TURN_F;
+    if (!(e >= 0 && e < 1)) return s;
+    var m = AN.turnMinX;
+    return e < 0.5 ? -s * (1 - (1 - m) * 2 * e) : s * (m + (1 - m) * (2 * e - 1));
+  }
+  // The forward lean in radians for the ground gait (0 standing, leanWalkDeg at a walk, leanRunDeg at a run). 0 under Reduce shake.
+  function animLean() {
+    if (O.reduceShake || !P.grounded || P.rider !== 'together') return 0;
+    var a = Math.min(1, Math.abs(P.vx) / RUN), d = a <= 0.5 ? AN.leanWalkDeg * a / 0.5 : AN.leanWalkDeg + (AN.leanRunDeg - AN.leanWalkDeg) * (a - 0.5) / 0.5;
+    return d * Math.PI / 180;
   }
 
   function resize() {
@@ -2702,18 +2780,112 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   };
   var BOBBIN_BOX_H = 1.0;   // Bobbin's own box, in KL: his placeholder reaches 1.0 (the thimble top)
 
-  // The sprites and placeholders are drawn facing right; facing left mirrors them about the player's x.
+  // Where each pair sprite's eyes and scarf knot are, as fractions of the sprite rect (x from the left, y from the bottom; the art faces right).
+  // Measured from the sliced PNGs: Bobbin's blue irises by colour, Button's eye ovals by eye. bob / btn: eye centres; er: the eye's half width
+  // and half height (fractions of W and H); knot: where the coral scarf knot sits. A pose with no entry gets no blink and no scarf tail.
+  var LIFE = {
+    rider_run_1: { bob: [[0.481, 0.754], [0.59, 0.763]], btn: [[0.767, 0.559], [0.859, 0.566]], knot: [0.37, 0.64], er: [0.026, 0.048] },
+    rider_run_2: { bob: [[0.463, 0.748], [0.572, 0.76]], btn: [[0.776, 0.54], [0.868, 0.548]], knot: [0.35, 0.63], er: [0.026, 0.048] },
+    rider_run_3: { bob: [[0.465, 0.739], [0.571, 0.758]], btn: [[0.783, 0.516], [0.865, 0.53]], knot: [0.35, 0.62], er: [0.026, 0.048] },
+    rider_run_4: { bob: [[0.439, 0.727], [0.544, 0.735]], btn: [[0.777, 0.501], [0.864, 0.509]], knot: [0.32, 0.61], er: [0.026, 0.048] },
+    rider_land: { bob: [[0.463, 0.685], [0.558, 0.694]], knot: [0.33, 0.55], er: [0.034, 0.062] },
+    bobbin_leap: { bob: [[0.517, 0.615], [0.644, 0.63]], knot: [0.24, 0.49], er: [0.045, 0.085] },
+    bobbin_flutter: { bob: [[0.685, 0.648], [0.832, 0.643]], er: [0.045, 0.08] }
+  };
+  var BTN_EYE = [0.038, 0.062];
+  var INK = '#1c1a2b', CORAL = '#ff7a6b';
+
+  // A closed eye: a fur-coloured oval over the open eye and an inked lid line.
+  function lid(rect, c, er, fill) {
+    var rw = rect.x1 - rect.x0, rh = rect.y1 - rect.y0, x = rect.x0 + c[0] * rw, y = rect.y0 + c[1] * rh, rx = er[0] * rw, ry = er[1] * rh;
+    g.fillStyle = fill; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = INK; g.lineWidth = inkW(view.sc * 0.03); g.lineCap = 'round';
+    g.beginPath(); g.moveTo(x - rx * 0.9, y + ry * 0.15); g.quadraticCurveTo(x, y - ry * 0.9, x + rx * 0.9, y + ry * 0.15); g.stroke();
+    g.lineCap = 'butt';
+  }
+
+  // Bobbin's coral scarf tail: a tapering inked ribbon from the knot, streaming behind (the art faces right, so behind is -x). It swings
+  // on a sine, lies flatter and runs longer the faster he goes. Under Reduce shake it hangs still.
+  function scarfTail(rect, knot) {
+    var rw = rect.x1 - rect.x0, rh = rect.y1 - rect.y0, bx = rect.x0 + knot[0] * rw, by = rect.y0 + knot[1] * rh;
+    var a = Math.min(1, Math.abs(P.vx) / RUN), still = O.reduceShake;
+    var sway = still ? 0 : AN.tailSwayRad * Math.sin(2 * Math.PI * S.simT / AN.tailPeriodS);
+    var th = 0.55 * (1 - (still ? 0 : a)) + sway, L = AN.scarfLenKL * (1 + (still ? 0 : AN.scarfLag * a));
+    var dx = -Math.cos(th), dy = -Math.sin(th), px = -dy, py = dx, N = 5, up = [], dn = [];
+    for (var i = 0; i <= N; i++) {
+      var u = i / N, w = 0.042 * (1 - u) + 0.008, wave = still ? 0 : Math.sin(2 * Math.PI * S.simT / AN.tailPeriodS * 1.3 - u * 4) * 0.03 * u;
+      var cx = bx + dx * L * u + px * wave, cy = by + dy * L * u + py * wave;
+      up.push([cx + px * w, cy + py * w]); dn.push([cx - px * w, cy - py * w]);
+    }
+    g.fillStyle = CORAL; g.strokeStyle = INK; g.lineWidth = inkW(view.sc * 0.025); g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(up[0][0], up[0][1]);
+    for (var j = 1; j <= N; j++) g.lineTo(up[j][0], up[j][1]);
+    for (var k = N; k >= 0; k--) g.lineTo(dn[k][0], dn[k][1]);
+    g.closePath(); g.fill(); g.stroke(); g.lineJoin = 'miter';
+    LAY.draws.push('scarf');
+  }
+
+  // Life drawn over a pair or Bobbin sprite already fitted to `box`: his blink, Button's blink (own timers) and the scarf tail.
+  function lifeOverlay(pose, box, withButton) {
+    var li = LIFE[pose], rect = li ? spriteRect(pose, box) : null;
+    if (!rect) return;
+    if (li.bob && blinkClosed(0)) { lid(rect, li.bob[0], li.er, '#f5e8c6'); lid(rect, li.bob[1], li.er, '#f5e8c6'); LAY.draws.push('blink:bobbin'); }
+    if (withButton && li.btn && blinkClosed(1)) { lid(rect, li.btn[0], BTN_EYE, '#f0d9aa'); lid(rect, li.btn[1], BTN_EYE, '#f0d9aa'); LAY.draws.push('blink:button'); }
+    if (li.knot) scarfTail(rect, li.knot);
+  }
+
+  // Carrying: Bobbin's arms reach from beside the thimble up to the cube overhead. Drawn over the body, untransformed (the cube is not squashed).
+  function drawCarryArms() {
+    if (P.carry < 0 || !S.ents[P.carry]) return;
+    var e = S.ents[P.carry], top = e.y0, y0 = P.y + BODY_H * 0.74, lw = inkW(view.sc * 0.2);
+    g.lineCap = 'round';
+    for (var s = -1; s <= 1; s += 2) {
+      var x0 = P.x + s * 0.3, x1 = P.x + s * Math.min(0.34, (e.x1 - e.x0) * 0.4);
+      g.strokeStyle = INK; g.lineWidth = lw * 1.0; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, top); g.stroke();
+      g.strokeStyle = '#f5e8c6'; g.lineWidth = lw * 0.55; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, top); g.stroke();
+      g.fillStyle = '#f5e8c6'; g.strokeStyle = INK; g.lineWidth = inkW(view.sc * 0.03);
+      g.beginPath(); g.ellipse(x1, top + 0.01, 0.085, 0.07, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    }
+    g.lineCap = 'butt';
+    LAY.draws.push('carry:arms');
+  }
+
+  // The leader chip: for swapChipS after a Swap, a small inked disc floats over the pair's heads. Coral with a thimble for Bobbin, green
+  // with a bell for Button (a shape as well as a colour). It fades out and rises a little; under Reduce shake it does not rise.
+  function drawSwapChip() {
+    var age = S.frame - P.swapAt, len = Math.round(AN.swapChipS * FPS);
+    if (!(age >= 0 && age < len)) return;
+    var u = age / len, bob = P.leader === 'bobbin', x = P.x, y = P.y + BODY_H + (P.carry >= 0 ? 0.9 : 0.45) + (O.reduceShake ? 0 : 0.25 * u), r = 0.24;
+    g.save(); g.globalAlpha = u < 0.6 ? 1 : 1 - (u - 0.6) / 0.4;
+    g.fillStyle = bob ? CORAL : '#2e6b3f'; g.strokeStyle = INK; g.lineWidth = inkW(view.sc * 0.035);
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.stroke();
+    if (bob) {
+      g.fillStyle = '#d7d2c4'; g.beginPath(); g.moveTo(x - 0.11, y - 0.08); g.lineTo(x - 0.08, y + 0.1); g.quadraticCurveTo(x, y + 0.16, x + 0.08, y + 0.1); g.lineTo(x + 0.11, y - 0.08); g.closePath(); g.fill(); g.stroke();
+    } else {
+      g.fillStyle = '#e9b949'; g.beginPath(); g.arc(x, y - 0.01, 0.09, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(x - 0.08, y - 0.03); g.lineTo(x + 0.08, y - 0.03); g.stroke();
+    }
+    g.restore();
+    LAY.draws.push('chip:' + P.leader);
+  }
+
+  // The sprites and placeholders are drawn facing right; facing left mirrors them about the player's x. The picture is squashed, tipped
+  // and flipped about the feet (animSquash, animLean, animTurnX), render only: P, the hit box and the camera do not move.
   function drawPlayer() {
     // A soft surface (sugar) sinks the feet: the picture goes down by S.sink pt, the body, camera and state stay put.
     var sunk = S && S.sink > 0;
     if (sunk) { g.save(); g.translate(0, -S.sink * PT); }
-    if (P.facing >= 0) drawPlayerBody();
-    else {
-      g.save();
-      g.translate(P.x, 0); g.scale(-1, 1); g.translate(-P.x, 0);
-      drawPlayerBody();
-      g.restore();
+    var sq = animSquash(), tx = animTurnX(), lean = animLean();
+    var plain = sq.x === 1 && sq.y === 1 && lean === 0 && tx === 1;
+    g.save();
+    if (!plain) {
+      g.translate(P.x, P.y); g.scale(tx * sq.x, sq.y); if (lean) g.rotate(-lean); g.translate(-P.x, -P.y);
     }
+    drawPlayerBody();
+    g.restore();
+    LAY.draws.push('anim:' + sq.x.toFixed(3) + ':' + sq.y.toFixed(3) + ':' + tx.toFixed(2) + ':' + lean.toFixed(3));
+    drawCarryArms();
+    drawSwapChip();
     if (sunk) g.restore();
   }
 
@@ -2738,25 +2910,41 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     // Rider pose: one sprite for the pair, fitted to the body box (bottom-centre on P.x, P.y). If it is drawn,
     // the placeholders are skipped, except Bobbin's when dazed: he has no solo art, so his shape stays.
     var pose = riderPose();
+    LAY.draws.push('pose:' + pose);
+    // Bobbin leading, moving on the ground: the lighter kitten bounds out in front on his own sprite and Button trails behind him on his
+    // (no Bobbin-leading run cycle exists yet, so this stands in: SPEC "Art still missing"). Draw only; the boxes above do not change.
+    if (P.rider === 'together' && P.leader === 'bobbin' && P.grounded && Math.abs(P.vx) >= EPS && RUN_POSES.indexOf(pose) >= 0 && artOk('bobbin_leap') && artOk('button_glide')) {
+      var hop = O.reduceShake ? 0 : AN.bobbinLeadHopKL * Math.abs(Math.sin(Math.PI * P.phase * 0.5));
+      var bH = AN.bobbinLeadBobbinHKL, tH = AN.bobbinLeadButtonHKL, fx = x + AN.bobbinLeadFrontKL, tx0 = x - AN.bobbinLeadBackKL;
+      var trail = { x0: tx0 - tH, x1: tx0 + tH, y0: y, y1: y + tH };
+      var front = { x0: fx - bH * 0.55, x1: fx + bH * 0.55, y0: y + hop, y1: y + hop + bH };
+      drawSprite('button_glide', trail);
+      drawSprite('bobbin_leap', front);
+      lifeOverlay('bobbin_leap', front, false);
+      LAY.draws.push('lead:bobbin');
+      return;
+    }
     var solo = P.rider === 'together' ? SOLO_POSE[pose] : null;
     if (solo && artOk(pose) && artOk(solo.partner)) {
+      var soloBox = solo.who === 'bobbin' ? bobbinBox : buttonBox;
       drawSprite(solo.partner, solo.who === 'bobbin' ? buttonBox : bobbinBox);   // partner first, behind
-      drawSprite(pose, solo.who === 'bobbin' ? bobbinBox : buttonBox);
+      drawSprite(pose, soloBox);
+      if (solo.who === 'bobbin') lifeOverlay(pose, soloBox, false);
       return;
     }
     var art = drawSprite(pose, bodyBox);
-    if (art && P.rider !== 'dazed') return;
+    if (art && P.rider !== 'dazed') { lifeOverlay(pose, bodyBox, true); return; }
     // Dazed: Bobbin's own dazed sprite, in front of Button's tumble.
     if (art && drawSprite('bobbin_dazed', bobbinBox)) return;
-    // Bobbin (creamy white, thick ink outline, red bandana, blue-tinted thimble)
+    // Bobbin (creamy white, thick ink outline, coral scarf, warm silver thimble)
     g.lineWidth = lw * 1.4;
     if (P.flut) { g.fillStyle = '#f8e9ff'; g.strokeStyle = '#1c1a2b'; g.beginPath();
       g.ellipse(bobbinX - 0.25, bobbinY + 0.8, 0.28, 0.14, -0.6, 0, Math.PI * 2); g.fill(); g.stroke(); }
     g.fillStyle = '#fbf1dc'; g.strokeStyle = '#1c1a2b';
     g.beginPath(); g.ellipse(bobbinX, bobbinY + 0.45, 0.32, 0.3, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-    g.fillStyle = '#c93a3a';
+    g.fillStyle = CORAL;
     g.fillRect(bobbinX - 0.3, bobbinY + 0.5, 0.6, 0.1);
-    g.fillStyle = '#9fb8e0';
+    g.fillStyle = '#d7d2c4';
     g.beginPath(); g.arc(bobbinX, bobbinY + 0.85, 0.16, 0, Math.PI * 2); g.fill(); g.stroke();
     if (art) return;   // dazed: the tumble sprite is Button, so his placeholder is not drawn
     // Button (ginger body, cream muzzle and belly, charcoal paws, forest-green bandana, gold bell)

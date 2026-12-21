@@ -512,6 +512,37 @@ window.BB_TUNING = Object.freeze({
    }
   }
  },
+ "render": {
+  "anim": {
+   "note": "PLAYTEST, not v3 (design v3 names 'squash-and-pops' and idle arcs but gives no numbers). Draw-only life on the one pair sprite: every figure here moves the picture about the feet (P.x, P.y), never the body, hit box, camera or timing, and none of it is read by the sim. squashLand is the touchdown squash (y squashLandY, x squashLandX, easing back to 1 over squashLandS); stretchTake is the takeoff stretch for stretchTakeS; airStretchY is the extra height at full rise speed (and the width gives back as much). breath is a slow y scale of breathAmp over breathPeriodS while the pair stands. A blink is blinkLenS long, every blinkMinS to blinkMaxS (a seeded counter, not random; Button and Bobbin use different seeds). leanRunDeg and leanWalkDeg tip the pair forward by speed. tailSwayRad and tailPeriodS swing Bobbin's coral scarf tail; scarfLag is the extra tail length at a full run (a fraction of scarfLenKL; it also lies flatter the faster he goes). turnS is the facing flip, squashed through x to turnMinX on the way. swapChipS is how long the leader chip floats after a Swap. bobbinLead* place the Bobbin-leading composition when moving on the ground (bobbin_leap in front, button_glide trailing, until a real Bobbin-leading run cycle exists): the two offsets from P.x, the hop and the two sprite heights, all draw sizes in KL. Kept small so Bobbin's nose stays within about 0.3 KL of the hit box. Reduce shake turns squash, stretch, breath, lean, sway and the flip squash off (they become exactly 1 or 0); Reduce flashing turns the blink off.",
+   "squashLandY": 0.82,
+   "squashLandX": 1.14,
+   "squashLandS": 0.2,
+   "stretchTakeY": 1.1,
+   "stretchTakeX": 0.92,
+   "stretchTakeS": 0.12,
+   "airStretchY": 0.06,
+   "breathAmp": 0.015,
+   "breathPeriodS": 2.4,
+   "blinkMinS": 3,
+   "blinkMaxS": 5,
+   "blinkLenS": 0.12,
+   "leanRunDeg": 4,
+   "leanWalkDeg": 2,
+   "tailSwayRad": 0.25,
+   "tailPeriodS": 1.1,
+   "scarfLenKL": 0.2,
+   "scarfLag": 0.35,
+   "turnS": 0.08,
+   "turnMinX": 0.15,
+   "swapChipS": 0.6,
+   "bobbinLeadFrontKL": 0.15,
+   "bobbinLeadBackKL": 0.8,
+   "bobbinLeadHopKL": 0.1,
+   "bobbinLeadBobbinHKL": 0.95,
+   "bobbinLeadButtonHKL": 0.75
+  }
+ },
  "combat": {
   "_note": "Design v3 'Arsenal' and 'Level 1 Shelf Life'. Distances and speeds in pt (1920x1080 frame), converted to KL once in game.js (KL per pt = body.heightKL / v3.size.pairHeightPt). Enemy hit points are NOT in design v3 (only Old Sack 750): dustBunny and moth hp are playtest guesses sized so the flick kills a bunny in 0.4 s and a Pepper Mill volley in 1 shot at close range.",
   "flick": {
