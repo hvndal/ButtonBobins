@@ -5848,6 +5848,20 @@ async function t137(browser) {
   ]);
 }
 
+// 153. The Pepper Mill toss is an inked hourglass mill as long as Bobbin: its length and spin come from tuning (dress.millLenKL 1.0,
+// dress.millSpinTurns 2, the same two turns as before), drawMill reads them, and the toss still tags gunToss (test 134). Source and tuning only.
+async function t153() {
+  const DR = TUNING_JSON.level1.dress;
+  const src = fs.readFileSync(path.resolve(PLAYTEST_DIR, 'level1.js'), 'utf8');
+  const body = (src.match(/function drawMill\(g, x, y, u\) \{([\s\S]*?)\n  \}/) || [])[1] || '';
+  return checkAll([
+    { ok: DR.millLenKL === 1.0 && DR.millSpinTurns === 2, msg: `mill tuned ${DR.millLenKL} KL long, ${DR.millSpinTurns} spin turns` },
+    { ok: /DR\.millLenKL/.test(body) && /DR\.millSpinTurns/.test(body), msg: body ? 'drawMill reads millLenKL and millSpinTurns from tuning' : 'drawMill not found in level1.js' },
+    { ok: /#2b2836/.test(body) && /#e9d3a8/.test(body) && /#8a5a34/.test(body), msg: 'the mill uses the wood, pale cap and peppercorn-black ring colours' },
+    { ok: !/ellipse\(0, 0\.2, 0\.13/.test(src), msg: 'the old placeholder mill shape is gone' },
+  ]);
+}
+
 // ---------- the enemy art, startle, accessibility, hints and sound captions pass (G20 coverage) ----------
 const DRT = TUNING_JSON.level1.dress, POURT = TUNING_JSON.level1.pour, PELT = TUNING_JSON.combat.pepper;
 
@@ -6458,6 +6472,7 @@ const TESTS = [
   { n: 150, name: "Who is who: Bobbin-leading composition, swap chip, scarf tail, carry arms", run: t150 },
   { n: 151, name: "Screenshots: sprite life at 1280x600 and 844x390", run: t151 },
   { n: 152, name: "Scale moment dresser silhouettes read at 1280x600 and 844x390 (pulled back only, full fade)", run: t152 },
+  { n: 153, name: "Pepper Mill toss: an inked hourglass mill as long as Bobbin, length and spin from tuning", run: t153 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83, 122, 123, 129].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;

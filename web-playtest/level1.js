@@ -403,13 +403,36 @@
     }
     g.restore();
   }
-  // A Pepper Mill in flight: an inked brown body with a pale cap, turning as it goes (a placeholder shape: no art for it yet).
-  function drawMill(g, x, y, ang) {
-    g.save(); g.translate(x, y); g.rotate(ang);
+  // A Pepper Mill in flight, as long as Bobbin (dress.millLenKL): an inked flat-coloured wooden mill, hourglass body (wide base,
+  // narrow waist, rounded dome), a dark waist band and base ring, a pale cap and a crank knob on a thin arm (hurdy-gurdy). It turns
+  // about its middle as it goes (dress.millSpinTurns). Drawn only.
+  function drawMill(g, x, y, u) {
+    var k = DR.millLenKL, spin = DR.millSpinTurns;   // the drawing is 1.0 long, scaled to millLenKL
+    g.save(); g.translate(x, y); g.rotate(u * spin * 2 * Math.PI); g.scale(k, k);
     ink(g, 0.06);
-    g.fillStyle = '#8a5a34'; g.beginPath(); g.moveTo(-0.16, -0.26); g.lineTo(0.16, -0.26); g.lineTo(0.1, 0.16); g.lineTo(-0.1, 0.16); g.closePath(); g.fill(); g.stroke();
-    g.fillStyle = '#e9d3a8'; g.beginPath(); g.ellipse(0, 0.2, 0.13, 0.08, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-    g.fillStyle = '#c9a36a'; g.beginPath(); g.arc(0, 0.32, 0.06, 0, Math.PI * 2); g.fill(); g.stroke();
+    // the body: hourglass, base at -0.5, dome at 0.4
+    g.fillStyle = '#8a5a34';
+    g.beginPath(); g.moveTo(-0.11, -0.5); g.lineTo(0.11, -0.5);
+    g.quadraticCurveTo(0.09, -0.3, 0.06, -0.05); g.quadraticCurveTo(0.15, 0.15, 0.15, 0.3);
+    g.quadraticCurveTo(0.15, 0.4, 0, 0.4); g.quadraticCurveTo(-0.15, 0.4, -0.15, 0.3);
+    g.quadraticCurveTo(-0.15, 0.15, -0.06, -0.05); g.quadraticCurveTo(-0.09, -0.3, -0.11, -0.5);
+    g.closePath(); g.fill(); g.stroke();
+    // a lighter side band and a highlight stripe
+    g.fillStyle = '#a8723f';
+    g.beginPath(); g.moveTo(0.04, -0.4); g.quadraticCurveTo(0.1, -0.2, 0.1, 0.02); g.lineTo(0.13, 0.02); g.quadraticCurveTo(0.12, -0.2, 0.09, -0.4); g.closePath(); g.fill();
+    g.fillStyle = '#fff6e0'; g.fillRect(-0.1, 0.1, 0.035, 0.18);
+    // the dark waist band and the peppercorn-black base ring
+    g.fillStyle = '#2b2836';
+    g.beginPath(); g.rect(-0.1, -0.1, 0.2, 0.07); g.fill(); g.stroke();
+    g.beginPath(); g.rect(-0.13, -0.5, 0.26, 0.08); g.fill(); g.stroke();
+    // the crank: a thin arm out of the side, a knob on its end
+    g.lineWidth = 0.05; g.strokeStyle = '#1c1a2b';
+    g.beginPath(); g.moveTo(0.14, 0.02); g.lineTo(0.31, 0.02); g.stroke();
+    g.lineWidth = 0.06; g.fillStyle = '#e9d3a8';
+    g.beginPath(); g.arc(0.33, 0.02, 0.06, 0, Math.PI * 2); g.fill(); g.stroke();
+    // the pale cap on top
+    g.fillStyle = '#e9d3a8';
+    g.beginPath(); g.ellipse(0, 0.44, 0.08, 0.06, 0, 0, Math.PI * 2); g.fill(); g.stroke();
     g.restore();
   }
   defineKind('shaker', {
@@ -444,7 +467,7 @@
       else if (t < DR.webTearS) drawWeb(g, R, smooth01(t / DR.webTearS));
       if (e.awake && u < 1) {   // the toss: a Pepper Mill from the shaker's top to Bobbin's paws, an arc a good deal higher than either
         var P = E.player(), sx = (R.x0 + R.x1) * 0.5, sy = R.y1, tx = P.x + P.facing * 0.4, ty = P.y + E.tuning.body.heightKL * 0.62, k = smooth01(u);
-        drawMill(g, sx + (tx - sx) * k, sy + (ty - sy) * k + 1.7 * Math.sin(Math.PI * u), u * 4 * Math.PI);
+        drawMill(g, sx + (tx - sx) * k, sy + (ty - sy) * k + 1.7 * Math.sin(Math.PI * u), u);
         E.noteDraw('gunToss');
       }
     }

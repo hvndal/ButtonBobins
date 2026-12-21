@@ -112,3 +112,8 @@
 - Dresser silhouettes (scale moment, zoom under 0.9) now a warm wood fill, top-lit edge, inner shadow and a deep-plum painted edge band; shelf rail softer. Geometry, timing, camera and zoom unchanged; fade by zoom, static (no pulse). Look is `render.dresser` in tuning.json (PLAYTEST).
 - Routes 1 to 3 unchanged (draw only). Test 152 new: full fade and band at 1280x600 and 844x390, screenshots `dresser-pause-*`. Full suite 141/141.
 - Owner call: the plum outline on a background object sits near "backgrounds are line-free"; it is a painted edge band, not the touchable ink.
+
+## 2026-12-21 · M-seesaw-toss: the Pepper Mill reads as a mill
+- Pepper Mill toss is an inked flat-coloured hourglass mill, `dress.millLenKL` 1.0 KL (as long as Bobbin), turning `millSpinTurns` 2 times; drawn only, no asset, route unchanged.
+- Seesaw spoon not changed: `spoon.png` is a diagonal spoon on a sugar-cube tray, so it cannot be split into halves. Owner to choose new side-on art or keep the procedural spoon.
+- Test 153 new; full suite 142/142. Screenshots in scratchpad only.
