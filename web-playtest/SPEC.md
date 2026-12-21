@@ -795,6 +795,9 @@ Level 2 tests (V3a, 65 to 71; 60 run in all): 65 Crossbow (jar pickup, 12 damage
 ### Held gun (draw only)
 The held gun is an inked pepper mill (or a stubby crossbow) at Bobbin's paws (`gunPaws()`, shared with the pickup glow), tilted with the aim while Throw is held. Ammo is up to 8 pips under it, shown for 1.5 s after the ammo changes (tracked in a draw-only `gunSeen`). Test 181; layout draws `gunHeld` and `gunPips`.
 
+### Touch disc declutter (layout only, test 182)
+The four touch discs keep their tuned sizes and offsets (`touch.buttons`, `touch.short`). A disc whose move is not in the level (Special while Button leads and the Headbutt is not learnt, class `off`) is drawn at `touch.declutter.inertOpacity` (0.2, PLAYTEST); every other disc stays at `touch.opacity` (0.4). The plain discs (Throw, Special) have a darker ink edge (`#0b0914`), and every label is ink with a cream halo (Jump and Swap keep the cream label over their art). `resolveDiscOverlap` (game.js) is a guard: if two discs ever overlap it pulls one of the pair toward the corner by at most `touch.declutter.nudgeMaxPx` (12), then shrinks the pair, never under `touch.short.minDiscPx`. At 1280x600 and 844x390 the tuned numbers already clear (closest pair 18.0 and 10.8 px apart), so it does nothing there. Tap areas are the drawn boxes and never go under 44 px. Pickups, cogs and level geometry are untouched.
+
 ## Deviations (report them)
 
 - Art is cut from the reference sheets, not the M3 texture atlases.

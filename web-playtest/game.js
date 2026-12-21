@@ -4056,19 +4056,55 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     var TB = TU.touch.buttons, left = !!O.leftHanded, side = left ? 'left' : 'right', other = left ? 'right' : 'left';
     // A short landscape view (tuning touch.short) pulls the discs in: size and offsets times the scale, no disc under minDiscPx.
     var TS = TU.touch.short, short = window.innerHeight < TS.belowViewHeightPx, sc = short ? TS.scale : 1;
-    [['jump', dom.btnJump], ['throw', dom.btnThrow], ['special', dom.btnSpecial], ['swap', dom.btnSwap]].forEach(function (p) {
-      var b = TB[p[0]], el = p[1], size = short ? Math.max(TS.minDiscPx, b.sizePx * sc) : b.sizePx, half = size / 2;
-      el.style.width = el.style.height = size + 'px';
-      el.style[side] = (b.centerRight * sc - half) + 'px'; el.style[other] = 'auto';
-      el.style.bottom = (b.centerBottom * sc - half) + 'px';
+    var DC = TU.touch.declutter, discs = [['jump', dom.btnJump], ['throw', dom.btnThrow], ['special', dom.btnSpecial], ['swap', dom.btnSwap]].map(function (p) {
+      var b = TB[p[0]], size = short ? Math.max(TS.minDiscPx, b.sizePx * sc) : b.sizePx;
+      return { el: p[1], cx: b.centerRight * sc, cy: b.centerBottom * sc, size: size };   // centre distances from the corner edges
+    });
+    resolveDiscOverlap(discs, TS.minDiscPx, DC.nudgeMaxPx);
+    discs.forEach(function (d) {
+      var el = d.el, half = d.size / 2;
+      el.style.width = el.style.height = d.size + 'px';
+      el.style[side] = (d.cx - half) + 'px'; el.style[other] = 'auto';
+      el.style.bottom = (d.cy - half) + 'px';
       el.style.opacity = String(TU.touch.opacity);
       el.style.fontSize = short ? TS.labelPx + 'px' : '';
     });
+    dom.touch.style.setProperty('--disc-inert', String(DC.inertOpacity));
     var pz = TU.touch.pause;
     dom.btnPause.style.width = dom.btnPause.style.height = pz.sizePx + 'px';
     dom.btnPause.style[left ? 'right' : 'left'] = pz.inset + 'px'; dom.btnPause.style[left ? 'left' : 'right'] = 'auto';
     dom.btnPause.style.top = pz.inset + 'px';
     dom.touchLeft.style.width = (TU.touch.stick.zoneWidthFrac * 100) + '%';
+  }
+
+  // Layout only: if any two discs overlap, first pull one of the pair toward the corner (along the bottom edge, the side edge or the
+  // diagonal, whichever opens the biggest gap) by at most nudgeMax px in all, then shrink the pair (never below minPx). A disc's tap
+  // area is its drawn box, so nothing here goes under minPx. With the tuned numbers no pair overlaps at 1280x600 or 844x390, so this
+  // is a guard for odd sizes. Pickups, cogs and level geometry are never touched.
+  function resolveDiscOverlap(d, minPx, nudgeMax) {
+    function gap(a, b) { return Math.sqrt((a.cx - b.cx) * (a.cx - b.cx) + (a.cy - b.cy) * (a.cy - b.cy)) - (a.size + b.size) / 2; }
+    var DIRS = [[1, 0], [0, 1], [0.7071, 0.7071]], i, j, k, m, n, a, b, best, trial, step, need, ra, rb, tot, sh;
+    for (i = 0; i < d.length; i++) d[i].moved = 0;
+    for (i = 0; i < d.length; i++) for (j = i + 1; j < d.length; j++) {
+      a = d[i]; b = d[j];
+      if (gap(a, b) >= 0) continue;
+      best = null;
+      for (m = 0; m < 2; m++) for (k = 0; k < DIRS.length; k++) {
+        n = m ? b : a;
+        step = Math.min(-gap(a, b) + 0.01, nudgeMax - n.moved);
+        if (step <= 0) continue;
+        trial = { n: n, cx: Math.max(n.size / 2, n.cx - DIRS[k][0] * step), cy: Math.max(n.size / 2, n.cy - DIRS[k][1] * step) };
+        trial.used = Math.max(n.cx - trial.cx, n.cy - trial.cy);
+        var ox = n.cx, oy = n.cy; n.cx = trial.cx; n.cy = trial.cy; trial.g = gap(a, b); n.cx = ox; n.cy = oy;
+        if (!best || trial.g > best.g) best = trial;
+      }
+      if (best && best.g > gap(a, b)) { best.n.cx = best.cx; best.n.cy = best.cy; best.n.moved += Math.max(best.used, 0); }
+      if (gap(a, b) < 0) {
+        need = -gap(a, b);
+        ra = Math.max(0, (a.size - minPx) / 2); rb = Math.max(0, (b.size - minPx) / 2); tot = ra + rb; sh = Math.min(need, tot);
+        if (tot > 0) { a.size -= 2 * sh * ra / tot; b.size -= 2 * sh * rb / tot; }
+      }
+    }
   }
 
   // Touch discs: the paw disc on Jump and the swap disc on Swap. Only the background changes; the size,

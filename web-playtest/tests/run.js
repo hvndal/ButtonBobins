@@ -7612,6 +7612,61 @@ async function t179(browser) {
     detail: `just stopped: ${pose0}; over 30 s: ${states.join(' ')}; ${shots.length} screenshots${problems.length ? ' | ' + problems.join(' | ') : ''}` };
 }
 
+// 182. Touch disc declutter (layout only): at 1280x600 and 844x390 in the Pepper Mill, tea pit and Old Sack arena no two discs meet,
+// none is under tuning minDiscPx, the used discs sit at the tuned opacity, the Special disc drawn inert (class off) recedes to
+// touch.declutter.inertOpacity, the ink border is dark and the label colour is solid. Forcing two discs to overlap (Throw pulled toward
+// Jump) is resolved by a nudge of at most nudgeMaxPx toward the corner, then a shrink that stays at or above minDiscPx.
+async function t182(browser) {
+  const items = [], shots = [], errs = [];
+  const DC = TUNING_JSON.touch.declutter, MIN = TUNING_JSON.touch.short.minDiscPx;
+  const spots = [['pepper-mill', 175], ['tea-pit', 326], ['old-sack', 518]];
+  const read = () => {
+    const out = {};
+    for (const id of ['jump', 'throw', 'special', 'swap']) {
+      const e = document.querySelector('[data-testid="btn-' + id + '"]'), b = e.getBoundingClientRect(), cs = getComputedStyle(e);
+      out[id] = { r: [b.left, b.top, b.right, b.bottom], o: Number(cs.opacity), bc: cs.borderTopColor, col: cs.color, w: b.width };
+    }
+    return out;
+  };
+  const circ = (a, b) => { const ax = (a[0] + a[2]) / 2, ay = (a[1] + a[3]) / 2, bx = (b[0] + b[2]) / 2, by = (b[1] + b[3]) / 2; return Math.hypot(ax - bx, ay - by) - ((a[2] - a[0]) + (b[2] - b[0])) / 2; };
+  const IDS = ['jump', 'throw', 'special', 'swap'];
+  for (const [w, h] of [[1280, 600], [844, 390]]) {
+    for (const [name, x] of spots) {
+      const { page, errors } = await newGame(browser, { viewport: { width: w, height: h }, opts: { startX: x } });
+      errs.push(...errors);
+      await page.evaluate(({ NONE }) => { BB.setInput(NONE); BB.advance(30); }, { NONE: NONE_IN });
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      const d = await page.evaluate(read);
+      const worst = Math.min(...IDS.flatMap((a, i) => IDS.slice(i + 1).map((b) => circ(d[a].r, d[b].r))));
+      const small = IDS.filter((id) => d[id].w < MIN - 0.5);
+      const dark = ['throw', 'special'].every((id) => /^rgb\((\d+), (\d+), (\d+)\)$/.test(d[id].bc) && d[id].bc.match(/\d+/g).every((v) => Number(v) < 40));
+      items.push({ ok: worst >= 0 && small.length === 0 && dark, msg: `${name} ${w}x${h}: closest two discs ${worst.toFixed(1)} px apart (want 0 or more), ${small.length ? 'under ' + MIN + ': ' + small.join(',') : 'none under ' + MIN + ' px'}, ink border on the plain discs ${dark ? 'dark' : d.throw.bc} (Jump and Swap carry their own art ring)` });
+      const used = IDS.every((id) => id === 'special' || Math.abs(d[id].o - TUNING_JSON.touch.opacity) < 0.001);
+      const inert = await page.evaluate(() => { const e = document.querySelector('[data-testid="btn-special"]'); e.classList.add('off'); return Number(getComputedStyle(e).opacity); });
+      items.push({ ok: used && Math.abs(inert - DC.inertOpacity) < 0.001, msg: `${name} ${w}x${h}: used discs at ${TUNING_JSON.touch.opacity}, an inert Special at ${inert}` });
+      await shotTo(page, `discs-${name}-${w}x${h}`, shots);
+    }
+  }
+  // Forced overlap, at both sizes: Throw pulled onto Jump by 30 px, then the window resized to run the layout.
+  for (const [w, h] of [[1280, 600], [844, 390]]) {
+    const { page, errors } = await newGame(browser, { viewport: { width: w, height: h } });
+    errs.push(...errors);
+    const r = await page.evaluate(({ read }) => {
+      const TB = BB.tuning.touch.buttons, keep = TB.throw.centerRight;
+      TB.throw.centerRight = TB.jump.centerRight + 85;   // too close to Jump at both scales
+      window.dispatchEvent(new Event('resize'));
+      const d = (new Function('return (' + read + ')()'))();
+      TB.throw.centerRight = keep; window.dispatchEvent(new Event('resize'));
+      return d;
+    }, { read: read.toString() });
+    const worst = circ(r.jump.r, r.throw.r);
+    items.push({ ok: worst >= -0.5 && r.jump.w >= MIN - 0.5 && r.throw.w >= MIN - 0.5, msg: `${w}x${h}: Throw forced onto Jump is resolved (gap ${worst.toFixed(1)} px; Jump ${Math.round(r.jump.w)}, Throw ${Math.round(r.throw.w)} px, none under ${MIN})` });
+  }
+  items.push({ ok: shots.length === 6, msg: `${shots.length} screenshots` });
+  items.push(noErrors(errs));
+  return checkAll(items);
+}
+
 // 181. The held gun is drawn in Bobbin's paws (an inked pepper mill, no stray rectangle), the ammo is pips under it for 1.5 s after the
 // ammo changes and then gone, and the draw writes nothing the simulation reads. Screenshots of the shaker gag, a lock room and the Old
 // Sack fight at 1280x600 and 844x390.
@@ -7852,6 +7907,7 @@ const TESTS = [
   { n: 177, name: 'Opening: Reduce flashing swaps the iris for a plain fade', run: t177 },
   { n: 179, name: 'Idle: the run frame eases into the settled rider_land pose, dust clipped, blinks, ear twitch and tail flick all draw; screenshots at 0, 1.5 and 3 s at both sizes', run: t179 },
   { n: 180, name: 'Touch auto-pounce: a touch jump over coral pounces once (option on by default), not over a plain floor, with the option off or on keyboard and controller; a spent coral surface does not trigger it', run: t180 },
+  { n: 182, name: 'Touch disc declutter: no two discs meet at 1280x600 and 844x390 in the Pepper Mill, tea pit and Old Sack arena, none under minDiscPx, inert Special recedes, dark ink border; a forced overlap is nudged then shrunk', run: t182 },
   { n: 181, name: "Held gun: an inked pepper mill in Bobbin's paws, ammo pips under it for 1.5 s after it changes then gone, no floating bar; screenshots of the shaker gag, a lock room and Old Sack at both sizes", run: t181 },
   { n: 178, name: 'Opening: 8 new strings in 7 languages, strings.js matches, English captions fit at 844 px', run: t178 },
 ];

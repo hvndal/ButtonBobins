@@ -211,3 +211,9 @@
 ## 2026-12-21 · Old Sack far silhouette
 - The far Old Sack slump now has a darker warm rim (4 px), a warmer fill, a floor shadow and darker eyes and tie, and sits 0.6 KL higher so it clears the disc cluster. Draw only; alpha, fade and tuning unchanged.
 - Test 129 and the full suite (170/170) pass; screenshots at 1280x600 and 844x390 checked. No route touched.
+
+## 2026-12-21 · Touch disc declutter
+- Touch discs, layout only: an inert Special (move not in the level) drops to 0.2 opacity, the plain discs get a darker ink edge and every label a solid ink-and-halo colour. Tuned sizes and offsets unchanged.
+- Overlap guard `resolveDiscOverlap`: nudge toward the corner by at most 12 px, then shrink, never under 44 px. No overlap at 1280x600 or 844x390, so it is a guard only.
+- Test 182 with six screenshots (Pepper Mill, tea pit, Old Sack arena at both sizes). No route touched.
+
