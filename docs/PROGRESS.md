@@ -157,3 +157,9 @@
 - Pair hurt box is 70 percent wide, 85 percent tall from the feet (`body.hitWidthFrac/hitHeightFrac` in tuning.json); duck halves that (0.574 KL). It only decides hits; pickups, floors, walls, camera keep the old geometry. Hazard Outlines draws the box.
 - Test 170 new, 100 and 103 changed; full suite green. Route 2 re-recorded (grazes became misses); routes 1 and 3 unchanged.
 - Herman to confirm: pair only (enemies unchanged), box cut from the top, and the easier feel (recheck Story and Regular numbers, extra hit stacks).
+
+## 2026-12-21 · I-lockrooms: lock-rooms into 20 to 30 s
+- `level1.lockRoom.minWaveGapS` (room 1: 6 s, room 2: 5 s) holds the next wave back after a fast kill; room 1 got two more bunnies (9 members, one heavy). No slowing of the pair.
+- Bot clock: room 1 21.4 s (was 14.9), room 2 22.7 s (was 20.9); 50 kills (64/30/6 percent); clear 268.1 s, still under the 270 s budget (2 s spare). Slump fromX 240 to 226.
+- Route 1 re-recorded (the rooms change timing); routes 2 and 3 untouched. Tests 118, 119, 121, 123, 124, 129 updated; test 123 now requires 20 to 30 s (`mix.roomS`).
+- Herman to confirm: the 2 s of budget left (the Old Sack tweak in item K may need `routeBudgetS` 276), and that bot-clock 20 to 30 s is the right yardstick for a human player.

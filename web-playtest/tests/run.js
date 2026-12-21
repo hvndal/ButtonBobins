@@ -5156,6 +5156,7 @@ async function t118(browser) {
     BB.setInput({ ...NONE, right: true });
     let lockedAt = -1;
     for (let i = 0; i < 6 * HZ && lockedAt < 0; i++) { BB.advance(1); if (ent('room1').state === 'active') lockedAt = i; }
+    out.lockT = BB.state().t;
     out.locked = { at: lockedAt, x: P().x, state: ent('room1').state, wl: ent('room1L').hidden, wr: ent('room1R').hidden, lockX: BB.state().camera.lockX, lockX1: BB.state().camera.lockX1 };
     BB.setInput({ ...NONE });
     // wave order
@@ -5163,7 +5164,11 @@ async function t118(browser) {
     out.alive1 = members(0).filter((m) => !m.dead).length;
     // kill all but one of wave 1: wave 2 starts at once
     const ms = members(0); for (let i = 0; i < ms.length - 1; i++) BB.poke(ms[i].id, { dead: true, hidden: true, hp: 0 });
-    BB.advance(2); out.after1 = roomEv(n0).filter((d) => d.action === 'wave').map((d) => d.wave);
+    // minWaveGapS holds wave 2 back: a fast kill cannot pull it in sooner than the room's gap after wave 1 began
+    BB.advance(2); out.held1 = roomEv(n0).filter((d) => d.action === 'wave').map((d) => d.wave);
+    const sinceW1 = Math.round((BB.state().t - out.lockT) * HZ), gapSteps = Math.round(LRM.minWaveGapS.room1 * HZ);
+    BB.advance(Math.max(0, gapSteps - sinceW1 - 4)); out.heldLate = roomEv(n0).filter((d) => d.action === 'wave').map((d) => d.wave);
+    BB.advance(8); out.after1 = roomEv(n0).filter((d) => d.action === 'wave').map((d) => d.wave);
     // wave 2 has two stalled members: wave 3 comes on the timer, 9 s after wave 2 began (not a step earlier)
     const fW2 = BB.state().frame;
     for (let i = 0; i < Math.round(LRM.nextWaveS * HZ) - 6; i++) BB.advance(1);
@@ -5197,6 +5202,7 @@ async function t118(browser) {
     { ok: r.locked.lockX === 166 && r.locked.lockX1 === 200, msg: `camLockX ${r.locked.lockX} and camLockX1 ${r.locked.lockX1} are the room's two ends` },
     { ok: r.leftX >= 166 + LRM.wallWKL - 1e-6 && r.leftX < 168 && r.rightX <= 200 - LRM.wallWKL + 1e-6 && r.rightX > 198, msg: `the walls block: left stops at x ${r.leftX.toFixed(2)} (wall edge ${166 + LRM.wallWKL}), right at x ${r.rightX.toFixed(2)} (wall edge ${200 - LRM.wallWKL})` },
     { ok: r.cam.left >= 166 - 1e-3 && r.cam.right + r.cam.viewW <= 200 + 1e-3, msg: `the camera stays inside the room: left edge ${r.cam.left.toFixed(2)} at the left wall (>= 166), right edge ${(r.cam.right + r.cam.viewW).toFixed(2)} at the right wall (<= 200)` },
+    { ok: r.held1.join() === '1' && r.heldLate.join() === '1' && r.after1.join() === '1,2', msg: `minWaveGapS ${LRM.minWaveGapS.room1} s: with all but one of wave 1 dead, wave 2 is still held back after 2 steps (${r.held1}) and just before the gap (${r.heldLate}), then comes (${r.after1})` },
     { ok: r.waves1.join() === '1' && r.after1.join() === '1,2' && r.beforeTimer.join() === '1,2' && r.afterTimer.join() === '1,2,3', msg: `waves in order: 1 at the lock (${r.waves1}), 2 as soon as one is left (${r.after1}), 3 only on the ${LRM.nextWaveS} s timer (${r.beforeTimer} just before, ${r.afterTimer} after)` },
     { ok: r.w3.includes('dbunBig') && new Set(r.w3).size >= 3 && r.w3pos.every((x) => x > -1e5), msg: `the third wave is mixed (${r.w3.join(', ')}) and on the field` },
     { ok: r.released.state === 'done' && r.released.wl === true && r.released.wr === true && r.released.lockX === null && r.released.lockX1 === null && /lock/.test(r.released.ev) && /release/.test(r.released.ev), msg: `all dead: the walls drop, the camera is free, events ${r.released.ev}` },
@@ -5209,7 +5215,7 @@ async function t118(browser) {
 // 119. A night-light restart resets a room: walls down, the camera free, the members back off-world and alive, and it locks again from its first wave.
 async function t119(browser) {
   const { page, errors } = await newGame(browser, { start: false });
-  const r = await page.evaluate(({ NONE }) => {
+  const r = await page.evaluate(({ NONE, LRM }) => {
     const ent = (id) => BB.world().ents.find((e) => e.id === id), HZ = window.__HZ, out = {};
     BB.options({ extraHit: true });
     BB.start(1, { testMode: true, startX: 164 });
@@ -5218,7 +5224,7 @@ async function t119(browser) {
     for (let i = 0; i < 6 * HZ && ent('room1').state !== 'active'; i++) BB.advance(1);
     BB.setInput({ ...NONE });
     // two of the first wave die, the second wave is sent
-    BB.poke('room1w0m0', { dead: true, hidden: true, hp: 0 }); BB.advance(3);
+    BB.poke('room1w0m0', { dead: true, hidden: true, hp: 0 }); BB.poke('room1w0m1', { dead: true, hidden: true, hp: 0 }); BB.advance(Math.round(LRM.minWaveGapS.room1 * HZ) + 6);   // wave 2 waits out minWaveGapS
     out.mid = { state: ent('room1').state, waves: BB.events.filter((e) => e.type === 'room' && e.data.action === 'wave').length, dead: ent('room1w0m0').dead, lockX: BB.state().camera.lockX };
     out.restartOk = BB.restartAtCheckpoint(); BB.advance(2);
     const mem = BB.world().ents.filter((e) => typeof e.id === 'string' && /^room1w\d+m\d+$/.test(e.id));
@@ -5232,11 +5238,11 @@ async function t119(browser) {
     BB.setInput({ ...NONE });
     out.again = BB.events.slice(n0).filter((e) => e.type === 'room').map((e) => e.data.action + (e.data.wave || '')).join();
     return out;
-  }, { NONE: NONE_IN });
+  }, { NONE: NONE_IN, LRM });
   return checkAll([
     { ok: r.mid.state === 'active' && r.mid.waves >= 2 && r.mid.dead && r.mid.lockX === 166, msg: `mid-room: active, ${r.mid.waves} waves sent, a member dead, camera held` },
     { ok: r.restartOk && r.after.state === 'idle' && r.after.wl === true && r.after.wr === true && r.after.lockX === null && r.after.lockX1 === null, msg: `a restart drops the room: idle, walls down, camLockX and camLockX1 cleared (restarts ${r.after.restarts})` },
-    { ok: r.after.allBack && r.after.n === 7, msg: `all ${r.after.n} members are back: alive, full hp, waiting off-world` },
+    { ok: r.after.allBack && r.after.n === 9, msg: `all ${r.after.n} members are back: alive, full hp, waiting off-world` },
     { ok: /^lock,wave1/.test(r.again), msg: `walking in again locks it and starts from wave 1 (${r.again})` },
     noErrors(errors),
   ]);
@@ -5275,23 +5281,23 @@ async function t121(browser) {
       const p = BB.state().player.x, W = ent('room1w0m0').x1 - ent('room1w0m0').x0;
       const w = BB.tuning.level1.lockRoom.heavy.scale * BB.tuning.combat.enemy.dustBunny.hitPt * (BB.tuning.body.heightKL / BB.tuning.v3.size.pairHeightPt);
       const X = p + 1.5;
-      BB.poke('room1w2m1', { state: 'hop', hidden: false, stallUntil: 1e9, x: X, x0: X - w / 2, x1: X + w / 2, y0: 0, y1: w });
+      BB.poke('room1w2m2', { state: 'hop', hidden: false, stallUntil: 1e9, x: X, x0: X - w / 2, x1: X + w / 2, y0: 0, y1: w });
       return { p, w };
     };
     const burn = (maxS) => {
       const n0 = BB.events.length; BB.setInput({ ...NONE, throwBtn: true });
-      let i = 0; for (; i < maxS * HZ && !ent('room1w2m1').dead; i++) BB.advance(1);
+      let i = 0; for (; i < maxS * HZ && !ent('room1w2m2').dead; i++) BB.advance(1);
       BB.setInput({ ...NONE });
-      return { secs: i / HZ, dmg: BB.events.slice(n0).filter((e) => e.type === 'damage' && e.data.id === 'room1w2m1').map((e) => e.data), dead: ent('room1w2m1').dead };
+      return { secs: i / HZ, dmg: BB.events.slice(n0).filter((e) => e.type === 'damage' && e.data.id === 'room1w2m2').map((e) => e.data), dead: ent('room1w2m2').dead };
     };
     const g = prep(true);
-    out.hp = ent('room1w2m1').hp; out.maxHp = ent('room1w2m1').maxHp; out.k = ent('room1w2m1').k; out.w = g.w; out.bunnyW = BB.tuning.combat.enemy.dustBunny.hitPt * (BB.tuning.body.heightKL / BB.tuning.v3.size.pairHeightPt);
+    out.hp = ent('room1w2m2').hp; out.maxHp = ent('room1w2m2').maxHp; out.k = ent('room1w2m2').k; out.w = g.w; out.bunnyW = BB.tuning.combat.enemy.dustBunny.hitPt * (BB.tuning.body.heightKL / BB.tuning.v3.size.pairHeightPt);
     out.pepper = burn(10);
     prep(false); out.flick = burn(20);
     // the same distance, a plain bunny: one pellet's raw damage, to compare with the heavy's
     prep(true);
     const bx = BB.state().player.x + 1.5;
-    BB.poke('room1w2m1', { hidden: true, x: -1e6, x0: -1e6, x1: -1e6 + 1 });
+    BB.poke('room1w2m2', { hidden: true, x: -1e6, x0: -1e6, x1: -1e6 + 1 });
     BB.poke('room1w0m0', { state: 'hop', hidden: false, stallUntil: 1e9, hp: 1000, maxHp: 1000, x: bx, x0: bx - 0.4, x1: bx + 0.4, y0: 0, y1: 0.8 });
     const n1 = BB.events.length; BB.setInput({ ...NONE, throwBtn: true }); BB.advance(30); BB.setInput({ ...NONE });
     const pb = BB.events.slice(n1).find((e) => e.type === 'damage' && e.data.id === 'room1w0m0' && e.data.why === 'pepper');
@@ -5388,7 +5394,7 @@ async function t123(browser) {
   return checkAll([
     { ok: bad.length === 0, msg: bad.length ? `gaps over ${MX.maxGapS} s: ${bad.map((q) => q.g.toFixed(1) + ' s before ' + q.id + ' at t ' + q.to.toFixed(0)).join(', ')}` : `no gap over ${MX.maxGapS} s between kills (longest ${maxGap.toFixed(1)} s) after the opening (${MX.openingS} s) and outside the arena lull; the teapot hazard time (x ${LRM.mix.hazardZoneKL.join(' to ')}) is not counted` },
     { ok: lull.g <= MX.lullS && lull.after <= MX.maxGapS, msg: `the lull before the Old Sack: ${lull.g.toFixed(1)} s from the last room kill to the pair reaching the arena at x 500 (design: about 15; limit ${MX.lullS}), then ${lull.after.toFixed(1)} s to the first arena kill (limit ${MX.maxGapS})` },
-    { ok: r1 >= 12 && r1 <= 30 && r2 >= 12 && r2 <= 30, msg: `room 1 takes ${r1.toFixed(1)} s, room 2 ${r2.toFixed(1)} s (a room is 20 to 30 s in the design; the recorded bot is faster than a player, so 12 to 30 here)` },
+    { ok: r1 >= MX.roomS[0] && r1 <= MX.roomS[1] && r2 >= MX.roomS[0] && r2 <= MX.roomS[1], msg: `room 1 takes ${r1.toFixed(1)} s, room 2 ${r2.toFixed(1)} s (design v3: a lock-room is ${MX.roomS[0]} to ${MX.roomS[1]} s, on the bot's clock)` },
     { ok: m.clear >= MX.timeWindowS[0] && m.clear <= MX.timeWindowS[1], msg: `clear at ${m.clear.toFixed(1)} s (${Math.floor(m.clear / 60)}:${String(Math.floor(m.clear % 60)).padStart(2, '0')}), inside the design window ${MX.timeWindowS[0]} to ${MX.timeWindowS[1]} s (3:24 to 4:36)` },
     { ok: m.clear <= MX.routeBudgetS, msg: `the recorded route is ${m.clear.toFixed(1)} s, inside its ${MX.routeBudgetS} s (4:30) budget` },
   ]);
@@ -5406,10 +5412,10 @@ async function t124(browser) {
     // stall the pool, then put the heavy on the pair: a touch is a hit
     for (const m of BB.world().ents) if (typeof m.id === 'string' && /^room1w/.test(m.id)) BB.poke(m.id, { stallUntil: 1e9 });
     const p = BB.state().player.x, h0 = BB.state().hits;
-    const w = ent('room1w2m1').x1 - ent('room1w2m1').x0;
-    BB.poke('room1w2m1', { state: 'hop', hidden: false, x: p, x0: p - 0.7, x1: p + 0.7, y0: 0, y1: 1.4 });
+    const w = ent('room1w2m2').x1 - ent('room1w2m2').x0;
+    BB.poke('room1w2m2', { state: 'hop', hidden: false, x: p, x0: p - 0.7, x1: p + 0.7, y0: 0, y1: 1.4 });
     BB.advance(2);
-    out.hits = BB.state().hits - h0; out.big = ent('room1w2m1').k;
+    out.hits = BB.state().hits - h0; out.big = ent('room1w2m2').k;
     return out;
   }, { NONE: NONE_IN });
   return checkAll([
@@ -7399,7 +7405,7 @@ const TESTS = [
   { n: 120, name: "Lock-room spawns: a bunny from each side at least 7 KL from the pair and inside the room, the moth from the right", run: t120 },
   { n: 121, name: "The heavy (dbunBig): 300 hp, drawn 1.7x, 2x from the Pepper Mill (about 4 s point blank), about 11 s of flick", run: t121 },
   { n: 122, name: "Level 1 route enemy mix: 46 to 56 kills, fodder 55 to 65 percent, specialists 25 to 35, heavies 5 to 12; both rooms lock and release; cogs stay 49 of 76 (the 52 of before, less the four burp cogs at the Old Sack's feet, plus the moth the Home bonus now drops on the route)", run: t122 },
-  { n: 123, name: "Level 1 route pacing: no kill gap over 12 s outside the opening, the teapot and the arena lull; rooms take 12 to 30 s; the route is inside 3:24 to 4:36 and the 4:30 budget", run: t123 },
+  { n: 123, name: "Level 1 route pacing: no kill gap over 12 s outside the opening, the teapot and the arena lull; rooms take 20 to 30 s; the route is inside 3:24 to 4:36 and the 4:30 budget", run: t123 },
   { n: 124, name: "A heavy touching the pair is a hit", run: t124 },
   { n: 125, name: "Old Sack's arena: the wake closes the frame (walls up, camera held at x 517, all of him in view at 1280x600 and 844x390), the pair cannot leave, a start past the band never wakes him", run: t125 },
   { n: 126, name: "Pepper Mill against a boss: 36 dps point blank x bossMult is 20, 25 on Old Sack (weak 1.25x), measured on him", run: t126 },

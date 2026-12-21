@@ -471,6 +471,10 @@ window.BB_TUNING = Object.freeze({
    "wallHKL": 9,
    "nextWaveS": 9,
    "nextWaveLeft": 1,
+   "minWaveGapS": {
+    "room1": 6,
+    "room2": 5
+   },
    "spawnOffKL": 8.4,
    "heavyOffKL": 8.2,
    "mothOffKL": 10,
@@ -484,6 +488,10 @@ window.BB_TUNING = Object.freeze({
     "hopS": 1.0
    },
    "mix": {
+    "roomS": [
+     20,
+     30
+    ],
     "killsMin": 46,
     "killsMax": 56,
     "fodderFrac": [
@@ -747,7 +755,7 @@ window.BB_TUNING = Object.freeze({
     "note": "The flour dune of the turn (design v3 L1: 'a flour dune rises as sinking floor'). PLAYTEST: it rises over riseS once Old Sack turns, over the stretch of the arena where the Pepper Mill is in point-blank range of him (x 519 to 525; the mill's pellets die 3.24 KL out). Standing on it is the sugar surface: the pair runs at level1.raft.speedMult (0.6x) with the feet level1.raft.sinkPt (40 pt) lower, and the jump is untouched; on top of that the old sink timer stays: sinkS on it costs a bell and restarts the timer, draining at twice the rate off it (owner decision: no real sinking, only the timer)."
    },
    "slump": {
-    "fromX": 240,
+    "fromX": 226,
     "fadeInKL": 6,
     "fadeOutFromX": 440,
     "fadeOutToX": 500,

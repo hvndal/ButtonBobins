@@ -1191,7 +1191,8 @@
       }
       var last = e.waves.length - 1;
       if (e.wave < last) {
-        if (roomAlive(e, E, e.wave) <= LR.nextWaveLeft || fr - e.waveF >= Math.round(LR.nextWaveS * FPS)) {
+        var sinceF = fr - e.waveF, gapF = Math.round((e.minGapS || 0) * FPS);   // minWaveGapS (PLAYTEST, per room): a fast kill cannot pull the next wave in sooner than this
+        if (sinceF >= gapF && (roomAlive(e, E, e.wave) <= LR.nextWaveLeft || sinceF >= Math.round(LR.nextWaveS * FPS))) {
           e.wave++; e.waveF = fr; roomSend(e, E, e.wave);
         }
         return;
@@ -1221,7 +1222,7 @@
     }
     add({ k: 'roomWall', id: id + 'L', hidden: true, x0: x0, x1: x0 + LR.wallWKL, y0: 0, y1: LR.wallHKL });
     add({ k: 'roomWall', id: id + 'R', hidden: true, x0: x1 - LR.wallWKL, x1: x1, y0: 0, y1: LR.wallHKL });
-    return add({ k: 'lockRoom', id: id, x0: x0, x1: x1, y0: 0, y1: 0, waves: ids });
+    return add({ k: 'lockRoom', id: id, x0: x0, x1: x1, y0: 0, y1: 0, waves: ids, minGapS: (LR.minWaveGapS && LR.minWaveGapS[id]) || 0 });
   }
   var B = { k: 'dbun' }, BL = { k: 'dbun', side: -1 }, H = { k: 'dbunBig' }, HL = { k: 'dbunBig', side: -1 }, M = { k: 'moth' };
 
@@ -1256,7 +1257,7 @@
   add({ k: 'shaker', x0: 161, x1: 163, y0: 0.6, y1: 1.5, id: 'shaker' });
   arc(168, 180, 6, 1.4, 0.8);
   // Lock-room 1 (x 166 to 200): right after the shaker, so the Pepper Mill is in hand. The bowl and the arc stand inside it.
-  room('room1', 166, 200, [[B, B], [M, M], [B, H, M]]);
+  room('room1', 166, 200, [[B, BL, B], [M, M], [B, BL, H, M]]);
   add({ k: 'bowl', x0: 190, x1: 193, y0: 0.5, y1: 1.4, id: 'bowl1', reveals: ['sa', 'sb', 'sc'] });
   cog(192, 2.4, 'sa', true); cog(193.2, 2.2, 'sb', true); cog(194.4, 2.4, 'sc', true);
   // Field moths added with the lock-rooms (no cog drop, so the cogs stay 52 of 76): one before the shaker, two after the second crust.
