@@ -183,3 +183,7 @@
 ## 2026-12-21 · Fix: touch pounce hint
 - `tutorial.touch_pounce` said jump alone pounces; on touch the pounce needs the floating stick pushed down (no Down button). Reworded in 7 languages ("Jump, then push the stick down over the coral crust to pounce."), context corrected, catalog and strings.js rebuilt.
 - Test 146 now checks each language names the stick. No route touched; suite 167/167.
+
+## 2026-12-21 · Fix: Bobbin leading no longer draws as sticks
+- Bobbin leading now uses the pair sprite family (run frames, landing squash) like Button; the flat `bobbin_leap` plus `button_glide` composition is gone. Leader cue: a warm halo behind Bobbin (still under Reduce flashing) plus the swap chip. Solo sprites stay for flutter, wall-kick and dazed.
+- Render only; tuning `leadHalo*` (PLAYTEST) replaces `bobbinLead*` offsets. Tests 150 updated. No route touched.

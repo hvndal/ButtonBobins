@@ -582,7 +582,7 @@
       "railFactor": 0.6
     },
     "anim": {
-      "note": "PLAYTEST, not v3 (design v3 names 'squash-and-pops' and idle arcs but gives no numbers). Draw-only life on the one pair sprite: every figure here moves the picture about the feet (P.x, P.y), never the body, hit box, camera or timing, and none of it is read by the sim. squashLand is the touchdown squash (y squashLandY, x squashLandX, easing back to 1 over squashLandS); stretchTake is the takeoff stretch for stretchTakeS; airStretchY is the extra height at full rise speed (and the width gives back as much). breath is a slow y scale of breathAmp over breathPeriodS while the pair stands. A blink is blinkLenS long, every blinkMinS to blinkMaxS (a seeded counter, not random; Button and Bobbin use different seeds). leanRunDeg and leanWalkDeg tip the pair forward by speed. tailSwayRad and tailPeriodS swing Bobbin's coral scarf tail; scarfLag is the extra tail length at a full run (a fraction of scarfLenKL; it also lies flatter the faster he goes). turnS is the facing flip, squashed through x to turnMinX on the way. swapChipS is how long the leader chip floats after a Swap. bobbinLead* place the Bobbin-leading composition when moving on the ground (bobbin_leap in front, button_glide trailing, until a real Bobbin-leading run cycle exists): the two offsets from P.x, the hop and the two sprite heights, all draw sizes in KL. Kept small so Bobbin's nose stays within about 0.3 KL of the hit box. Reduce shake turns squash, stretch, breath, lean, sway and the flip squash off (they become exactly 1 or 0); Reduce flashing turns the blink off.",
+      "note": "PLAYTEST, not v3 (design v3 names 'squash-and-pops' and idle arcs but gives no numbers). Draw-only life on the one pair sprite: every figure here moves the picture about the feet (P.x, P.y), never the body, hit box, camera or timing, and none of it is read by the sim. squashLand is the touchdown squash (y squashLandY, x squashLandX, easing back to 1 over squashLandS); stretchTake is the takeoff stretch for stretchTakeS; airStretchY is the extra height at full rise speed (and the width gives back as much). breath is a slow y scale of breathAmp over breathPeriodS while the pair stands. A blink is blinkLenS long, every blinkMinS to blinkMaxS (a seeded counter, not random; Button and Bobbin use different seeds). leanRunDeg and leanWalkDeg tip the pair forward by speed. tailSwayRad and tailPeriodS swing Bobbin's coral scarf tail; scarfLag is the extra tail length at a full run (a fraction of scarfLenKL; it also lies flatter the faster he goes). turnS is the facing flip, squashed through x to turnMinX on the way. swapChipS is how long the leader chip floats after a Swap. leadHalo* draw the Bobbin-leading cue: Bobbin leads on the same pair sprite (the run cycle and landing squash are Button's, with Bobbin riding), and a soft warm halo sits behind his head and thimble while he leads (radius leadHaloKL, peak alpha leadHaloAlpha, a slow pulse of leadHaloPulse over leadHaloPeriodS, still under Reduce flashing); the chip still floats at the Swap. Reduce shake turns squash, stretch, breath, lean, sway and the flip squash off (they become exactly 1 or 0); Reduce flashing turns the blink off.",
       "squashLandY": 0.82,
       "squashLandX": 1.14,
       "squashLandS": 0.2,
@@ -604,11 +604,10 @@
       "turnS": 0.08,
       "turnMinX": 0.15,
       "swapChipS": 0.6,
-      "bobbinLeadFrontKL": 0.15,
-      "bobbinLeadBackKL": 0.8,
-      "bobbinLeadHopKL": 0.1,
-      "bobbinLeadBobbinHKL": 0.95,
-      "bobbinLeadButtonHKL": 0.75
+      "leadHaloKL": 0.75,
+      "leadHaloAlpha": 0.95,
+      "leadHaloPulse": 0.12,
+      "leadHaloPeriodS": 1.6
     }
   },
   "combat": {

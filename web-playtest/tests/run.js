@@ -6517,7 +6517,7 @@ async function t149(browser) {
   ]);
 }
 
-// 150. Who is who: Bobbin leading and moving is drawn as himself out in front with Button trailing; the Swap floats a chip (coral thimble or
+// 150. Who is who: Bobbin leading and moving is drawn on the pair sprite (run cycle) with a warm halo behind him, never as the flat solo composition; the Swap floats a chip (coral thimble or
 // green bell) for swapChipS; the coral scarf tail is on the pair; a carried cube has arms up to it.
 async function t150(browser) {
   const { page, errors } = await new99(browser, { cfg: { stand: true } });
@@ -6532,6 +6532,7 @@ async function t150(browser) {
     out.leader = BB.state().player.leader;
     T.set({ right: true }); T.adv(300); out.bobbinRun = await tags();
     T.start({ stand: true }); T.adv(10); T.swapTo('bobbin'); T.adv(10); T.press({ swap: true }); T.adv(2); out.chipBtn = await tags();
+    T.start({ stand: true }); T.swapTo('bobbin'); T.adv(200); out.bobbinStand = await tags();
     T.start({ stand: true }); BB.options({ reduceShake: true }); T.swapTo('bobbin'); T.set({ right: true }); T.adv(300); out.bobbinRunStill = await tags();
     return out;
   });
@@ -6540,9 +6541,11 @@ async function t150(browser) {
     { ok: has(r.stand, 'scarf'), msg: 'the coral scarf tail is drawn on the standing pair' },
     { ok: !has(r.buttonRun, 'lead:bobbin') && has(r.buttonRun, 'scarf'), msg: 'Button leading and running: the pair sprite, no Bobbin-leading composition' },
     { ok: has(r.chipB, 'chip:bobbin') && !has(r.chipGone, 'chip:bobbin') && r.leader === 'bobbin', msg: 'a Swap to Bobbin floats his chip, gone after 0.8 s' },
-    { ok: has(r.bobbinRun, 'lead:bobbin') && has(r.bobbinRun, 'scarf'), msg: 'Bobbin leading and running: the Bobbin-leading composition (his own sprite in front, Button trailing) with his scarf tail' },
+    { ok: has(r.bobbinRun, 'lead:bobbin') && has(r.bobbinRun, 'scarf'), msg: 'Bobbin leading and running: the lead halo, with his scarf tail' },
+    { ok: has(r.bobbinRun, 'pose:rider_run_1') || has(r.bobbinRun, 'pose:rider_run_2') || has(r.bobbinRun, 'pose:rider_run_3') || has(r.bobbinRun, 'pose:rider_run_4'), msg: `Bobbin leading and running: a pair run frame, not bobbin_leap or button_glide (${r.bobbinRun.filter((d) => d.indexOf('pose:') === 0).join(',')})` },
+    { ok: has(r.bobbinStand, 'lead:bobbin') && has(r.bobbinStand, 'pose:rider_run_1'), msg: 'Bobbin leading and standing: the pair sprite with the lead halo' },
     { ok: has(r.chipBtn, 'chip:button'), msg: 'a Swap back to Button floats his chip' },
-    { ok: has(r.bobbinRunStill, 'lead:bobbin'), msg: 'Reduce shake keeps the composition (only the hop stops)' },
+    { ok: has(r.bobbinRunStill, 'lead:bobbin'), msg: 'Reduce shake keeps the lead halo' },
     noErrors(errors),
   ]);
 }

@@ -3234,18 +3234,21 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     // the placeholders are skipped, except Bobbin's when dazed: he has no solo art, so his shape stays.
     var pose = riderPose();
     LAY.draws.push('pose:' + pose);
-    // Bobbin leading, moving on the ground: the lighter kitten bounds out in front on his own sprite and Button trails behind him on his
-    // (no Bobbin-leading run cycle exists yet, so this stands in: SPEC "Art still missing"). Draw only; the boxes above do not change.
-    if (P.rider === 'together' && P.leader === 'bobbin' && P.grounded && Math.abs(P.vx) >= EPS && RUN_POSES.indexOf(pose) >= 0 && artOk('bobbin_leap') && artOk('button_glide')) {
-      var hop = O.reduceShake ? 0 : AN.bobbinLeadHopKL * Math.abs(Math.sin(Math.PI * P.phase * 0.5));
-      var bH = AN.bobbinLeadBobbinHKL, tH = AN.bobbinLeadButtonHKL, fx = x + AN.bobbinLeadFrontKL, tx0 = x - AN.bobbinLeadBackKL;
-      var trail = { x0: tx0 - tH, x1: tx0 + tH, y0: y, y1: y + tH };
-      var front = { x0: fx - bH * 0.55, x1: fx + bH * 0.55, y0: y + hop, y1: y + hop + bH };
-      drawSprite('button_glide', trail);
-      drawSprite('bobbin_leap', front);
-      lifeOverlay('bobbin_leap', front, false);
-      LAY.draws.push('lead:bobbin');
-      return;
+    // Bobbin leading: the pair sprite family carries the movement (run frames, landing squash) exactly as for Button, since Bobbin rides
+    // on his back and there is no separate Bobbin-leading cycle. Who leads is shown by a warm halo behind Bobbin's head and thimble (plus
+    // the swap chip at the Swap). Solo sprites stay for the solo actions only (flutter, wall-kick, dazed). Draw only.
+    if (P.rider === 'together' && P.leader === 'bobbin' && LIFE[pose] && LIFE[pose].bob) {
+      var hr = spriteRect(pose, bodyBox);
+      if (hr) {
+        var hc = LIFE[pose].bob, hw = hr.x1 - hr.x0, hh = hr.y1 - hr.y0;
+        var hx = hr.x0 + (hc[0][0] + hc[1][0]) * 0.5 * hw, hy = hr.y0 + ((hc[0][1] + hc[1][1]) * 0.5 + 0.06) * hh;
+        var pulse = O.reduceFlashing ? 0 : AN.leadHaloPulse * Math.sin(2 * Math.PI * S.simT / AN.leadHaloPeriodS);
+        var ha = AN.leadHaloAlpha * (1 + pulse), hrad = AN.leadHaloKL;
+        var gr = g.createRadialGradient(hx, hy, hrad * 0.15, hx, hy, hrad);
+        gr.addColorStop(0, 'rgba(255,236,190,' + ha.toFixed(3) + ')'); gr.addColorStop(0.5, 'rgba(255,170,130,' + (ha * 0.62).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,150,120,0)');
+        g.save(); g.fillStyle = gr; g.beginPath(); g.arc(hx, hy, hrad, 0, Math.PI * 2); g.fill(); g.restore();
+        LAY.draws.push('lead:bobbin');
+      }
     }
     var solo = P.rider === 'together' ? SOLO_POSE[pose] : null;
     if (solo && artOk(pose) && artOk(solo.partner)) {
