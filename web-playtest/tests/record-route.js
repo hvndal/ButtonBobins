@@ -41,6 +41,13 @@ const DEFAULT_CFG = {
   throwVy: 2,      // throw in the air while rising faster than this (KL/s), so the spawn clears the pickup box
   cupMargin: 0.4,  // KL: a swinging cup must cover the pair's x at the predicted landing by this much inside its rim before the bot jumps for it
   cupStandX: 335.7, // the x on the tipping teacup's rim where the bot stops before the first cup hop
+  fireKL: 2.6,      // lock-room: a ground enemy is shot (and the pair planted) only inside this range; farther away the pair walks to it
+  plantKL: 3,       // field: a Dust Bunny this near ahead stops the pair (it keeps firing while it runs: the flick reaches 12 KL)
+  plantMothKL: 5,   // field: the same for a Moth Usher
+  fleeKL: 1.4,      // lock-room: back away from a heavy closer than this
+  roomCentre: 0.4,  // lock-room: with nothing to shoot the pair walks to this fraction of the room (room to back away in)
+  mothNearKL: 4.5,  // lock-room: a moth this near is shot before the pair walks on to a ground enemy
+  mothKL: 9,        // lock-room: a swooping moth is shot at inside this range
 };
 
 async function launchBrowser() {
@@ -63,7 +70,7 @@ function routeChunk({ frames, cfg }) {
     window.__route = {
       frame: 0, jumpLeft: 0, flight: null, lastSwapFrame: -999, lastThrowFrame: -999, threwOnce: false, lastRestarts: 0, evSeen: 0,
       maps: {}, events: [], deaths: [], cleared: false, tailLeft: 0, hushFirst: null, hushPrev: false, trace: [],
-      minHushDist: null, throwMaxDist: null, scoopWhileHeld: 0, prevHeld: null,
+      minHushDist: null, throwMaxDist: null, scoopWhileHeld: 0, prevHeld: null, fleeing: false,
     };
   }
   const M = window.__route;
@@ -75,20 +82,59 @@ function routeChunk({ frames, cfg }) {
     const p = st.player;
     const input = { ...NONE, right: !M.cleared, throwBtn: !M.cleared };   // hold Right (run) and Throw (fire) until the clear
     let hopSack = false;
+    let roomOn = false;
     let lidWait = false;
     if (M.cleared) { M.tailLeft--; }
     else {
       const w = BB.world();
-      // Aim up while a moth is above the line of fire ahead.
-      for (const o of w.ents) {
-        if (o.k !== 'moth' || o.state !== 'swoop' || o.dead) continue;
-        if (o.x0 > p.x - 0.5 && o.x0 < p.x + 9 && o.y0 > p.y + 1.4) input.up = true;
-      }
-      // Enemies ahead: stand planted facing them and shoot until they are down (a stick at 0.2 plants and faces right).
-      for (const o of w.ents) {
-        if (o.dead || o.hidden || o.x0 < -1e5) continue;
-        if (o.k !== 'dbun' && o.k !== 'moth' && !(o.k === 'sack' && p.x >= 514)) continue;
-        if (o.k === 'sack' ? true : (o.x0 > p.x - 0.4 && o.x0 < p.x + 6.5)) { input.right = false; input.axisX = 0.2; break; }
+      // Lock-room (a lockRoom entity in state 'active'): the walls are up, so the bot fights instead of running. It walks to the nearest
+      // ground enemy until it is inside fireKL, then plants facing it and fires only while a target is in range (the Pepper Mill is not
+      // wasted); a swooping moth is shot at inside mothKL with the aim up while it is overhead. Walls are never jumped.
+      const rm = w.ents.find((o) => o.k === 'lockRoom' && o.state === 'active');
+      roomOn = !!rm;
+      if (rm) {
+        const mine = w.ents.filter((o) => typeof o.id === 'string' && o.id.startsWith(rm.id + 'w') && !o.dead && !o.hidden && o.x0 > -1e5 && o.state !== 'wait');
+        const cx = (o) => (o.x0 + o.x1) / 2;
+        const ground = mine.filter((o) => o.k !== 'moth').sort((a, b) => Math.abs(cx(a) - p.x) - Math.abs(cx(b) - p.x));
+        const moths = mine.filter((o) => o.k === 'moth' && o.state === 'swoop').sort((a, b) => Math.abs(cx(a) - p.x) - Math.abs(cx(b) - p.x));
+        input.right = false; input.throwBtn = false;
+        const gt = ground[0], mt = moths[0];
+        const lo = rm.x0 + 1.2, hi = rm.x1 - 1.2, centre = rm.x0 + (rm.x1 - rm.x0) * cfg.roomCentre;
+        // A heavy is kited: shoot it from inside fireKL, back away when it is closer than fleeKL (until it is fireKL away again), so it never touches.
+        const dGt = gt ? Math.abs(cx(gt) - p.x) : 99, big = gt && gt.k === 'dbunBig';
+        if (big && dGt < cfg.fleeKL) M.fleeing = true;
+        if (!big || dGt >= cfg.fireKL + 0.2) M.fleeing = false;
+        if (big && M.fleeing) {
+          const away = cx(gt) > p.x ? -1 : 1;
+          if ((away < 0 && p.x > lo + 1.0) || (away > 0 && p.x < hi - 1.0)) { if (away > 0) input.right = true; else input.left = true; }
+          else { input.axisX = -away * 0.2; input.throwBtn = true; }   // cornered: stand and shoot
+        } else if (gt && dGt <= cfg.fireKL) {
+          const dir = cx(gt) > p.x ? 1 : -1;
+          input.axisX = dir * 0.2; input.throwBtn = true;
+        } else if (mt && Math.abs(cx(mt) - p.x) <= cfg.mothNearKL) {
+          const dir = cx(mt) > p.x ? 1 : -1;
+          input.axisX = dir * 0.2; input.throwBtn = true;
+          if (mt.y0 > p.y + 1.4) input.up = true;
+        } else if (gt) {
+          if (cx(gt) > p.x) input.right = true; else input.left = true;
+        } else if (mt && Math.abs(cx(mt) - p.x) <= cfg.mothKL) {
+          const dir = cx(mt) > p.x ? 1 : -1;
+          input.axisX = dir * 0.2; input.throwBtn = true;
+          if (mt.y0 > p.y + 1.4) input.up = true;
+        } else if (p.x < centre) { input.right = true; }
+        else { input.axisX = 0.2; }
+      } else {
+        // Aim up while a moth is above the line of fire ahead.
+        for (const o of w.ents) {
+          if (o.k !== 'moth' || o.state !== 'swoop' || o.dead) continue;
+          if (o.x0 > p.x - 0.5 && o.x0 < p.x + 9 && o.y0 > p.y + 1.4) input.up = true;
+        }
+        // Enemies ahead: stand planted facing them and shoot until they are down (a stick at 0.2 plants and faces right).
+        for (const o of w.ents) {
+          if (o.dead || o.hidden || o.x0 < -1e5) continue;
+          if (o.k !== 'dbun' && o.k !== 'moth' && !(o.k === 'sack' && p.x >= 514)) continue;
+          if (o.k === 'sack' ? true : (o.x0 > p.x - 0.4 && o.x0 < p.x + (o.k === 'moth' ? cfg.plantMothKL : cfg.plantKL))) { input.right = false; input.axisX = 0.2; break; }
+        }
       }
       // The rolling lid: a standing pair is hit, a ducked one (Down held, standing still) passes. When the lid is within reach
       // ahead, or still overlapping, stop and duck until it has rolled past, then run on.
@@ -146,12 +192,20 @@ function routeChunk({ frames, cfg }) {
           const tl = st.t + tLandS(d);
           const cov = ok && Math.abs(cupAt(nx, tl) - p.x) <= CUPN.widthKL * 0.5 - cfg.cupMargin;
           if (stand === 'cupT' && p.x < cfg.cupStandX) { /* keep running right along the rim */ }
-          else { cupHold = true; if (cov) cupHop = true; }
+          else {
+            cupHold = true; if (cov) cupHop = true;
+            // Standing on a cup the next one can never reach (the pair landed at the far end of this rim): nudge toward where the next cup will be.
+            if (!cov && ok) { const tx = cupAt(nx, tl); if (Math.abs(tx - p.x) > 0.5) M.cupNudge = tx > p.x ? 1 : -1; }
+          }
         } else if (stand === 'cupC') { /* walk off its right end */ }
         else if (!p.grounded && p.y > 1.2 && M.cupAir) cupHold = true;   // in the air between cups: no Right
         if (cupHop) M.cupAir = true;
         if (p.grounded) M.cupAir = !!cupHop;
-        if (cupHold) { input.right = false; input.axisX = 0; input.throwBtn = false; }
+        if (cupHold) {
+          input.right = false; input.axisX = 0; input.throwBtn = false;
+          if (M.cupNudge && M.frame % 40 < 6) { if (M.cupNudge > 0) input.right = true; else input.left = true; }   // short pulses: the walk is slow, the rim is narrow
+        }
+        M.cupNudge = 0;
       }
     }
     if (M.cleared) { /* tail */ }
@@ -168,6 +222,7 @@ function routeChunk({ frames, cfg }) {
       const lidE = BB.world().ents.find((o) => o.k === 'rollLid');
       for (const o of st.ahead) {
         if (!SHORT.includes(o.kind)) continue;
+        if (roomOn && o.kind === 'wall') continue;   // a lock-room's walls are not jumped
         if (lidE && o.kind === 'hazard' && Math.abs(o.x - lidE.x0) < 0.01) continue;   // the lid is ducked, not jumped
         if (o.kind === 'ledge' && Math.abs(o.width - BB.tuning.cup.widthKL) < 1e-6) continue;   // a swinging cup: the cup logic above hops them
         const bedE2 = BB.ent('teaBed');
@@ -223,7 +278,7 @@ function routeChunk({ frames, cfg }) {
     }
     if (cfg.traceFrom !== undefined && after.player.x >= cfg.traceFrom && after.player.x <= cfg.traceTo) {
       const q = after.player;
-      M.trace.push([M.frame, +q.x.toFixed(2), +q.y.toFixed(2), +q.vx.toFixed(2), +q.vy.toFixed(2), q.grounded ? 1 : 0, q.fluttersLeft, q.leader[0], input.jump ? 1 : 0, input.special ? 1 : 0, input.right ? 1 : 0, input.swap ? 1 : 0]);
+      M.trace.push([M.frame, +q.x.toFixed(2), +q.y.toFixed(2), +q.vx.toFixed(2), +q.vy.toFixed(2), q.grounded ? 1 : 0, q.fluttersLeft, q.leader[0], input.jump ? 1 : 0, input.special ? 1 : 0, input.right ? 1 : 0, input.swap ? 1 : 0, input.axisX, input.throwBtn ? 1 : 0, +(q.stick||0).toFixed(2)]);
     }
     if (after.cleared && !M.cleared) { M.cleared = true; M.tailLeft = cfg.tail; }
     M.prevHeld = after.held;

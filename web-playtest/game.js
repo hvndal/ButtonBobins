@@ -1834,14 +1834,18 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     } else if (ok) endCard();   // act: waits for a press
   }
 
-  // The camera's left edge held at a level's world x (flag camLockX; false or unset follows the pair).
+  // The camera's left edge held at a level's world x (flag camLockX; false or unset follows the pair). With the optional flag camLockX1
+  // (the room's right end) the frame is not pinned but kept inside the room: it follows the pair between camLockX and camLockX1 and never
+  // shows past either (a lock-room wider than the view, Level 1). A room no wider than the view reads the same as the plain lock.
   function camLockStep(snap) {
-    var lk = S.flags.camLockX, on = typeof lk === 'number';
+    var lk = S.flags.camLockX, on = typeof lk === 'number', hi = S.flags.camLockX1;
     if (snap) S.lockBlend = on ? 1 : 0;
     else S.lockBlend = clamp(S.lockBlend + (on ? CAM_LOCK_BLEND : -CAM_LOCK_BLEND), 0, 1);
     if (S.lockBlend > 0) {
       var b = S.lockBlend * S.lockBlend * (3 - 2 * S.lockBlend);
-      view.camX += ((on ? lk : view.camX) - view.camX) * b;
+      var tgt = view.camX;
+      if (on) tgt = typeof hi === 'number' ? clamp(view.camX, lk, Math.max(lk, hi - view.vw)) : lk;
+      view.camX += (tgt - view.camX) * b;
     }
   }
 
@@ -2004,6 +2008,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       camera: { x: round3(view.camX), lead: round3(view.lead), facing: view.camFacing > 0 ? 'right' : 'left',
         aheadKL: round3((view.camFacing > 0 ? 1 - view.lead : view.lead) * view.vw),
         viewW: round3(view.vw), viewH: round3(VIEW_H), bottom: round3(view.camBottom), zoom: round3(view.zoom || 1),
+        lockX: typeof S.flags.camLockX === 'number' ? S.flags.camLockX : null, lockX1: typeof S.flags.camLockX1 === 'number' ? S.flags.camLockX1 : null, lockBlend: round3(S.lockBlend || 0),
         pairHeightFrac: round3(BODY_H / VIEW_H), floorFrac: round3(-view.camBottom / VIEW_H) },
       cogs: S.cogs,
       ribbons: S.ribbons,

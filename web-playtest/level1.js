@@ -21,7 +21,8 @@
   var RUN = TU.run.speedPtS * PT;
   var EN_ = TU.combat.enemy, SK = TU.combat.sack, PP = TU.combat.pepper;
   var L1 = TU.level1, TIN = L1.tin, CUPR = L1.teacupRibbon, CT = L1.teacupTip, CUP = TU.cup, RF = L1.raft, POUR = L1.pour, LID = L1.finale.lid, SAUC = L1.finale.saucers;
-  var LEVEL_KL = 560;
+  var LR = L1.lockRoom;
+  var LEVEL_KL = 540;
   // The cold-tea pit under the teacup (Section 3): the floor stops at PIT_X0 and starts again at PIT_X1, where the teapot's spout stands.
   var PIT_X0 = 332.4, PIT_X1 = 340;
   var FLOOR_BOTTOM_KL = -20;
@@ -65,67 +66,74 @@
 
   // ---------- kinds ----------
   // Dust Bunny: naps until it is shot or the pair comes within wakeKL, then hops toward them. A wave bunny (e.wave) is not
-  // there until 20 s after the Pepper Mill is in hand and the pair is near, and then it arrives from the right.
-  // Contact is a hit. The Pepper Mill bursts it at 2x (e.pepperMult).
-  defineKind('dbun', {
-    make: function (e) {
-      var d = EN_.dustBunny;
-      e.state = (e.wave || e.burp) ? 'wait' : 'nap'; e.hp = d.hp; e.maxHp = d.hp; e.pepperMult = PP.homeMult; e.t = 0;
-      e.w = d.hitPt * PT; e.h = d.hitPt * PT; e.y = 0; setBox(e, e.w, e.h);
-      if (e.state === 'wait') away(e);
-    },
-    step: function (e, E) {
-      if (e.dead) return;
-      var d = EN_.dustBunny, P = E.player();
-      if (e.state === 'wait') {
-        var mf = E.flagVal('millF');
-        if (e.wave && mf !== undefined && E.frame() >= mf + PP.bunniesAfterS * FPS && P.x >= e.x - 14) {
-          e.state = 'hop'; e.x = P.x + 11 + (e.slot || 0) * 2.2; setBox(e, e.w, e.h);
-          E.sfx('dust-bunny-wheeze');
+  // there until 20 s after the Pepper Mill is in hand and the pair is near, and then it arrives from the right. A room bunny
+  // (e.room) waits off-world until its lock-room controller sends it in. Contact is a hit. The Pepper Mill bursts it at 2x (e.pepperMult).
+  // dbunBig is the heavy: the same bunny drawn 1.7x, a slow hop and 300 hp (L1.lockRoom.heavy, PLAYTEST); it is a room-only kind.
+  function bunnyKind(big) {
+    var HV = L1.lockRoom.heavy, sc = big ? HV.scale : 1;
+    return {
+      make: function (e) {
+        var d = EN_.dustBunny;
+        e.state = (e.wave || e.burp || e.room) ? 'wait' : 'nap'; e.hp = big ? HV.hp : d.hp; e.maxHp = e.hp; e.pepperMult = PP.homeMult; e.t = 0;
+        e.w = d.hitPt * PT * sc; e.h = d.hitPt * PT * sc; e.y = 0; setBox(e, e.w, e.h);
+        if (e.state === 'wait') away(e);
+      },
+      step: function (e, E) {
+        if (e.dead) return;
+        var d = EN_.dustBunny, P = E.player();
+        if (e.state === 'wait') {
+          var mf = E.flagVal('millF');
+          if (e.wave && mf !== undefined && E.frame() >= mf + PP.bunniesAfterS * FPS && P.x >= e.x - 14) {
+            e.state = 'hop'; e.x = P.x + 11 + (e.slot || 0) * 2.2; setBox(e, e.w, e.h);
+            E.sfx('dust-bunny-wheeze');
+          }
+          return;
         }
-        return;
-      }
-      if (e.state === 'nap' && Math.abs(P.x - e.x) <= d.wakeKL) { e.state = 'hop'; E.sfx('dust-bunny-wheeze'); }
-      if (e.state === 'hop' && !E.stalled(e)) {
-        e.t += DT;
-        var dir = P.x < e.x ? -1 : 1;
-        e.x += dir * d.walkPtS * PT * DT;
-        e.y = E.groundAt(e.x, 1.6) + Math.abs(Math.sin(e.t * Math.PI / d.hopS)) * d.hopPt * PT;   // dust is light: it climbs small ledges
-      }
-      setBox(e, e.w, e.h);
-    },
-    onDamage: function (e) { if (e.state === 'nap') e.state = 'hop'; },
-    onKill: function (e, E) { popCog(e, E); e.hidden = true; },
-    touch: function (e, E) { if (!e.dead && e.state !== 'wait' && e.state !== 'nap') E.hit(false, 'bunny'); },
-    draw: function (g, e, E) {
-      if (e.hidden || e.state === 'wait') return;
-      {
-        var sz = e.state === 'nap' ? 0.9 : 1;
-        ink(g, E.hazardInk()); g.fillStyle = flash(e) ? '#fff2f0' : '#c9b6e4';
-        g.beginPath(); g.ellipse((e.x0 + e.x1) / 2, e.y0 + 0.4 * sz, 0.4 * sz, 0.36 * sz, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-        g.fillStyle = '#1c1a2b';
-        if (e.state === 'nap') { g.fillRect((e.x0 + e.x1) / 2 - 0.2, e.y0 + 0.4, 0.14, 0.03); g.fillRect((e.x0 + e.x1) / 2 + 0.06, e.y0 + 0.4, 0.14, 0.03); }
-        else {
-          g.beginPath(); g.arc((e.x0 + e.x1) / 2 - 0.14, e.y0 + 0.5, 0.05, 0, Math.PI * 2); g.fill();
-          g.beginPath(); g.arc((e.x0 + e.x1) / 2 + 0.14, e.y0 + 0.5, 0.05, 0, Math.PI * 2); g.fill();
+        if (e.state === 'nap' && Math.abs(P.x - e.x) <= d.wakeKL) { e.state = 'hop'; E.sfx('dust-bunny-wheeze'); }
+        if (e.state === 'hop' && !E.stalled(e)) {
+          e.t += DT;
+          var dir = P.x < e.x ? -1 : 1;
+          e.x += dir * (big ? HV.walkPtS : d.walkPtS) * PT * DT;
+          e.y = E.groundAt(e.x, 1.6) + Math.abs(Math.sin(e.t * Math.PI / (big ? HV.hopS : d.hopS))) * (big ? HV.hopPt : d.hopPt) * PT;   // dust is light: it climbs small ledges
+        }
+        setBox(e, e.w, e.h);
+      },
+      onDamage: function (e) { if (e.state === 'nap') e.state = 'hop'; },
+      onKill: function (e, E) { popCog(e, E); e.hidden = true; },
+      touch: function (e, E) { if (!e.dead && e.state !== 'wait' && e.state !== 'nap') E.hit(false, 'bunny'); },
+      draw: function (g, e, E) {
+        if (e.hidden || e.state === 'wait') return;
+        {
+          var sz = (e.state === 'nap' ? 0.9 : 1) * sc;
+          ink(g, E.hazardInk()); g.fillStyle = flash(e) ? '#fff2f0' : (big ? '#a98fd6' : '#c9b6e4');
+          g.beginPath(); g.ellipse((e.x0 + e.x1) / 2, e.y0 + 0.4 * sz, 0.4 * sz, 0.36 * sz, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+          g.fillStyle = '#1c1a2b';
+          if (e.state === 'nap') { g.fillRect((e.x0 + e.x1) / 2 - 0.2 * sc, e.y0 + 0.4 * sc, 0.14 * sc, 0.03 * sc); g.fillRect((e.x0 + e.x1) / 2 + 0.06 * sc, e.y0 + 0.4 * sc, 0.14 * sc, 0.03 * sc); }
+          else {
+            g.beginPath(); g.arc((e.x0 + e.x1) / 2 - 0.14 * sc, e.y0 + 0.5 * sc, 0.05 * sc, 0, Math.PI * 2); g.fill();
+            g.beginPath(); g.arc((e.x0 + e.x1) / 2 + 0.14 * sc, e.y0 + 0.5 * sc, 0.05 * sc, 0, Math.PI * 2); g.fill();
+          }
         }
       }
-    }
-  });
+    };
+  }
+  defineKind('dbun', bunnyKind(false));
+  defineKind('dbunBig', bunnyKind(true));
 
   // Moth Usher: when the pair passes trig it swoops in from the right on a wide wave (low where it crosses the pair, high
   // either side of that), then flies off to the left. Plant and aim up: two flicks drop it. A stalled moth hangs in the air.
   defineKind('moth', {
     make: function (e) {
       var m = EN_.moth;
-      e.state = 'idle'; e.hp = m.hp; e.maxHp = m.hp; e.t = 0; e.w = m.hitWPt * PT; e.h = m.hitHPt * PT;
+      e.state = e.room ? 'wait' : 'idle'; e.hp = m.hp; e.maxHp = m.hp; e.t = 0; e.w = m.hitWPt * PT; e.h = m.hitHPt * PT;
       e.sx = 0; e.x = 0; e.y = 3; away(e);
     },
     step: function (e, E) {
       if (e.dead || e.state === 'gone') return;
       var m = EN_.moth, P = E.player();
+      if (e.state === 'wait') return;   // a room moth waits off-world until its lock-room controller sends it in
       if (e.state === 'idle') {
-        if (P.x < e.trig) return;
+        if (P.x < e.trig || (e.band && P.x > e.trig + e.band)) return;   // band: a trigger a test or a late start walks past never fires
         e.state = 'swoop'; e.t = 0; e.sx = P.x + 12; e.x = e.sx; E.sfx('moth-whirr-loop');
       }
       if (E.stalled(e)) { e.x0 = e.x - e.w / 2; e.x1 = e.x + e.w / 2; e.y0 = e.y; e.y1 = e.y + e.h; return; }
@@ -141,7 +149,7 @@
     onKill: function (e, E) { popCog(e, E); e.hidden = true; e.state = 'gone'; },
     touch: function (e, E) { if (!e.dead && e.state === 'swoop') E.hit(false, 'moth'); },
     draw: function (g, e, E) {
-      if (e.hidden || e.state === 'idle') return;
+      if (e.hidden || e.state === 'idle' || e.state === 'wait') return;
       var flap = 0.35 * Math.sin(2 * Math.PI * 6 * e.t), cx = (e.x0 + e.x1) / 2, cy = e.y0 + 0.2;
       ink(g, E.hazardInk()); g.fillStyle = flash(e) ? '#fffbe8' : '#e7d9a8';
       g.beginPath(); g.ellipse(cx - 0.3, cy + 0.1, 0.3, 0.18, -0.5 + flap, 0, Math.PI * 2); g.fill(); g.stroke();
@@ -614,10 +622,119 @@
     }
   });
 
+  // Lock-rooms (design v3 L1 "two lock-rooms"; counts and timings are PLAYTEST, L1.lockRoom). When the pair walks in (x0 + enterKL, inside
+  // the enter band) two inked walls rise at the room's ends, the camera is held inside the room (flags camLockX and camLockX1) and three waves
+  // come in from off-screen at the sides, the third mixed. A wave starts when the one before has nextWaveLeft or fewer alive, or nextWaveS
+  // after it began, whichever is first. When every member is dead the walls drop and the camera is free. All state lives on this entity,
+  // its two walls and its pooled members (every spawn is pre-allocated off-world), so a night-light snapshot restores the room whole:
+  // dying in a room restarts it from the night-light before it with the enemies back and the walls down.
+  defineKind('roomWall', {
+    solid: true, ahead: 'wall',
+    draw: function (g, e) {
+      var w = e.x1 - e.x0;
+      ink(g, 0.09); g.fillStyle = '#a0623a'; g.beginPath(); g.rect(e.x0, e.y0, w, e.y1 - e.y0); g.fill(); g.stroke();
+      ink(g, 0.05); g.beginPath();
+      for (var y = e.y0 + 0.9; y < e.y1; y += 0.9) { g.moveTo(e.x0, y); g.lineTo(e.x1, y); }
+      g.stroke();
+    }
+  });
+  function roomAlive(e, E, w) {
+    var n = 0, ids = e.waves[w];
+    for (var i = 0; i < ids.length; i++) { var m = E.byId(ids[i]); if (m && !m.dead) n++; }
+    return n;
+  }
+  function roomSend(e, E, w) {
+    var P = E.player(), ids = e.waves[w], lo = e.x0 + 1.2, hi = e.x1 - 1.2, nSide = [0, 0];
+    for (var i = 0; i < ids.length; i++) {
+      var m = E.byId(ids[i]);
+      if (!m || m.dead) continue;
+      m.hidden = false;
+      if (m.k === 'moth') {
+        m.state = 'swoop'; m.t = 0; m.sx = P.x + LR.mothOffKL; m.x = m.sx; m.y = 3.4;
+        m.x0 = m.x - m.w / 2; m.x1 = m.x + m.w / 2; m.y0 = m.y; m.y1 = m.y + m.h;
+        E.sfx('moth-whirr-loop');
+      } else {
+        var sg = m.side < 0 ? -1 : 1, off = m.k === 'dbunBig' ? LR.heavyOffKL : LR.spawnOffKL, si = sg < 0 ? 0 : 1;
+        var x = Math.min(hi, Math.max(lo, P.x + sg * (off + nSide[si] * 1.6)));
+        if (Math.abs(x - P.x) < LR.minSpawnKL) {          // too near the pair to arrive from off-screen: come in from the other side
+          sg = -sg; si = 1 - si;
+          x = Math.min(hi, Math.max(lo, P.x + sg * (off + nSide[si] * 1.6)));
+          if (Math.abs(x - P.x) < LR.minSpawnKL) x = hi - P.x > P.x - lo ? hi : lo;
+        }
+        nSide[si]++;
+        m.state = 'hop'; m.t = 0; m.x = x; m.y = 0; m.x0 = x - m.w / 2; m.x1 = x + m.w / 2; m.y0 = 0; m.y1 = m.h;
+        E.sfx('dust-bunny-wheeze');
+      }
+    }
+    E.event('room', { id: e.id, action: 'wave', wave: w + 1, n: ids.length });
+  }
+  defineKind('lockRoom', {
+    make: function (e) { e.state = 'idle'; e.wave = -1; e.waveF = 0; },
+    step: function (e, E) {
+      if (e.state === 'done') return;
+      var P = E.player(), fr = E.frame();
+      if (e.state === 'idle') {
+        if (P.x < e.x0 + LR.enterKL || P.x > e.x0 + LR.enterKL + LR.enterBandKL) return;
+        e.state = 'active'; e.wave = 0; e.waveF = fr;
+        E.reveal(e.id + 'L'); E.reveal(e.id + 'R');
+        E.setFlag('camLockX', e.x0); E.setFlag('camLockX1', e.x1);
+        if (LR.refillMill && E.flag('mill')) E.giveGun('pepper');   // PLAYTEST: the room tops the Pepper Mill up so a long fight never ends dry
+        E.sfx('boss-telegraph');
+        E.event('room', { id: e.id, action: 'lock' });
+        roomSend(e, E, 0);
+        return;
+      }
+      // A moth that flew off un-killed swoops in again, so a room can never deadlock on a moth that left.
+      for (var w = 0; w <= e.wave; w++) {
+        var ids = e.waves[w];
+        for (var i = 0; i < ids.length; i++) {
+          var m = E.byId(ids[i]);
+          if (m && m.k === 'moth' && !m.dead && m.state === 'gone') {
+            m.hidden = false; m.state = 'swoop'; m.t = 0; m.sx = P.x + LR.mothOffKL; m.x = m.sx; m.y = 3.4;
+            m.x0 = m.x - m.w / 2; m.x1 = m.x + m.w / 2; m.y0 = m.y; m.y1 = m.y + m.h;
+          }
+        }
+      }
+      var last = e.waves.length - 1;
+      if (e.wave < last) {
+        if (roomAlive(e, E, e.wave) <= LR.nextWaveLeft || fr - e.waveF >= Math.round(LR.nextWaveS * FPS)) {
+          e.wave++; e.waveF = fr; roomSend(e, E, e.wave);
+        }
+        return;
+      }
+      var left = 0;
+      for (var q = 0; q <= last; q++) left += roomAlive(e, E, q);
+      if (left === 0) {
+        e.state = 'done';
+        E.byId(e.id + 'L').hidden = true; E.byId(e.id + 'R').hidden = true;
+        E.setFlag('camLockX', false); E.setFlag('camLockX1', false);
+        E.sfx('unlock-door');
+        E.event('room', { id: e.id, action: 'release' });
+      }
+    }
+  });
+  // A lock-room: its controller, its two walls (hidden until it locks) and its pooled members, one list of {k, side} per wave.
+  function room(id, x0, x1, waves) {
+    var ids = [];
+    for (var wi = 0; wi < waves.length; wi++) {
+      var row = [];
+      for (var mi = 0; mi < waves[wi].length; mi++) {
+        var spec = waves[wi][mi], mid = id + 'w' + wi + 'm' + mi;
+        add({ k: spec.k, id: mid, room: id, side: spec.side || 1, x: x1, trig: -1e9 });
+        row.push(mid);
+      }
+      ids.push(row);
+    }
+    add({ k: 'roomWall', id: id + 'L', hidden: true, x0: x0, x1: x0 + LR.wallWKL, y0: 0, y1: LR.wallHKL });
+    add({ k: 'roomWall', id: id + 'R', hidden: true, x0: x1 - LR.wallWKL, x1: x1, y0: 0, y1: LR.wallHKL });
+    return add({ k: 'lockRoom', id: id, x0: x0, x1: x1, y0: 0, y1: 0, waves: ids });
+  }
+  var B = { k: 'dbun' }, BL = { k: 'dbun', side: -1 }, H = { k: 'dbunBig' }, HL = { k: 'dbunBig', side: -1 }, M = { k: 'moth' };
+
   // ---------- layout ----------
   floor(-5, PIT_X0);
   add({ k: 'teabed', x0: PIT_X0, x1: PIT_X1, y0: FLOOR_BOTTOM_KL, y1: RF.bedTopKL, id: 'teaBed' });
-  floor(PIT_X1, 560);
+  floor(PIT_X1, LEVEL_KL);
 
   // Section 1, Introduce: the cutlery drawer. The seesaw, the napping bunny, the sugar cube.
   nl(18, 0);
@@ -642,8 +759,12 @@
   ledge(158, 166, 0.6, 0, 'dresser');
   add({ k: 'shaker', x0: 161, x1: 163, y0: 0.6, y1: 1.5, id: 'shaker' });
   arc(168, 180, 6, 1.4, 0.8);
+  // Lock-room 1 (x 166 to 200): right after the shaker, so the Pepper Mill is in hand. The bowl and the arc stand inside it.
+  room('room1', 166, 200, [[B, B], [M, M], [B, H, M]]);
   add({ k: 'bowl', x0: 190, x1: 193, y0: 0.5, y1: 1.4, id: 'bowl1', reveals: ['sa', 'sb', 'sc'] });
   cog(192, 2.4, 'sa', true); cog(193.2, 2.2, 'sb', true); cog(194.4, 2.4, 'sc', true);
+  // Field moths added with the lock-rooms (no cog drop, so the cogs stay 52 of 76): one before the shaker, two after the second crust.
+  add({ k: 'moth', id: 'mF1', trig: 145, band: 1.5 });
   add({ k: 'moth', id: 'mA', trig: 205, popId: 'cogMA' }); cog(0, 0, 'cogMA', true);
   for (var wv = 0; wv < 4; wv++) { add({ k: 'dbun', id: 'wave' + wv, x: 230 + wv * 3, wave: true, slot: wv, popId: 'cogW' + wv }); cog(0, 0, 'cogW' + wv, true); }
   nl(240, 2);
@@ -652,6 +773,8 @@
   add({ k: 'bowl', x0: 296, x1: 299, y0: 0.5, y1: 1.4, id: 'bowl2', reveals: ['ta', 'tb'] });
   cog(297.5, 2.4, 'ta', true); cog(298.7, 2.2, 'tb', true);
   for (var wb = 0; wb < 3; wb++) { add({ k: 'dbun', id: 'wave' + (4 + wb), x: 300 + wb * 3, wave: true, slot: wb, popId: 'cogW' + (4 + wb) }); cog(0, 0, 'cogW' + (4 + wb), true); }
+  add({ k: 'moth', id: 'mF2', trig: 304, band: 1.5 });
+  add({ k: 'moth', id: 'mF3', trig: 318, band: 1.5 });
   arc(304, 322, 8, 1.6, 0.7);
   // The cookie tin (design v3 ribbon: pounce the lid twice). It stands on the floor after the second crust and the cog arc, clear of
   // every moth trigger and wave; its ribbon r2 is hidden until the second pounce pops the lid. 1.8 x 1.4 KL matches the art (337 x 263).
@@ -685,7 +808,7 @@
   add({ k: 'rollLid', id: 'lid', spanX0: 356, baseY: 1.4 });   // baseY is the walking surface; the band hangs above it
   arc(348, 356, 5, 2.4, 0.5);
   arc(366, 371, 4, 2.4, 0.4);
-  add({ k: 'moth', id: 'mD', trig: 352, popId: 'cogMD' }); cog(0, 0, 'cogMD', true);
+  add({ k: 'moth', id: 'mD', trig: 346, popId: 'cogMD' }); cog(0, 0, 'cogMD', true);
   add({ k: 'pour', x0: 382, x1: 382.7, y0: 0, y1: 0.9, id: 'pour1', offsetS: POUR.offsetsS[0] });
   add({ k: 'pour', x0: 390, x1: 390.7, y0: 0, y1: 0.9, id: 'pour2', offsetS: POUR.offsetsS[1] });
   add({ k: 'pour', x0: 398, x1: 398.7, y0: 0, y1: 0.9, id: 'pour3', offsetS: POUR.offsetsS[2] });
@@ -701,11 +824,14 @@
   // Section 5, the run to the arena: a long arc of cogs.
   // The scale moment (design v3: "Scale moment: the whole dresser") fires here. v3 does not say which of the seven lights; this is the
   // one right after the teapot set piece (owner decision, smallest faithful choice).
+  add({ k: 'moth', id: 'mF4', trig: 421, band: 1.5 });
   var nlScale = nl(430, 5); nlScale.scale = true; nlScale.id = 'nlScale';
   arc(436, 470, 10, 1.3, 0.8);
+  // Lock-room 2 (x 440 to 484): the long cog run. The cogs stay where they were (the wall at 440 stands just past the arc's second cog).
+  room('room2', 440, 484, [[B, BL, M], [B, M, M], [BL, H, H, M]]);
   // Ribbon r3 (behind the spice rack) needs Bobbin's gap, which opens once Level 2 is cleared in the save. The run sets the flag
   // 'spiceRack' at its start when it is (game.js buildRun); with a clean save the gate keeps it unseen and untakeable.
-  add({ k: 'ribbon', x: 548, y: 1.2, id: 'r3', gate: 'spiceRack' });
+  add({ k: 'ribbon', x: 532, y: 1.2, id: 'r3', gate: 'spiceRack' });
 
   // Section 6, Old Sack: the arena. Flour clouds and burped bunnies; the gate behind opens when he is down.
   nl(490, 6);
@@ -713,7 +839,7 @@
   add({ k: 'dune', id: 'dune', x0: SK.dune.x0, x1: SK.dune.x1, y0: 0, y1: SK.dune.heightPt * PT });
   for (var fi = 0; fi < 3; fi++) add({ k: 'flour', id: 'flour' + fi, x: 0, y: 3.8, restY: 1.5, hidden: true });
   for (var bi = 0; bi < 4; bi++) { add({ k: 'dbun', id: 'burp' + bi, x: 520, popId: 'cogB' + bi, burp: true }); cog(0, 0, 'cogB' + bi, true); }
-  wall(556, 557, 0, 7, 'gate');
+  wall(536, 537, 0, 7, 'gate');
   arc(502, 520, 6, 1.2, 0.6);
 
   var L = {

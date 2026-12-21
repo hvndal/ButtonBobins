@@ -82,3 +82,8 @@
 - A `scale` card (2 s, no press, sim frozen) fires once per run at night-light idx 5 (x 430; the design names no light, owner decision): `view.zoom` eases 1 to 0.45 and back about the floor line, HUD unscaled, faint dresser-edge silhouettes while zoom < 0.9; Reduce shake makes it a cut. `scaleMoment` in tuning.json.
 - route1 re-recorded (31,076 steps, the card eats 240); routes 2 and 3 untouched. Tests 1 to 116 pass (105 run); new 115 and 116, 54 and 84 unchanged. Swift build not run (no Xcode here).
 - Left: porcelain rim friction, handle grab, chain and cup sounds; zoom 0.45 and ease 0.5 s are PLAYTEST guesses.
+
+## 2026-12-21 · Level 1: two lock-rooms and the enemy mix
+- `lockRoom` (x 166 to 200 and 440 to 484, three waves, third mixed, inked walls, camera held between the ends via `camLockX1`, Mill topped up on entry) and the 300 hp `dbunBig` heavy (1.7x, Pepper Mill 2x); four field moths; level length 560 to 540 KL to pay for the rooms.
+- `route1.json` re-recorded (32,561 steps, clears 4:29, 48 kills: 62 fodder, 31 specialists, 6 heavies percent, longest gap 11.6 s, 52 cogs); routes 2 and 3 untouched. New tests 117 to 124; 61, 84, 89, 99 updated. Swift build not run (no Xcode here).
+- Left: rooms run 15.2 s and 21.0 s on the bot clock, short of the design's 20 to 30 s (the 4:30 budget); room and heavy numbers are PLAYTEST guesses.

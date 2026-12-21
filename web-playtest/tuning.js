@@ -402,6 +402,55 @@ window.BB_TUNING = Object.freeze({
     0.8
    ]
   },
+  "lockRoom": {
+   "note": "PLAYTEST (design v3 Stages: 'Three lock-rooms of 20 to 30 s, three waves each, the third mixed'; Level 1: 'About 50 kills, two lock-rooms'; every number below is a guess, v3 gives only those words). A lock-room is a stretch of the dresser the pair is held in until its three waves are dead. The pair walking in past x0 + enterKL (inside the band enterBandKL, so a test that starts further in or beyond never locks it) raises two inked walls (wallWKL thick, wallHKL tall) at x0 and x1 and holds the camera's left edge at x0 (the flag camLockX; the room is wider than the view, so the flag camLockX1 lets the frame follow the pair between the two ends, never past x1). Wave 1 comes at once; each next wave starts when the one before has nextWaveLeft or fewer left alive or nextWaveS after it began, whichever is first. Walkers spawn off screen on a side: spawnOffKL (fodder) or heavyOffKL from the pair, kept inside the room, and a side that would put them under minSpawnKL of the pair is swapped for the other. A moth swoops in from the right (mothOffKL) and, if it flies off unhurt, comes round again, so a room never ends with one alive. When the last wave is dead the walls drop and the camera is freed. refillMill: the Pepper Mill is topped up when a room locks, if the pair has found it. Room spawns drop no cog (cogs stay 52 of 76). heavy: the big Dust Bunny (design v3: heavies about 300 health; the rest PLAYTEST): drawn scale times a Dust Bunny, hops slowly (walkPtS against 150), and takes the Pepper Mill at combat.pepper.homeMult (2x), so about 4 s of Mill against about 11 s of flick; a room holds 2 at most, in its third wave only. mix: what the recorded route has to show (design v3 Stages: 60 percent fodder, 30 percent specialists, 10 percent heavies, a group every 6 to 10 s, never 12 s without a threat outside planned lulls; the windows and the 46 to 56 kills are the owner brief, the Old Sack does not count). openingS is the quiet opening that teaches the flick (no kill gap is checked up to it), hazardZoneKL the teapot lid and pour stretch (time the pair spends inside it does not count toward a gap, the hazard is the threat there), lullS the 15 s lull before the arena (design v3) with slack, measured from the last kill before it to the first kill in the arena. timeWindowS is design v3's about 4 minutes less and plus 15 percent (3:24 to 4:36); routeBudgetS is what the recorded route has to stay under.",
+   "enterKL": 5,
+   "enterBandKL": 6,
+   "wallWKL": 0.4,
+   "wallHKL": 9,
+   "nextWaveS": 9,
+   "nextWaveLeft": 1,
+   "spawnOffKL": 8.4,
+   "heavyOffKL": 8.2,
+   "mothOffKL": 10,
+   "minSpawnKL": 7,
+   "refillMill": true,
+   "heavy": {
+    "hp": 300,
+    "scale": 1.7,
+    "walkPtS": 70,
+    "hopPt": 60,
+    "hopS": 1.0
+   },
+   "mix": {
+    "killsMin": 46,
+    "killsMax": 56,
+    "fodderFrac": [
+     0.55,
+     0.65
+    ],
+    "specialistFrac": [
+     0.25,
+     0.35
+    ],
+    "heavyFrac": [
+     0.05,
+     0.12
+    ],
+    "maxGapS": 12,
+    "openingS": 32,
+    "hazardZoneKL": [
+     346,
+     400
+    ],
+    "lullS": 20,
+    "timeWindowS": [
+     204,
+     276
+    ],
+    "routeBudgetS": 270
+   }
+  },
   "finale": {
    "lid": {
     "speedKLs": 1.6,

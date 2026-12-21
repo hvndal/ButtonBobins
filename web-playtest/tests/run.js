@@ -2711,7 +2711,7 @@ async function t61(browser) {
     const P = () => BB.state().player, ent = (id) => BB.world().ents.find((e) => e.id === id);
     const until = (fn, max) => { for (let i = 0; i < max; i++) { if (fn()) return i; BB.advance(1); } return -1; };
     const out = {};
-    BB.start(1, { testMode: true, startX: 152 }); set(); BB.advance(4);
+    BB.start(1, { testMode: true, startX: 152 }); BB.poke('room1', { state: 'done' }); set(); BB.advance(4);   // lock-room 1 stands on the walk to the bowl; this test is about the gun
     out.gunBefore = BB.state().gun;
     // up onto the dresser, back to the right spot, then a jump over the shaker with Down held while falling: the coral pounce
     set({ right: true }); until(() => P().x >= 156.2, 2000);
@@ -3787,7 +3787,7 @@ async function t84(browser) {
     { ok: r.lidSpan.x0 >= r.teapot.x0 && r.lidSpan.x0 + r.lidSpan.span + r.lidSpan.w <= r.teapot.x1, msg: `the lid's span ${r.lidSpan.x0} to ${r.lidSpan.x0 + r.lidSpan.span + r.lidSpan.w} stays on the shoulder (${r.teapot.x0} to ${r.teapot.x1})` },
     { ok: r.sauc.length === SAUC.steps && top && !r.ribbons.some((q) => q.x > r.sauc[0].x0 && q.x < top.x1), msg: `${r.sauc.length} saucers (${r.sauc[0] && r.sauc[0].x0} to ${top && top.x1}) and no ribbon over them: ribbons at ${r.ribbons.map((q) => q.id + ' x ' + q.x).join(', ')}` },
     { ok: r.ribbons.length === 3 && r.ribbons.map((q) => q.id).sort().join() === 'r1,r2,r3' && !r.ribbons.some((q) => q.x === 36 || q.x === 468), msg: `three ribbons r1, r2, r3 and none at the old seesaw (36) or x 468 spots` },
-    { ok: r.lenKL === 560, msg: `level length ${r.lenKL} KL` },
+    { ok: r.lenKL === 540, msg: `level length ${r.lenKL} KL` },
     noErrors(errors),
   ]);
 }
@@ -3996,7 +3996,7 @@ async function t88(browser) {
 async function t89(browser) {
   const route = loadRoute();
   if (!route.ok) return fail(route.error);
-  const { page, errors } = await newGame(browser, { opts: { startX: 544 } });
+  const { page, errors } = await newGame(browser, { opts: { startX: 530 } });
   const a = await page.evaluate(({ NONE }) => {
     const r3 = BB.ent('r3'), s0 = BB.state();
     const out = { total: s0.ribbonTotal, hidden: !!r3.hidden, gate: r3.gate, x: r3.x, y: r3.y };
@@ -4378,7 +4378,7 @@ async function t99(browser) {
       const lv = { 1: { cleared: true, bestCogs: 1, ribbons: [], bestTimeS: 5, hits: 0 } };
       if (cleared) lv[2] = { cleared: true, bestCogs: 1, ribbons: [], bestTimeS: 5, hits: 0 };
       localStorage.setItem(k, JSON.stringify({ version: 1, levels: lv, options: { extraHit } }));
-      BB.start(1, { testMode: true, save: true, startX: 547.6, startY: 0 });
+      BB.start(1, { testMode: true, save: true, startX: 531.6, startY: 0 });
       const out = { total: BB.state().ribbonTotal, bells: BB.state().player.bells, extraHit: BB.options().extraHit, saved: Object.keys(BB.save.get().levels).join() };
       for (let i = 0; i < 90; i++) { BB.setInput({ right: false, jump: i >= 2 && i < 40, left: false, down: false, up: false, special: false, throwBtn: false, swap: false, pause: false, purr: false, axisX: 0 }); BB.advance(1); }
       const st = BB.state();
@@ -4386,7 +4386,7 @@ async function t99(browser) {
       return out;
     }, [SAVE_KEY, cleared, extraHit]);
     const want = cleared ? 1 : 0;
-    items.push({ ok: r.extraHit === extraHit && r.ribbons === want && r.events === want && r.hits === 0, msg: `Extra hit ${extraHit ? 'on' : 'off'} (${r.bells} bells), ${cleared ? 'Level 2 cleared in the save' : 'clean Level 1 save'}: ${r.total} ribbons in the level, jumping through r3 at x 548 (player at x ${r.x.toFixed(1)}, ${r.hits} hits) takes ${r.ribbons}, expected ${want}` });
+    items.push({ ok: r.extraHit === extraHit && r.ribbons === want && r.events === want && r.hits === 0, msg: `Extra hit ${extraHit ? 'on' : 'off'} (${r.bells} bells), ${cleared ? 'Level 2 cleared in the save' : 'clean Level 1 save'}: ${r.total} ribbons in the level, jumping through r3 at x 532 (player at x ${r.x.toFixed(1)}, ${r.hits} hits) takes ${r.ribbons}, expected ${want}` });
     items.push(noErrors(errors));
   }
   return checkAll(items);
@@ -5084,6 +5084,318 @@ async function t116(browser) {
   ]);
 }
 
+// ---------- Level 1 lock-rooms, the heavy and the enemy mix (tests 117 to 124) ----------
+const LRM = TUNING_JSON.level1.lockRoom;
+const ROOMS = [{ id: 'room1', x0: 166, x1: 200 }, { id: 'room2', x0: 440, x1: 484 }];
+const NONE_IN = { left: false, right: false, down: false, up: false, jump: false, special: false, throwBtn: false, swap: false, pause: false, purr: false, axisX: 0 };
+
+// 117. The rooms as built: two rooms, three waves each, walls down at the start, heavies only in the third wave and at most two, the third wave mixed.
+async function t117(browser) {
+  const { page, errors } = await newGame(browser, { opts: { startX: 0 } });
+  const r = await page.evaluate(({ ROOMS }) => {
+    const ents = BB.world().ents, out = {};
+    for (const R of ROOMS) {
+      const ctl = ents.find((e) => e.id === R.id);
+      const mem = ents.filter((e) => typeof e.id === 'string' && new RegExp('^' + R.id + 'w\\d+m\\d+$').test(e.id));
+      const waves = [0, 1, 2].map((w) => mem.filter((e) => e.id.indexOf(R.id + 'w' + w + 'm') === 0).map((e) => e.k));
+      const wl = ents.find((e) => e.id === R.id + 'L'), wr = ents.find((e) => e.id === R.id + 'R');
+      out[R.id] = { ctl: ctl ? { k: ctl.k, x0: ctl.x0, x1: ctl.x1, state: ctl.state } : null, waves, total: mem.length, wl: wl && { hidden: wl.hidden, x0: wl.x0, x1: wl.x1 }, wr: wr && { hidden: wr.hidden, x0: wr.x0, x1: wr.x1 },
+        heavies: mem.filter((e) => e.k === 'dbunBig').map((e) => ({ hp: e.hp, maxHp: e.maxHp, state: e.state })), away: mem.every((e) => e.x0 < -1e5) };
+    }
+    out.cogTotal = BB.state().cogTotal;
+    out.shaker = BB.world().ents.find((e) => e.id === 'shaker');
+    return out;
+  }, { ROOMS });
+  const items = [];
+  for (const R of ROOMS) {
+    const o = r[R.id];
+    const kinds = (w) => [...new Set(o.waves[w])].sort().join('+');
+    items.push({ ok: o.ctl && o.ctl.k === 'lockRoom' && o.ctl.x0 === R.x0 && o.ctl.x1 === R.x1 && o.ctl.state === 'idle', msg: `${R.id}: lockRoom ${o.ctl && o.ctl.x0} to ${o.ctl && o.ctl.x1} (want ${R.x0} to ${R.x1}), idle at the start` });
+    items.push({ ok: o.wl && o.wr && o.wl.hidden && o.wr.hidden && o.wl.x0 === R.x0 && Math.abs(o.wr.x1 - R.x1) < 1e-9, msg: `${R.id}: both inked walls are in the level, down (hidden) at the start, at the two ends` });
+    items.push({ ok: o.waves.every((w) => w.length >= 2) && !o.waves[0].includes('dbunBig') && !o.waves[1].includes('dbunBig'), msg: `${R.id}: three waves of ${o.waves.map((w) => w.length).join(', ')}, no heavy before the third` });
+    items.push({ ok: o.heavies.length >= 1 && o.heavies.length <= 2 && o.heavies.every((h) => h.hp === LRM.heavy.hp && h.maxHp === LRM.heavy.hp), msg: `${R.id}: ${o.heavies.length} heavy (2 at most), each ${LRM.heavy.hp} hp` });
+    items.push({ ok: new Set(o.waves[2]).size >= 3, msg: `${R.id}: the third wave is mixed (${kinds(2)})` });
+    items.push({ ok: o.away, msg: `${R.id}: every pooled member waits off-world until its wave` });
+  }
+  items.push({ ok: r.ROOMS === undefined && r.cogTotal === 76, msg: `cog total is still ${r.cogTotal} (room spawns drop no cog)` });
+  items.push({ ok: r['room1'].ctl.x0 > r.shaker.x1 && r['room1'].ctl.x0 < r.shaker.x1 + 10, msg: `room 1 starts at x ${r['room1'].ctl.x0}, just past the shaker (${r.shaker.x1}), so the Pepper Mill is in hand` });
+  items.push(noErrors(errors));
+  return checkAll(items);
+}
+
+// 118. A room locks on entry and releases when its last member is down: walls up and block, the camera is held between the ends, waves come in
+// order (next wave at one left, or 9 s after the one before), and everything comes back down; starting past the band never locks.
+async function t118(browser) {
+  const { page, errors } = await newGame(browser, { start: false });
+  const r = await page.evaluate(({ NONE, LRM }) => {
+    const ent = (id) => BB.world().ents.find((e) => e.id === id), P = () => BB.state().player;
+    const HZ = window.__HZ, out = {};
+    BB.options({ extraHit: true, pauseHush: true });   // a 40 s hold in a room: keep the Hush off the pair
+    const roomEv = (from) => BB.events.slice(from).filter((e) => e.type === 'room').map((e) => e.data);
+    const members = (w) => BB.world().ents.filter((e) => typeof e.id === 'string' && e.id.indexOf('room1w' + w + 'm') === 0);
+    BB.start(1, { testMode: true, startX: 164 });
+    for (const m of BB.world().ents) if (typeof m.id === 'string' && /^room1w/.test(m.id)) BB.poke(m.id, { stallUntil: 1e9 });   // nothing walks or hits: this is about the room
+    out.idle = { state: ent('room1').state, wl: ent('room1L').hidden, lock: BB.state().camera.lockX };
+    const n0 = BB.events.length;
+    BB.setInput({ ...NONE, right: true });
+    let lockedAt = -1;
+    for (let i = 0; i < 6 * HZ && lockedAt < 0; i++) { BB.advance(1); if (ent('room1').state === 'active') lockedAt = i; }
+    out.locked = { at: lockedAt, x: P().x, state: ent('room1').state, wl: ent('room1L').hidden, wr: ent('room1R').hidden, lockX: BB.state().camera.lockX, lockX1: BB.state().camera.lockX1 };
+    BB.setInput({ ...NONE });
+    // wave order
+    out.waves1 = roomEv(n0).filter((d) => d.action === 'wave').map((d) => d.wave);
+    out.alive1 = members(0).filter((m) => !m.dead).length;
+    // kill all but one of wave 1: wave 2 starts at once
+    const ms = members(0); for (let i = 0; i < ms.length - 1; i++) BB.poke(ms[i].id, { dead: true, hidden: true, hp: 0 });
+    BB.advance(2); out.after1 = roomEv(n0).filter((d) => d.action === 'wave').map((d) => d.wave);
+    // wave 2 has two stalled members: wave 3 comes on the timer, 9 s after wave 2 began (not a step earlier)
+    const fW2 = BB.state().frame;
+    for (let i = 0; i < Math.round(LRM.nextWaveS * HZ) - 6; i++) BB.advance(1);
+    out.beforeTimer = roomEv(n0).filter((d) => d.action === 'wave').map((d) => d.wave);
+    BB.advance(8); out.afterTimer = roomEv(n0).filter((d) => d.action === 'wave').map((d) => d.wave);
+    out.w3 = members(2).map((m) => m.k).sort(); out.w3pos = members(2).map((m) => m.x0);
+    for (const m of BB.world().ents) if (/^room1w/.test(m.id || '') && m.k !== 'moth') BB.poke(m.id, { state: 'wait' });   // the walkers stand down (no touch), still alive: the walk below is about the walls
+    BB.poke('bowl1', { hidden: true });   // the bowl stands in the room: out of the way of the walk to the right wall
+    // the walls block: Left to the left wall, Right to the right wall (walls 0.4 thick at each end)
+    BB.setInput({ ...NONE, left: true }); BB.advance(5 * HZ); out.leftX = P().x;
+    BB.setInput({ ...NONE, right: true }); BB.advance(14 * HZ); out.rightX = P().x;
+    BB.setInput({ ...NONE });
+    // camera held inside the room: view x between the ends at both extremes
+    out.cam = { right: BB.state().camera.x, viewW: BB.state().camera.viewW };
+    BB.setInput({ ...NONE, left: true }); BB.advance(14 * HZ); BB.setInput({ ...NONE }); BB.advance(HZ); out.cam.left = BB.state().camera.x;
+    // release: every member dead
+    for (const m of BB.world().ents) if (typeof m.id === 'string' && /^room1w/.test(m.id)) BB.poke(m.id, { dead: true, hidden: true, hp: 0 });
+    BB.advance(3);
+    out.released = { state: ent('room1').state, wl: ent('room1L').hidden, wr: ent('room1R').hidden, lockX: BB.state().camera.lockX, lockX1: BB.state().camera.lockX1, ev: roomEv(n0).map((d) => d.action).join() };
+    BB.setInput({ ...NONE, left: true }); BB.advance(5 * HZ); BB.setInput({ ...NONE }); out.freeX = P().x;
+    // starting past a room's band never locks it
+    BB.start(1, { testMode: true, startX: 198 }); for (const q of BB.world().ents) if (q.k === 'moth') BB.poke(q.id, { hidden: true }); BB.advance(HZ);
+    out.past = ent('room1').state;
+    BB.start(1, { testMode: true, startX: 152 }); BB.advance(HZ); out.before = ent('room1').state;
+    return out;
+  }, { NONE: NONE_IN, LRM });
+  const band = { lo: 166 + LRM.enterKL, hi: 166 + LRM.enterKL + LRM.enterBandKL };
+  return checkAll([
+    { ok: r.idle.state === 'idle' && r.idle.wl === true && r.idle.lock === null, msg: 'before the room: idle, walls down, the camera is free' },
+    { ok: r.locked.at >= 0 && r.locked.x >= band.lo - 0.1 && r.locked.x <= band.hi && r.locked.state === 'active' && r.locked.wl === false && r.locked.wr === false, msg: `walking in locks the room at x ${r.locked.x.toFixed(2)} (band ${band.lo} to ${band.hi}); both walls are up` },
+    { ok: r.locked.lockX === 166 && r.locked.lockX1 === 200, msg: `camLockX ${r.locked.lockX} and camLockX1 ${r.locked.lockX1} are the room's two ends` },
+    { ok: r.leftX >= 166 + LRM.wallWKL - 1e-6 && r.leftX < 168 && r.rightX <= 200 - LRM.wallWKL + 1e-6 && r.rightX > 198, msg: `the walls block: left stops at x ${r.leftX.toFixed(2)} (wall edge ${166 + LRM.wallWKL}), right at x ${r.rightX.toFixed(2)} (wall edge ${200 - LRM.wallWKL})` },
+    { ok: r.cam.left >= 166 - 1e-3 && r.cam.right + r.cam.viewW <= 200 + 1e-3, msg: `the camera stays inside the room: left edge ${r.cam.left.toFixed(2)} at the left wall (>= 166), right edge ${(r.cam.right + r.cam.viewW).toFixed(2)} at the right wall (<= 200)` },
+    { ok: r.waves1.join() === '1' && r.after1.join() === '1,2' && r.beforeTimer.join() === '1,2' && r.afterTimer.join() === '1,2,3', msg: `waves in order: 1 at the lock (${r.waves1}), 2 as soon as one is left (${r.after1}), 3 only on the ${LRM.nextWaveS} s timer (${r.beforeTimer} just before, ${r.afterTimer} after)` },
+    { ok: r.w3.includes('dbunBig') && new Set(r.w3).size >= 3 && r.w3pos.every((x) => x > -1e5), msg: `the third wave is mixed (${r.w3.join(', ')}) and on the field` },
+    { ok: r.released.state === 'done' && r.released.wl === true && r.released.wr === true && r.released.lockX === null && r.released.lockX1 === null && /lock/.test(r.released.ev) && /release/.test(r.released.ev), msg: `all dead: the walls drop, the camera is free, events ${r.released.ev}` },
+    { ok: r.freeX < r.leftX - 0.2, msg: `after the release the left wall is gone: the pair gets ${(r.leftX - r.freeX).toFixed(2)} KL further left than the wall let it (x ${r.freeX.toFixed(2)} against ${r.leftX.toFixed(2)})` },
+    { ok: r.past === 'idle' && r.before === 'idle', msg: `starting past the band (x 198) or before it (x 152) never locks the room` },
+    noErrors(errors),
+  ]);
+}
+
+// 119. A night-light restart resets a room: walls down, the camera free, the members back off-world and alive, and it locks again from its first wave.
+async function t119(browser) {
+  const { page, errors } = await newGame(browser, { start: false });
+  const r = await page.evaluate(({ NONE }) => {
+    const ent = (id) => BB.world().ents.find((e) => e.id === id), HZ = window.__HZ, out = {};
+    BB.options({ extraHit: true });
+    BB.start(1, { testMode: true, startX: 164 });
+    for (const m of BB.world().ents) if (typeof m.id === 'string' && /^room1w/.test(m.id)) BB.poke(m.id, { stallUntil: 1e9 });
+    BB.setInput({ ...NONE, right: true });
+    for (let i = 0; i < 6 * HZ && ent('room1').state !== 'active'; i++) BB.advance(1);
+    BB.setInput({ ...NONE });
+    // two of the first wave die, the second wave is sent
+    BB.poke('room1w0m0', { dead: true, hidden: true, hp: 0 }); BB.advance(3);
+    out.mid = { state: ent('room1').state, waves: BB.events.filter((e) => e.type === 'room' && e.data.action === 'wave').length, dead: ent('room1w0m0').dead, lockX: BB.state().camera.lockX };
+    out.restartOk = BB.restartAtCheckpoint(); BB.advance(2);
+    const mem = BB.world().ents.filter((e) => typeof e.id === 'string' && /^room1w\d+m\d+$/.test(e.id));
+    out.after = { state: ent('room1').state, wl: ent('room1L').hidden, wr: ent('room1R').hidden, lockX: BB.state().camera.lockX, lockX1: BB.state().camera.lockX1,
+      allBack: mem.every((m) => !m.dead && m.state === 'wait' && m.x0 < -1e5 && m.hp === m.maxHp), n: mem.length, restarts: BB.state().restarts };
+    // and it locks again from wave 1
+    const n0 = BB.events.length;
+    for (const m of mem) BB.poke(m.id, { stallUntil: 1e9 });
+    BB.setInput({ ...NONE, right: true });
+    for (let i = 0; i < 6 * HZ && ent('room1').state !== 'active'; i++) BB.advance(1);
+    BB.setInput({ ...NONE });
+    out.again = BB.events.slice(n0).filter((e) => e.type === 'room').map((e) => e.data.action + (e.data.wave || '')).join();
+    return out;
+  }, { NONE: NONE_IN });
+  return checkAll([
+    { ok: r.mid.state === 'active' && r.mid.waves >= 2 && r.mid.dead && r.mid.lockX === 166, msg: `mid-room: active, ${r.mid.waves} waves sent, a member dead, camera held` },
+    { ok: r.restartOk && r.after.state === 'idle' && r.after.wl === true && r.after.wr === true && r.after.lockX === null && r.after.lockX1 === null, msg: `a restart drops the room: idle, walls down, camLockX and camLockX1 cleared (restarts ${r.after.restarts})` },
+    { ok: r.after.allBack && r.after.n === 7, msg: `all ${r.after.n} members are back: alive, full hp, waiting off-world` },
+    { ok: /^lock,wave1/.test(r.again), msg: `walking in again locks it and starts from wave 1 (${r.again})` },
+    noErrors(errors),
+  ]);
+}
+
+// 120. Side spawns: with the pair deep enough in room 2, a fodder bunny comes in from each side, each at least minSpawnKL away, inside the room; a moth swoops from the right.
+async function t120(browser) {
+  const { page, errors } = await newGame(browser, { start: false });
+  const r = await page.evaluate(({ NONE }) => {
+    const ent = (id) => BB.world().ents.find((e) => e.id === id), HZ = window.__HZ;
+    BB.start(1, { testMode: true, startX: 449 });
+    for (const q of BB.world().ents) if (q.k === 'moth' && !/^room/.test(q.id)) BB.poke(q.id, { hidden: true });
+    BB.advance(3);
+    const p = BB.state().player.x;
+    const mem = BB.world().ents.filter((e) => typeof e.id === 'string' && /^room2w0m\d+$/.test(e.id)).map((e) => ({ id: e.id, k: e.k, c: (e.x0 + e.x1) / 2, state: e.state }));
+    return { p, mem, state: ent('room2').state };
+  }, { NONE: NONE_IN });
+  const b = r.mem.filter((m) => m.k === 'dbun'), left = b.filter((m) => m.c < r.p), right = b.filter((m) => m.c > r.p), moth = r.mem.find((m) => m.k === 'moth');
+  return checkAll([
+    { ok: r.state === 'active', msg: `room 2 locked with the pair at x ${r.p.toFixed(1)}` },
+    { ok: left.length >= 1 && right.length >= 1, msg: `wave 1 bunnies arrive from both sides (${left.length} left, ${right.length} right)` },
+    { ok: b.every((m) => Math.abs(m.c - r.p) >= LRM.minSpawnKL - 0.05 && m.c >= 440 + 1.0 && m.c <= 484 - 1.0), msg: `each bunny starts at least ${LRM.minSpawnKL} KL from the pair and inside the room (${b.map((m) => m.c.toFixed(1)).join(', ')})` },
+    { ok: moth && moth.state === 'swoop' && moth.c > r.p, msg: `the moth swoops in from the right (${moth && moth.c.toFixed(1)}, ${moth && moth.state})` },
+    noErrors(errors),
+  ]);
+}
+
+// 121. The heavy: 300 hp, drawn 1.7x (its box is 1.7x a bunny's), the Pepper Mill bursts it at 2x (about 4 s at point blank), the flick takes about 11 s.
+async function t121(browser) {
+  const { page, errors } = await newGame(browser, { start: false });
+  const r = await page.evaluate(({ NONE, LRM }) => {
+    const ent = (id) => BB.world().ents.find((e) => e.id === id), HZ = window.__HZ, out = {};
+    const prep = (gun) => {
+      BB.start(1, { testMode: true, startX: 164 }); BB.setInput({ ...NONE }); BB.advance(3);
+      if (gun) BB.giveGun('pepper');
+      const p = BB.state().player.x, W = ent('room1w0m0').x1 - ent('room1w0m0').x0;
+      const w = BB.tuning.level1.lockRoom.heavy.scale * BB.tuning.combat.enemy.dustBunny.hitPt * (BB.tuning.body.heightKL / BB.tuning.v3.size.pairHeightPt);
+      const X = p + 1.5;
+      BB.poke('room1w2m1', { state: 'hop', hidden: false, stallUntil: 1e9, x: X, x0: X - w / 2, x1: X + w / 2, y0: 0, y1: w });
+      return { p, w };
+    };
+    const burn = (maxS) => {
+      const n0 = BB.events.length; BB.setInput({ ...NONE, throwBtn: true });
+      let i = 0; for (; i < maxS * HZ && !ent('room1w2m1').dead; i++) BB.advance(1);
+      BB.setInput({ ...NONE });
+      return { secs: i / HZ, dmg: BB.events.slice(n0).filter((e) => e.type === 'damage' && e.data.id === 'room1w2m1').map((e) => e.data), dead: ent('room1w2m1').dead };
+    };
+    const g = prep(true);
+    out.hp = ent('room1w2m1').hp; out.maxHp = ent('room1w2m1').maxHp; out.k = ent('room1w2m1').k; out.w = g.w; out.bunnyW = BB.tuning.combat.enemy.dustBunny.hitPt * (BB.tuning.body.heightKL / BB.tuning.v3.size.pairHeightPt);
+    out.pepper = burn(10);
+    prep(false); out.flick = burn(20);
+    // the same distance, a plain bunny: one pellet's raw damage, to compare with the heavy's
+    prep(true);
+    const bx = BB.state().player.x + 1.5;
+    BB.poke('room1w2m1', { hidden: true, x: -1e6, x0: -1e6, x1: -1e6 + 1 });
+    BB.poke('room1w0m0', { state: 'hop', hidden: false, stallUntil: 1e9, hp: 1000, maxHp: 1000, x: bx, x0: bx - 0.4, x1: bx + 0.4, y0: 0, y1: 0.8 });
+    const n1 = BB.events.length; BB.setInput({ ...NONE, throwBtn: true }); BB.advance(30); BB.setInput({ ...NONE });
+    const pb = BB.events.slice(n1).find((e) => e.type === 'damage' && e.data.id === 'room1w0m0' && e.data.why === 'pepper');
+    out.plainRaw = pb && pb.data.raw;
+    return out;
+  }, { NONE: NONE_IN, LRM });
+  const firstP = r.pepper.dmg[0], firstF = r.flick.dmg[0];
+  return checkAll([
+    { ok: r.k === 'dbunBig' && r.hp === 300 && r.maxHp === 300, msg: `kind dbunBig, ${r.hp} hp of ${r.maxHp}` },
+    { ok: Math.abs(r.w / r.bunnyW - LRM.heavy.scale) < 1e-6 && LRM.heavy.scale === 1.7, msg: `box ${r.w.toFixed(2)} KL wide against a bunny's ${r.bunnyW.toFixed(2)}: ${(r.w / r.bunnyW).toFixed(2)}x` },
+    { ok: TUNING_JSON.combat.pepper.homeMult === 2 && firstP && firstP.why === 'pepper' && Math.abs(firstP.raw - TUNING_JSON.combat.pepper.damage * TUNING_JSON.combat.pepper.homeMult) < 1e-2 && Math.abs(firstP.raw - r.plainRaw) < 1e-6, msg: `the heavy takes the Pepper Mill at combat.pepper.homeMult (${TUNING_JSON.combat.pepper.homeMult}x): a close pellet does ${firstP && firstP.raw} (${TUNING_JSON.combat.pepper.damage} x ${TUNING_JSON.combat.pepper.homeMult}), the same as a plain Level 1 bunny's ${r.plainRaw}` },
+    { ok: r.pepper.dead && r.pepper.secs >= 3 && r.pepper.secs <= 5.5, msg: `Pepper Mill at point blank: dead in ${r.pepper.secs.toFixed(1)} s (about 4)` },
+    { ok: firstF && firstF.why === 'flick' && r.flick.dead && r.flick.secs >= 9 && r.flick.secs <= 13, msg: `flick alone: dead in ${r.flick.secs.toFixed(1)} s (about 11)` },
+    noErrors(errors),
+  ]);
+}
+
+// 122. The recorded route's enemy mix (replayed step by step): kills 46 to 56 (burps count, the Old Sack does not), fodder 55 to 65 percent, specialists
+// 25 to 35, heavies 5 to 12; never more than 12 s between kills outside the quiet opening, the arena lull and the teapot (the lid and the pours are
+// the threat there); a lock and a release for each room; no restart.
+let MIXP = null;
+function routeMix(browser) {
+  if (MIXP) return MIXP;
+  MIXP = (async () => {
+    const route = loadRoute();
+    if (!route.ok) return { error: route.error };
+    const { page, errors } = await newGame(browser, { start: false });
+    const out = await page.evaluate(({ log, len, zone, hz }) => {
+      BB.start(1, { testMode: true }); BB.replayInputs(log);
+      const kills = [], rooms = []; let seen = 0, clear = null, inZone = 0, arriveT = null;
+      for (let i = 0; i < len && !clear; i++) {
+        BB.advance(1);
+        const s = BB.state();
+        if (s.player.x >= zone[0] && s.player.x <= zone[1]) inZone++;
+        if (arriveT === null && s.player.x >= 500) arriveT = s.t;
+        for (; seen < BB.events.length; seen++) {
+          const e = BB.events[seen];
+          if (e.type === 'kill') { kills.push({ t: e.t, kind: e.data.kind, id: e.data.id, x: s.player.x, zoneSteps: inZone }); }
+          else if (e.type === 'room') rooms.push({ t: e.t, id: e.data.id, action: e.data.action, wave: e.data.wave });
+          else if (e.type === 'clear') clear = e.t;
+        }
+      }
+      return { kills, rooms, clear, arriveT, restarts: BB.state().restarts, cogs: BB.state().cogs, ribbons: BB.state().ribbons, steps: BB.state().frame };
+    }, { log: route.log, len: route.len, zone: LRM.mix.hazardZoneKL, hz: HZ });
+    return { ...out, errors };
+  })();
+  return MIXP;
+}
+
+async function t122(browser) {
+  const m = await routeMix(browser);
+  if (m.error) return fail(m.error);
+  const MX = LRM.mix, ks = m.kills.filter((k) => k.kind !== 'sack');
+  const n = ks.length, by = (k) => ks.filter((q) => q.kind === k).length;
+  const fod = by('dbun'), spec = by('moth'), hv = by('dbunBig');
+  const pct = (v) => (100 * v / n);
+  return checkAll([
+    { ok: n >= MX.killsMin && n <= MX.killsMax, msg: `${n} kills (burps count, the Old Sack does not; want ${MX.killsMin} to ${MX.killsMax})` },
+    { ok: pct(fod) >= MX.fodderFrac[0] * 100 - 1e-6 && pct(fod) <= MX.fodderFrac[1] * 100 + 1e-6, msg: `fodder ${fod} (${pct(fod).toFixed(1)} percent, want ${Math.round(MX.fodderFrac[0] * 100)} to ${Math.round(MX.fodderFrac[1] * 100)})` },
+    { ok: pct(spec) >= MX.specialistFrac[0] * 100 && pct(spec) <= MX.specialistFrac[1] * 100, msg: `specialists (Moth Ushers) ${spec} (${pct(spec).toFixed(1)} percent, want ${MX.specialistFrac[0] * 100} to ${MX.specialistFrac[1] * 100})` },
+    { ok: pct(hv) >= MX.heavyFrac[0] * 100 && pct(hv) <= MX.heavyFrac[1] * 100, msg: `heavies ${hv} (${pct(hv).toFixed(1)} percent, want ${MX.heavyFrac[0] * 100} to ${MX.heavyFrac[1] * 100})` },
+    { ok: m.restarts === 0 && m.clear !== null, msg: `the route clears with ${m.restarts} restarts` },
+    { ok: ['room1', 'room2'].every((id) => m.rooms.some((r) => r.id === id && r.action === 'lock') && m.rooms.some((r) => r.id === id && r.action === 'release')), msg: `both rooms lock and release in the route (${m.rooms.filter((r) => r.action !== 'wave').map((r) => r.id + ' ' + r.action + ' ' + r.t.toFixed(0)).join(', ')})` },
+    { ok: m.cogs === 52, msg: `${m.cogs} cogs of 76 (rooms drop none)` },
+  ]);
+}
+
+// 123. Pacing: no gap over 12 s between kills (time on the teapot excluded) except the quiet opening (the first MX.openingS s) and the lull before the arena;
+// each room takes 12 to 30 s; the route is inside the 3:24 to 4:36 window and the 4:30 budget.
+async function t123(browser) {
+  const m = await routeMix(browser);
+  if (m.error) return fail(m.error);
+  const MX = LRM.mix, HZs = HZ;
+  const ks = m.kills;
+  const gaps = []; let prevT = 0, prevZ = 0;
+  for (const k of ks) {
+    const g = (k.t - prevT) - (k.zoneSteps - prevZ) / HZs;
+    gaps.push({ g, from: prevT, to: k.t, x: k.x, id: k.id });
+    prevT = k.t; prevZ = k.zoneSteps;
+  }
+  const arena = ks.find((k) => k.t >= m.arriveT) || ks[ks.length - 1];   // the first kill once the pair is at the arena (x 500)
+  const bad = gaps.filter((q) => q.g > MX.maxGapS && q.to > MX.openingS && q.id !== arena.id);
+  const before = ks.filter((k) => k.t < m.arriveT), lastBefore = before[before.length - 1];
+  const lull = { g: m.arriveT - lastBefore.t, after: arena.t - m.arriveT };
+  const roomS = (id) => { const a = m.rooms.find((r) => r.id === id && r.action === 'lock'), b = m.rooms.find((r) => r.id === id && r.action === 'release'); return a && b ? b.t - a.t : -1; };
+  const r1 = roomS('room1'), r2 = roomS('room2');
+  const maxGap = Math.max(...gaps.filter((q) => q.to > MX.openingS && q.id !== arena.id).map((q) => q.g));
+  return checkAll([
+    { ok: bad.length === 0, msg: bad.length ? `gaps over ${MX.maxGapS} s: ${bad.map((q) => q.g.toFixed(1) + ' s before ' + q.id + ' at t ' + q.to.toFixed(0)).join(', ')}` : `no gap over ${MX.maxGapS} s between kills (longest ${maxGap.toFixed(1)} s) after the opening (${MX.openingS} s) and outside the arena lull; the teapot hazard time (x ${LRM.mix.hazardZoneKL.join(' to ')}) is not counted` },
+    { ok: lull.g <= MX.lullS && lull.after <= MX.maxGapS, msg: `the lull before the Old Sack: ${lull.g.toFixed(1)} s from the last room kill to the pair reaching the arena at x 500 (design: about 15; limit ${MX.lullS}), then ${lull.after.toFixed(1)} s to the first arena kill (limit ${MX.maxGapS})` },
+    { ok: r1 >= 12 && r1 <= 30 && r2 >= 12 && r2 <= 30, msg: `room 1 takes ${r1.toFixed(1)} s, room 2 ${r2.toFixed(1)} s (a room is 20 to 30 s in the design; the recorded bot is faster than a player, so 12 to 30 here)` },
+    { ok: m.clear >= MX.timeWindowS[0] && m.clear <= MX.timeWindowS[1], msg: `clear at ${m.clear.toFixed(1)} s (${Math.floor(m.clear / 60)}:${String(Math.floor(m.clear % 60)).padStart(2, '0')}), inside the design window ${MX.timeWindowS[0]} to ${MX.timeWindowS[1]} s (3:24 to 4:36)` },
+    { ok: m.clear <= MX.routeBudgetS, msg: `the recorded route is ${m.clear.toFixed(1)} s, inside its ${MX.routeBudgetS} s (4:30) budget` },
+  ]);
+}
+
+// 124. Rooms never put a bunny out of reach or leave the pair stuck: a bunny in a room can hit the pair (it is a real threat), and a heavy touch is a hit.
+async function t124(browser) {
+  const { page, errors } = await newGame(browser, { start: false });
+  const r = await page.evaluate(({ NONE }) => {
+    const ent = (id) => BB.world().ents.find((e) => e.id === id), HZ = window.__HZ, out = {};
+    BB.start(1, { testMode: true, startX: 164 });
+    BB.setInput({ ...NONE, right: true });
+    for (let i = 0; i < 6 * HZ && ent('room1').state !== 'active'; i++) BB.advance(1);
+    BB.setInput({ ...NONE });
+    // stall the pool, then put the heavy on the pair: a touch is a hit
+    for (const m of BB.world().ents) if (typeof m.id === 'string' && /^room1w/.test(m.id)) BB.poke(m.id, { stallUntil: 1e9 });
+    const p = BB.state().player.x, h0 = BB.state().hits;
+    const w = ent('room1w2m1').x1 - ent('room1w2m1').x0;
+    BB.poke('room1w2m1', { state: 'hop', hidden: false, x: p, x0: p - 0.7, x1: p + 0.7, y0: 0, y1: 1.4 });
+    BB.advance(2);
+    out.hits = BB.state().hits - h0; out.big = ent('room1w2m1').k;
+    return out;
+  }, { NONE: NONE_IN });
+  return checkAll([
+    { ok: r.big === 'dbunBig' && r.hits >= 1, msg: `a heavy on the pair is a hit (${r.hits})` },
+    noErrors(errors),
+  ]);
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -5190,9 +5502,17 @@ const TESTS = [
   { n: 114, name: "A swinging cup rings (cup-ring) once when the pair lands on it", run: t114 },
   { n: 115, name: "Scale moment: the sixth night-light opens one 'scale' card, 240 steps, the clock frozen, the zoom eases to 0.45 and back, never again after a restart", run: t115 },
   { n: 116, name: "Scale moment under Reduce shake is a cut (still 2 s); the dresser silhouettes show only while pulled back, the HUD stays", run: t116 },
+  { n: 117, name: "Level 1 lock-rooms as built: rooms at x 166 to 200 and 440 to 484, three waves, walls down, a heavy in the third wave only (2 at most), the third wave mixed", run: t117 },
+  { n: 118, name: "A lock-room locks on entry (walls up and solid, camLockX and camLockX1 set, camera inside the room), waves come in order (one left, or 9 s), and it releases when the last member is down", run: t118 },
+  { n: 119, name: "A night-light restart resets a lock-room (walls, camera, members) and it locks again from wave 1", run: t119 },
+  { n: 120, name: "Lock-room spawns: a bunny from each side at least 7 KL from the pair and inside the room, the moth from the right", run: t120 },
+  { n: 121, name: "The heavy (dbunBig): 300 hp, drawn 1.7x, 2x from the Pepper Mill (about 4 s point blank), about 11 s of flick", run: t121 },
+  { n: 122, name: "Level 1 route enemy mix: 46 to 56 kills, fodder 55 to 65 percent, specialists 25 to 35, heavies 5 to 12; both rooms lock and release; cogs stay 52 of 76", run: t122 },
+  { n: 123, name: "Level 1 route pacing: no kill gap over 12 s outside the opening, the teapot and the arena lull; rooms take 12 to 30 s; the route is inside 3:24 to 4:36 and the 4:30 budget", run: t123 },
+  { n: 124, name: "A heavy touching the pair is a hit", run: t124 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
-for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;
+for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83, 122, 123].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;
 
 function printTable(results) {
   const rows = results.map((r) => [String(r.n), r.name, r.pass ? 'PASS' : 'FAIL', oneLine(r.detail, 200)]);
