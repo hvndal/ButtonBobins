@@ -342,6 +342,9 @@
       if (e.lit) return;
       e.lit = 1;
       if (e.idx > S.cpIdx) checkpoint(e);
+      // The scale moment (design v3 Rule 3): once per run, at the light a level file marks `scale`. S.scaleDone is a run field, not a
+      // flag, so a checkpoint snapshot never carries it and a restart does not play the moment again.
+      if (e.scale && !S.scaleDone) { S.scaleDone = true; openCard('scale'); }
     }
   });
   // Loose matchbox: scooped by running into it, carried overhead, thrown, falls, stops on solids.
@@ -635,7 +638,7 @@
       cogTotal: 0, ribbonTotal: 0, cp: null, cpIdx: -1, spare: 0, restarts: 0, hits: 0,
       hush: { x: -HUSH.startBehindKL, chase: false, slack: 0 },
       chaseX: chases ? L.lengthKL - HUSH.chaseLastKL : Infinity, lengthKL: L.lengthKL, prevMask: 0, prevDown: false,
-      slick: 1, slow: 1, sink: 0, lastHit: { x: 0, y: 0 }, card: null, cardQueue: [], exitShown: false, pocket: 'flick', lockBlend: 0,
+      slick: 1, slow: 1, sink: 0, lastHit: { x: 0, y: 0 }, card: null, cardQueue: [], exitShown: false, scaleDone: false, pocket: 'flick', lockBlend: 0,
       beatIdx: 0, apexFloat: (opts && opts.apexFloat !== undefined) ? !!opts.apexFloat : TU.jump.apexFloat.enabled,
       cleared: false, hissed: false, beatS: beatSeconds(levelId), music: runMusic(levelId, L),
       purr: { banked: 0, chain: 0, dmg: 0, dashLeft: 0, serial: 0 }, shots: [], clouds: [], gun: null, fireAt: 0, lastThrowP: -999, bells: 0, hbSerial: 0, kickUntil: 0, fx: [],
@@ -1772,10 +1775,22 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   // A card is a full-screen overlay on the sim clock: it freezes the run (the step only counts the card's frames and reads
   // its input from the normal input mask, so a test or a recorded route drives it with ordinary presses). Kinds: 'title'
   // (the boss name card with the Pocket pick), 'freed' (the boss is freed), 'cut' (the Mother's-tail beat, a placeholder
-  // card), 'act' (the end of Act I; the unlock paywall is a later milestone). All text is catalog keys.
+  // card), 'act' (the end of Act I; the unlock paywall is a later milestone), 'scale' (the night-light scale moment: no text, no press,
+  // it ends itself after scaleMoment.holdS). All text is catalog keys.
   var CRK = TU.combat.crackle;
   var CARD_FREED_F = Math.round(CRK.cards.freedS * FPS), CARD_CUT_F = Math.round(CRK.cards.cutS * FPS), CARD_MIN_F = Math.round(CRK.cards.minPressS * FPS);
   var CAM_LOCK_BLEND = DT / CRK.camLockEaseS;
+  // The scale moment (design v3 Rule 3): a card of kind 'scale' lasts holdS, ends itself and draws no panel. The camera pulls back
+  // (view.zoom 1 to zoomFar) over easeS, holds, and comes back over easeS. Reduce shake: no ease, the pulled-back view is a cut.
+  var SCALE = TU.scaleMoment;
+  var SCALE_F = Math.round(SCALE.holdS * FPS), SCALE_EASE_F = Math.round(SCALE.easeS * FPS);
+  function scaleZoom(f) {
+    if (O.reduceShake) return f < SCALE_F ? SCALE.zoom : 1;
+    var u = Math.min(f, SCALE_F - f) / SCALE_EASE_F;
+    if (u >= 1) return SCALE.zoom;
+    if (u <= 0) return 1;
+    return 1 + (SCALE.zoom - 1) * u * u * (3 - 2 * u);
+  }
   function pocketOptions() {
     var out = ['flick'];
     var d = SV ? SV.data : BB_SAVE.defaults();
@@ -1786,11 +1801,13 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   function openCard(kind) {
     if (!S) return;
     S.card = { kind: kind, f: 0, sel: 0, opts: kind === 'title' ? pocketOptions() : null };
+    if (kind === 'scale') view.zoom = scaleZoom(0);
     ev('card', { kind: kind });
   }
   function endCard() {
     var c = S.card;
     S.card = null;
+    if (c.kind === 'scale') view.zoom = 1;
     ev('card-end', { kind: c.kind });
     if (S.cardQueue.length) openCard(S.cardQueue.shift());
   }
@@ -1798,7 +1815,9 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     var c = S.card;
     c.f++;
     var ok = (pressed & (M_JUMP | M_THROW | M_SPECIAL)) !== 0 && c.f >= CARD_MIN_F;
-    if (c.kind === 'title') {
+    if (c.kind === 'scale') {
+      if (c.f >= SCALE_F) endCard(); else view.zoom = scaleZoom(c.f);
+    } else if (c.kind === 'title') {
       if (pressed & M_LEFT) c.sel = (c.sel + c.opts.length - 1) % c.opts.length;
       if (pressed & M_RIGHT) c.sel = (c.sel + 1) % c.opts.length;
       if (ok) {
@@ -2009,7 +2028,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
 
   // Where the last frame put things, in CSS px. cardLabels: the card's option labels, their measured width and their box.
   function layoutCopy() {
-    var r = { cardLabels: LAY.cardLabels.map(cloneObj), rects: {}, order: LAY.order.slice() };
+    var r = { cardLabels: LAY.cardLabels.map(cloneObj), rects: {}, order: LAY.order.slice(), dresserEdges: LAY.dresserEdges };
     for (var k in LAY.rects) r.rects[k] = cloneObj(LAY.rects[k]);
     if (S && S.screen !== 'title') { var hl = hudLayout(); r.rects.hud = { x: hl.x, y: hl.top, w: hl.w, h: hl.h, short: hl.short }; }   // the Cogs panel, always live
     return r;
@@ -2021,11 +2040,11 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   var cv = null, g = null;
   // Render-side layout memo for BB.state().layout (SPEC "Test hook"): rectangles in CSS px, filled while drawing, so a test reads
   // where things were put without reading pixels. Nothing in the sim reads it.
-  var LAY = { cardLabels: [], rects: {}, order: [] };   // order: what the last frame drew, in order ('world', 'hud', 'overlay:<kind>', 'hud-text', 'card')
+  var LAY = { cardLabels: [], rects: {}, order: [], dresserEdges: false };   // order: what the last frame drew, in order ('world', 'hud', 'overlay:<kind>', 'hud-text', 'card')
   // lead: where the player stands across the view, as a fraction of its width from the LEFT edge. camFacing is the
   // facing the camera is framed for (it follows the player's facing after turnHoldS); leadS is the time the current ease takes.
   var view = { sc: 1, camX: 0, camBottom: 0, w: 1, h: 1, dpr: 1, lead: 1 - CAM.leadAheadFrac, vh: VIEW_H, vw: VIEW_H * 16 / 9,
-    camFacing: 1, faceHold: 0, leadS: CAM.leadEaseS, chaseWas: false,
+    camFacing: 1, faceHold: 0, leadS: CAM.leadEaseS, chaseWas: false, zoom: 1,
     airWas: false, landF: -999 };   // render-only memo: the last landing frame, for the rider_land pose
 
   // ---------- art: sliced sprites (art.js manifest) ----------
@@ -2096,12 +2115,15 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   // Tiles are world-aligned so they do not slide with the camera, and clipped to the floor's own span.
   // Deliberate deviation from the box fit (review R2): the floor box runs from y -20 to 0, so a fit to
   // the box would draw a 20 KL counter. The strip is FLOOR_ART_KL high instead.
+  // The world x range on screen: the view, or the wider range the scale moment's pull-back shows (zoom 1 gives exactly camX to camX + vw).
+  function viewL() { var z = view.zoom; return z === 1 ? view.camX : view.camX + view.vw * 0.5 * (1 - 1 / z); }
+  function viewR() { var z = view.zoom; return z === 1 ? view.camX + view.vw : view.camX + view.vw * 0.5 * (1 + 1 / z); }
   var FLOOR_ART_KL = 1.0;
   function drawFloorArt(e) {
     var a = ART.list.counter_strip;
     if (!a || !a.ok) return false;
     var H = FLOOR_ART_KL, tw = a.w * H / a.h, y0 = e.y1 - H;
-    var xs = Math.max(e.x0, view.camX - tw), xe = Math.min(e.x1, view.camX + view.vw + tw);
+    var xs = Math.max(e.x0, viewL() - tw), xe = Math.min(e.x1, viewR() + tw);
     g.save();
     g.beginPath(); g.rect(e.x0, y0, e.x1 - e.x0, H); g.clip();
     for (var x = Math.floor(xs / tw) * tw; x < xe; x += tw) blit(a, x, y0, H);
@@ -2239,8 +2261,11 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     view.camBottom += (want - view.camBottom) * kv;
   }
 
-  function wx(x) { return (x - view.camX) * view.sc; }
-  function wy(y) { return view.h - (y - view.camBottom) * view.sc; }
+  // The scale moment's draw zoom (view.zoom, 1 outside it) is about the floor line at the bottom centre of the view.
+  function zoomX(sx) { var z = view.zoom; return z === 1 ? sx : view.w * 0.5 + (sx - view.w * 0.5) * z; }
+  function zoomY(sy) { var z = view.zoom; return z === 1 ? sy : view.h * (1 - GROUND_FRAC) + (sy - view.h * (1 - GROUND_FRAC)) * z; }
+  function wx(x) { return zoomX((x - view.camX) * view.sc); }
+  function wy(y) { return zoomY(view.h - (y - view.camBottom) * view.sc); }
 
   function drawBackground() {
     var gr = g.createLinearGradient(0, 0, 0, view.h);
@@ -2250,6 +2275,26 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     g.fillStyle = gr;
     g.fillRect(0, 0, view.w, view.h);
     drawWindowBackdrop();
+    drawDresserEdges();
+  }
+
+  // The scale moment's "whole dresser": faint, painted, line-free silhouettes of the dresser's uprights and top cornice, drawn only
+  // while the view is pulled back (zoom under 0.9). They are laid out for the fully pulled-back view and scale with the zoom about
+  // the floor line, so at 0.9 they are still off the edges and slide in as the camera pulls back. Render only.
+  function drawDresserEdges() {
+    var z = view.zoom;
+    LAY.dresserEdges = false;
+    if (!(z < 0.9) || !S || S.screen === 'title') return;
+    LAY.dresserEdges = true;
+    var s = z / SCALE.zoom, w = view.w, h = view.h, cx = w * 0.5, py = h * (1 - GROUND_FRAC);
+    var X = function (u) { return cx + (u * w - cx) * s; }, Y = function (v) { return py + (v * h - py) * s; };
+    g.save();
+    g.fillStyle = 'rgba(96,52,58,0.22)';
+    g.fillRect(X(0), Y(0), X(0.05) - X(0), h * 2);                  // left upright
+    g.fillRect(X(0.95), Y(0), X(1) - X(0.95), h * 2);               // right upright
+    g.fillRect(X(0), Y(0), X(1) - X(0), Y(0.07) - Y(0));            // top cornice
+    g.fillRect(X(0.05), Y(0.40), X(0.95) - X(0.05), Y(0.43) - Y(0.40));   // a shelf rail
+    g.restore();
   }
 
   function inkW(px) { return px / view.sc; }
@@ -2260,7 +2305,9 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     // Smash kick: the picture jolts sideways for a few steps, shrinking. Not drawn under Reduce shake (never set then).
     var kick = 0;
     if (S.kickUntil > S.frame) { var kl = S.kickUntil - S.frame; kick = (Math.floor(kl / FR) % 2 ? 1 : -1) * HB_KICK * kl / HB_KICK_F; }
-    g.setTransform(sc, 0, 0, -sc, -(view.camX + kick) * sc, view.h + view.camBottom * sc);
+    // Scale moment: the whole picture scales about the floor line at the bottom centre (the HUD is drawn after, unscaled).
+    var z = view.zoom, cx = view.w * 0.5, py = view.h * (1 - GROUND_FRAC);
+    g.setTransform(sc * z, 0, 0, -sc * z, cx * (1 - z) - (view.camX + kick) * sc * z, py * (1 - z) + z * (view.h + view.camBottom * sc));
     // Inside the Glass (Level 2, SIMPLE VERSION): render-only scale about the pair for about 3 s. It never touches the sim, and it is
     // off under Reduce shake so a player who asked for calm gets a still room.
     var warp = (S.flags.warp && !O.reduceShake) ? S.flags.warp : 0;
@@ -2276,7 +2323,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     for (var i = 0; i < S.ents.length; i++) {
       var e = S.ents[i], def = K[e.k];
       if (!def || !def.overlay || e.hidden || e.x0 === undefined) continue;
-      if (e.x1 < view.camX - 2 || e.x0 > view.camX + view.vw + 2) continue;
+      if (e.x1 < viewL() - 2 || e.x0 > viewR() + 2) continue;
       if (LAY.order.indexOf('overlay:' + e.k) < 0) LAY.order.push('overlay:' + e.k);
       def.overlay(g, e, E, view);
     }
@@ -2291,7 +2338,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     for (var i = 0; i < S.ents.length; i++) {
       var e = S.ents[i];
       if (e.hidden || e.x0 === undefined) continue;
-      if (e.x1 < view.camX - 2 || e.x0 > view.camX + view.vw + 2) continue;
+      if (e.x1 < viewL() - 2 || e.x0 > viewR() + 2) continue;
       var def = K[e.k];
       if (def && def.draw) { def.draw(g, e, E, view); continue; }
       drawKindDefault(e);
@@ -2763,7 +2810,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
 
   function drawCard() {
     var c = S && S.card;
-    if (!c) return;
+    if (!c || c.kind === 'scale') return;   // the scale moment is the world seen from farther away: no panel, no text
     LAY.order.push('card');
     var k = view.dpr, W = view.w / k, H = view.h / k;
     g.save();

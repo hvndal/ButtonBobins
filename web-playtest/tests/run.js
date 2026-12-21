@@ -4981,6 +4981,109 @@ async function t114(browser) {
   ]);
 }
 
+// 115. The scale moment (design v3 Rule 3: "once per level play pauses and the camera pulls back for 2 s"): touching Level 1's sixth
+// night-light (idx 5, x 430) opens exactly one 'scale' card; the sim clock does not move; it lasts holdS x 120 steps and ends by itself with
+// no press; view.zoom eases 1 to the far value over easeS, holds, and eases back to 1; it does not play again after a restart.
+async function t115(browser) {
+  const SM = TUNING_JSON.scaleMoment, F = Math.round(SM.holdS * HZ), EF = Math.round(SM.easeS * HZ);
+  const { page, errors } = await newGame(browser, { opts: { startX: 424 } });
+  const r = await page.evaluate(({ NONE }) => {
+    BB.start(1, { testMode: true, startX: 424 });
+    for (const q of BB.world().ents) if (q.k === 'moth') BB.poke(q.id, { hidden: true });
+    const out = { zoomAtStart: BB.state().camera.zoom, cards: 0, zooms: [] };
+    BB.setInput({ ...NONE, right: true });
+    let opened = -1;
+    for (let i = 0; i < 4 * __HZ && opened < 0; i++) { BB.advance(1); if (BB.state().card) opened = i; }
+    out.opened = opened;
+    const s0 = BB.state();
+    out.card0 = s0.card ? s0.card.kind : null; out.t0 = s0.t; out.x0 = s0.player.x; out.frame0 = s0.frame === undefined ? null : s0.frame;
+    out.lit = BB.ent('nlScale').lit;
+    // Run the card out with no press; input stays "right" to show a held key does not end or alter it.
+    let n = 0, tSame = true, xSame = true;
+    while (BB.state().card && n < 400) {
+      BB.advance(1); n++;
+      const s = BB.state();
+      if (s.t !== out.t0) tSame = false;
+      if (s.player.x !== out.x0) xSame = false;
+      out.zooms.push(s.camera.zoom);
+    }
+    out.steps = n; out.tSame = tSame; out.xSame = xSame;
+    out.zoomAfter = BB.state().camera.zoom; out.cardAfter = BB.state().card;
+    out.events = BB.events.filter((e) => (e.type === 'card' || e.type === 'card-end') && e.data.kind === 'scale').map((e) => e.type);
+    // The sim runs again straight after (the clock moves).
+    BB.advance(10); out.tAfter = BB.state().t;
+    // Not again: put the light back to unlit (as a snapshot taken before it would) and restart at the checkpoint.
+    BB.poke('nlScale', { lit: 0 }); BB.advance(3);
+    out.relitCard = BB.state().card;
+    BB.restartAtCheckpoint(); BB.advance(5);
+    out.restartCard = BB.state().card;
+    out.events2 = BB.events.filter((e) => e.type === 'card' && e.data.kind === 'scale').length;
+    return out;
+  }, { NONE });
+  const z = r.zooms;
+  const minZ = Math.min(...z);
+  const atEase = z[EF - 1];                 // after EF card steps (0.5 s) it is at the far value
+  const quarter = z[Math.round(EF / 2) - 1];   // half way through the ease: between the two, by smoothstep 0.5
+  const monoOut = z.slice(0, EF).every((v, i, a) => i === 0 || v <= a[i - 1] + 1e-9);
+  const monoIn = z.slice(F - EF - 1).every((v, i, a) => i === 0 || v >= a[i - 1] - 1e-9);
+  const hold = z.slice(EF - 1, F - EF).every((v) => near(v, SM.zoom, 1e-3));
+  return checkAll([
+    { ok: r.zoomAtStart === 1 && r.opened >= 0 && r.card0 === 'scale' && r.lit === 1, msg: `walking into the light at x 430 opens one card of kind '${r.card0}' (step ${r.opened}); zoom was ${r.zoomAtStart} before` },
+    { ok: Math.abs(r.steps - F) <= 1 && r.cardAfter === null, msg: `it lasts ${r.steps} steps (holdS ${SM.holdS} s x ${HZ} = ${F}, within 1) and ends itself with no press` },
+    { ok: r.tSame && r.xSame, msg: `the sim clock does not move during the card (t ${r.t0} s the whole time) and the pair does not move, with Right held` },
+    { ok: near(minZ, SM.zoom, 1e-3) && near(atEase, SM.zoom, 1e-3) && hold, msg: `zoom reaches the far value ${SM.zoom} after easeS (${EF} steps: ${atEase}) and holds there until the ease back; lowest ${minZ}` },
+    { ok: quarter < 1 && quarter > SM.zoom && monoOut && monoIn, msg: `the zoom is eased, not cut: ${quarter} half way through the ease out; falling monotonically out and rising monotonically back` },
+    { ok: r.zoomAfter === 1, msg: `the zoom is back to ${r.zoomAfter} when the card ends` },
+    { ok: r.tAfter > r.t0 + 0.05, msg: `play resumes: the clock moved ${(r.tAfter - r.t0).toFixed(3)} s in the 10 steps after` },
+    { ok: r.events.join(',') === 'card,card-end' && r.events2 === 1 && r.relitCard === null && r.restartCard === null, msg: `one card and one card-end in all (${r.events.join(', ')}); touching the light again (lit reset) and a restart at the checkpoint do not play it again (cards ${r.events2})` },
+    noErrors(errors),
+  ]);
+}
+
+// 116. The scale moment under Reduce shake is a cut: the pulled-back view from the first step to the last, no ease, still 2 s of pause. The
+// "whole dresser" silhouettes are drawn only while the zoom is under 0.9 and the world is drawn from farther away (the HUD does not scale).
+async function t116(browser) {
+  const SM = TUNING_JSON.scaleMoment, F = Math.round(SM.holdS * HZ);
+  const { page, errors } = await newGame(browser, { opts: { startX: 424 } });
+  const r = await page.evaluate(({ NONE }) => {
+    BB.start(1, { testMode: true, startX: 424 }); BB.options({ reduceShake: true });
+    for (const q of BB.world().ents) if (q.k === 'moth') BB.poke(q.id, { hidden: true });
+    BB.setInput({ ...NONE, right: true });
+    let opened = -1;
+    for (let i = 0; i < 4 * __HZ && opened < 0; i++) { BB.advance(1); if (BB.state().card) opened = i; }
+    const out = { opened, zooms: [BB.state().camera.zoom], t0: BB.state().t };
+    let n = 0;
+    while (BB.state().card && n < 400) { BB.advance(1); n++; out.zooms.push(BB.state().camera.zoom); }
+    out.steps = n; out.after = BB.state().camera.zoom; out.tEnd = BB.state().t;
+    return out;
+  }, { NONE });
+  const inCard = r.zooms.slice(0, r.zooms.length - 1);
+  const { page: p2, errors: e2 } = await newGame(browser, { opts: { startX: 424 } });
+  // Drawing: read the layout flag from a rendered frame before, during and after the moment.
+  const d = await p2.evaluate(async ({ NONE }) => {
+    const wait = () => new Promise((res) => setTimeout(res, 120));
+    BB.start(1, { testMode: true, startX: 424 });
+    for (const q of BB.world().ents) if (q.k === 'moth') BB.poke(q.id, { hidden: true });
+    BB.setInput({ ...NONE, right: true });
+    await wait(); const before = BB.state().layout.dresserEdges;
+    let opened = -1;
+    for (let i = 0; i < 4 * __HZ && opened < 0; i++) { BB.advance(1); if (BB.state().card) opened = i; }
+    BB.advance(Math.round(0.7 * __HZ));   // inside the hold: fully pulled back
+    await wait();
+    const during = { edges: BB.state().layout.dresserEdges, zoom: BB.state().camera.zoom, order: BB.state().layout.order.slice() };
+    while (BB.state().card) BB.advance(1);
+    BB.setInput(NONE); await wait();
+    return { before, during, after: BB.state().layout.dresserEdges };
+  }, { NONE });
+  return checkAll([
+    { ok: r.opened >= 0 && inCard.every((v) => near(v, SM.zoom, 1e-9)), msg: `Reduce shake: the zoom is the far value ${SM.zoom} on every step of the card (cut, no ease): ${[...new Set(inCard)].join(', ')}` },
+    { ok: Math.abs(r.steps - F) <= 1 && r.after === 1 && r.tEnd === r.t0, msg: `still a ${r.steps}-step pause (want ${F}), the zoom is ${r.after} after, the clock did not move` },
+    { ok: d.before === false && d.during.edges === true && d.after === false, msg: `the dresser-edge silhouettes are drawn only while pulled back (before ${d.before}, during ${d.during.edges} at zoom ${d.during.zoom}, after ${d.after})` },
+    { ok: d.during.order.includes('world') && d.during.order.includes('hud') && !d.during.order.includes('card'), msg: `the world and the HUD are drawn and no card panel covers them (${d.during.order.join(', ')})` },
+    noErrors(errors), noErrors(e2),
+  ]);
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -5085,6 +5188,8 @@ const TESTS = [
   { n: 112, name: "A night-light restart leaves the swing alone: phase unchanged, position the formula at the current time, r1 over cupH", run: t112 },
   { n: 113, name: "The tipping teacup's dip is eased: rim holds for the ring, 0.3 s ease-in to 0.7 KL, holds, rises monotonically, idle exactly at 1.4 s", run: t113 },
   { n: 114, name: "A swinging cup rings (cup-ring) once when the pair lands on it", run: t114 },
+  { n: 115, name: "Scale moment: the sixth night-light opens one 'scale' card, 240 steps, the clock frozen, the zoom eases to 0.45 and back, never again after a restart", run: t115 },
+  { n: 116, name: "Scale moment under Reduce shake is a cut (still 2 s); the dresser silhouettes show only while pulled back, the HUD stays", run: t116 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;

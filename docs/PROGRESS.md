@@ -77,3 +77,8 @@
 - Three one-way `swingCup`s over the tea pit swing on the beat (pure function of sim time, carried by `e.dx`); r1 rides 0.9 KL over the highest (top 3.0). `cup.swingBeats` is 4 (2 beats peaks at 4.7 KL/s, faster than the run). The teacup dip eases in over 0.3 s and wobbles back (draw only); `cup-ring` on landing.
 - route1 re-recorded (bot reads cup phase via `BB.ent` and tuning): 30,836 steps, 52 cogs, r1 and r2; routes 2 and 3 unchanged. Tests 1 to 114 pass (103 run); new 109 to 114, 84, 87, 96, 108 updated. Swift build not run (no Xcode here).
 - Left: scale moment, porcelain rim friction, handle grab, chain and cup sounds; cup numbers are PLAYTEST guesses.
+
+## 2026-12-21 · Level 1: scale moment (the whole dresser)
+- A `scale` card (2 s, no press, sim frozen) fires once per run at night-light idx 5 (x 430; the design names no light, owner decision): `view.zoom` eases 1 to 0.45 and back about the floor line, HUD unscaled, faint dresser-edge silhouettes while zoom < 0.9; Reduce shake makes it a cut. `scaleMoment` in tuning.json.
+- route1 re-recorded (31,076 steps, the card eats 240); routes 2 and 3 untouched. Tests 1 to 116 pass (105 run); new 115 and 116, 54 and 84 unchanged. Swift build not run (no Xcode here).
+- Left: porcelain rim friction, handle grab, chain and cup sounds; zoom 0.45 and ease 0.5 s are PLAYTEST guesses.

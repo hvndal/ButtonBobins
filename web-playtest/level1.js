@@ -699,7 +699,9 @@
   add({ k: 'dbun', id: 'tp2', x: 418, popId: 'cogTP2' }); cog(418, 0.6, 'cogTP2', true);
 
   // Section 5, the run to the arena: a long arc of cogs.
-  nl(430, 5);
+  // The scale moment (design v3: "Scale moment: the whole dresser") fires here. v3 does not say which of the seven lights; this is the
+  // one right after the teapot set piece (owner decision, smallest faithful choice).
+  var nlScale = nl(430, 5); nlScale.scale = true; nlScale.id = 'nlScale';
   arc(436, 470, 10, 1.3, 0.8);
   // Ribbon r3 (behind the spice rack) needs Bobbin's gap, which opens once Level 2 is cleared in the save. The run sets the flag
   // 'spiceRack' at its start when it is (game.js buildRun); with a clean save the gate keeps it unseen and untakeable.

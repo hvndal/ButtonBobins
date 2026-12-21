@@ -166,6 +166,12 @@
       "note": "PLAYTEST, not v3 (the spec has no Climb camera). A Climb level file sets camera:{climb:true}. The frame is fixed 50/50 across (wall-jumps would swing a leading pan) and follows the feet up and down: it moves only when the feet leave the band from feetFrac to feetMaxFrac of the view height above the frame bottom, and never goes below the floor line. Falling drips from above get warning because the feet sit low in frame."
     }
   },
+  "scaleMoment": {
+    "holdS": 2.0,
+    "easeS": 0.5,
+    "zoom": 0.45,
+    "note": "Design v3 Rule 3: 'You see a whole object only in the opening shrink and the night-light scale moments: once per level play pauses and the camera pulls back for 2 s'. holdS 2.0 is the pause (a card of kind 'scale': the sim does not advance, no press needed). easeS 0.5 and zoom 0.45 are PLAYTEST: the view eases out over easeS, holds for holdS minus two eases (1.0 s), eases back over easeS, so the card is exactly holdS long. zoom is the draw scale about the floor line at the bottom centre of the view (0.45 shows about 2.2 times the width, and the floor line stays where it is, in the bottom 12 to 18 percent). Reduce shake: no ease, the pulled-back view is a cut for the whole holdS. Level 1 fires it at its sixth night-light (idx 5, x 430, after the teapot set piece); the design does not say which of the seven lights it is."
+  },
   "beat": {
     "bpmByLevel": {
       "1": 112,
