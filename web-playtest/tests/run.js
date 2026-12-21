@@ -6284,6 +6284,38 @@ async function t151(browser) {
 }
 
 
+// 152. The scale moment's dresser silhouettes read against the night window: at 1280x600 and 844x390, drawn only while pulled back, at
+// full fade, with an edge band of at least the floor. Screenshots of the pause (tests/screenshots/dresser-pause-*).
+async function t152(browser) {
+  const shots = [], problems = [], DR = TUNING_JSON.render.dresser, SM = TUNING_JSON.scaleMoment;
+  for (const [w, h] of [[1280, 600], [844, 390]]) {
+    try {
+      const { page, errors } = await newGame(browser, { viewport: { width: w, height: h }, opts: { startX: 424 } });
+      const r = await page.evaluate(async ({ NONE }) => {
+        const wait = () => new Promise((res) => setTimeout(res, 120));
+        BB.start(1, { testMode: true, startX: 424 });
+        for (const q of BB.world().ents) if (q.k === 'moth') BB.poke(q.id, { hidden: true });
+        BB.setInput({ ...NONE, right: true });
+        await wait();
+        const before = BB.state().layout.draws.filter((d) => d.indexOf('dresser:') === 0);
+        for (let i = 0; i < 4 * __HZ && !BB.state().card; i++) BB.advance(1);
+        BB.advance(Math.round(0.7 * __HZ));
+        await wait();
+        const during = { zoom: BB.state().camera.zoom, edges: BB.state().layout.dresserEdges, draws: BB.state().layout.draws.filter((d) => d.indexOf('dresser:') === 0) };
+        return { before, during };
+      }, { NONE });
+      const tag = (r.during.draws[0] || '').split(':');
+      const fade = parseFloat(tag[1]), band = parseFloat(tag[2]);
+      const ok = r.before.length === 0 && r.during.edges === true && near(r.during.zoom, SM.zoom, 1e-9) && r.during.draws.length === 1 && fade === 1 && band >= DR.minPx;
+      if (!ok) problems.push(`${w}x${h}: before ${r.before.length}, edges ${r.during.edges}, zoom ${r.during.zoom}, tag ${r.during.draws[0]}`);
+      await shotTo(page, `dresser-pause-${w}x${h}`, shots);
+      if (errors.length) problems.push(`${w}x${h}: ${errors.length} console errors`);
+    } catch (e) { problems.push(`${w}x${h}: ${firstLine(e.message)}`); }
+  }
+  return { pass: problems.length === 0, detail: problems.length ? problems.join(' | ') : `dresser silhouettes at full fade and drawn only while pulled back, screenshots ${shots.length}` };
+}
+
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -6425,6 +6457,7 @@ const TESTS = [
   { n: 149, name: "Sprite life: squash, stretch, breath, flip and blink; Reduce shake and flashing; sim unchanged", run: t149 },
   { n: 150, name: "Who is who: Bobbin-leading composition, swap chip, scarf tail, carry arms", run: t150 },
   { n: 151, name: "Screenshots: sprite life at 1280x600 and 844x390", run: t151 },
+  { n: 152, name: "Scale moment dresser silhouettes read at 1280x600 and 844x390 (pulled back only, full fade)", run: t152 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83, 122, 123, 129].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;

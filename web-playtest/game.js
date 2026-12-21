@@ -2478,22 +2478,52 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     drawDresserEdges();
   }
 
-  // The scale moment's "whole dresser": faint, painted, line-free silhouettes of the dresser's uprights and top cornice, drawn only
-  // while the view is pulled back (zoom under 0.9). They are laid out for the fully pulled-back view and scale with the zoom about
-  // the floor line, so at 0.9 they are still off the edges and slide in as the camera pulls back. Render only.
+  // The scale moment's "whole dresser": silhouettes of the dresser's uprights, top cornice and a shelf rail, drawn only while the view
+  // is pulled back (zoom under 0.9). They are laid out for the fully pulled-back view and scale with the zoom about the floor line, so
+  // at 0.9 they are still off the edges and slide in as the camera pulls back. The look (warm wood fill, top-lit edge, inner shadow and
+  // a deep-plum painted edge band, so they read against the night window and never as ink) is in render.dresser in tuning.json. The
+  // fade is by zoom only; nothing pulses or moves, so Reduce flashing and Reduce shake draw the same. Render only.
   function drawDresserEdges() {
     var z = view.zoom;
     LAY.dresserEdges = false;
     if (!(z < 0.9) || !S || S.screen === 'title') return;
     LAY.dresserEdges = true;
+    var D = TU.render.dresser;
+    var fade = Math.max(0, Math.min(1, (0.9 - z) / (0.9 - SCALE.zoom)));   // 0 at zoom 0.9, 1 at the moment's far zoom
     var s = z / SCALE.zoom, w = view.w, h = view.h, cx = w * 0.5, py = h * (1 - GROUND_FRAC);
     var X = function (u) { return cx + (u * w - cx) * s; }, Y = function (v) { return py + (v * h - py) * s; };
+    var uw = X(0.05) - X(0);                                                 // an upright's width (drawn)
+    var band = Math.min(Math.max(D.minPx, view.sc * D.outlinePx * z), uw * 0.25);   // the edge band, px
+    var rgba = function (c, a) { return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + (a * fade).toFixed(3) + ')'; };
+    var top = Y(0), bottom = h * 2, cornB = Y(0.07), railT = Y(0.40), railB = Y(0.43);
+    var upL = [X(0), top, X(0.05) - X(0), bottom - top], upR = [X(0.95), top, X(1) - X(0.95), bottom - top];
+    var corn = [X(0), top, X(1) - X(0), cornB - top], rail = [X(0.05), railT, X(0.95) - X(0.05), railB - railT];
+    LAY.draws.push('dresser:' + fade.toFixed(2) + ':' + band.toFixed(1));   // for the test
     g.save();
-    g.fillStyle = 'rgba(96,52,58,0.22)';
-    g.fillRect(X(0), Y(0), X(0.05) - X(0), h * 2);                  // left upright
-    g.fillRect(X(0.95), Y(0), X(1) - X(0.95), h * 2);               // right upright
-    g.fillRect(X(0), Y(0), X(1) - X(0), Y(0.07) - Y(0));            // top cornice
-    g.fillRect(X(0.05), Y(0.40), X(0.95) - X(0.05), Y(0.43) - Y(0.40));   // a shelf rail
+    // 1. The warm wood: the uprights and the cornice in one path, then the rail a shade softer than them.
+    g.beginPath();
+    [upL, upR, corn].forEach(function (r) { g.rect(r[0], r[1], r[2], r[3]); });
+    g.fillStyle = rgba(D.woodRGB, D.fillAlpha); g.fill();
+    g.fillStyle = rgba(D.woodRGB, D.fillAlpha * D.railFactor);
+    g.fillRect(rail[0], rail[1], rail[2], rail[3]);
+    // 2. The top-lit edge: a strip along the top of the cornice and the outer side of each upright.
+    g.fillStyle = rgba(D.litRGB, D.litAlpha);
+    g.fillRect(corn[0], corn[1], corn[2], band);
+    g.fillRect(upL[0], upL[1], band, upL[3]);
+    g.fillRect(upR[0] + upR[2] - band, upR[1], band, upR[3]);
+    // 3. The inner shadow: two bands' width on the inside of each upright and under the cornice, behind the plum edge.
+    g.fillStyle = rgba(D.shadowRGB, D.shadowAlpha);
+    g.fillRect(upL[0] + upL[2] - 2 * band, cornB, 2 * band, upL[3]);
+    g.fillRect(upR[0], cornB, 2 * band, upR[3]);
+    g.fillRect(upL[0] + upL[2], cornB - 2 * band, corn[2] - upL[2] - upR[2], 2 * band);
+    // 4. The painted plum edge on the inside of each upright, under the cornice, and on the rail's top and bottom.
+    g.fillStyle = rgba(D.plumRGB, D.edgeAlpha);
+    g.fillRect(upL[0] + upL[2] - band, cornB, band, upL[3]);
+    g.fillRect(upR[0], cornB, band, upR[3]);
+    g.fillRect(upL[0] + upL[2], cornB - band, corn[2] - upL[2] - upR[2], band);
+    g.fillStyle = rgba(D.plumRGB, D.edgeAlpha * D.railFactor);
+    g.fillRect(rail[0], rail[1], rail[2], band);
+    g.fillRect(rail[0], rail[1] + rail[3] - band, rail[2], band);
     g.restore();
   }
 

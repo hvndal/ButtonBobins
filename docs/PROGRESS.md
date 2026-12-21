@@ -107,3 +107,8 @@
 - Audit: every sliced pose was already wired; the gaps were single-frame poses and no sign of who leads. Draw only, about the feet: landing squash and takeoff stretch, breath, forward lean, a 0.08 s squashed facing flip, per-kitten blinks, Bobbin's coral scarf tail, carry arms, a Swap chip, and Bobbin-leading drawn as `bobbin_leap` in front with `button_glide` behind. `render.anim` in tuning.json (PLAYTEST); Reduce shake and Reduce flashing honoured.
 - Routes 1 to 3 unchanged (sim never reads the draw). Tests 148 to 151 new. No art generated; SPEC "Sprite life" lists the art still missing for approval. Swift build not run (no Xcode here).
 - Left: Button's tail cannot sway (baked into the sprite); idle, walk and skid art; a real Bobbin-leading run.
+
+## 2026-12-21 · L-silhouettes: the scale moment's dresser reads
+- Dresser silhouettes (scale moment, zoom under 0.9) now a warm wood fill, top-lit edge, inner shadow and a deep-plum painted edge band; shelf rail softer. Geometry, timing, camera and zoom unchanged; fade by zoom, static (no pulse). Look is `render.dresser` in tuning.json (PLAYTEST).
+- Routes 1 to 3 unchanged (draw only). Test 152 new: full fade and band at 1280x600 and 844x390, screenshots `dresser-pause-*`. Full suite 141/141.
+- Owner call: the plum outline on a background object sits near "backgrounds are line-free"; it is a painted edge band, not the touchable ink.

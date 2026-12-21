@@ -491,6 +491,20 @@
     }
   },
   "render": {
+    "dresser": {
+      "note": "PLAYTEST, not v3 (design v3 says 'the whole dresser' and nothing about its look). Draw-only: the scale moment's pulled-back silhouettes of the dresser's uprights, top cornice and a shelf rail (drawDresserEdges in game.js). Geometry is unchanged; these set the colours and bands so they read against the night window. woodRGB is the warm fill, litRGB the top-lit edge, shadowRGB the inner shadow band, plumRGB the painted edge (a deep plum, not the touchable ink). fillAlpha, edgeAlpha, litAlpha and shadowAlpha scale those. outlinePx is the edge band as a fraction of view.sc (times the pull-back zoom), with a floor of minPx and a cap of a quarter of an upright's width. railFactor softens the shelf rail against the uprights. Static: no pulse, so Reduce flashing and Reduce shake change nothing here.",
+      "woodRGB": [176, 112, 78],
+      "litRGB": [222, 160, 112],
+      "shadowRGB": [40, 20, 30],
+      "plumRGB": [58, 31, 42],
+      "fillAlpha": 0.85,
+      "edgeAlpha": 0.9,
+      "litAlpha": 0.9,
+      "shadowAlpha": 0.35,
+      "outlinePx": 0.05,
+      "minPx": 2,
+      "railFactor": 0.6
+    },
     "anim": {
       "note": "PLAYTEST, not v3 (design v3 names 'squash-and-pops' and idle arcs but gives no numbers). Draw-only life on the one pair sprite: every figure here moves the picture about the feet (P.x, P.y), never the body, hit box, camera or timing, and none of it is read by the sim. squashLand is the touchdown squash (y squashLandY, x squashLandX, easing back to 1 over squashLandS); stretchTake is the takeoff stretch for stretchTakeS; airStretchY is the extra height at full rise speed (and the width gives back as much). breath is a slow y scale of breathAmp over breathPeriodS while the pair stands. A blink is blinkLenS long, every blinkMinS to blinkMaxS (a seeded counter, not random; Button and Bobbin use different seeds). leanRunDeg and leanWalkDeg tip the pair forward by speed. tailSwayRad and tailPeriodS swing Bobbin's coral scarf tail; scarfLag is the extra tail length at a full run (a fraction of scarfLenKL; it also lies flatter the faster he goes). turnS is the facing flip, squashed through x to turnMinX on the way. swapChipS is how long the leader chip floats after a Swap. bobbinLead* place the Bobbin-leading composition when moving on the ground (bobbin_leap in front, button_glide trailing, until a real Bobbin-leading run cycle exists): the two offsets from P.x, the hop and the two sprite heights, all draw sizes in KL. Kept small so Bobbin's nose stays within about 0.3 KL of the hit box. Reduce shake turns squash, stretch, breath, lean, sway and the flip squash off (they become exactly 1 or 0); Reduce flashing turns the blink off.",
       "squashLandY": 0.82,
