@@ -488,7 +488,9 @@
         "lifeS": 0.6
       },
       "arrivesAfterS": 1.0,
-      "bunniesAfterS": 20
+      "bunniesAfterS": 20,
+      "bossMult": 0.5556,
+      "bossMultNote": "PLAYTEST (design v3 Arsenal rule 9: 'Effective boss damage a second stays between 18.5 and 24 for every gun, against 20 for the flick'). The Pepper Mill's point-blank rate is 5 x 2.4 x 3 = 36 a second, so a boss that takes it at bossMult 20/36 (0.5556) takes 20 a second point-blank, and 25 a second where it is weak (x1.25, v3 weak-gun rule). Level 1's Old Sack is the only boss that reads it for now (its pepperMult is weakMult x bossMult); Ol' Crackle and the Ladle keep their own numbers."
     },
     "cube": {
       "damage": 50,
@@ -527,13 +529,39 @@
       "cloudHeightPt": 110,
       "burpEveryS": 4.0,
       "burpEveryTurnS": 2.8,
+      "staggerS": 2.0,
+      "staggerNote": "design v3 weak-gun rule: 'Against a mid-boss, a weak gun deals 1.25x and staggers once per fight.' The first Pepper Mill hit on Old Sack stalls him for staggerS (his flour drops and burps wait, the Ladle's twin in level2.js); once per fight, a restart gives it back. staggerS 2.0 is PLAYTEST.",
+      "arena": {
+        "lockX": 517,
+        "wakeX": 517.85,
+        "bandKL": 4,
+        "rightX0": 529,
+        "rightX1": 529.4,
+        "note": "PLAYTEST. The arena the pair is held in once Old Sack wakes. The view is 5.832 KL tall and 12.44 KL wide at 1280x600 (12.62 at 844x390), so the camera's left edge is held at lockX (flag camLockX) and the whole of him (x 524 to 528.5) sits inside the frame at both sizes. The pair wakes him by walking in past wakeX (the left wall's face lockX + level1.lockRoom.wallWKL, plus half the body, plus a little), so the pair is already inside the frame when it locks; a start further in than wakeX + bandKL never wakes him (a test that jumps in). A left wall (lockX, wallWKL thick, like a lock-room's) rises behind the pair so it cannot retreat off screen, and a right wall (rightX0 to rightX1) stands at the frame's right edge. Design v3 gives none of these numbers; the brief said wakeX 512 and a wall at 515, but at 512 the view ends at 519.4 so he is not on screen, and a wall at 515 stands in front of a pair that has not got there yet: the wake is where the frame closes."
+      },
       "dune": {
-        "x0": 506,
-        "x1": 518,
+        "x0": 519,
+        "x1": 525,
         "riseS": 1.5,
         "sinkS": 1.2,
         "heightPt": 90,
-        "note": "SIMPLE VERSION of the turn's flour dune (design v3 L1: 'a flour dune rises as sinking floor'). PLAYTEST: the dune rises over riseS once Old Sack turns; standing on it for sinkS costs a bell (a normal hit) and the sink timer restarts, so the pair must keep moving; it drains at twice the rate off it. It is flat floor to walk on, the sinking is only the timer."
+        "note": "The flour dune of the turn (design v3 L1: 'a flour dune rises as sinking floor'). PLAYTEST: it rises over riseS once Old Sack turns, over the stretch of the arena where the Pepper Mill is in point-blank range of him (x 519 to 525; the mill's pellets die 3.24 KL out). Standing on it is the sugar surface: the pair runs at level1.raft.speedMult (0.6x) with the feet level1.raft.sinkPt (40 pt) lower, and the jump is untouched; on top of that the old sink timer stays: sinkS on it costs a bell and restarts the timer, draining at twice the rate off it (owner decision: no real sinking, only the timer)."
+      },
+      "slump": {
+        "fromX": 240,
+        "fadeInKL": 6,
+        "fadeOutFromX": 440,
+        "fadeOutToX": 500,
+        "alpha": 0.5,
+        "driftPerKL": 0.03,
+        "widthKL": 5.2,
+        "heightKL": 3.6,
+        "note": "Design v3 L1: 'Old Sack slumps in the background at 1:40.' PLAYTEST: a painted silhouette (no outline, no hit, no collision) in the far layer. The recorded route is at x 243.5 at 100 s, so he shows from fromX 240, fades in over fadeInKL, stays, and fades out between fadeOutFromX and fadeOutToX so he is gone before the real one in the arena. driftPerKL 0.03 is how far he slides left across the screen for each KL the pair walks (a far layer; a thing in the world slides 1.0), standing at 0.78 of the view's width when he first shows."
+      },
+      "sneeze": {
+        "s": 1.0,
+        "carryKL": 16,
+        "note": "design v3 L1: 'Freed, he sneezes you down to the sink.' PLAYTEST: after the Freed! card a self-ending 1.0 s sneeze card carries the pair off to the right (render only; the sim is frozen, the run clears when it ends). Level 2's own arrival is Level 2's opening."
       },
       "hitStopNote": "none"
     },

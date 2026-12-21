@@ -4020,10 +4020,10 @@ async function t89(browser) {
 // half (375 of 750) it rises over riseS; standing on it for more than sinkS (1.2 s, counted from full rise) costs a bell; it goes when he is down.
 async function t90(browser) {
   const SK = TUNING_JSON.combat.sack, D = SK.dune;
-  const { page, errors } = await newGame(browser, { opts: { startX: 512 } });
+  const { page, errors } = await newGame(browser, { opts: { startX: SK.arena.wakeX + 0.15 } });
   const r2 = await page.evaluate(({ NONE, SK, D }) => {
     const out = {};
-    BB.start(1, { testMode: true, startX: 512 });
+    BB.start(1, { testMode: true, startX: SK.arena.wakeX + 0.15 });
     const dune = () => BB.ent('dune'), sack = () => BB.ent('sack');
     const hitsOf = (n0, why) => BB.events.slice(n0).filter((e) => e.type === 'hit' && e.data && e.data.why === why).length;
     BB.poke('sack', { cloudT: 1e9, burpT: 1e9 });
@@ -4042,27 +4042,26 @@ async function t90(browser) {
       if (dune().rise >= 1) riseAt = i;
     }
     out.b = { turned: !!sack().turned, on: !!dune().on, riseAt, turnAt, hits: hitsOf(nB, 'dune'), rise: dune().rise };
-    // C. Stand on it: no bell for the first 1.1 s from full rise, one by 1.3 s.
+    // C. Stand on it (a fresh start at x 520.5, on the dune, the arena woken): no bell for the first 1.1 s from full rise, one by 1.3 s.
+    BB.start(1, { testMode: true, startX: 520.5 });
+    BB.poke('sack', { cloudT: 1e9, burpT: 1e9 }); BB.setInput(NONE); BB.advance(1);
+    BB.poke('sack', { hp: sack().maxHp * SK.turnFrac });
+    for (let i = 0; i < 4 * __HZ && dune().rise < 1; i++) BB.advance(1);
     const x0 = BB.state().player.x, nC = BB.events.length, bells0 = BB.state().player.bells;
     BB.advance(Math.round(1.1 * __HZ)); out.c1 = { dune: hitsOf(nC, 'dune'), bells: BB.state().player.bells };
     let hitAt = -1;
     for (let i = 0; i < 1 * __HZ && hitAt < 0; i++) { BB.advance(1); if (hitsOf(nC, 'dune') > 0) hitAt = i; }
     out.c2 = { dune: hitsOf(nC, 'dune'), bells: BB.state().player.bells, bells0, hitAfterS: hitAt < 0 ? -1 : 1.1 + (hitAt + 1) / __HZ, x0, x: BB.state().player.x, y: BB.state().player.y, grounded: BB.state().player.grounded };
-    // D. Step off the dune (right, past its edge, still facing him), then Old Sack goes down (one flick at 3 hp): the dune goes, and
-    // walking back to the same spot and standing there for three seconds costs nothing more.
-    for (let i = 0; i < 4 * __HZ && BB.state().player.x < D.x1 + 1.5; i++) { BB.setInput({ ...NONE, right: true }); BB.advance(1); }
-    BB.setInput(NONE); BB.advance(Math.round(0.3 * __HZ));
-    out.offX = BB.state().player.x; out.hitsBeforeKill = BB.state().hits;
+    // D. Old Sack goes down (one flick at 3 hp) with the pair on the dune: the dune is gone at once and his Freed! card opens (the sim stops
+    // there; the card, the sneeze and the clear have their own test, 127).
+    const x0b = BB.state().player.x;
+    out.hitsBeforeKill = BB.state().hits;
     BB.poke('sack', { hp: 3 });
     BB.setInput({ ...NONE, throwBtn: true });
     for (let i = 0; i < 6 * __HZ && !sack().dead; i++) BB.advance(1);
     BB.setInput(NONE); BB.advance(2);
-    out.d = { dead: !!sack().dead, on: !!dune().on, rise: dune().rise, sink: dune().sink }; out.restarts = BB.state().restarts;
-    for (let i = 0; i < 4 * __HZ && BB.state().player.x > x0; i++) { BB.setInput({ ...NONE, left: true }); BB.advance(1); }
-    BB.setInput(NONE); BB.advance(10);
-    const hitsBefore = BB.state().hits, nE = BB.events.length; out.d.backX = BB.state().player.x; BB.advance(3 * __HZ);
-    out.d.after = { hits: BB.state().hits - hitsBefore, dune: hitsOf(nE, 'dune') };
-    out.d.restarts = BB.state().restarts;
+    out.d = { dead: !!sack().dead, on: !!dune().on, rise: dune().rise, sink: dune().sink, card: BB.state().card && BB.state().card.kind, backX: BB.state().player.x, hits: BB.state().hits - out.hitsBeforeKill };
+    out.restarts = BB.state().restarts; out.x0b = x0b;
     return out;
   }, { NONE, SK, D });
   const a = r2.a, b = r2.b, c1 = r2.c1, c2 = r2.c2, d = r2.d;
@@ -4071,7 +4070,7 @@ async function t90(browser) {
     { ok: b.turned && b.on && b.riseAt >= 0 && Math.abs((b.riseAt - b.turnAt) / HZ - D.riseS) < 0.05 && b.hits === 0, msg: `at ${SK.hp * SK.turnFrac} hp (turnFrac ${SK.turnFrac}) he turns and the dune is up (x ${D.x0} to ${D.x1}), fully risen ${((b.riseAt - b.turnAt) / HZ).toFixed(2)} s later (riseS ${D.riseS}); no bell while it rises` },
     { ok: c1.dune === 0 && c1.bells === c2.bells0 && c2.dune === 1 && c2.bells === c2.bells0 - 1 && Math.abs(c2.hitAfterS - D.sinkS) < 0.05, msg: `standing on it: no bell at 1.1 s (${c1.dune} dune hits, ${c1.bells} bells), then ${c2.dune} bell at ${c2.hitAfterS.toFixed(2)} s from full rise (sinkS ${D.sinkS}), bells ${c2.bells0} to ${c2.bells}` },
     { ok: c2.x >= D.x0 && c2.x <= D.x1 && c2.grounded && c2.y < 0.2, msg: `the pair was on the dune the whole time (x ${c2.x.toFixed(1)} of ${D.x0} to ${D.x1}, y ${c2.y.toFixed(2)}, grounded ${c2.grounded})` },
-    { ok: d.dead && d.on === false && d.rise === 0 && d.after.dune === 0 && d.after.hits === 0 && d.backX >= D.x0 && d.backX <= D.x1 && r2.hitsBeforeKill <= 2 && r2.restarts === 0, msg: `with Old Sack down (dead ${d.dead}) the dune is gone (on ${d.on}, rise ${d.rise}) after stepping off at x ${r2.offX.toFixed(1)} with ${r2.hitsBeforeKill} bells lost (the dune cost another while he walked its width), no restart; back at x ${d.backX.toFixed(1)} on its spot three seconds cost nothing (${d.after.hits} hits, ${d.after.dune} dune bells)` },
+    { ok: d.dead && d.on === false && d.rise === 0 && d.hits === 0 && d.card === 'freed' && d.backX >= D.x0 && d.backX <= D.x1 && r2.restarts === 0, msg: `with Old Sack down (dead ${d.dead}) the dune is gone at once (on ${d.on}, rise ${d.rise}) with the pair still on it (x ${d.backX.toFixed(1)}, ${d.hits} hits since), his Freed! card is up (${d.card}), ${r2.restarts} restarts` },
     noErrors(errors),
   ]);
 }
@@ -4378,7 +4377,7 @@ async function t99(browser) {
       const lv = { 1: { cleared: true, bestCogs: 1, ribbons: [], bestTimeS: 5, hits: 0 } };
       if (cleared) lv[2] = { cleared: true, bestCogs: 1, ribbons: [], bestTimeS: 5, hits: 0 };
       localStorage.setItem(k, JSON.stringify({ version: 1, levels: lv, options: { extraHit } }));
-      BB.start(1, { testMode: true, save: true, startX: 531.6, startY: 0 });
+      BB.start(1, { testMode: true, save: true, startX: 520.2, startY: 0 });
       const out = { total: BB.state().ribbonTotal, bells: BB.state().player.bells, extraHit: BB.options().extraHit, saved: Object.keys(BB.save.get().levels).join() };
       for (let i = 0; i < 90; i++) { BB.setInput({ right: false, jump: i >= 2 && i < 40, left: false, down: false, up: false, special: false, throwBtn: false, swap: false, pause: false, purr: false, axisX: 0 }); BB.advance(1); }
       const st = BB.state();
@@ -4386,7 +4385,7 @@ async function t99(browser) {
       return out;
     }, [SAVE_KEY, cleared, extraHit]);
     const want = cleared ? 1 : 0;
-    items.push({ ok: r.extraHit === extraHit && r.ribbons === want && r.events === want && r.hits === 0, msg: `Extra hit ${extraHit ? 'on' : 'off'} (${r.bells} bells), ${cleared ? 'Level 2 cleared in the save' : 'clean Level 1 save'}: ${r.total} ribbons in the level, jumping through r3 at x 532 (player at x ${r.x.toFixed(1)}, ${r.hits} hits) takes ${r.ribbons}, expected ${want}` });
+    items.push({ ok: r.extraHit === extraHit && r.ribbons === want && r.events === want && r.hits === 0, msg: `Extra hit ${extraHit ? 'on' : 'off'} (${r.bells} bells), ${cleared ? 'Level 2 cleared in the save' : 'clean Level 1 save'}: ${r.total} ribbons in the level, jumping through r3 at x 520.6, inside the Old Sack's arena (player at x ${r.x.toFixed(1)}, ${r.hits} hits) takes ${r.ribbons}, expected ${want}` });
     items.push(noErrors(errors));
   }
   return checkAll(items);
@@ -5339,7 +5338,9 @@ async function t122(browser) {
     { ok: pct(hv) >= MX.heavyFrac[0] * 100 && pct(hv) <= MX.heavyFrac[1] * 100, msg: `heavies ${hv} (${pct(hv).toFixed(1)} percent, want ${MX.heavyFrac[0] * 100} to ${MX.heavyFrac[1] * 100})` },
     { ok: m.restarts === 0 && m.clear !== null, msg: `the route clears with ${m.restarts} restarts` },
     { ok: ['room1', 'room2'].every((id) => m.rooms.some((r) => r.id === id && r.action === 'lock') && m.rooms.some((r) => r.id === id && r.action === 'release')), msg: `both rooms lock and release in the route (${m.rooms.filter((r) => r.action !== 'wave').map((r) => r.id + ' ' + r.action + ' ' + r.t.toFixed(0)).join(', ')})` },
-    { ok: m.cogs === 52, msg: `${m.cogs} cogs of 76 (rooms drop none)` },
+    // 52 before the Old Sack fight moved to Mill range. The route plants 2.4 KL short of him, short of where a burped bunny dies (his x0 - 1), so the
+    // four pooled burp cogs lie out of its reach (the bunny drops it at its spawn; getting it means walking into the next burp): 52 - 4, nothing else changed.
+    { ok: m.cogs === 48, msg: `${m.cogs} cogs of 76 (rooms drop none; the arena's four burp cogs lie at the Old Sack's feet, out of reach of a pair planted at Mill range)` },
   ]);
 }
 
@@ -5392,6 +5393,239 @@ async function t124(browser) {
   }, { NONE: NONE_IN });
   return checkAll([
     { ok: r.big === 'dbunBig' && r.hits >= 1, msg: `a heavy on the pair is a hit (${r.hits})` },
+    noErrors(errors),
+  ]);
+}
+
+// 125-131. Old Sack finished (V3e): the arena frames him, the Pepper Mill is the answer, the refill sleeper, the far slump, the soft dune,
+// his Freed! card and the sneeze. Numbers: tuning combat.sack (arena, staggerS, dune, slump, sneeze) and combat.pepper.bossMult.
+const SKT = TUNING_JSON.combat.sack, PPT = TUNING_JSON.combat.pepper, BODY_HW = TUNING_JSON.body.widthKL / 2;
+
+// 125. The wake closes the frame. A pair walking in from the night-light at x 490 wakes him inside [wakeX, wakeX + bandKL]: the walls rise, the
+// camera's left edge is held at lockX, and the whole of him (x 524 to 528.5) is inside the view at 1280x600 and 844x390; the pair cannot walk
+// back past the left wall or on past the right one. A pair that starts beyond the band never wakes him.
+async function t125(browser) {
+  const A = SKT.arena, items = [];
+  for (const [w, h] of [[1280, 600], [844, 390]]) {
+    const { page, errors } = await newGame(browser, { start: false, viewport: { width: w, height: h } });
+    const r = await page.evaluate(({ NONE, A }) => {
+      const out = {}, set = (o) => BB.setInput(Object.assign({}, NONE, o || {}));
+      BB.start(1, { testMode: true, startX: 510 }); BB.options({ extraHit: true });
+      BB.poke('sack', { cloudT: 1e9, burpT: 1e9 });
+      out.before = { state: BB.ent('sack').state, wl: BB.ent('arenaL').hidden, lock: BB.state().camera.lockX };
+      let wokeAt = -1;
+      for (let i = 0; i < 12 * __HZ && wokeAt < 0; i++) { set({ right: true, axisX: 1 }); BB.advance(1); if (BB.ent('sack').state === 'fight') wokeAt = BB.state().player.x; }
+      out.wokeAt = wokeAt;
+      set(); BB.advance(Math.round(1.2 * __HZ));
+      const s = BB.state(), sk = BB.ent('sack');
+      out.after = { lock: s.camera.lockX, camX: s.camera.x, viewW: s.camera.viewW, sx0: sk.x0, sx1: sk.x1, wl: BB.ent('arenaL').hidden, wr: BB.ent('arenaR').hidden, px: s.player.x };
+      // The pair tries to leave: Left held for five seconds, then Right for twelve (he is a body, not a wall; the right wall stops it).
+      for (let i = 0; i < 5 * __HZ; i++) { set({ left: true, axisX: -1 }); BB.advance(1); }
+      out.left = { x: BB.state().player.x, camX: BB.state().camera.x };
+      for (let i = 0; i < 12 * __HZ; i++) { set({ right: true, axisX: 1 }); BB.advance(1); }
+      out.right = { x: BB.state().player.x, camX: BB.state().camera.x, hits: BB.state().hits, restarts: BB.state().restarts };
+      // A start past the band never wakes him.
+      BB.start(1, { testMode: true, startX: A.wakeX + A.bandKL + 1 }); set(); BB.advance(2 * __HZ);
+      out.late = { state: BB.ent('sack').state, wl: BB.ent('arenaL').hidden, lock: BB.state().camera.lockX };
+      return out;
+    }, { NONE, A });
+    const a = r.after;
+    items.push({ ok: r.before.state === 'slump' && r.before.wl === true && r.before.lock === null && r.wokeAt >= A.wakeX && r.wokeAt <= A.wakeX + 0.3, msg: `${w}x${h}: walking in from x 510 he sleeps (${r.before.state}, walls down, no lock) until x ${r.wokeAt.toFixed(2)} (wakeX ${A.wakeX})` });
+    items.push({ ok: a.lock === A.lockX && Math.abs(a.camX - A.lockX) < 0.02 && a.wl === false && a.wr === false, msg: `${w}x${h}: awake, the camera's left edge is held at ${a.lock} (camera x ${a.camX}) and both arena walls are up (left hidden ${a.wl}, right hidden ${a.wr})` });
+    items.push({ ok: a.sx0 >= a.camX + 0.5 && a.sx1 <= a.camX + a.viewW - 0.5, msg: `${w}x${h}: all of him (x ${a.sx0} to ${a.sx1}) is inside the view (x ${a.camX} to ${(a.camX + a.viewW).toFixed(2)}) with 0.5 KL to spare` });
+    const lMin = A.lockX + TUNING_JSON.level1.lockRoom.wallWKL + BODY_HW, rMax = A.rightX0 - BODY_HW;
+    items.push({ ok: r.left.x >= lMin - 0.05 && r.left.x <= lMin + 0.5 && Math.abs(r.left.camX - A.lockX) < 0.02, msg: `${w}x${h}: five seconds of Left stops at x ${r.left.x.toFixed(2)} (the wall's face ${lMin.toFixed(2)} for the pair's edge); the camera stays at ${r.left.camX}` });
+    items.push({ ok: r.right.x <= rMax + 0.05 && r.right.x >= rMax - 0.6 && Math.abs(r.right.camX - A.lockX) < 0.02 && r.right.restarts === 0, msg: `${w}x${h}: twelve seconds of Right stops at x ${r.right.x.toFixed(2)} (the right wall's face ${rMax.toFixed(2)}), the camera still at ${r.right.camX}, ${r.right.restarts} restarts` });
+    items.push({ ok: r.late.state === 'slump' && r.late.wl === true && r.late.lock === null, msg: `${w}x${h}: a start past the band (x ${(A.wakeX + A.bandKL + 1).toFixed(2)}) never wakes him (${r.late.state}, walls hidden ${r.late.wl}, lock ${r.late.lock})` });
+    items.push(noErrors(errors));
+  }
+  return checkAll(items);
+}
+
+// 126. The Pepper Mill against a boss (design v3 Arsenal rule 9: boss damage a second 18.5 to 24 for every gun, against 20 for the flick): its
+// point-blank 36 dps times bossMult is 20 (the cap), and 25 on Old Sack, who is weak to it (x1.25). Measured on him: damage events over two seconds of fire.
+async function t126(browser) {
+  const PEL = TUNING_JSON.combat.pepper, calc = PEL.pellets * PEL.damage * PEL.perS;
+  const { page, errors } = await newGame(browser, { start: false });
+  const r = await page.evaluate(({ NONE }) => {
+    BB.start(1, { testMode: true, startX: 522.9 }); BB.giveGun('pepper'); BB.options({ extraHit: true });
+    BB.poke('sack', { cloudT: 1e9, burpT: 1e9 });
+    BB.setInput(Object.assign({}, NONE, { throwBtn: true, axisX: 0.2 })); BB.advance(Math.round(0.2 * __HZ));
+    const n0 = BB.events.length; BB.advance(2 * __HZ);
+    const dm = BB.events.slice(n0).filter((e) => e.type === 'damage' && e.data.id === 'sack' && e.data.why === 'pepper');
+    return { n: dm.length, sum: dm.reduce((a, e) => a + e.data.raw, 0), one: dm[0] && dm[0].data.raw, state: BB.ent('sack').state };
+  }, { NONE });
+  const dps = r.sum / 2;
+  return checkAll([
+    { ok: Math.abs(calc * PPT.bossMult - 20) < 0.02, msg: `point blank ${PEL.pellets} x ${PEL.damage} x ${PEL.perS} = ${calc} a second, times bossMult ${PPT.bossMult} = ${(calc * PPT.bossMult).toFixed(2)} (the cap, 20)` },
+    { ok: Math.abs(calc * PPT.bossMult * SKT.weakMult - 25) < 0.03, msg: `weak to it (x ${SKT.weakMult}): ${(calc * PPT.bossMult * SKT.weakMult).toFixed(2)} a second (25)` },
+    { ok: Math.abs(r.one - PEL.damage * PPT.bossMult * SKT.weakMult) < 0.001 && Math.abs(dps - 25) <= 1.5, msg: `measured on Old Sack at point blank: ${r.n} pellets in 2 s, ${r.one} each, ${dps.toFixed(1)} a second (want 25 within 1.5)` },
+    noErrors(errors),
+  ]);
+}
+
+// 127. Old Sack staggers once per fight (the Ladle's pin, test 66): the first Pepper Mill hit stalls his clouds and burps for staggerS, a second
+// hit does not, a flick does not. His 'sack-stagger' event fires once and the stall holds staggerS.
+async function t127(browser) {
+  const { page, errors } = await newGame(browser, { start: false });
+  const r = await page.evaluate(({ NONE }) => {
+    const out = {}, ent = () => BB.ent('sack');
+    // The mill: fire for twelve seconds and count the staggers and how long he was stalled.
+    BB.start(1, { testMode: true, startX: 521.7 }); BB.giveGun('pepper'); BB.options({ extraHit: true });
+    BB.setInput(Object.assign({}, NONE, { throwBtn: true, axisX: 0.2 }));
+    const n0 = BB.events.length; let stalled = 0, firstAt = -1, afterFirst = 0;
+    for (let i = 0; i < 12 * __HZ; i++) {
+      BB.advance(1);
+      const wk = BB.world().ents.find((e) => e.id === 'sack');
+      if (wk.stalled) stalled++;
+      if (firstAt < 0 && BB.events.slice(n0).some((e) => e.type === 'sack-stagger')) firstAt = i;
+    }
+    out.mill = { staggers: BB.events.slice(n0).filter((e) => e.type === 'sack-stagger').length, stalled, firstAt, hp: ent().hp, restarts: BB.state().restarts, staggered: ent().staggered };
+    // The flick alone never staggers him.
+    BB.start(1, { testMode: true, startX: 519 }); BB.options({ extraHit: true });
+    BB.setInput(Object.assign({}, NONE, { throwBtn: true, axisX: 0.2 }));
+    const n1 = BB.events.length; BB.advance(6 * __HZ);
+    out.flick = { staggers: BB.events.slice(n1).filter((e) => e.type === 'sack-stagger').length, hp: ent().hp, gun: BB.state().gun };
+    return out;
+  }, { NONE });
+  return checkAll([
+    { ok: r.mill.staggers === 1 && r.mill.firstAt >= 0, msg: `twelve seconds of Mill: ${r.mill.staggers} sack-stagger event (the first at step ${r.mill.firstAt}), though he is down to ${Math.round(r.mill.hp)} hp` },
+    { ok: Math.abs(r.mill.stalled - SKT.staggerS * HZ) <= 6, msg: `the stagger holds him still for ${(r.mill.stalled / HZ).toFixed(2)} s (want ${SKT.staggerS})` },
+    { ok: r.flick.staggers === 0 && r.flick.hp < SKT.hp && r.flick.gun === null, msg: `the flick alone never staggers him (${r.flick.staggers} events, down to ${Math.round(r.flick.hp)} hp)` },
+    noErrors(errors),
+  ]);
+}
+
+// 128. The refill sleeper at the Old Sack's night-light (idx 6, x 490): a pair that has ever held the Pepper Mill gets it full once, when the
+// light is lit; a pair that never had it gets nothing (the other lights already restore the gun a pair holds).
+async function t128(browser) {
+  const { page, errors } = await newGame(browser, { start: false });
+  const r = await page.evaluate(({ NONE }) => {
+    const out = {}, evs = (n0) => BB.events.slice(n0).filter((e) => e.type === 'sleeper-refill');
+    const walk = (n) => { for (let i = 0; i < n * __HZ && BB.state().player.x < 491.5; i++) { BB.setInput(Object.assign({}, NONE, { right: true, axisX: 1 })); BB.advance(1); } BB.setInput(NONE); BB.advance(2); };
+    // A. Held the Mill, ran it down to a fraction, then lit the light.
+    BB.start(1, { testMode: true, startX: 484 }); BB.giveGun('pepper'); BB.options({ extraHit: true });
+    BB.setInput(Object.assign({}, NONE, { throwBtn: true })); BB.advance(8 * __HZ); BB.setInput(NONE); BB.advance(2);
+    out.a0 = BB.state().gun && BB.state().gun.frac;
+    const nA = BB.events.length; walk(8);
+    out.a = { refills: evs(nA).length, frac: BB.state().gun && BB.state().gun.frac, cp: BB.state().checkpoint.idx, lit: BB.ent('nlsack') ? 1 : 0 };
+    // B. Never held it.
+    BB.start(1, { testMode: true, startX: 484 }); BB.options({ extraHit: true });
+    const nB = BB.events.length; walk(8);
+    out.b = { refills: evs(nB).length, gun: BB.state().gun, cp: BB.state().checkpoint.idx };
+    // C. Held it earlier (the run had it), lost it at a restart before the light, then lit the light: the run did have the Mill, so it comes full.
+    BB.start(1, { testMode: true, startX: 484 }); BB.giveGun('pepper'); BB.options({ extraHit: true });
+    BB.setInput(Object.assign({}, NONE, { throwBtn: true })); BB.advance(30 * __HZ); BB.setInput(NONE); BB.advance(2);
+    out.c0 = BB.state().gun;
+    const nC = BB.events.length; walk(8);
+    out.c = { refills: evs(nC).length, frac: BB.state().gun && BB.state().gun.frac };
+    return out;
+  }, { NONE });
+  return checkAll([
+    { ok: r.a0 < 0.9 && r.a.refills === 1 && r.a.frac === 1 && r.a.cp === 6, msg: `held the Mill and spent some (${Math.round(r.a0 * 100)} percent left): the light at x 490 (idx ${r.a.cp}) gives ${r.a.refills} refill and the Mill is at ${r.a.frac * 100} percent` },
+    { ok: r.b.refills === 0 && r.b.gun === null && r.b.cp === 6, msg: `never held it: the same light refills nothing (${r.b.refills} refills, gun ${JSON.stringify(r.b.gun)})` },
+    { ok: r.c0 === null && r.c.refills === 1 && r.c.frac === 1, msg: `held it and ran it dry (gun ${JSON.stringify(r.c0)}): the light gives it back full (${r.c.refills} refill, ${r.c.frac * 100} percent)` },
+    noErrors(errors),
+  ]);
+}
+
+// 129. The slump in the far layer (design v3 L1: "Old Sack slumps in the background at 1:40"): a draw-only silhouette that is on by the time the
+// recorded route has run 100 s, is off before the route starts, and fades out before the arena. BB.state().expose.sackSlump carries its alpha.
+async function t129(browser) {
+  const S = SKT.slump;
+  const { page, errors } = await newGame(browser, { start: false });
+  const route = JSON.parse(fs.readFileSync(ROUTE_PATH, 'utf8'));
+  const r = await page.evaluate(({ log, S, NONE }) => {
+    const out = { at: [] }, alphaOf = () => { const x = BB.state().expose && BB.state().expose.sackSlump; return x ? x.alpha : null; };
+    BB.start(1, { testMode: true });
+    BB.replayInputs(log);
+    let first = -1, firstX = -1;
+    for (let i = 0; i < log.frames; i++) {
+      BB.advance(1);
+      const a = alphaOf();
+      if (first < 0 && a > 0) { first = BB.state().t; firstX = BB.state().player.x; }
+      if (i % (10 * __HZ) === 0) out.at.push({ t: BB.state().t, x: BB.state().player.x, a });
+      if (BB.state().screen === 'clear') break;
+    }
+    out.first = first; out.firstX = firstX;
+    // The slump entity is a body of nothing: no hp, never hit, no ahead entry.
+    const w = BB.world().ents.find((e) => e.id === 'sackFar');
+    out.far = { hp: w && w.hp, dead: w && w.dead };
+    return out;
+  }, { log: route, S, NONE });
+  const early = r.at.filter((q) => q.t < 60).every((q) => !q.a), mid = r.at.find((q) => q.t >= 100 && q.t < 110);
+  return checkAll([
+    { ok: r.first > 0 && r.first <= 100, msg: `the silhouette first shows at route time ${r.first.toFixed(1)} s (x ${r.firstX.toFixed(1)}; fromX ${S.fromX}), no later than 100 s` },
+    { ok: early && mid && mid.a > 0, msg: `none in the first minute; by ${mid ? mid.t.toFixed(0) : '?'} s it is at alpha ${mid ? mid.a : '?'} (full ${S.alpha})` },
+    { ok: r.far.hp === undefined && !r.far.dead, msg: 'it has no hit points: nothing can hit it or stop on it (draw only)' },
+    noErrors(errors),
+  ]);
+}
+
+// 130. The dune is soft (the sugar hook): on the risen dune the pair runs at 0.6x and its feet are drawn 40 pt lower (render only); off it neither.
+async function t130(browser) {
+  const D = SKT.dune, RF = TUNING_JSON.level1.raft;
+  const { page, errors } = await newGame(browser, { start: false });
+  const r = await page.evaluate(({ NONE, D }) => {
+    const out = {}, set = (o) => BB.setInput(Object.assign({}, NONE, o || {}));
+    BB.start(1, { testMode: true, startX: 517.9 }); BB.options({ extraHit: true });
+    BB.poke('sack', { cloudT: 1e9, burpT: 1e9 }); set(); BB.advance(1);
+    // Off the dune (it has not risen): the pair runs at full speed.
+    // Up to speed first (the run eases in), then a half second measured.
+    const run = (n) => { for (let i = 0; i < Math.round(0.6 * __HZ); i++) { set({ right: true, axisX: 1 }); BB.advance(1); } const x0 = BB.state().player.x; for (let i = 0; i < n; i++) { set({ right: true, axisX: 1 }); BB.advance(1); } return (BB.state().player.x - x0) / (n / __HZ); };
+    out.vOff = run(Math.round(0.5 * __HZ));
+    BB.start(1, { testMode: true, startX: 519.2 }); BB.options({ extraHit: true });
+    BB.poke('sack', { cloudT: 1e9, burpT: 1e9, hp: BB.ent('sack').maxHp * 0.5 }); set(); BB.advance(1);
+    for (let i = 0; i < 4 * __HZ && BB.ent('dune').rise < 1; i++) BB.advance(1);
+    out.risen = BB.ent('dune').rise;
+    out.vOn = run(Math.round(0.5 * __HZ)); out.x = BB.state().player.x; out.sink = BB.state().player.sinkPt !== undefined ? BB.state().player.sinkPt : (BB.state().sink !== undefined ? BB.state().sink : null);
+    return out;
+  }, { NONE, D });
+  const full = TUNING_JSON.run.speedPtS * (TUNING_JSON.body.heightKL / TUNING_JSON.v3.size.pairHeightPt);
+  return checkAll([
+    { ok: Math.abs(r.vOff - full) < 0.05, msg: `off the dune the pair runs ${r.vOff.toFixed(2)} KL/s (full ${full.toFixed(2)})` },
+    { ok: r.risen >= 1 && Math.abs(r.vOn - full * RF.speedMult) < 0.1, msg: `on the risen dune (x ${r.x.toFixed(1)}) it runs ${r.vOn.toFixed(2)} KL/s, ${RF.speedMult}x of ${full.toFixed(2)} = ${(full * RF.speedMult).toFixed(2)}` },
+    { ok: r.sink === null || Math.abs(r.sink - RF.sinkPt) < 0.5, msg: `the feet sink ${r.sink === null ? '(not exposed; the raft test 106 reads the same hook)' : r.sink + ' pt'} (want ${RF.sinkPt}, drawn only)` },
+    noErrors(errors),
+  ]);
+}
+
+// 131. Old Sack freed: his death opens the Freed! card (his name, the picture), the clock stops, the card ends by itself, the 1.0 s sneeze
+// card follows (sneeze-cloud sound, the pair carried off to the right in the picture only), and the run ends into the clear card, not before.
+async function t131(browser) {
+  const { page, errors } = await newGame(browser, { start: false });
+  const r = await page.evaluate(({ NONE }) => {
+    const out = { seq: [] }, ent = () => BB.ent('sack');
+    BB.start(1, { testMode: true, startX: 519 }); BB.options({ extraHit: true });
+    BB.poke('sack', { hp: 3, cloudT: 1e9, burpT: 1e9 });
+    BB.setInput(Object.assign({}, NONE, { throwBtn: true, axisX: 0.2 }));
+    const n0 = BB.events.length; let t0 = -1, x0 = null;
+    for (let i = 0; i < 6 * __HZ && !ent().dead; i++) BB.advance(1);
+    BB.setInput(NONE);
+    out.dead = ent().dead; out.flags = BB.state().screen;
+    const st = BB.state(); out.card1 = st.card && { kind: st.card.kind, who: st.card.who, pic: st.card.pic };
+    t0 = st.t; x0 = st.player.x;
+    let f = 0; const seen = [];
+    for (; f < 20 * __HZ && BB.state().screen !== 'clear'; f++) {
+      BB.advance(1);
+      const c = BB.state().card; const k = c ? c.kind : null;
+      if (!seen.length || seen[seen.length - 1].k !== k) seen.push({ k, f });
+    }
+    out.seen = seen; out.steps = f; out.tAfter = BB.state().t; out.t0 = t0; out.xAfter = BB.state().player.x; out.x0 = x0; out.screen = BB.state().screen; out.cleared = BB.state().cleared;
+    const evs = BB.events.slice(n0);
+    out.order = evs.filter((e) => e.type === 'card' || e.type === 'card-end' || e.type === 'clear' || e.type === 'sack-freed').map((e) => e.type + (e.data && e.data.kind ? ':' + e.data.kind : ''));
+    out.sfx = evs.filter((e) => e.type === 'sfx' && e.data.id === 'sneeze-cloud').length;
+    out.restarts = BB.state().restarts; out.hits = BB.state().hits;
+    return out;
+  }, { NONE });
+  const FR = TUNING_JSON.combat.crackle.cards.freedS, SN = SKT.sneeze.s;
+  const freedF = r.seen.find((q) => q.k === 'sneeze'), sneezeEnd = r.seen.find((q) => q.k === null);
+  return checkAll([
+    { ok: r.dead && r.card1 && r.card1.kind === 'freed' && r.card1.who === 'char.sack' && r.card1.pic === 'sack', msg: `his death opens the Freed! card at once (${JSON.stringify(r.card1)})` },
+    { ok: r.order.join() === 'sack-freed,card:freed,card-end:freed,card:sneeze,card-end:sneeze,clear', msg: `the order is ${r.order.join(' > ')}` },
+    { ok: freedF && Math.abs(freedF.f - FR * HZ) <= 3, msg: `the Freed! card runs ${freedF ? (freedF.f / HZ).toFixed(2) : '?'} s then ends by itself (freedS ${FR})` },
+    { ok: freedF && sneezeEnd && Math.abs((sneezeEnd.f - freedF.f) - SN * HZ) <= 3, msg: `the sneeze card runs ${freedF && sneezeEnd ? ((sneezeEnd.f - freedF.f) / HZ).toFixed(2) : '?'} s (sneeze.s ${SN}) and the level clears when it ends (screen ${r.screen})` },
+    { ok: r.sfx === 1 && r.tAfter === r.t0 && r.xAfter === r.x0 && r.hits === 0 && r.restarts === 0, msg: `the clock and the pair stay put through both cards (t ${r.t0} to ${r.tAfter}, x ${r.x0.toFixed(2)} to ${r.xAfter.toFixed(2)}), one sneeze-cloud sound (${r.sfx})` },
     noErrors(errors),
   ]);
 }
@@ -5507,12 +5741,19 @@ const TESTS = [
   { n: 119, name: "A night-light restart resets a lock-room (walls, camera, members) and it locks again from wave 1", run: t119 },
   { n: 120, name: "Lock-room spawns: a bunny from each side at least 7 KL from the pair and inside the room, the moth from the right", run: t120 },
   { n: 121, name: "The heavy (dbunBig): 300 hp, drawn 1.7x, 2x from the Pepper Mill (about 4 s point blank), about 11 s of flick", run: t121 },
-  { n: 122, name: "Level 1 route enemy mix: 46 to 56 kills, fodder 55 to 65 percent, specialists 25 to 35, heavies 5 to 12; both rooms lock and release; cogs stay 52 of 76", run: t122 },
+  { n: 122, name: "Level 1 route enemy mix: 46 to 56 kills, fodder 55 to 65 percent, specialists 25 to 35, heavies 5 to 12; both rooms lock and release; cogs stay 48 of 76 (the 52 of before, less the four burp cogs at the Old Sack's feet)", run: t122 },
   { n: 123, name: "Level 1 route pacing: no kill gap over 12 s outside the opening, the teapot and the arena lull; rooms take 12 to 30 s; the route is inside 3:24 to 4:36 and the 4:30 budget", run: t123 },
   { n: 124, name: "A heavy touching the pair is a hit", run: t124 },
+  { n: 125, name: "Old Sack's arena: the wake closes the frame (walls up, camera held at x 517, all of him in view at 1280x600 and 844x390), the pair cannot leave, a start past the band never wakes him", run: t125 },
+  { n: 126, name: "Pepper Mill against a boss: 36 dps point blank x bossMult is 20, 25 on Old Sack (weak 1.25x), measured on him", run: t126 },
+  { n: 127, name: "Old Sack staggers once per fight: the first Pepper Mill hit stalls him for staggerS, no second stagger, the flick never does", run: t127 },
+  { n: 128, name: "The refill sleeper at the Old Sack's night-light: the Mill comes back full if the run ever had it, nothing if it never did", run: t128 },
+  { n: 129, name: "Old Sack's slump in the far layer: draw only, on by 100 s of route time, off in the first minute", run: t129 },
+  { n: 130, name: "The flour dune is soft: 0.6x run speed on the risen dune and not off it, the feet sink 40 pt (drawn only)", run: t130 },
+  { n: 131, name: "Old Sack freed: his death opens the Freed! card, then the 1.0 s sneeze, then the clear card; the clock stops through both", run: t131 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
-for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83, 122, 123].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;
+for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83, 122, 123, 129].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;
 
 function printTable(results) {
   const rows = results.map((r) => [String(r.n), r.name, r.pass ? 'PASS' : 'FAIL', oneLine(r.detail, 200)]);

@@ -425,6 +425,11 @@
     "context": "Grumpy toaster boss."
   },
   {
+    "key": "char.sack",
+    "en": "Old Sack",
+    "context": "Level 1 mid-boss: a flour sack caught in a cobweb, freed when beaten. A name for a card line; keep it gentle and old-fashioned, never rude."
+  },
+  {
     "key": "char.snipsnap",
     "en": "Snip & Snap",
     "context": "Twin scissor blades who always argue."

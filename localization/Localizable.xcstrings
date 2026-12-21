@@ -3889,6 +3889,54 @@
         }
       }
     },
+    "char.sack": {
+      "comment": "Level 1 mid-boss: a flour sack caught in a cobweb, freed when beaten. A name for a card line; keep it gentle and old-fashioned, never rude.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Old Sack"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ふくろじい"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "자루 영감"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Opa Mehlsack"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Le Vieux Sac"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Viejo Saco"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Velho Saco de Farinha"
+          }
+        }
+      }
+    },
     "char.snipsnap": {
       "comment": "Twin scissor blades who always argue.",
       "extractionState": "manual",

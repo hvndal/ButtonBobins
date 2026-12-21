@@ -19,6 +19,7 @@ const PLAYTEST_DIR = path.resolve(__dirname, '..');
 const TESTS_DIR = __dirname;
 const INDEX_URL = pathToFileURL(path.join(PLAYTEST_DIR, 'index.html')).href;
 const ROUTE_PATH = path.join(TESTS_DIR, 'route1.json');
+const TUNING = JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', '..', 'tuning', 'tuning.json'), 'utf8'));
 const SCRATCH = '/tmp/claude-0/s/310881475680/scratchpad';
 const CAP_SECONDS = 330;          // game-time cap (task: 600 s)
 const CAP_FRAMES = CAP_SECONDS * 120;   // one frame is one 120 Hz step
@@ -48,6 +49,8 @@ const DEFAULT_CFG = {
   roomCentre: 0.4,  // lock-room: with nothing to shoot the pair walks to this fraction of the room (room to back away in)
   mothNearKL: 4.5,  // lock-room: a moth this near is shot before the pair walks on to a ground enemy
   mothKL: 9,        // lock-room: a swooping moth is shot at inside this range
+  sackMillKL: 2.4,  // Old Sack: with the Pepper Mill the pair walks in until his near edge is this near (the mill's close zone is 1.19 KL, its pellets die at 3.24)
+  duneX0: TUNING.combat.sack.dune.x0, duneX1: TUNING.combat.sack.dune.x1,   // the flour dune: the bot hops while it stands inside it after the turn
 };
 
 async function launchBrowser() {
@@ -132,8 +135,14 @@ function routeChunk({ frames, cfg }) {
         // Enemies ahead: stand planted facing them and shoot until they are down (a stick at 0.2 plants and faces right).
         for (const o of w.ents) {
           if (o.dead || o.hidden || o.x0 < -1e5) continue;
-          if (o.k !== 'dbun' && o.k !== 'moth' && !(o.k === 'sack' && p.x >= 514)) continue;
-          if (o.k === 'sack' ? true : (o.x0 > p.x - 0.4 && o.x0 < p.x + (o.k === 'moth' ? cfg.plantMothKL : cfg.plantKL))) { input.right = false; input.axisX = 0.2; break; }
+          if (o.k !== 'dbun' && o.k !== 'moth' && !(o.k === 'sack' && o.state === 'fight')) continue;
+          // Old Sack (awake, the arena shut behind the pair): with the Pepper Mill walk in until its pellets bite (sackMillKL from his near edge,
+          // the mill is 36 dps inside 1.19 KL and falls to 14 by 3.24), then plant; with the flick plant at once (it reaches across the arena).
+          if (o.k === 'sack') {
+            if (st.gun && o.x0 - p.x > cfg.sackMillKL) break;
+            input.right = false; input.axisX = 0.2; break;
+          }
+          if (o.x0 > p.x - 0.4 && o.x0 < p.x + (o.k === 'moth' ? cfg.plantMothKL : cfg.plantKL)) { input.right = false; input.axisX = 0.2; break; }
         }
       }
       // The rolling lid: a standing pair is hit, a ducked one (Down held, standing still) passes. When the lid is within reach
@@ -145,7 +154,7 @@ function routeChunk({ frames, cfg }) {
       }
       // Once Old Sack has turned (half health) a flour dune rises under the arena and sinks whoever stands still on it: keep hopping.
       const sk = w.ents.find((o) => o.k === 'sack');
-      hopSack = !!sk && !sk.dead && sk.state === 'fight' && sk.hp <= sk.maxHp * 0.5 && p.x >= 506 && p.x <= 518;
+      hopSack = !!sk && !sk.dead && sk.state === 'fight' && sk.hp <= sk.maxHp * 0.5 && p.x >= cfg.duneX0 && p.x <= cfg.duneX1;
       // Pounce the webbed shaker (a coral pounce wakes it): hold Down while falling over it.
       const sh = w.ents.find((o) => o.id === 'shaker');
       if (sh && !p.grounded && p.vy < 0 && p.x > sh.x0 - 0.3 && p.x < sh.x1 + 0.3 && p.y > sh.y1 + 0.2 && !BB.state().gun) input.axisY = 1;
@@ -223,6 +232,7 @@ function routeChunk({ frames, cfg }) {
       for (const o of st.ahead) {
         if (!SHORT.includes(o.kind)) continue;
         if (roomOn && o.kind === 'wall') continue;   // a lock-room's walls are not jumped
+        if (o.kind === 'wall' && BB.ent('sack') && BB.ent('sack').state === 'fight') continue;   // nor the arena's
         if (lidE && o.kind === 'hazard' && Math.abs(o.x - lidE.x0) < 0.01) continue;   // the lid is ducked, not jumped
         if (o.kind === 'ledge' && Math.abs(o.width - BB.tuning.cup.widthKL) < 1e-6) continue;   // a swinging cup: the cup logic above hops them
         const bedE2 = BB.ent('teaBed');

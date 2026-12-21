@@ -576,6 +576,10 @@
     // (a front already farther back stays where it is), and the Purr Dash pushes banked so far are spent.
     if (!O.pauseHush) S.hush.x = Math.min(S.hush.x, e.x - NL_PUSH);   // Pause Hush freezes the front where it is
     S.hush.slack = 0;
+    // A refill sleeper at the light a level file names (S.L.refillAt: night-light idx to gun id): a pair that has ever held the Pepper Mill
+    // gets it full once per run, before the snapshot, so a retry from this light keeps it. Every other light already restores the gun on respawn.
+    var rg = S.L.refillAt && S.L.refillAt[e.idx];
+    if (rg === 'pepper' && S.millEver && !S.refilled[e.idx]) { S.refilled[e.idx] = true; giveGun(rg); ev('sleeper-refill', { idx: e.idx, gun: rg }); }
     S.cp = snapshot(e.idx, e.x, e.y0 || 0);   // a Climb night-light sits at its landing's height (y0)
     ev('checkpoint', { x: round3(e.x) });
     playSfx('night-light-checkpoint');
@@ -638,7 +642,7 @@
       cogTotal: 0, ribbonTotal: 0, cp: null, cpIdx: -1, spare: 0, restarts: 0, hits: 0,
       hush: { x: -HUSH.startBehindKL, chase: false, slack: 0 },
       chaseX: chases ? L.lengthKL - HUSH.chaseLastKL : Infinity, lengthKL: L.lengthKL, prevMask: 0, prevDown: false,
-      slick: 1, slow: 1, sink: 0, lastHit: { x: 0, y: 0 }, card: null, cardQueue: [], exitShown: false, scaleDone: false, pocket: 'flick', lockBlend: 0,
+      slick: 1, slow: 1, sink: 0, lastHit: { x: 0, y: 0 }, card: null, cardQueue: [], exitShown: false, scaleDone: false, millEver: false, refilled: {}, expose: {}, pocket: 'flick', lockBlend: 0,
       beatIdx: 0, apexFloat: (opts && opts.apexFloat !== undefined) ? !!opts.apexFloat : TU.jump.apexFloat.enabled,
       cleared: false, hissed: false, beatS: beatSeconds(levelId), music: runMusic(levelId, L),
       purr: { banked: 0, chain: 0, dmg: 0, dashLeft: 0, serial: 0 }, shots: [], clouds: [], gun: null, fireAt: 0, lastThrowP: -999, bells: 0, hbSerial: 0, kickUntil: 0, fx: [],
@@ -800,6 +804,7 @@
     flagVal: function (n) { return S.flags[n]; },
     setFlag: function (n, v) { S.flags[n] = v === undefined ? true : v; },
     sfx: playSfx,
+    sneezeU: sneezeU,       // 0 outside the sneeze card, then 0 to 1 over it (eased): a boss draws its blast from it
     hazardInk: hazardInk,   // ink width for hazard shapes drawn in level files (Hazard Outlines option)
     tuning: TU,
     hit: function (scripted, why, opt) { hit(scripted, why, opt); },
@@ -814,7 +819,11 @@
     // body, the camera and BB.state().player.y stay where they are). Reset every step.
     slow: function (f, sinkPt) { if (f < S.slow) S.slow = f; if (sinkPt > S.sink) S.sink = sinkPt; },
     // Cards (title with the Pocket pick, freed, cut, act end) freeze the sim and are drawn over it; see openCard.
-    card: function (kind) { openCard(kind); },
+    card: function (spec) { openCard(spec); },
+    // Queue a card to open when the current one ends (a boss's Freed! card, then its sneeze); opens at once if none is up.
+    queueCard: function (spec) { if (S.card) S.cardQueue.push(spec); else openCard(spec); },
+    // Render-side facts a test reads from BB.state().expose (a far-layer silhouette's fade, say). Never read by the sim.
+    expose: function (k, v) { S.expose[k] = v; },
     // Climb hooks (Level 2). launch: send the pair up to a height (KL) from where they are, as a bounce does. option: an assist
     // option by key (pauseHush). event: put an event in BB.events. pos: move the carried pair up by dy (a rising bubble).
     launch: function (hKL) { takeoff(Math.sqrt(2 * G_RISE * hKL), 'bounce'); },
@@ -896,6 +905,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     var mag = id === 'pepper' ? PP_MAG : (id === 'crossbow' ? XB_MAG : 0);
     if (!mag) return false;
     S.gun = { id: id, ammo: mag, max: mag };
+    if (id === 'pepper') S.millEver = true;   // a run field (not a flag, so a restart keeps it): the refill sleeper at the Old Sack's light reads it
     ev('gun', { id: id, ammo: mag });
     return true;
   }
@@ -977,7 +987,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
         if (e.hp > 0 && !e.dead && !e.hidden && e.x0 !== undefined && enemyHit(e, cl.x0, cl.x1, cl.y0, cl.y1)) {
           S.lastHit = { x: (cl.x0 + cl.x1) * 0.5, y: (cl.y0 + cl.y1) * 0.5 };
           damage(e, PPR.cloud.damage, 'ex', { noPips: true });
-          if (!e.dead) e.stallUntil = stall;
+          if (!e.dead) e.stallUntil = Math.max(e.stallUntil || 0, stall);   // never shortens a longer stall (the Old Sack's stagger)
         } else if (!e.hidden && e.x0 !== undefined && e.sneezes && e.x1 > cl.x0 && e.x0 < cl.x1 && e.y1 > cl.y0 && e.y0 < cl.y1) {
           var d = K[e.k];
           if (d && d.onSneeze) d.onSneeze(e, E);
@@ -1798,11 +1808,15 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     if (testMode || BB_SAVE.isCleared(d, 2)) out.push('crossbow');
     return out;
   }
-  function openCard(kind) {
+  // spec: a card kind, or {kind, who, pic} for a card about one boss: who is the catalog key of the name line, pic the level kind
+  // whose drawFreed(g, cx, cy, size, f, E) paints the picture (the freed boss, redrawn in colour). The queue holds specs.
+  function openCard(spec) {
     if (!S) return;
-    S.card = { kind: kind, f: 0, sel: 0, opts: kind === 'title' ? pocketOptions() : null };
+    var kind = typeof spec === 'string' ? spec : spec.kind;
+    S.card = { kind: kind, f: 0, sel: 0, opts: kind === 'title' ? pocketOptions() : null, who: typeof spec === 'string' ? null : (spec.who || null), pic: typeof spec === 'string' ? null : (spec.pic || null) };
     if (kind === 'scale') view.zoom = scaleZoom(0);
     ev('card', { kind: kind });
+    if (kind === 'sneeze') playSfx('sneeze-cloud');
   }
   function endCard() {
     var c = S.card;
@@ -1810,7 +1824,12 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     if (c.kind === 'scale') view.zoom = 1;
     ev('card-end', { kind: c.kind });
     if (S.cardQueue.length) openCard(S.cardQueue.shift());
+    else if (c.kind === 'sneeze') finishClear();   // the sneeze carries the pair out: the level is cleared when it ends
   }
+  // The Old Sack's sneeze (design v3 L1: "Freed, he sneezes you down to the sink"): a self-ending card, the sim frozen, the picture drawn by
+  // drawWorld with the pair carried off to the right (render only). SNEEZE_F steps; sneezeU gives 0 to 1 over them, eased.
+  var SNEEZE_F = Math.round(TU.combat.sack.sneeze.s * FPS);
+  function sneezeU() { var c = S && S.card; if (!c || c.kind !== 'sneeze') return 0; var u = Math.min(1, c.f / SNEEZE_F); return u * u * (3 - 2 * u); }
   function cardStep(pressed) {
     var c = S.card;
     c.f++;
@@ -1829,6 +1848,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       }
     } else if (c.kind === 'freed') {
       if (c.f >= CARD_FREED_F) endCard();
+    } else if (c.kind === 'sneeze') {
+      if (c.f >= SNEEZE_F) endCard();
     } else if (c.kind === 'cut') {
       if (c.f >= CARD_CUT_F || ok) endCard();
     } else if (ok) endCard();   // act: waits for a press
@@ -1912,15 +1933,22 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
         S.exitShown = true; S.cardQueue = S.L.exitCards.slice(1); openCard(S.L.exitCards[0]);
         return;
       }
-      S.cleared = true;
-      S.result = commitClear();
-      S.screen = 'clear';
-      ev('clear', {});
-      playTrack(S.music.clear, false);
-      noteSfx('level-clear-jingle');   // J1 plays as the music track above; this is its sound event
-      showScreen();
+      finishClear();
     }
     if (S.L.onStep) S.L.onStep(E);
+  }
+
+  // The level is done: the result is committed to the save and the clear card comes up. By walking out at the level's end, or when a
+  // boss's sneeze card ends (Level 1).
+  function finishClear() {
+    if (S.cleared) return;
+    S.cleared = true;
+    S.result = commitClear();
+    S.screen = 'clear';
+    ev('clear', {});
+    playTrack(S.music.clear, false);
+    noteSfx('level-clear-jingle');   // J1 plays as the music track above; this is its sound event
+    showScreen();
   }
 
   function advanceSteps(n) {
@@ -2024,7 +2052,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       ahead: aheadList(),
       input: inp,
       cleared: S.cleared,
-      card: S.card ? { kind: S.card.kind, frame: S.card.f, sel: S.card.sel, options: S.card.opts ? S.card.opts.slice() : null } : null,
+      card: S.card ? { kind: S.card.kind, frame: S.card.f, sel: S.card.sel, options: S.card.opts ? S.card.opts.slice() : null, who: S.card.who, pic: S.card.pic } : null,
+      expose: cloneObj(S.expose),
       layout: layoutCopy(),
       pocket: S.pocket,
       results: (S.screen === 'clear' && S.result) ? resultCopy(S.result) : null
@@ -2354,7 +2383,11 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     // Refusal: Bobbin wobbles (not under Reduce shake) and an ink "no" mark shows over him.
     var wobbled = P.refuseF > 0 && !O.reduceShake;
     if (wobbled) { g.save(); g.translate(Math.sin(P.refuseF * 1.7) * 0.08 * (P.refuseF / HB_REFUSE), 0); }
+    // The sneeze (Level 1): the sim is frozen, the picture carries the pair off to the right in an arc. Render only.
+    var snU = sneezeU();
+    if (snU > 0) { g.save(); g.translate(snU * TU.combat.sack.sneeze.carryKL, Math.sin(snU * Math.PI) * 1.4 + snU * 1.2); }
     drawPlayer();
+    if (snU > 0) g.restore();
     if (wobbled) g.restore();
     drawRefuseMark();
     drawCombat();
@@ -2815,7 +2848,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
 
   function drawCard() {
     var c = S && S.card;
-    if (!c || c.kind === 'scale') return;   // the scale moment is the world seen from farther away: no panel, no text
+    if (!c || c.kind === 'scale' || c.kind === 'sneeze') return;   // the scale moment is the world seen from farther away, the sneeze is the world with the pair blown off: no panel, no text
     LAY.order.push('card');
     var k = view.dpr, W = view.w / k, H = view.h / k;
     g.save();
@@ -2861,10 +2894,13 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       g.fillStyle = '#fff6e0'; g.font = mid + 'px Trebuchet MS, sans-serif';
       g.fillText(T('title.press_to_start'), cx, H * 0.86);
     } else if (c.kind === 'freed') {
+      // With a picture (a level kind's drawFreed: the boss redrawn in colour, smiling, the web torn off) the title rides high and the name low.
+      var pk = c.pic && K[c.pic], yT = pk && pk.drawFreed ? H * 0.17 : H * 0.4, yN = pk && pk.drawFreed ? H * 0.88 : H * 0.6;
+      if (pk && pk.drawFreed) pk.drawFreed(g, cx, H * 0.54, Math.min(W * 0.34, H * 0.52), c.f, E);
       g.fillStyle = '#fff6e0'; g.font = 'bold ' + big * 1.6 + 'px Trebuchet MS, sans-serif';
-      g.lineWidth = 7; g.strokeText(T('card.freed'), cx, H * 0.4); g.fillText(T('card.freed'), cx, H * 0.4);
+      g.lineWidth = 7; g.strokeStyle = '#1c1a2b'; g.strokeText(T('card.freed'), cx, yT); g.fillText(T('card.freed'), cx, yT);
       g.font = 'bold ' + mid * 1.4 + 'px Trebuchet MS, sans-serif';
-      g.fillText(T('char.crackle'), cx, H * 0.6);
+      g.fillText(T(c.who || 'char.crackle'), cx, yN);
     } else {
       g.fillStyle = '#fff6e0'; g.font = 'bold ' + big + 'px Trebuchet MS, sans-serif';
       g.lineWidth = 6; g.strokeText(T('unlock.title'), cx, H * 0.3); g.fillText(T('unlock.title'), cx, H * 0.3);
