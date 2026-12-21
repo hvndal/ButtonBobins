@@ -3787,7 +3787,7 @@ async function t84(browser) {
     const cups = ['cupA', 'cupH', 'cupC'].map((id) => { const c = e(id); return c ? { id, cx: c.cx, top: c.y1, w: c.w, oneWay: !!c.oneWay, ribbon: c.ribbon || null } : null; });
     const sauc = []; for (let i = 0; i < 6; i++) if (e('saucer' + i)) sauc.push(e('saucer' + i));
     const ribbons = BB.world().ents.filter((q) => q.k === 'ribbon').map((q) => ({ id: q.id, x: (q.x0 + q.x1) / 2 }));
-    return { x0, nls, cupX1: e('cupT').x1, spoutX0: e('spout1').x0, spoutX1: e('spout1').x1, spoutTop: e('spout1').y1, raftX1: e('raft').x1, lidSpan: { x0: e('lid').spanX0, span: e('lid').spanKL, w: e('lid').w }, teapot: { x0: e('teapot').x0, x1: e('teapot').x1 },
+    return { x0, nls, cupX0: e('cupT').x0, pourEnd: e('pour3').x1, cupX1: e('cupT').x1, spoutX0: e('spout1').x0, spoutX1: e('spout1').x1, spoutTop: e('spout1').y1, raftX1: e('raft').x1, lidSpan: { x0: e('lid').spanX0, span: e('lid').spanKL, w: e('lid').w }, teapot: { x0: e('teapot').x0, x1: e('teapot').x1 },
       cups, bedX0: e('teaBed').x0, bedX1: e('teaBed').x1, sauc: sauc.map((s) => ({ x0: s.x0, x1: s.x1, y1: s.y1 })), ribbons, lenKL: window.BB_LEVELS[1].lengthKL };
   });
   const order = ['cupT', 'spout1', 'spout2', 'teapot', 'lid', 'pour1', 'pour2', 'pour3', 'sack'];
@@ -3797,7 +3797,7 @@ async function t84(browser) {
   const nlX = r.nls.map((n) => +n.x.toFixed(1));
   return checkAll([
     { ok: inOrder, msg: `section order by x0: ${order.map((id) => id + ' ' + r.x0[id]).join(' < ')}` },
-    { ok: r.nls.length === 7 && r.nls[4].x0 >= r.spoutX0 && r.nls[4].x1 <= r.spoutX1 && r.nls[4].x0 > r.raftX1 && Math.abs(r.nls[4].y0 - r.spoutTop) < 1e-9, msg: `seven night-lights (${nlX.join(', ')}); the teapot's (the fifth, idx 4) stands on the spout (x ${r.spoutX0} to ${r.spoutX1}, top ${r.spoutTop}; its light at height ${r.nls[4].y0}), past the cup (ends ${r.cupX1}) and the raft (ends ${r.raftX1}), so a retry never starts in the tea` },
+    { ok: r.nls.length === 5 && r.nls.every((n) => n.y0 === 0) && r.nls.every((n) => n.x1 < r.cupX0 || n.x0 > r.pourEnd) && nlX.join() === TUNING_JSON.level1.nightLight.xs.join(), msg: `five night-lights (${nlX.join(', ')}; tuning level1.nightLight.xs), all on the floor, none from the teacup (x ${r.cupX0}) through the tea pit, the spout, the lid and the three pours (to ${r.pourEnd}): the finale's two old lights (x 330 and 341.5) are gone, so a retry never starts in the tea, on the raft or under a pour` },
     { ok: r.cups.every((c) => c && c.oneWay && c.cx > r.bedX0 && c.cx < r.bedX1) && new Set(r.cups.map((c) => c.top)).size === 3 && r.cups.find((c) => c.id === 'cupH').top === Math.max(...r.cups.map((c) => c.top)) && r.cups.find((c) => c.id === 'cupH').ribbon === 'r1', msg: `three one-way swinging cups hang from hooks over the tea pit (hooks between x ${r.bedX0} and ${r.bedX1}): ${r.cups.map((c) => c && (c.id + ' top ' + c.top + ' at x ' + c.cx)).join(', ')}; the highest (cupH) carries r1` },
     { ok: r.lidSpan.x0 >= r.teapot.x0 && r.lidSpan.x0 + r.lidSpan.span + r.lidSpan.w <= r.teapot.x1, msg: `the lid's span ${r.lidSpan.x0} to ${r.lidSpan.x0 + r.lidSpan.span + r.lidSpan.w} stays on the shoulder (${r.teapot.x0} to ${r.teapot.x1})` },
     { ok: r.sauc.length === SAUC.steps && top && !r.ribbons.some((q) => q.x > r.sauc[0].x0 && q.x < top.x1), msg: `${r.sauc.length} saucers (${r.sauc[0] && r.sauc[0].x0} to ${top && top.x1}) and no ribbon over them: ribbons at ${r.ribbons.map((q) => q.id + ' x ' + q.x).join(', ')}` },
@@ -4737,7 +4737,8 @@ async function t107(browser) {
 }
 
 // 108. A restart at a night-light puts the raft and the cup back as they were when it was lit (idle cup, whole raft, a fresh dissolve
-// the next time), and the Level 1 retry from the first night-light before the pit works.
+// the next time), and the Level 1 retry from the last checkpoint before the pit works. The pit has no light of its own any more (design v3 cadence:
+// the lights at x 330 and 341.5 went; the one before it is x 270), so the checkpoint here is the run's start point at x 329, standing in for it.
 async function t108(browser) {
   const { page, errors } = await newGame(browser, { opts: { startX: 329 } });
   const r = await page.evaluate(({ NONE }) => {
@@ -4768,7 +4769,7 @@ async function t108(browser) {
     let lit = false, onRim = false, tipped = false, jumpLeft = 0, standRim = 0, onRaft = false, raftT = 0;
     for (let i = 0; i < 30 * __HZ && !(onRaft && raftT >= 2 * __HZ); i++) {
       const p = BB.state().player;
-      if (BB.state().checkpoint && BB.state().checkpoint.x === 330) lit = true;
+      if (BB.state().checkpoint && BB.state().checkpoint.x === 329) lit = true;
       let right = true, jump = false;
       if (p.grounded && p.y > -0.01 && p.y < 0.05 && p.x >= bedX0 - 0.4 && p.x < 334) jumpLeft = 60;
       if (jumpLeft > 0) { jump = true; jumpLeft--; }
@@ -4793,10 +4794,10 @@ async function t108(browser) {
   }, { NONE });
   const b = r.before, a = r.after;
   return checkAll([
-    { ok: r.tipBefore.at >= 0 && r.tipBefore.state === 'tip' && Math.abs(r.tipBefore.y1 - (r.tipBefore.top0 - 0.7)) < 1e-9 && r.tipAfter.state === 'idle' && r.tipAfter.y1 === r.tipBefore.top0 && r.tipAfter.t === 0 && r.tipAfter.x === 330, msg: `restart while the cup is tipped (state ${r.tipBefore.state}, rim ${r.tipBefore.y1.toFixed(2)}): it is idle again with its rim at ${r.tipAfter.y1} and its timer at ${r.tipAfter.t}, the pair at x ${r.tipAfter.x}` },
-    { ok: b.lit && b.onRim && b.tipped, msg: `a second run: the night-light at 330 is lit (${b.lit}), the pair stood on the rim (${b.onRim}) and the cup tipped (${b.tipped})` },
+    { ok: r.tipBefore.at >= 0 && r.tipBefore.state === 'tip' && Math.abs(r.tipBefore.y1 - (r.tipBefore.top0 - 0.7)) < 1e-9 && r.tipAfter.state === 'idle' && r.tipAfter.y1 === r.tipBefore.top0 && r.tipAfter.t === 0 && r.tipAfter.x === 329, msg: `restart while the cup is tipped (state ${r.tipBefore.state}, rim ${r.tipBefore.y1.toFixed(2)}): it is idle again with its rim at ${r.tipAfter.y1} and its timer at ${r.tipAfter.t}, the pair at x ${r.tipAfter.x}` },
+    { ok: b.lit && b.onRim && b.tipped, msg: `a second run: the checkpoint at the start point x 329 holds (${b.lit}), the pair stood on the rim (${b.onRim}) and the cup tipped (${b.tipped})` },
     { ok: b.raftState === 'dissolve' && b.raftU > 0.1 && b.raftSolid === true, msg: `and it stood on the raft 2 s (state ${b.raftState}, progress ${b.raftU.toFixed(2)})` },
-    { ok: r.ok === true && a.restarts === 1 && a.x === 330 && a.y === 0 && a.grounded, msg: `the restart puts the pair at the night-light (x ${a.x}, y ${a.y}, grounded ${a.grounded})` },
+    { ok: r.ok === true && a.restarts === 1 && a.x === 329 && a.y === 0 && a.grounded, msg: `the restart puts the pair at the checkpoint (x ${a.x}, y ${a.y}, grounded ${a.grounded})` },
     { ok: a.cupState === 'idle' && a.cupY === 1.0 && a.cupT === 0, msg: `the cup is idle again with its rim up (state ${a.cupState}, rim ${a.cupY}, timer ${a.cupT})` },
     { ok: a.raftState === 'whole' && a.raftSolid === true && a.raftU === 0 && a.sink === 0, msg: `the raft is whole and solid, no progress (state ${a.raftState}, solid ${a.raftSolid}, progress ${a.raftU}), no sink on the pair` },
     { ok: r.freshBefore === 'dissolve' && r.fresh.raftState === 'whole' && r.fresh.raftSolid === true && r.fresh.raftU === 0 && r.fresh.x === 338.6, msg: `a run begun on the raft: dissolving after 20 steps (${r.freshBefore}); the restart puts the raft back whole and solid (${r.fresh.raftState}, progress ${r.fresh.raftU}) with the pair at x ${r.fresh.x}` },
@@ -4997,14 +4998,14 @@ async function t114(browser) {
   ]);
 }
 
-// 115. The scale moment (design v3 Rule 3: "once per level play pauses and the camera pulls back for 2 s"): touching Level 1's sixth
-// night-light (idx 5, x 430) opens exactly one 'scale' card; the sim clock does not move; it lasts holdS x 120 steps and ends by itself with
+// 115. The scale moment (design v3 Rule 3: "once per level play pauses and the camera pulls back for 2 s"): touching Level 1's fourth
+// night-light (idx 3, x 404) opens exactly one 'scale' card; the sim clock does not move; it lasts holdS x 120 steps and ends by itself with
 // no press; view.zoom eases 1 to the far value over easeS, holds, and eases back to 1; it does not play again after a restart.
 async function t115(browser) {
   const SM = TUNING_JSON.scaleMoment, F = Math.round(SM.holdS * HZ), EF = Math.round(SM.easeS * HZ);
-  const { page, errors } = await newGame(browser, { opts: { startX: 424 } });
+  const { page, errors } = await newGame(browser, { opts: { startX: 400 } });
   const r = await page.evaluate(({ NONE }) => {
-    BB.start(1, { testMode: true, startX: 424 });
+    BB.start(1, { testMode: true, startX: 400 });
     for (const q of BB.world().ents) if (q.k === 'moth') BB.poke(q.id, { hidden: true });
     const out = { zoomAtStart: BB.state().camera.zoom, cards: 0, zooms: [] };
     BB.setInput({ ...NONE, right: true });
@@ -5044,7 +5045,7 @@ async function t115(browser) {
   const monoIn = z.slice(F - EF - 1).every((v, i, a) => i === 0 || v >= a[i - 1] - 1e-9);
   const hold = z.slice(EF - 1, F - EF).every((v) => near(v, SM.zoom, 1e-3));
   return checkAll([
-    { ok: r.zoomAtStart === 1 && r.opened >= 0 && r.card0 === 'scale' && r.lit === 1, msg: `walking into the light at x 430 opens one card of kind '${r.card0}' (step ${r.opened}); zoom was ${r.zoomAtStart} before` },
+    { ok: r.zoomAtStart === 1 && r.opened >= 0 && r.card0 === 'scale' && r.lit === 1, msg: `walking into the light at x 404 opens one card of kind '${r.card0}' (step ${r.opened}); zoom was ${r.zoomAtStart} before` },
     { ok: Math.abs(r.steps - F) <= 1 && r.cardAfter === null, msg: `it lasts ${r.steps} steps (holdS ${SM.holdS} s x ${HZ} = ${F}, within 1) and ends itself with no press` },
     { ok: r.tSame && r.xSame, msg: `the sim clock does not move during the card (t ${r.t0} s the whole time) and the pair does not move, with Right held` },
     { ok: near(minZ, SM.zoom, 1e-3) && near(atEase, SM.zoom, 1e-3) && hold, msg: `zoom reaches the far value ${SM.zoom} after easeS (${EF} steps: ${atEase}) and holds there until the ease back; lowest ${minZ}` },
@@ -5060,9 +5061,9 @@ async function t115(browser) {
 // "whole dresser" silhouettes are drawn only while the zoom is under 0.9 and the world is drawn from farther away (the HUD does not scale).
 async function t116(browser) {
   const SM = TUNING_JSON.scaleMoment, F = Math.round(SM.holdS * HZ);
-  const { page, errors } = await newGame(browser, { opts: { startX: 424 } });
+  const { page, errors } = await newGame(browser, { opts: { startX: 400 } });
   const r = await page.evaluate(({ NONE }) => {
-    BB.start(1, { testMode: true, startX: 424 }); BB.options({ reduceShake: true });
+    BB.start(1, { testMode: true, startX: 400 }); BB.options({ reduceShake: true });
     for (const q of BB.world().ents) if (q.k === 'moth') BB.poke(q.id, { hidden: true });
     BB.setInput({ ...NONE, right: true });
     let opened = -1;
@@ -5074,11 +5075,11 @@ async function t116(browser) {
     return out;
   }, { NONE });
   const inCard = r.zooms.slice(0, r.zooms.length - 1);
-  const { page: p2, errors: e2 } = await newGame(browser, { opts: { startX: 424 } });
+  const { page: p2, errors: e2 } = await newGame(browser, { opts: { startX: 400 } });
   // Drawing: read the layout flag from a rendered frame before, during and after the moment.
   const d = await p2.evaluate(async ({ NONE }) => {
     const wait = () => new Promise((res) => setTimeout(res, 120));
-    BB.start(1, { testMode: true, startX: 424 });
+    BB.start(1, { testMode: true, startX: 400 });
     for (const q of BB.world().ents) if (q.k === 'moth') BB.poke(q.id, { hidden: true });
     BB.setInput({ ...NONE, right: true });
     await wait(); const before = BB.state().layout.dresserEdges;
@@ -5327,7 +5328,7 @@ function routeMix(browser) {
     const { page, errors } = await newGame(browser, { start: false });
     const out = await page.evaluate(({ log, len, zone, hz }) => {
       BB.start(1, { testMode: true }); BB.replayInputs(log);
-      const kills = [], rooms = [], sack = []; let seen = 0, clear = null, inZone = 0, arriveT = null;
+      const kills = [], rooms = [], sack = [], cps = []; let seen = 0, clear = null, inZone = 0, arriveT = null;
       for (let i = 0; i < len && !clear; i++) {
         BB.advance(1);
         const s = BB.state();
@@ -5337,11 +5338,12 @@ function routeMix(browser) {
           const e = BB.events[seen];
           if (e.type === 'kill') { kills.push({ t: e.t, kind: e.data.kind, id: e.data.id, x: s.player.x, zoneSteps: inZone }); }
           else if (e.type === 'room') rooms.push({ t: e.t, id: e.data.id, action: e.data.action, wave: e.data.wave });
+          else if (e.type === 'checkpoint') cps.push({ t: e.t, x: e.data.x });
           else if (e.type === 'sack') sack.push({ t: e.t, action: e.data.action });
           else if (e.type === 'clear') clear = e.t;
         }
       }
-      return { kills, rooms, sack, clear, arriveT, restarts: BB.state().restarts, cogs: BB.state().cogs, ribbons: BB.state().ribbons, steps: BB.state().frame };
+      return { kills, rooms, sack, cps, clear, arriveT, restarts: BB.state().restarts, cogs: BB.state().cogs, ribbons: BB.state().ribbons, steps: BB.state().frame };
     }, { log: route.log, len: route.len, zone: LRM.mix.hazardZoneKL, hz: HZ });
     return { ...out, errors };
   })();
@@ -5397,6 +5399,42 @@ async function t123(browser) {
     { ok: r1 >= MX.roomS[0] && r1 <= MX.roomS[1] && r2 >= MX.roomS[0] && r2 <= MX.roomS[1], msg: `room 1 takes ${r1.toFixed(1)} s, room 2 ${r2.toFixed(1)} s (design v3: a lock-room is ${MX.roomS[0]} to ${MX.roomS[1]} s, on the bot's clock)` },
     { ok: m.clear >= MX.timeWindowS[0] && m.clear <= MX.timeWindowS[1], msg: `clear at ${m.clear.toFixed(1)} s (${Math.floor(m.clear / 60)}:${String(Math.floor(m.clear % 60)).padStart(2, '0')}), inside the design window ${MX.timeWindowS[0]} to ${MX.timeWindowS[1]} s (3:24 to 4:36)` },
     { ok: m.clear <= MX.routeBudgetS, msg: `the recorded route is ${m.clear.toFixed(1)} s, inside its ${MX.routeBudgetS} s (4:30) budget` },
+  ]);
+}
+
+// 171. Night-light cadence (design v3 Stages: "Night-lights every 45 to 75 s of play"): on the recorded route (replayed step by step, so the bot's
+// clock) the lights are lit at the x of tuning level1.nightLight.xs, every gap between two lights and from the last light to the clear is inside
+// level1.nightLight.gapS (the span from the start to the first, tutorial light is exempt), no light stands inside a lock-room, the tea pit, the
+// lid and pours (hazard zone) or the arena, and a death between two lights replays from the earlier one.
+async function t171(browser) {
+  const m = await routeMix(browser);
+  if (m.error) return fail(m.error);
+  const NLT = TUNING_JSON.level1.nightLight, [lo, hi] = NLT.gapS;
+  const cps = m.cps, gaps = [];
+  for (let i = 1; i < cps.length; i++) gaps.push({ g: cps[i].t - cps[i - 1].t, from: cps[i - 1].x, to: cps[i].x });
+  if (cps.length) gaps.push({ g: m.clear - cps[cps.length - 1].t, from: cps[cps.length - 1].x, to: 'the clear' });
+  const badGap = gaps.filter((q) => q.g < lo || q.g > hi);
+  const HZn = TUNING_JSON.level1.lockRoom.mix.hazardZoneKL;
+  const bad = cps.filter((c) => ROOMS.some((R) => c.x >= R.x0 && c.x <= R.x1) || (c.x >= HZn[0] && c.x <= HZn[1]) || c.x >= 500 || (c.x >= 332 && c.x <= 346));
+  const { page, errors } = await newGame(browser, { start: false });
+  const r = await page.evaluate(({ NONE }) => {
+    BB.start(1, { testMode: true, startX: 264 }); for (const q of BB.world().ents) if (q.k === 'moth') BB.poke(q.id, { hidden: true });
+    BB.setInput({ ...NONE, right: true });
+    for (let i = 0; i < 4 * __HZ && BB.state().checkpoint.x !== 270; i++) BB.advance(1);
+    BB.setInput(NONE); BB.advance(60);
+    const lit = BB.state().checkpoint.x;
+    BB.setInput({ ...NONE, right: true }); BB.advance(2 * __HZ); BB.setInput(NONE);
+    const ran = BB.state().player.x;
+    BB.restartAtCheckpoint(); BB.advance(2);
+    const p = BB.state().player;
+    return { lit, ran, x: p.x, y: p.y, grounded: p.grounded, restarts: BB.state().restarts };
+  }, { NONE: NONE_IN });
+  return checkAll([
+    { ok: cps.map((c) => c.x).join() === NLT.xs.join() && m.restarts === 0, msg: `the route lights ${cps.map((c) => c.x).join(', ')} (want ${NLT.xs.join(', ')}) with ${m.restarts} restarts` },
+    { ok: NLT.firstLightExempt === true && badGap.length === 0, msg: `every gap on the bot's clock is inside ${lo} to ${hi} s (start to the first light exempt): ${gaps.map((q) => q.from + ' to ' + q.to + ' ' + q.g.toFixed(1) + ' s').join(', ')}${badGap.length ? '; OUT: ' + badGap.map((q) => q.g.toFixed(1)).join(', ') : ''}` },
+    { ok: bad.length === 0, msg: bad.length ? `lights inside a room, the tea pit, a hazard or the arena: ${bad.map((c) => c.x).join(', ')}` : `no light inside a lock-room (${ROOMS.map((R) => R.x0 + ' to ' + R.x1).join(', ')}), the tea pit (332 to 346), the hazard zone (${HZn[0]} to ${HZn[1]}) or the arena (500 on)` },
+    { ok: r.lit === 270 && r.ran > 272 && r.restarts === 1 && r.x === 270 && r.y === 0 && r.grounded, msg: `lit by touch at x ${r.lit}; a death 2 s later (x ${r.ran.toFixed(1)}) restarts the pair at x ${r.x}, y ${r.y}` },
+    noErrors(errors),
   ]);
 }
 
@@ -5523,7 +5561,7 @@ async function t127(browser) {
   ]);
 }
 
-// 128. The refill sleeper at the Old Sack's night-light (idx 6, x 490): a pair that has ever held the Pepper Mill gets it full once, when the
+// 128. The refill sleeper at the Old Sack's night-light (idx 4, x 490): a pair that has ever held the Pepper Mill gets it full once, when the
 // light is lit; a pair that never had it gets nothing (the other lights already restore the gun a pair holds).
 async function t128(browser) {
   const { page, errors } = await newGame(browser, { start: false });
@@ -5549,8 +5587,8 @@ async function t128(browser) {
     return out;
   }, { NONE });
   return checkAll([
-    { ok: r.a0 < 0.9 && r.a.refills === 1 && r.a.frac === 1 && r.a.cp === 6, msg: `held the Mill and spent some (${Math.round(r.a0 * 100)} percent left): the light at x 490 (idx ${r.a.cp}) gives ${r.a.refills} refill and the Mill is at ${r.a.frac * 100} percent` },
-    { ok: r.b.refills === 0 && r.b.gun === null && r.b.cp === 6, msg: `never held it: the same light refills nothing (${r.b.refills} refills, gun ${JSON.stringify(r.b.gun)})` },
+    { ok: r.a0 < 0.9 && r.a.refills === 1 && r.a.frac === 1 && r.a.cp === 4, msg: `held the Mill and spent some (${Math.round(r.a0 * 100)} percent left): the light at x 490 (idx ${r.a.cp}) gives ${r.a.refills} refill and the Mill is at ${r.a.frac * 100} percent` },
+    { ok: r.b.refills === 0 && r.b.gun === null && r.b.cp === 4, msg: `never held it: the same light refills nothing (${r.b.refills} refills, gun ${JSON.stringify(r.b.gun)})` },
     { ok: r.c0 === null && r.c.refills === 1 && r.c.frac === 1, msg: `held it and ran it dry (gun ${JSON.stringify(r.c0)}): the light gives it back full (${r.c.refills} refill, ${r.c.frac * 100} percent)` },
     noErrors(errors),
   ]);
@@ -6527,10 +6565,10 @@ async function t152(browser) {
   const shots = [], problems = [], DR = TUNING_JSON.render.dresser, SM = TUNING_JSON.scaleMoment;
   for (const [w, h] of [[1280, 600], [844, 390]]) {
     try {
-      const { page, errors } = await newGame(browser, { viewport: { width: w, height: h }, opts: { startX: 424 } });
+      const { page, errors } = await newGame(browser, { viewport: { width: w, height: h }, opts: { startX: 400 } });
       const r = await page.evaluate(async ({ NONE }) => {
         const wait = () => new Promise((res) => setTimeout(res, 120));
-        BB.start(1, { testMode: true, startX: 424 });
+        BB.start(1, { testMode: true, startX: 400 });
         for (const q of BB.world().ents) if (q.k === 'moth') BB.poke(q.id, { hidden: true });
         BB.setInput({ ...NONE, right: true });
         await wait();
@@ -7397,7 +7435,7 @@ const TESTS = [
   { n: 112, name: "A night-light restart leaves the swing alone: phase unchanged, position the formula at the current time, r1 over cupH", run: t112 },
   { n: 113, name: "The tipping teacup's dip is eased: rim holds for the ring, 0.3 s ease-in to 0.7 KL, holds, rises monotonically, idle exactly at 1.4 s", run: t113 },
   { n: 114, name: "A swinging cup rings (cup-ring) once when the pair lands on it", run: t114 },
-  { n: 115, name: "Scale moment: the sixth night-light opens one 'scale' card, 240 steps, the clock frozen, the zoom eases to 0.45 and back, never again after a restart", run: t115 },
+  { n: 115, name: "Scale moment: the fourth night-light (x 404) opens one 'scale' card, 240 steps, the clock frozen, the zoom eases to 0.45 and back, never again after a restart", run: t115 },
   { n: 116, name: "Scale moment under Reduce shake is a cut (still 2 s); the dresser silhouettes show only while pulled back, the HUD stays", run: t116 },
   { n: 117, name: "Level 1 lock-rooms as built: rooms at x 166 to 200 and 440 to 484, three waves, walls down, a heavy in the third wave only (2 at most), the third wave mixed", run: t117 },
   { n: 118, name: "A lock-room locks on entry (walls up and solid, camLockX and camLockX1 set, camera inside the room), waves come in order (one left, or 9 s), and it releases when the last member is down", run: t118 },
@@ -7453,6 +7491,7 @@ const TESTS = [
   { n: 168, name: 'Reduce shake drops the victim tremble, Reduce flashing the hit flash; neither shortens the freeze', run: t168 },
   { n: 169, name: 'Hit-stop and the input log: frozen ticks are not recorded, a log through a Headbutt smash replays step for step', run: t169 },
   { n: 170, name: 'Collision box: the hurt box is 70 percent wide and 85 percent tall from the feet; a graze that used to land misses, a clear hit and a foot-level hazard still land, pickup reach is unchanged', run: t170 },
+  { n: 171, name: "Night-light cadence: five lights, every gap on the route 45 to 75 s (bot clock), none inside a room, the pit, a hazard or the arena, a death replays from the earlier light", run: t171 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83, 122, 123, 129].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;

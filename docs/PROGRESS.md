@@ -163,3 +163,9 @@
 - Bot clock: room 1 21.4 s (was 14.9), room 2 22.7 s (was 20.9); 50 kills (64/30/6 percent); clear 268.1 s, still under the 270 s budget (2 s spare). Slump fromX 240 to 226.
 - Route 1 re-recorded (the rooms change timing); routes 2 and 3 untouched. Tests 118, 119, 121, 123, 124, 129 updated; test 123 now requires 20 to 30 s (`mix.roomS`).
 - Herman to confirm: the 2 s of budget left (the Old Sack tweak in item K may need `routeBudgetS` 276), and that bot-clock 20 to 30 s is the right yardstick for a human player.
+
+## 2026-12-21 · J-nightlight: night-light cadence of 45 to 75 s
+- Level 1 lights go from seven to five (x 18, 150, 270, 404, 490; `level1.nightLight` in tuning). Bot-clock gaps 47.0, 61.9, 58.6, 48.0 s and 46.6 s from the last light to the clear; none in a room, the tea pit, a hazard or the arena. The scale moment moved to x 404, the refill sleeper stays at x 490 (idx 4).
+- The old gaps were 37 to 51 s plus a 7 s pair at the pit on the bot clock (the 60 to 150 s figure fits a slower human clock); a retry in the finale now starts at x 270 or x 404.
+- Route 1 re-recorded (the scale card shifts replay steps); routes 2 and 3 untouched. Test 171 new; 84, 108, 115, 116, 128, 152 updated; full suite green.
+- Herman to confirm: the human-clock multiplier (PLAYTEST 1.3 to 1.8), and sleepers on the other lights (only x 490 has one).

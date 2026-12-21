@@ -1264,9 +1264,11 @@
   add({ k: 'moth', id: 'mF1', trig: 145, band: 1.5 });
   add({ k: 'moth', id: 'mA', trig: 205, popId: 'cogMA' }); cog(0, 0, 'cogMA', true);
   for (var wv = 0; wv < 4; wv++) { add({ k: 'dbun', id: 'wave' + wv, x: 230 + wv * 3, wave: true, slot: wv, popId: 'cogW' + wv }); cog(0, 0, 'cogW' + wv, true); }
-  nl(240, 2);
   add({ k: 'moth', id: 'mB', trig: 258, popId: 'cogMB' }); cog(0, 0, 'cogMB', true);
   add({ k: 'moth', id: 'mC', trig: 276, popId: 'cogMC' }); cog(0, 0, 'cogMC', true);
+  // Night-light cadence (design v3: every 45 to 75 s of play; tuning level1.nightLight): lights 0 to 4 at x 18, 150, 270, 404 and 490. This one
+  // stands clear of the lock-room 1 wall (200) and of the field waves (230 to 239), 12 KL past the moth mB's trigger.
+  nl(270, 2);
   add({ k: 'bowl', x0: 296, x1: 299, y0: 0.5, y1: 1.4, id: 'bowl2', reveals: ['ta', 'tb'] });
   cog(297.5, 2.4, 'ta', true); cog(298.7, 2.2, 'tb', true);
   for (var wb = 0; wb < 3; wb++) { add({ k: 'dbun', id: 'wave' + (4 + wb), x: 300 + wb * 3, wave: true, slot: wb, popId: 'cogW' + (4 + wb) }); cog(0, 0, 'cogW' + (4 + wb), true); }
@@ -1277,7 +1279,6 @@
   // every moth trigger and wave; its ribbon r2 is hidden until the second pounce pops the lid. 1.8 x 1.4 KL matches the art (337 x 263).
   add({ k: 'tin', x0: 323.5, x1: 325.3, y0: 0, y1: 1.4, id: 'tin', reveals: ['r2'] });
   ribbon(324.4, 2.2, 'r2', true);
-  nl(330, 3);
 
   // Section 3, Twist: a teacup that rings and tips as you walk its rim.
   add({ k: 'teacup', x0: 334, x1: 337.4, y0: 0.2, y1: 1.0, id: 'cupT' });
@@ -1297,8 +1298,6 @@
 
   // Section 4, Finale: the teapot. The spout bridge up, the rolling lid on the shoulder, then the pour waterfalls and the
   // stacked saucers climbed beside the middle one, then the dust bunnies.
-  // The night-light stands on the spout itself (the far side of the tea), so a retry in the finale never starts in the tea or on the raft.
-  nl(341.5, 4, 0.8);
   ledge(340, 343, 0.8, 0, 'spout1');
   ledge(343, 346, 1.4, 0, 'spout2');
   ledge(346, 372, 1.4, 0, 'teapot');                          // the teapot's shoulder; the lid rolls on it
@@ -1319,10 +1318,11 @@
   add({ k: 'dbun', id: 'tp2', x: 418, popId: 'cogTP2' }); cog(418, 0.6, 'cogTP2', true);
 
   // Section 5, the run to the arena: a long arc of cogs.
-  // The scale moment (design v3: "Scale moment: the whole dresser") fires here. v3 does not say which of the seven lights; this is the
-  // one right after the teapot set piece (owner decision, smallest faithful choice).
+  // The scale moment (design v3: "Scale moment: the whole dresser") fires at the light after the teapot set piece (owner decision, smallest
+  // faithful choice). It stands at x 404, past the last pour (398.7) and the hazard zone (346 to 400), before the napping bunnies at 410 and 418,
+  // so a retry in the finale or the run to the arena never starts in the tea, on the raft or under a pour.
   add({ k: 'moth', id: 'mF4', trig: 421, band: 1.5 });
-  var nlScale = nl(430, 5); nlScale.scale = true; nlScale.id = 'nlScale';
+  var nlScale = nl(404, 3); nlScale.scale = true; nlScale.id = 'nlScale';
   arc(436, 470, 10, 1.3, 0.8);
   // Lock-room 2 (x 440 to 484): the long cog run. The cogs stay where they were (the wall at 440 stands just past the arc's second cog).
   room('room2', 440, 484, [[B, BL, M], [B, M, M], [BL, H, H, M]]);
@@ -1332,7 +1332,7 @@
   add({ k: 'ribbon', x: 520.6, y: 1.2, id: 'r3', gate: 'spiceRack' });
 
   // Section 6, Old Sack: the arena. Flour clouds and burped bunnies; the gate behind opens when he is down.
-  nl(490, 6);
+  nl(490, 4);
   add({ k: 'sleeper', id: 'sleeper', x0: 490.7, x1: 491.9, y0: 0, y1: 0.8 });
   add({ k: 'sack', id: 'sack', x0: 524, x1: 528.5, y0: 0, y1: 3.4 });
   // The arena walls, hidden until he wakes: the left one stands at the camera's held edge so the pair cannot walk back off screen, the right
@@ -1415,7 +1415,7 @@
     hush: { chase: false, creep: false },
     moves: { headbutt: true, purr: true },
     // The refill sleeper: night-light idx to gun id (game.js checkpoint). Old Sack's light refills the Pepper Mill, once a run, if the pair ever held it.
-    refillAt: { 6: 'pepper' },
+    refillAt: { 4: 'pepper' },
     onGunWake: function (id, E) { if (id === 'pepper') E.setFlag('mill', true); },   // the pair has the Mill: the lock-rooms top it up (LR.refillMill)
     // Render only: the drawer's painted backdrop and floor, and the window held back until the view's middle passes its end.
     paintBackdrop: paintDrawerBack,

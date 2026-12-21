@@ -223,8 +223,8 @@
     "cogsPerLevelFull": 200,
     "cogsPerLevelPlaytest": 40,
     "ribbonsPerLevel": 3,
-    "nightLightMinS": 20,
-    "nightLightMaxS": 40,
+    "nightLightMinS": 45,
+    "nightLightMaxS": 75,
     "cogRingS": 0.6,
     "itemHalfKL": 0.4
   },
@@ -409,6 +409,13 @@
   },
   "level1": {
     "note": "PLAYTEST, not v3 (design v3 Level 1 only says the teapot tips, its spout becomes a bridge, its pour a waterfall you climb on stacked saucers and its lid a rolling wall you duck). Layout x and y stay in web-playtest/level1.js. raft: the cold-tea pit and its sugar-cube raft under the teacup (design v3 gives the 6 s, the 0.6x and the 40 pt sink; the layout, reform time and look are PLAYTEST, see the block). pour: the waterfall pool at the foot of the teapot, as before: off for offS, a drip for dripS, then on until cycleS ends; each pour starts offsetsS seconds into the cycle (pour1, pour2, pour3). finale.lid: the rolling lid rolls back and forth along a fixed span on the teapot's shoulder at speedKLs; its box is widthKL wide and heightKL tall, hanging bottomAboveKL above the walking surface (0.9 to 2.2 KL above it, on the shoulder y 2.3 to 3.6), an overhead rolling wall: a standing pair is hit and so is a jump (the apex is 1.84 KL), so only a duck gets past. A ducked pair passes by geometry: ducking halves the hit box (body.duckHeightFrac), so a ducked head (0.675 KL) is under the band (0.9 KL up). finale.saucers: steps stacked beside the last pour's stream, each riseKL higher than the last and treadKL deep, no gap between treads; the top must stay at or under maxTopKL above the floor so the frame keeps it, and a jump (apex jump.heightPt) clears a rise of at most maxRiseKL with margin.",
+    "nightLight": {
+      "xs": [18, 150, 270, 404, 490],
+      "gapS": [45, 75],
+      "firstLightExempt": true,
+      "humanMultiplier": [1.3, 1.8],
+      "note": "Design v3 Stages: 'Night-lights every 45 to 75 s of play' (docs/design-v3.md lines 223 and 566). Five lights on Level 1: x 18 is the tutorial light, so the span from the start to it is exempt (firstLightExempt); x 150 (before lock-room 1, 166 to 200), x 270 (past the field waves and the moth at 258), x 404 (past the last pour and the hazard zone 346 to 400, before the napping bunnies at 410; it is the scale-moment light) and x 490 (the Old Sack's, with the refill sleeper). No light lies inside a lock-room (166 to 200, 440 to 484), the pit and cups (334 to 341), the lid and the pours (346 to 400) or the arena (500 on). gapS is measured on the BOT clock (the recorded route1.json replayed, sim seconds between two 'checkpoint' events, and the last light to the clear): 47.0, 61.9, 58.6 and 48.0 between lights, 46.6 from the last light to the clear. The 4:30 route budget is on the same clock, so the test uses it. PLAYTEST humanMultiplier: a first-time player is slower than the bot (stops, retries, reads), so a gap of 45 to 75 bot-seconds is about 60 to 135 s for a person; the earlier 60 to 150 s figure fits that slower clock, not the bot's. The three lights the old build also had at x 240, 330 and 341.5 were removed (37, 7 and 35 s gaps); a retry in the finale now starts at x 270 or x 404, never in the tea."
+    },
     "tin": {
       "pounces": 2,
       "note": "PLAYTEST (design v3 Level 1: a ribbon 'inside the cookie tin (pounce the lid twice)'). The cookie tin sits on the floor in the Develop run; each coral pounce on its lid dents it and gives the usual bounce, the pounces-th one pops the lid and shows its ribbon. A pounce on an open tin is plain touching down."
