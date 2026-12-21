@@ -39,6 +39,8 @@ const DEFAULT_CFG = {
   lidReach: 4,      // KL ahead at which the bot stops and ducks for the rolling lid
   pitTrig: 0.4,    // KL before the tea bed's left edge to jump for the teacup's rim (the window is 0.5 KL before the edge to 0.36 KL past it)
   throwVy: 2,      // throw in the air while rising faster than this (KL/s), so the spawn clears the pickup box
+  cupMargin: 0.4,  // KL: a swinging cup must cover the pair's x at the predicted landing by this much inside its rim before the bot jumps for it
+  cupStandX: 335.7, // the x on the tipping teacup's rim where the bot stops before the first cup hop
 };
 
 async function launchBrowser() {
@@ -104,7 +106,7 @@ function routeChunk({ frames, cfg }) {
     }
     // The cookie tin: pounce its lid twice (a jump, Down held while falling over it, then again after the bounce). Planted (no Right) so
     // the bounce does not carry the pair off the lid. The cup ribbon: from the rim, hop once and take it.
-    let tinWork = false, cupHop = false, pitHop = false;
+    let tinWork = false, cupHop = false, pitHop = false, cupHold = false;
     if (!M.cleared) {
       // The cold-tea pit: the floor stops at the tea bed's left edge and the teacup's rim stands beyond it. Jump a little before the edge
       // (a plain full jump, no flutter) and land on the rim; the cup ribbon is taken from there (cupHop), then the pair runs off the rim's
@@ -116,8 +118,41 @@ function routeChunk({ frames, cfg }) {
         tinWork = true; input.right = false; input.axisX = 0; input.throwBtn = false;
         if (!p.grounded && p.vy < 0) input.axisY = 1;
       }
-      const cup = BB.ent('cupT'), rb = BB.ent('r1');
-      if (cup && rb && !rb.done && p.grounded && p.x > cup.x0 && p.x < cup.x1 && p.x < rb.x + 0.5) cupHop = true;
+      // The three swinging cups over the pit (cupA 1.9, cupH 3.0 with r1, cupC 2.4): from the tipping rim the pair hops to cupA, then to cupH,
+      // then drops to cupC and walks off it to the first spout. A cup's x is a pure function of time (its centre cx, phase, the tuning's
+      // amplitude and period), so the bot predicts where the next cup will be when a jump lands and takes off only when it covers the pair's
+      // x by cupMargin; it stands still (no Right) until then, and during a hop it holds no Right so the landing x is the takeoff x.
+      if (p.x > 333 && p.x < 342.5) {
+        const CUPN = BB.tuning.cup, T = BB.tuning, bpm = T.beat.bpmByLevel['1'];
+        const period = CUPN.swingBeats * 60 / bpm, KLPT = T.body.heightKL / T.v3.size.pairHeightPt, RUN_KLS = T.run.speedPtS * KLPT;
+        const apexH = T.jump.heightPt * KLPT, tA = T.jump.topS, gF = T.jump.gravityRisePtS2 * T.jump.fallGravityMult * KLPT;
+        const tLandS = (d) => tA + Math.sqrt(2 * (apexH - d) / gF);   // seconds from takeoff to the descending crossing of a surface d above the takeoff height
+        const cupAt = (e, t) => e.cx + CUPN.swingAmpKL * Math.sin(2 * Math.PI * t / period + e.phase);
+        const NEXT = { cupT: 'cupA', cupA: 'cupH', cupH: 'cupC' };
+        const stand = ['cupT', 'cupA', 'cupH', 'cupC'].find((id) => { const e = BB.ent(id); return e && p.grounded && Math.abs(p.y - e.y1) < 0.03 && p.x > e.x0 && p.x < e.x1; });
+        if (stand === 'cupH') {
+          // Down from the highest cup: walk off its right end onto cupC. Simulate the walk (the pair runs at the run speed while the cup
+          // sways under it), find when it leaves the rim, add the short fall, and go only if cupC covers where it lands; else wait.
+          const hE = BB.ent('cupH'), cE = BB.ent('cupC'), run = RUN_KLS, dtS = 1 / 120, fallS = Math.sqrt(2 * (hE.y1 - cE.y1) / gF);
+          let go = false;
+          for (let kk = 1; kk <= 480 && !go; kk++) {
+            const tt = st.t + kk * dtS, px = p.x + run * kk * dtS + (cupAt(hE, tt) - cupAt(hE, st.t)), edge = cupAt(hE, tt) + CUPN.widthKL * 0.5;
+            if (px >= edge) { go = Math.abs(cupAt(cE, tt + fallS) - (px + run * fallS)) <= CUPN.widthKL * 0.5 - cfg.cupMargin; break; }
+          }
+          if (!go) cupHold = true;
+        } else if (stand && NEXT[stand]) {
+          const nx = BB.ent(NEXT[stand]);
+          const d = nx.y1 - p.y, ok = apexH - d > 0.15;
+          const tl = st.t + tLandS(d);
+          const cov = ok && Math.abs(cupAt(nx, tl) - p.x) <= CUPN.widthKL * 0.5 - cfg.cupMargin;
+          if (stand === 'cupT' && p.x < cfg.cupStandX) { /* keep running right along the rim */ }
+          else { cupHold = true; if (cov) cupHop = true; }
+        } else if (stand === 'cupC') { /* walk off its right end */ }
+        else if (!p.grounded && p.y > 1.2 && M.cupAir) cupHold = true;   // in the air between cups: no Right
+        if (cupHop) M.cupAir = true;
+        if (p.grounded) M.cupAir = !!cupHop;
+        if (cupHold) { input.right = false; input.axisX = 0; input.throwBtn = false; }
+      }
     }
     if (M.cleared) { /* tail */ }
     else if (p.grounded) {
@@ -134,6 +169,7 @@ function routeChunk({ frames, cfg }) {
       for (const o of st.ahead) {
         if (!SHORT.includes(o.kind)) continue;
         if (lidE && o.kind === 'hazard' && Math.abs(o.x - lidE.x0) < 0.01) continue;   // the lid is ducked, not jumped
+        if (o.kind === 'ledge' && Math.abs(o.width - BB.tuning.cup.widthKL) < 1e-6) continue;   // a swinging cup: the cup logic above hops them
         const bedE2 = BB.ent('teaBed');
         if (bedE2 && o.x > bedE2.x0 - 0.1 && o.x < bedE2.x1 - 0.1 && p.x > bedE2.x0 - 1.0) continue;   // the cup and the raft: the pit has its own moves
         const d = o.x - p.x;
@@ -141,6 +177,7 @@ function routeChunk({ frames, cfg }) {
         if (d >= -0.3 && d <= t) { near = o; break; }
       }
       if (lidWait) near = null;
+      if (cupHold) near = null;
       if (tinWork || cupHop || pitHop) { near = null; input.jump = true; M.jumpLeft = cfg.hold - 1; }
       if (!near && hopSack) input.jump = true;   // a hop clears the dune's sink timer
       if (near) {

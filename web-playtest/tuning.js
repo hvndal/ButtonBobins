@@ -244,7 +244,10 @@ window.BB_TUNING = Object.freeze({
  },
  "cup": {
   "swingAmpKL": 0.8,
-  "swingBeats": 2
+  "swingBeats": 4,
+  "widthKL": 2.4,
+  "heightKL": 0.5,
+  "note": "Design v3 Level 1 Twist: 'Cups swing from hooks on the beat.' x(t) = x0 + swingAmpKL * sin(2 pi t / (swingBeats * beat) + phase), a pure function of sim time, so a replay and a respawn agree. swingBeats is PLAYTEST: 2 beats at 112 BPM is a 1.07 s period with a peak of 4.7 KL/s, faster than the run (520 pt/s is 2.81 KL/s), so a pair could neither walk against it nor line up a landing; 4 beats is a 2.14 s period with a peak of 2.35 KL/s, under the run, still locked to the beat. widthKL and heightKL are the drawn rim box of a swinging cup (PLAYTEST). A swinging cup is a one-way platform: the pair lands on its top and rises through its underside, and rides it by the engine's e.dx carry."
  },
  "ahead": {
   "rangeKL": 12.0
@@ -356,8 +359,21 @@ window.BB_TUNING = Object.freeze({
    "note": "PLAYTEST (design v3 Level 1: a ribbon 'inside the cookie tin (pounce the lid twice)'). The cookie tin sits on the floor in the Develop run; each coral pounce on its lid dents it and gives the usual bounce, the pounces-th one pops the lid and shows its ribbon. A pounce on an open tin is plain touching down."
   },
   "teacupRibbon": {
-   "aboveRimKL": 2.0,
-   "note": "PLAYTEST (design v3 Level 1: a ribbon 'atop the highest swinging cup'; the swinging cups are not built, the tipping teacup stands in for it). The ribbon hangs this far above the idle rim, at a fixed height that does not follow the dip, so a hop from the rim takes it while the cup is idle (it rings 0.5 s before it tips) and it is still in reach when the rim has dipped."
+   "aboveRimKL": 0.9,
+   "note": "PLAYTEST (design v3 Level 1: a ribbon 'atop the highest swinging cup'). Ribbon r1 rides atop the highest of the three swinging cups over the tea pit (level1.js), aboveRimKL over its rim, following the cup's x each step. A pair standing on that cup (head 1.35 KL up) already overlaps it, so the ribbon is taken by getting onto the cup: from the tipping teacup's rim that is two hops, to a cup in the middle height and then up to the highest."
+  },
+  "teacupTip": {
+   "ringS": 0.5,
+   "tipS": 1.4,
+   "dipKL": 0.7,
+   "easeInS": 0.3,
+   "returnS": 0.3,
+   "wobbles": 2.5,
+   "wobbleS": 0.7,
+   "wobbleKL": 0.16,
+   "rattleDelayS": 0.1,
+   "rattleNearKL": 3.0,
+   "note": "Design v3 Rule 6 ('Big things wind up for at least 0.5 s, ease in and settle in 2 to 3 wobbles') and Rule 4 ('objects react behind you'). The tipping teacup rings ringS (0.5 s) before it tips and is back tipS (1.4 s) after the tip began; these two are unchanged from the first build. Its rim eases in over easeInS (0.3 s, a quadratic) down dipKL (0.7 KL), carrying a pair standing on it (e.dy), holds, then rises back over the last returnS (0.3 s) without carrying, so the pair is left over the tea as before. After it is back it wobbles `wobbles` times over wobbleS, damped, by up to wobbleKL: drawn only, the hit box is at rest. The cup rattles rattleDelayS (0.1 s) after the pair lands within rattleNearKL of it, drawn only (off with Reduce shake). PLAYTEST numbers except the two Rule numbers."
   },
   "raft": {
    "dissolveS": 6.0,

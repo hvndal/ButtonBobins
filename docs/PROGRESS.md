@@ -72,3 +72,8 @@
 - Pit under the teacup (floor ends 332.4, solid pale-aqua tea bed at -1.2, climbs out left only), sugar-cube raft that dissolves 6 s after the first stand and forms again 3 s later; sugar runs at 0.6x with a 40 pt draw-only sink (`E.slow`, raft only). Night-light idx 4 now on the first spout.
 - route1 re-recorded (30,834 steps, 52 cogs, r1 and r2, pit crossing 2.8 s); routes 2 and 3 untouched. Tests 1 to 108 pass (97 run); new 104 to 108, 84, 87 updated.
 - Left: porcelain friction on the cup rim, swinging cups, the scale moment; no raft sound or caption yet.
+
+## 2026-12-21 · Level 1: swinging cups, r1 on the highest, eased cup tip
+- Three one-way `swingCup`s over the tea pit swing on the beat (pure function of sim time, carried by `e.dx`); r1 rides 0.9 KL over the highest (top 3.0). `cup.swingBeats` is 4 (2 beats peaks at 4.7 KL/s, faster than the run). The teacup dip eases in over 0.3 s and wobbles back (draw only); `cup-ring` on landing.
+- route1 re-recorded (bot reads cup phase via `BB.ent` and tuning): 30,836 steps, 52 cogs, r1 and r2; routes 2 and 3 unchanged. Tests 1 to 114 pass (103 run); new 109 to 114, 84, 87, 96, 108 updated. Swift build not run (no Xcode here).
+- Left: scale moment, porcelain rim friction, handle grab, chain and cup sounds; cup numbers are PLAYTEST guesses.

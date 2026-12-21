@@ -3769,10 +3769,11 @@ async function t84(browser) {
     const ids = ['cupT', 'spout1', 'spout2', 'teapot', 'lid', 'pour1', 'pour2', 'pour3', 'sack'];
     const x0 = {}; for (const id of ids) x0[id] = e(id) ? e(id).x0 : null;
     const nls = BB.world().ents.filter((q) => q.k === 'nl').map((q) => ({ x: (q.x0 + q.x1) / 2, x0: q.x0, x1: q.x1, y0: q.y0 })).sort((a, b) => a.x - b.x);
+    const cups = ['cupA', 'cupH', 'cupC'].map((id) => { const c = e(id); return c ? { id, cx: c.cx, top: c.y1, w: c.w, oneWay: !!c.oneWay, ribbon: c.ribbon || null } : null; });
     const sauc = []; for (let i = 0; i < 6; i++) if (e('saucer' + i)) sauc.push(e('saucer' + i));
     const ribbons = BB.world().ents.filter((q) => q.k === 'ribbon').map((q) => ({ id: q.id, x: (q.x0 + q.x1) / 2 }));
     return { x0, nls, cupX1: e('cupT').x1, spoutX0: e('spout1').x0, spoutX1: e('spout1').x1, spoutTop: e('spout1').y1, raftX1: e('raft').x1, lidSpan: { x0: e('lid').spanX0, span: e('lid').spanKL, w: e('lid').w }, teapot: { x0: e('teapot').x0, x1: e('teapot').x1 },
-      sauc: sauc.map((s) => ({ x0: s.x0, x1: s.x1, y1: s.y1 })), ribbons, lenKL: window.BB_LEVELS[1].lengthKL };
+      cups, bedX0: e('teaBed').x0, bedX1: e('teaBed').x1, sauc: sauc.map((s) => ({ x0: s.x0, x1: s.x1, y1: s.y1 })), ribbons, lenKL: window.BB_LEVELS[1].lengthKL };
   });
   const order = ['cupT', 'spout1', 'spout2', 'teapot', 'lid', 'pour1', 'pour2', 'pour3', 'sack'];
   const inOrder = order.every((id, i) => i === 0 || (r.x0[id] !== null && r.x0[order[i - 1]] !== null && r.x0[id] > r.x0[order[i - 1]]));
@@ -3782,6 +3783,7 @@ async function t84(browser) {
   return checkAll([
     { ok: inOrder, msg: `section order by x0: ${order.map((id) => id + ' ' + r.x0[id]).join(' < ')}` },
     { ok: r.nls.length === 7 && r.nls[4].x0 >= r.spoutX0 && r.nls[4].x1 <= r.spoutX1 && r.nls[4].x0 > r.raftX1 && Math.abs(r.nls[4].y0 - r.spoutTop) < 1e-9, msg: `seven night-lights (${nlX.join(', ')}); the teapot's (the fifth, idx 4) stands on the spout (x ${r.spoutX0} to ${r.spoutX1}, top ${r.spoutTop}; its light at height ${r.nls[4].y0}), past the cup (ends ${r.cupX1}) and the raft (ends ${r.raftX1}), so a retry never starts in the tea` },
+    { ok: r.cups.every((c) => c && c.oneWay && c.cx > r.bedX0 && c.cx < r.bedX1) && new Set(r.cups.map((c) => c.top)).size === 3 && r.cups.find((c) => c.id === 'cupH').top === Math.max(...r.cups.map((c) => c.top)) && r.cups.find((c) => c.id === 'cupH').ribbon === 'r1', msg: `three one-way swinging cups hang from hooks over the tea pit (hooks between x ${r.bedX0} and ${r.bedX1}): ${r.cups.map((c) => c && (c.id + ' top ' + c.top + ' at x ' + c.cx)).join(', ')}; the highest (cupH) carries r1` },
     { ok: r.lidSpan.x0 >= r.teapot.x0 && r.lidSpan.x0 + r.lidSpan.span + r.lidSpan.w <= r.teapot.x1, msg: `the lid's span ${r.lidSpan.x0} to ${r.lidSpan.x0 + r.lidSpan.span + r.lidSpan.w} stays on the shoulder (${r.teapot.x0} to ${r.teapot.x1})` },
     { ok: r.sauc.length === SAUC.steps && top && !r.ribbons.some((q) => q.x > r.sauc[0].x0 && q.x < top.x1), msg: `${r.sauc.length} saucers (${r.sauc[0] && r.sauc[0].x0} to ${top && top.x1}) and no ribbon over them: ribbons at ${r.ribbons.map((q) => q.id + ' x ' + q.x).join(', ')}` },
     { ok: r.ribbons.length === 3 && r.ribbons.map((q) => q.id).sort().join() === 'r1,r2,r3' && !r.ribbons.some((q) => q.x === 36 || q.x === 468), msg: `three ribbons r1, r2, r3 and none at the old seesaw (36) or x 468 spots` },
@@ -3892,47 +3894,42 @@ async function t86(browser) {
   ]);
 }
 
-// 87. The cup ribbon r1 (design v3: atop the highest swinging cup; the tipping teacup stands in for it). It hangs at a fixed height above
-// the idle rim, out of reach of a pair standing on the rim, in reach of a hop from it while the cup is idle (before it tips).
+// 87. The cup ribbon r1 (design v3: atop the highest swinging cup). It rides 0.9 KL above the rim of the highest cup (cupH, top 3.0) and
+// follows its x every step, so a pair standing on cupH is already inside it. From the floor, or standing on the tipping teacup's rim, it is
+// out of reach standing and out of reach of a floor jump; a full jump from the rim of cupT does reach its foot.
 async function t87(browser) {
   const CUPR = TUNING_JSON.level1.teacupRibbon, apexKL = pt(TUNING_JSON.jump.heightPt), bodyH = TUNING_JSON.body.heightKL;
   const { page, errors } = await newGame(browser, { opts: { startX: 331 } });
-  const r = await page.evaluate(({ NONE }) => {
+  const r = await page.evaluate(() => {
     const out = {};
-    const cup = BB.ent('cupT'), rib = BB.ent('r1');
-    out.cup = { x0: cup.x0, x1: cup.x1, top: cup.y1 }; out.rib = { x0: rib.x0, x1: rib.x1, y0: rib.y0, y1: rib.y1, hidden: !!rib.hidden };
-    const run = (stayOnRim, hop) => {
-      BB.start(1, { testMode: true, startX: 331 }); BB.setInput(NONE);
-      let landed = -1, jumped = 0, picked = null, minTop = 9;
-      for (let i = 0; i < 6 * __HZ && !picked; i++) {
-        const s = BB.state(), p = s.player, c = BB.ent('cupT');
-        // The floor stops at the tea bed's left edge; the jump for the rim goes from the last 0.4 KL of floor (the window is 0.5 KL before it).
-        const nearCup = p.grounded && p.y > -0.01 && p.y < 0.1 && p.x >= BB.ent('teaBed').x0 - 0.4 && p.x < c.x0;
-        const onRim = p.grounded && Math.abs(p.y - cup.y1) < 0.03 && p.x > c.x0 && p.x < c.x1;
-        if (onRim && landed < 0) landed = i;
-        minTop = Math.min(minTop, c.y1);
-        let inp = { ...NONE, right: !(stayOnRim && onRim) };
-        if (nearCup && jumped < 60) { jumped = 60; }
-        if (jumped > 0 && !onRim) { inp.jump = true; jumped--; }
-        if (onRim && hop && i - landed < 40) inp.jump = true;
-        BB.setInput(inp); BB.advance(1);
-        if (BB.state().ribbons > 0) picked = { i, cup: BB.ent('cupT').state, cupY: BB.ent('cupT').y1, x: BB.state().player.x, y: BB.state().player.y, sinceLand: landed < 0 ? -1 : i - landed };
-        if (stayOnRim && landed >= 0 && i - landed > 90) break;   // stood on the rim long enough to see it is out of reach
-      }
-      return { picked, landed, minTop, ribbons: BB.state().ribbons, hits: BB.state().hits, cupState: BB.ent('cupT').state };
-    };
-    out.stand = run(true, false);      // land on the rim and stand still (cup rings, then tips): no ribbon
-    out.hop = run(false, true);        // land on the rim and hop at once, cup idle
+    const hide = () => { for (const q of BB.world().ents) if (q.k === 'moth') BB.poke(q.id, { hidden: true }); };
+    BB.start(1, { testMode: true, startX: 331 }); hide();
+    const cupH = BB.ent('cupH'), cupT = BB.ent('cupT'), rib = BB.ent('r1');
+    out.ribbonOf = cupH.ribbon; out.cupTop = cupH.y1; out.cupTTop = cupT.y1;
+    out.rib = { y0: rib.y0, y1: rib.y1, hidden: !!rib.hidden, w: rib.x1 - rib.x0 };
+    // The ribbon follows the cup's x and keeps its height above the rim, at six sampled times.
+    out.follow = [];
+    for (let k = 0; k < 6; k++) {
+      BB.advance(97);
+      const c = BB.ent('cupH'), q = BB.ent('r1');
+      out.follow.push({ t: BB.state().t, dx: (q.x0 + q.x1) / 2 - (c.x0 + c.x1) / 2, dy: (q.y0 + q.y1) / 2 - c.y1 });
+    }
+    // Standing on the floor: a floor jump tops out below the ribbon's foot (checked by geometry below). Standing on cupH takes it.
+    BB.start(1, { testMode: true, startX: 331 }); hide();
+    const c0 = BB.ent('cupH'); BB.start(1, { testMode: true, startX: (c0.x0 + c0.x1) / 2, startY: 3.0 }); hide();
+    BB.setInput({ left: false, right: false, jump: false, down: false, throw: false, special: false, swap: false, axisX: 0, axisY: 0 });
+    BB.advance(8);
+    out.onH = { ribbons: BB.state().ribbons, done: !!BB.ent('r1').done, y: BB.state().player.y, grounded: BB.state().player.grounded };
     return out;
-  }, { NONE });
-  const rib = r.rib, c = r.cup, tipS = 0.5;
-  const hopMs = r.hop.picked ? (r.hop.picked.sinceLand / HZ) : null;
+  });
+  const rib = r.rib, apexFloor = apexKL + bodyH, rimT = r.cupTTop;
+  const worstDx = Math.max(...r.follow.map((f) => Math.abs(f.dx))), worstDy = Math.max(...r.follow.map((f) => Math.abs(f.dy - CUPR.aboveRimKL)));
   return checkAll([
-    { ok: rib.y0 > c.top + bodyH && rib.hidden === false && rib.x0 > c.x0 && rib.x1 < c.x1 + 0.5 && Math.abs(((rib.y0 + rib.y1) / 2) - (c.top + CUPR.aboveRimKL)) < 1e-6, msg: `r1 (${((rib.x0 + rib.x1) / 2).toFixed(1)}, ${((rib.y0 + rib.y1) / 2).toFixed(1)}) hangs ${CUPR.aboveRimKL} KL over the idle rim (${c.top}, ${c.x0} to ${c.x1}); its foot ${rib.y0.toFixed(1)} is above a pair standing on it (${(c.top + bodyH).toFixed(2)})` },
-    { ok: c.top + apexKL + bodyH > rib.y0, msg: `a full jump from the rim reaches it: feet apex ${(c.top + apexKL).toFixed(2)}, head ${(c.top + apexKL + bodyH).toFixed(2)}, ribbon foot ${rib.y0.toFixed(2)}` },
-    { ok: r.stand.ribbons === 0 && r.stand.landed >= 0, msg: `standing on the rim takes nothing: ${r.stand.ribbons} ribbons after ${r.stand.landed >= 0 ? 'landing on it' : 'never reaching it'}` },
-    { ok: r.stand.minTop < c.top - 0.3 && r.stand.minTop + apexKL + bodyH > rib.y0, msg: `once the cup has tipped (rim down to ${r.stand.minTop.toFixed(2)}) a full jump from it still reaches the fixed ribbon (head ${(r.stand.minTop + apexKL + bodyH).toFixed(2)} over its foot ${rib.y0.toFixed(2)})` },
-    { ok: r.hop.landed >= 0 && !!r.hop.picked && r.hop.picked.cup !== 'tip' && r.hop.ribbons === 1 && hopMs < tipS, msg: `from the floor a jump onto the rim and a hop takes it${r.hop.picked ? ' ' + hopMs.toFixed(2) + ' s after landing with the cup ' + r.hop.picked.cup + ' (rim ' + r.hop.picked.cupY.toFixed(2) + '; it tips after ' + tipS + ' s)' : ' (not taken)'}` },
+    { ok: r.ribbonOf === 'r1' && worstDx < 1e-6 && worstDy < 1e-6 && rib.hidden === false, msg: `r1 rides the highest cup (cupH, top ${r.cupTop}) ${CUPR.aboveRimKL} KL above its rim and follows its x: worst offset over 6 samples ${worstDx.toExponential(1)} KL across, ${worstDy.toExponential(1)} KL off the height` },
+    { ok: r.cupTop > r.cupTTop && r.cupTop >= 3.0 - 1e-9, msg: `cupH (${r.cupTop}) is the highest cup in the pit: higher than the teacup's idle rim (${r.cupTTop}) and at the design's 3.0 KL` },
+    { ok: rib.y0 > rimT + bodyH && rib.y0 > apexFloor, msg: `r1's foot ${rib.y0.toFixed(2)} is above a pair standing on the teacup rim (head ${(rimT + bodyH).toFixed(2)}) and above a floor jump's head (${apexFloor.toFixed(2)}): not taken from the floor` },
+    { ok: rimT + apexKL + bodyH > rib.y0, msg: `a full jump from the teacup's rim reaches it: head apex ${(rimT + apexKL + bodyH).toFixed(2)} over its foot ${rib.y0.toFixed(2)}` },
+    { ok: r.onH.ribbons === 1 && r.onH.done && r.onH.grounded, msg: `standing on cupH takes it in 8 steps: ${r.onH.ribbons} ribbon (done ${r.onH.done}, grounded ${r.onH.grounded}, y ${r.onH.y})` },
     noErrors(errors),
   ]);
 }
@@ -4235,24 +4232,44 @@ async function t95(browser) {
   return checkAll(items);
 }
 
-// 96. The r1 bow over the teacup (V3d): its box lies inside the drawn view and clear of the Cogs panel at 1280x600 and 844x390. It was
-// reported missing at 844x390; it was there (it hangs just under the panel, against the curtain), so this pins where it is. The
+// 96. The r1 bow atop the highest swinging cup (V3d): its box lies inside the drawn view and clear of the Cogs panel at 1280x600 and 844x390,
+// at both ends of the cup's sway. It was reported missing at 844x390; it was there (it hangs just under the panel), so this pins where it is. The
 // culling uses the real view width (view.vw), which is wider than the 16:9 width at 844x390.
 async function t96(browser) {
   const items = [];
+  const CUP = TUNING_JSON.cup, beatS = 60 / TUNING_JSON.beat.bpmByLevel['1'];
   for (const [w, h] of [[1280, 600], [844, 390]]) {
     const { page, errors } = await newGame(browser, { start: false, viewport: { width: w, height: h } });
-    const r = await page.evaluate(async () => {
+    // r1 rides cupH, which swings: sample it at both ends of its sway (the steps where sin = +1 and -1), standing at the floor's edge.
+    const r = await page.evaluate(async ({ amp, beats, beatS, HZ }) => {
       await BB.artReady();
-      BB.start(1, { testMode: true, startX: 331 }); BB.advance(30);
-      await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
-      const s = BB.state(), c = s.camera, sc = innerHeight / c.viewH, e = BB.ent('r1');
-      return { box: { x: (e.x0 - c.x) * sc, y: innerHeight - (e.y1 - c.bottom) * sc, w: (e.x1 - e.x0) * sc, h: (e.y1 - e.y0) * sc }, hud: s.layout.rects.hud, W: innerWidth, H: innerHeight, viewW: c.viewW, hidden: !!e.hidden, done: !!e.done };
-    });
-    const b = r.box, hd = r.hud;
-    const inView = b.x >= 0 && b.y >= 0 && b.x + b.w <= r.W && b.y + b.h <= r.H;
-    const clear = !(b.x < hd.x + hd.w && b.x + b.w > hd.x && b.y < hd.y + hd.h && b.y + b.h > hd.y);
-    items.push({ ok: inView && clear && !r.hidden && !r.done, msg: `${w}x${h}: r1 at [${Math.round(b.x)}, ${Math.round(b.y)}, ${Math.round(b.x + b.w)}, ${Math.round(b.y + b.h)}] of ${r.W}x${r.H} (view ${r.viewW} KL wide), panel bottom ${hd.y + hd.h}: inside the view ${inView}, clear of the panel ${clear}` });
+      BB.start(1, { testMode: true, startX: 331.8 });
+      const phase = BB.ent('cupH').phase, P = beats * beatS;
+      const stepsFor = (sinWant, minSteps) => {   // first step count >= minSteps whose sin is closest to sinWant
+        let best = -1, err = 9;
+        for (let n = minSteps; n < minSteps + Math.ceil(P * HZ) + 2; n++) {
+          const e = Math.abs(Math.sin(2 * Math.PI * (n / HZ) / P + phase) - sinWant);
+          if (e < err) { err = e; best = n; }
+        }
+        return best;
+      };
+      const out = [];
+      for (const want of [1, -1]) {
+        BB.start(1, { testMode: true, startX: 331.8 });
+        for (const q of BB.world().ents) if (q.k === 'moth') BB.poke(q.id, { hidden: true });
+        BB.advance(stepsFor(want, 160));
+        await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+        const s = BB.state(), c = s.camera, sc = innerHeight / c.viewH, e = BB.ent('r1');
+        out.push({ want, sway: (e.x0 + e.x1) / 2 - BB.ent('cupH').cx, box: { x: (e.x0 - c.x) * sc, y: innerHeight - (e.y1 - c.bottom) * sc, w: (e.x1 - e.x0) * sc, h: (e.y1 - e.y0) * sc }, hud: s.layout.rects.hud, W: innerWidth, H: innerHeight, viewW: c.viewW, hidden: !!e.hidden, done: !!e.done });
+      }
+      return out;
+    }, { amp: CUP.swingAmpKL, beats: CUP.swingBeats, beatS, HZ });
+    for (const q of r) {
+      const b = q.box, hd = q.hud;
+      const inView = b.x >= 0 && b.y >= 0 && b.x + b.w <= q.W && b.y + b.h <= q.H;
+      const clear = !(b.x < hd.x + hd.w && b.x + b.w > hd.x && b.y < hd.y + hd.h && b.y + b.h > hd.y);
+      items.push({ ok: inView && clear && !q.hidden && !q.done && Math.abs(Math.abs(q.sway) - CUP.swingAmpKL) < 0.02, msg: `${w}x${h}, ${q.want > 0 ? 'right' : 'left'} end of the sway (offset ${q.sway.toFixed(2)} of +-${CUP.swingAmpKL} KL): r1 at [${Math.round(b.x)}, ${Math.round(b.y)}, ${Math.round(b.x + b.w)}, ${Math.round(b.y + b.h)}] of ${q.W}x${q.H} (view ${q.viewW} KL wide), panel [${Math.round(hd.x)}, ${Math.round(hd.y)}, ${Math.round(hd.x + hd.w)}, ${Math.round(hd.y + hd.h)}]: inside the view ${inView}, clear of the panel ${clear}` });
+    }
     items.push(noErrors(errors));
   }
   return checkAll(items);
@@ -4725,7 +4742,7 @@ async function t108(browser) {
       }
       const c = BB.ent('cupT');
       out.tipBefore = { at: tipAt, state: c.state, y1: c.y1, top0: c.top0 };
-      BB.advance(30);
+      BB.advance(40);   // the dip is eased in over level1.teacupTip.easeInS (0.3 s, 36 steps): 40 steps in it is at the full 0.7 KL
       out.tipBefore.y1 = BB.ent('cupT').y1; out.tipBefore.state = BB.ent('cupT').state;
       BB.restartAtCheckpoint();
       const c2 = BB.ent('cupT');
@@ -4767,6 +4784,199 @@ async function t108(browser) {
     { ok: a.cupState === 'idle' && a.cupY === 1.0 && a.cupT === 0, msg: `the cup is idle again with its rim up (state ${a.cupState}, rim ${a.cupY}, timer ${a.cupT})` },
     { ok: a.raftState === 'whole' && a.raftSolid === true && a.raftU === 0 && a.sink === 0, msg: `the raft is whole and solid, no progress (state ${a.raftState}, solid ${a.raftSolid}, progress ${a.raftU}), no sink on the pair` },
     { ok: r.freshBefore === 'dissolve' && r.fresh.raftState === 'whole' && r.fresh.raftSolid === true && r.fresh.raftU === 0 && r.fresh.x === 338.6, msg: `a run begun on the raft: dissolving after 20 steps (${r.freshBefore}); the restart puts the raft back whole and solid (${r.fresh.raftState}, progress ${r.fresh.raftU}) with the pair at x ${r.fresh.x}` },
+    noErrors(errors),
+  ]);
+}
+
+// 109. Swinging cups (design v3: "Cups swing from hooks on the beat"): each cup's x is the pure function
+// x0 + cup.swingAmpKL * sin(2 pi t / (cup.swingBeats * beatS) + phase) of the sim step, at three sampled times, for all three cups; the step
+// delta the pair rides (the entity's dx) is the difference of that function over one step.
+async function t109(browser) {
+  const CUP = TUNING_JSON.cup, beatS = 60 / TUNING_JSON.beat.bpmByLevel['1'];
+  const { page, errors } = await newGame(browser, { opts: { startX: 331 } });
+  const r = await page.evaluate(({ amp, beats, beatS, HZ }) => {
+    const out = { rows: [], dx: [] };
+    BB.start(1, { testMode: true, startX: 331 });
+    for (const q of BB.world().ents) if (q.k === 'moth') BB.poke(q.id, { hidden: true });
+    const want = (c, n) => c.cx + amp * Math.sin(2 * Math.PI * (n / HZ) / (beats * beatS) + c.phase);
+    let n = 0;
+    out.start = ['cupA', 'cupH', 'cupC'].map((id) => { const c = BB.ent(id); return { id, cx: c.cx, phase: c.phase, w: c.x1 - c.x0 }; });
+    for (const stop of [37, 411, 1893]) {
+      BB.advance(stop - n); n = stop;
+      for (const id of ['cupA', 'cupH', 'cupC']) { const c = BB.ent(id); out.rows.push({ id, n, x: (c.x0 + c.x1) / 2, want: want(c, n) }); }
+    }
+    BB.advance(1); n++;
+    for (const id of ['cupA', 'cupH', 'cupC']) { const c = BB.ent(id); out.dx.push({ id, dx: c.dx, want: want(c, n) - want(c, n - 1) }); }
+    return out;
+  }, { amp: CUP.swingAmpKL, beats: CUP.swingBeats, beatS, HZ });
+  const worst = Math.max(...r.rows.map((q) => Math.abs(q.x - q.want))), worstDx = Math.max(...r.dx.map((q) => Math.abs(q.dx - q.want)));
+  return checkAll([
+    { ok: r.start.length === 3 && new Set(r.start.map((c) => c.phase)).size === 3 && r.start.every((c) => Math.abs(c.w - CUP.widthKL) < 1e-9), msg: `three cups of width ${CUP.widthKL} KL with three different phases (${r.start.map((c) => c.id + ' ' + c.phase).join(', ')})` },
+    { ok: worst < 1e-6, msg: `x equals x0 + ${CUP.swingAmpKL} sin(2 pi t / (${CUP.swingBeats} x ${beatS.toFixed(4)} s) + phase) for all three cups at steps 37, 411 and 1893: worst error ${worst.toExponential(1)} KL over ${r.rows.length} samples` },
+    { ok: worstDx < 1e-6, msg: `the step delta the pair is carried by equals the difference of that function over one step: worst error ${worstDx.toExponential(1)} KL` },
+    noErrors(errors),
+  ]);
+}
+
+// 110. A pair standing on a swinging cup is carried: its x follows the cup step for step, it stays grounded on the rim, and over a full
+// period it travels the whole 2 x swingAmpKL sway, with no hit.
+async function t110(browser) {
+  const CUP = TUNING_JSON.cup, beatS = 60 / TUNING_JSON.beat.bpmByLevel['1'];
+  const { page, errors } = await newGame(browser, { opts: { startX: 331 } });
+  const r = await page.evaluate(({ NONE, HZ, period }) => {
+    BB.start(1, { testMode: true, startX: 331 });
+    for (const q of BB.world().ents) if (q.k === 'moth') BB.poke(q.id, { hidden: true });
+    const c0 = BB.ent('cupA'), cx0 = (c0.x0 + c0.x1) / 2;
+    BB.start(1, { testMode: true, startX: cx0 + 0.3, startY: c0.y1 });
+    for (const q of BB.world().ents) if (q.k === 'moth') BB.poke(q.id, { hidden: true });
+    BB.setInput(NONE); BB.advance(2);
+    const off0 = BB.state().player.x - (BB.ent('cupA').x0 + BB.ent('cupA').x1) / 2;
+    let lo = 1e9, hi = -1e9, worst = 0, ungrounded = 0, ySlip = 0;
+    const n = Math.ceil(period * HZ) + 4;
+    for (let i = 0; i < n; i++) {
+      BB.advance(1);
+      const p = BB.state().player, c = BB.ent('cupA'), cx = (c.x0 + c.x1) / 2;
+      lo = Math.min(lo, p.x); hi = Math.max(hi, p.x); worst = Math.max(worst, Math.abs(p.x - cx - off0));
+      if (!p.grounded) ungrounded++; ySlip = Math.max(ySlip, Math.abs(p.y - c.y1));
+    }
+    return { off0, lo, hi, worst, ungrounded, ySlip, hits: BB.state().hits, steps: n, top: c0.y1 };
+  }, { NONE, HZ, period: CUP.swingBeats * beatS });
+  return checkAll([
+    { ok: r.worst < 1e-3 && r.ungrounded === 0 && r.ySlip < 1e-3, msg: `standing still on cupA (top ${r.top}) the pair keeps its ${r.off0.toFixed(2)} KL offset from the cup's centre for ${r.steps} steps: worst drift ${r.worst.toExponential(1)} KL, ungrounded steps ${r.ungrounded}, worst height slip ${r.ySlip.toExponential(1)} KL` },
+    { ok: Math.abs((r.hi - r.lo) - 2 * CUP.swingAmpKL) < 0.02, msg: `over one ${(CUP.swingBeats * beatS).toFixed(2)} s period it is carried ${(r.hi - r.lo).toFixed(2)} KL (x ${r.lo.toFixed(2)} to ${r.hi.toFixed(2)}; want 2 x ${CUP.swingAmpKL})` },
+    { ok: r.hits === 0, msg: `${r.hits} hits while riding` },
+    noErrors(errors),
+  ]);
+}
+
+// 111. A swinging cup that can be reached by play: from the teacup's rim the pair hops to cupA, from cupA to cupH, and standing on cupH takes r1
+// (the recorded route does it too, test 89). The hop's takeoff is swept over one period so it is a property of the layout, not of one phase.
+async function t111(browser) {
+  const CUP = TUNING_JSON.cup, beatS = 60 / TUNING_JSON.beat.bpmByLevel['1'];
+  const { page, errors } = await newGame(browser, { opts: { startX: 331 } });
+  const r = await page.evaluate(({ NONE, HZ, period }) => {
+    // A pair on cupA hops (jump held, then Right nudged toward cupH) at a swept takeoff step; count the takeoffs that land on cupH.
+    const trial = (delay, off) => {
+      BB.start(1, { testMode: true, startX: 331 });
+      for (const q of BB.world().ents) if (q.k === 'moth') BB.poke(q.id, { hidden: true });
+      const a = BB.ent('cupA'); BB.start(1, { testMode: true, startX: (a.x0 + a.x1) / 2 + off, startY: a.y1 });
+      for (const q of BB.world().ents) if (q.k === 'moth') BB.poke(q.id, { hidden: true });
+      BB.setInput(NONE); BB.advance(delay);
+      let landed = false;
+      for (let i = 0; i < 90 && !landed; i++) {
+        const p = BB.state().player, h = BB.ent('cupH');
+        const toward = (h.x0 + h.x1) / 2 - p.x;
+        BB.setInput({ ...NONE, jump: i < 70, right: toward > 0.3, left: toward < -0.3 });
+        BB.advance(1);
+        const q = BB.state().player;
+        landed = q.grounded && Math.abs(q.y - BB.ent('cupH').y1) < 0.03 && q.x > BB.ent('cupH').x0 && q.x < BB.ent('cupH').x1;
+      }
+      // Once on cupH, walk to its centre (the ribbon is 0.8 KL wide on a 2.4 KL cup, so an edge landing needs a step or two).
+      for (let i = 0; i < 100 && landed && BB.state().ribbons === 0; i++) {
+        const p = BB.state().player, h = BB.ent('cupH'), toward = (h.x0 + h.x1) / 2 - p.x;
+        BB.setInput({ ...NONE, right: toward > 0.1, left: toward < -0.1 }); BB.advance(1);
+      }
+      return { landed, ribbons: BB.state().ribbons };
+    };
+    let ok = 0, tried = 0, ribbonOk = 0;
+    const step = Math.max(1, Math.round(period * HZ / 24));
+    for (let d = 0; d < Math.round(period * HZ); d += step) { for (const off of [-0.4, 0, 0.4]) { const t = trial(d, off); tried++; if (t.landed) ok++; if (t.landed && t.ribbons === 1) ribbonOk++; } }
+    return { ok, tried, ribbonOk };
+  }, { NONE, HZ, period: CUP.swingBeats * beatS });
+  return checkAll([
+    { ok: r.ok >= r.tried * 0.25 && r.ok > 0, msg: `from cupA a plain hop toward cupH lands on it in ${r.ok} of ${r.tried} takeoff phases and offsets (a quarter or more is the bar: the hop is reachable on the beat, not on every step)` },
+    { ok: r.ribbonOk === r.ok, msg: `every landing on cupH takes r1 once the pair walks to the cup's centre (${r.ribbonOk} of ${r.ok})` },
+    noErrors(errors),
+  ]);
+}
+
+// 112. A night-light restart does not move the swing: the cups' phase and hook x are unchanged and the position is the formula at the
+// current sim time (the swing is a pure function of time, not of when the checkpoint was lit).
+async function t112(browser) {
+  const CUP = TUNING_JSON.cup, beatS = 60 / TUNING_JSON.beat.bpmByLevel['1'];
+  const { page, errors } = await newGame(browser, { opts: { startX: 329 } });
+  const r = await page.evaluate(({ NONE, amp, beats, beatS }) => {
+    BB.start(1, { testMode: true, startX: 329 });
+    for (const q of BB.world().ents) if (q.k === 'moth') BB.poke(q.id, { hidden: true });
+    const ids = ['cupA', 'cupH', 'cupC'], before = ids.map((id) => { const c = BB.ent(id); return { id, cx: c.cx, phase: c.phase }; });
+    BB.setInput(NONE); BB.advance(500);
+    const tBefore = BB.state().t;
+    const ok = BB.restartAtCheckpoint(); BB.advance(3);
+    const t = BB.state().t;
+    const after = ids.map((id) => { const c = BB.ent(id); return { id, cx: c.cx, phase: c.phase, x: (c.x0 + c.x1) / 2, want: c.cx + amp * Math.sin(2 * Math.PI * t / (beats * beatS) + c.phase) }; });
+    const rib = BB.ent('r1'), h = BB.ent('cupH');
+    return { ok, before, after, tBefore, t, ribDx: (rib.x0 + rib.x1) / 2 - (h.x0 + h.x1) / 2, restarts: BB.state().restarts };
+  }, { NONE, amp: CUP.swingAmpKL, beats: CUP.swingBeats, beatS });
+  const same = r.before.every((b, i) => b.cx === r.after[i].cx && b.phase === r.after[i].phase);
+  const worst = Math.max(...r.after.map((a) => Math.abs(a.x - a.want)));
+  return checkAll([
+    { ok: r.ok === true && r.restarts === 1, msg: `the restart happened (${r.restarts}) at sim time ${r.tBefore.toFixed(2)} s; time is now ${r.t.toFixed(3)} s (not rewound)` },
+    { ok: same, msg: `hook x and phase are unchanged: ${r.after.map((a) => a.id + ' ' + a.cx + '/' + a.phase).join(', ')}` },
+    { ok: worst < 2e-3, msg: `each cup is where the formula puts it at the current time: worst error ${worst.toExponential(1)} KL` },
+    { ok: Math.abs(r.ribDx) < 1e-6, msg: `r1 is back over cupH's centre (offset ${r.ribDx.toExponential(1)} KL)` },
+    noErrors(errors),
+  ]);
+}
+
+// 113. The tipping teacup's dip is eased: the rim holds for the ring (0.5 s), eases down over easeInS (0.3 s) to the full dipKL, holds, then rises
+// monotonically (render wobbles are draw-only, so y1 never overshoots) and is exactly the idle height and state at tipS (1.4 s).
+async function t113(browser) {
+  const CT = TUNING_JSON.level1.teacupTip;
+  const { page, errors } = await newGame(browser, { opts: { startX: 331 } });
+  const r = await page.evaluate(({ NONE }) => {
+    BB.start(1, { testMode: true, startX: 335.2, startY: 1.0 });
+    for (const q of BB.world().ents) if (q.k === 'moth') BB.poke(q.id, { hidden: true });
+    BB.setInput(NONE);
+    const rows = []; let tipAt = -1;
+    for (let i = 0; i < 6 * __HZ; i++) {
+      BB.advance(1); const c = BB.ent('cupT');
+      if (c.state === 'tip' && tipAt < 0) tipAt = i;
+      rows.push({ i, state: c.state, y1: c.y1, top0: c.top0, t: c.t });
+      if (tipAt >= 0 && c.state === 'idle' && i > tipAt + 10) break;
+    }
+    return { rows, tipAt, top0: BB.ent('cupT').top0, ringAt: rows.findIndex((q) => q.state === 'ring') };
+  }, { NONE });
+  const rows = r.rows, top0 = r.top0, F = (s) => Math.round(s * HZ);
+  const tip = rows.filter((q) => q.i >= r.tipAt && q.state === 'tip');
+  const dips = tip.map((q) => top0 - q.y1);
+  const k1 = F(CT.easeInS), k2 = F(CT.tipS - CT.returnS);
+  const down = dips.slice(0, k1 + 1), hold = dips.slice(k1, k2), up = dips.slice(k2);
+  const mono = (a, sgn) => a.every((v, i) => i === 0 || sgn * (v - a[i - 1]) >= -1e-12);
+  const ringRows = rows.filter((q) => q.state === 'ring'), ringS = ringRows.length / HZ;
+  const last = rows[rows.length - 1];
+  const half = dips[F(CT.easeInS / 2)];
+  return checkAll([
+    { ok: ringRows.length > 0 && ringRows.every((q) => q.y1 === top0) && Math.abs(ringS - CT.ringS) <= 2 / HZ, msg: `the ring comes first: the rim holds at ${top0} for ${ringS.toFixed(3)} s (want ${CT.ringS} s)` },
+    { ok: mono(down, 1) && Math.abs(down[down.length - 1] - CT.dipKL) < 1e-9 && down[1] < CT.dipKL * 0.01, msg: `the dip eases in over ${CT.easeInS} s: monotone to ${down[down.length - 1].toFixed(3)} KL (want ${CT.dipKL}), the first step only ${down[1].toExponential(1)} KL` },
+    { ok: Math.abs(half - CT.dipKL * 0.25) < 0.01, msg: `quadratic ease-in: ${half.toFixed(3)} KL half-way through the ease (want ${(CT.dipKL * 0.25).toFixed(3)})` },
+    { ok: hold.length > 0 && hold.every((d) => Math.abs(d - CT.dipKL) < 1e-9), msg: `it holds at the full ${CT.dipKL} KL for ${hold.length} steps` },
+    { ok: mono(up, -1) && up.length > 0, msg: `the return rises monotonically over the last ${CT.returnS} s (${up.length} steps), no overshoot in the height the pair stands on (wobbles are draw only)` },
+    { ok: last.state === 'idle' && last.y1 === top0 && Math.abs(tip.length / HZ - CT.tipS) <= 2 / HZ, msg: `after ${(tip.length / HZ).toFixed(3)} s in the tip (want ${CT.tipS}) it is idle with the rim exactly back at ${top0}` },
+    noErrors(errors),
+  ]);
+}
+
+// 114. A swinging cup rings (cup-ring) when the pair lands on it, once per landing, and not while it stands on it.
+async function t114(browser) {
+  const { page, errors } = await newGame(browser, { opts: { startX: 331 } });
+  const r = await page.evaluate(({ NONE }) => {
+    BB.start(1, { testMode: true, startX: 331 });
+    for (const q of BB.world().ents) if (q.k === 'moth') BB.poke(q.id, { hidden: true });
+    const c = BB.ent('cupH'); BB.start(1, { testMode: true, startX: (c.x0 + c.x1) / 2, startY: c.y1 + 1.2 });   // dropped onto cupH from 1.2 KL above
+    for (const q of BB.world().ents) if (q.k === 'moth') BB.poke(q.id, { hidden: true });
+    BB.setInput(NONE);
+    const n0 = BB.events.length; let landedAt = -1;
+    for (let i = 0; i < 3 * __HZ; i++) {
+      BB.advance(1);
+      const p = BB.state().player;
+      if (landedAt < 0 && p.grounded && Math.abs(p.y - BB.ent('cupH').y1) < 0.03) landedAt = i;
+    }
+    const rings = BB.events.slice(n0).filter((e) => e.type === 'sfx' && e.data && /cup-ring/.test(String(e.data.id)));
+    const standing = BB.events.slice(n0).filter((e) => e.type === 'sfx').map((e) => String(e.data && e.data.id));
+    return { landedAt, rings: rings.length, ringT: rings.length ? rings[0].t : -1, ids: [...new Set(standing)] };
+  }, { NONE });
+  return checkAll([
+    { ok: r.landedAt >= 0 && r.rings === 1, msg: `landing on cupH at step ${r.landedAt} rings once (cup-ring x${r.rings}, at ${r.ringT} s) and then stays quiet for the 3 s stood on it (sfx seen: ${r.ids.join(', ')})` },
     noErrors(errors),
   ]);
 }
@@ -4847,7 +5057,7 @@ const TESTS = [
   { n: 84, name: "Level 1 finale layout: the teacup is the Twist, the teapot is its own section before the Old Sack, no ribbon on the saucers", run: t84 },
   { n: 85, name: "Level 1 rolling lid: rolls on time, an overhead wall: hits a standing pair (lid) and a jump, passes a ducked one", run: t85 },
   { n: 86, name: "Level 1 saucer stack: every step reachable, bottom outside the pours, top in frame and beside the stream, climbable", run: t86 },
-  { n: 87, name: "Level 1 cup ribbon r1: hangs above the idle rim, out of reach standing, taken by a hop from the rim before the cup tips", run: t87 },
+  { n: 87, name: "Level 1 cup ribbon r1: rides 0.9 KL above the highest swinging cup (cupH), follows its x, taken from it, out of reach from the floor", run: t87 },
   { n: 88, name: "Level 1 cookie tin: one pounce dents it, the second pops the lid and shows the ribbon r2, an open tin counts nothing", run: t88 },
   { n: 89, name: "Level 1 spice-rack ribbon r3: counted (3 in all) but hidden and gated, so out of first-play reach; the route takes two", run: t89 },
   { n: 90, name: "Level 1 Old Sack turn: no dune above half health; at 375 of 750 it rises; 1.2 s on it costs a bell; it goes when he is down", run: t90 },
@@ -4856,7 +5066,7 @@ const TESTS = [
   { n: 93, name: "Ol' Crackle's hit-point bar never meets the Cogs panel in phases 1 to 3, at 1280x600 and 844x390", run: t93 },
   { n: 94, name: "Level 3 phase 3: the knots are drawn after the Cogs panel, so the panel never hides one (1280x600 and 844x390)", run: t94 },
   { n: 95, name: "Touch discs on a short landscape view: at least 44 px, Throw and Headbutt clear Ol' Crackle at 844x390, v3 numbers unchanged", run: t95 },
-  { n: 96, name: "Level 1 cup ribbon r1 lies inside the drawn view and clear of the Cogs panel at 1280x600 and 844x390", run: t96 },
+  { n: 96, name: "Level 1 cup ribbon r1 lies inside the drawn view and clear of the Cogs panel at both ends of its sway, at 1280x600 and 844x390", run: t96 },
   { n: 97, name: "Act I whole-act chain: Level 1, Next, Level 2, Next, Level 3 and its cards, Continue to the menu; each clear step equals the level alone", run: t97 },
   { n: 98, name: "Act I whole-act chain: the save rows for Levels 1 to 3 equal each level alone, Level 4 is still soon, ?level=4&unlock=all shows the title", run: t98 },
   { n: 99, name: "Level 1 spice-rack ribbon r3: untakeable on a clean save, takeable once Level 2 is cleared in the save", run: t99 },
@@ -4869,6 +5079,12 @@ const TESTS = [
   { n: 106, name: "Sugar is a verb: 0.6x top speed on the raft and not off it, the feet drawn 40 pt lower, the jump unchanged", run: t106 },
   { n: 107, name: "The tea crossing: floor to rim, rim to raft, raft to spout with no hit under 8 s; a pair in the tea cannot reach the spout but climbs out left", run: t107 },
   { n: 108, name: "A night-light restart puts the raft and the cup back as they were when it was lit", run: t108 },
+  { n: 109, name: "Swinging cups: x is x0 + swingAmpKL sin(2 pi t / (swingBeats x beat) + phase), a pure function of sim time, for all three", run: t109 },
+  { n: 110, name: "A pair standing on a swinging cup is carried: x follows the cup step for step, grounded, the whole sway", run: t110 },
+  { n: 111, name: "The swinging cups can be played: a hop from cupA lands on cupH in a quarter or more of the takeoff phases, and takes r1", run: t111 },
+  { n: 112, name: "A night-light restart leaves the swing alone: phase unchanged, position the formula at the current time, r1 over cupH", run: t112 },
+  { n: 113, name: "The tipping teacup's dip is eased: rim holds for the ring, 0.3 s ease-in to 0.7 KL, holds, rises monotonically, idle exactly at 1.4 s", run: t113 },
+  { n: 114, name: "A swinging cup rings (cup-ring) once when the pair lands on it", run: t114 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;
