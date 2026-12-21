@@ -919,8 +919,8 @@
   },
   {
     "key": "tutorial.touch_pounce",
-    "en": "Jump while over the coral crust to pounce on it.",
-    "context": "Touch chalk hint at the first sugar bowl: jump while over the coral crust to pounce on it (the touch layer has no stick push in the air). Chalk hint on Level 1, shown for 2 s once per run on touch only (keyboard and controller have tutorial.keys_pounce). Warm, short, plain style.",
+    "en": "Jump, then push the stick down over the coral crust to pounce.",
+    "context": "Touch chalk hint at the first sugar bowl: jump, then push the floating stick down over the coral crust to pounce on it (touch has no Down button, the stick push is the pounce). Chalk hint on Level 1, shown for 2 s once per run on touch only (keyboard and controller have tutorial.keys_pounce). Warm, short, plain style.",
     "max_chars": 90
   },
   {

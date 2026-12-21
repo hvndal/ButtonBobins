@@ -10706,49 +10706,49 @@
       }
     },
     "tutorial.touch_pounce": {
-      "comment": "Touch chalk hint at the first sugar bowl: jump while over the coral crust to pounce on it (the touch layer has no stick push in the air). Chalk hint on Level 1, shown for 2 s once per run on touch only (keyboard and controller have tutorial.keys_pounce). Warm, short, plain style. Max 90 characters.",
+      "comment": "Touch chalk hint at the first sugar bowl: jump, then push the floating stick down over the coral crust to pounce on it (touch has no Down button, the stick push is the pounce). Chalk hint on Level 1, shown for 2 s once per run on touch only (keyboard and controller have tutorial.keys_pounce). Warm, short, plain style. Max 90 characters.",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jump while over the coral crust to pounce on it."
+            "value": "Jump, then push the stick down over the coral crust to pounce."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "サンゴ色のふたの上でジャンプすると、とびかかれるよ。"
+            "value": "ジャンプして、サンゴ色のふたの上でスティックを下に倒すと、とびかかれるよ。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "산호색 껍질 위에서 점프하면 덮쳐요."
+            "value": "점프한 뒤 산호색 껍질 위에서 스틱을 아래로 밀면 덮쳐요."
           }
         },
         "de": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Spring über der korallenroten Kruste, um darauf zu plumpsen."
+            "value": "Spring und drück den Stick über der korallenroten Kruste nach unten, um zu plumpsen."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Saute au-dessus de la croûte corail pour piquer dessus."
+            "value": "Saute, puis pousse le stick vers le bas au-dessus de la croûte corail pour piquer."
           }
         },
         "es": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Salta sobre la corteza coral para pisarla."
+            "value": "Salta y empuja el stick hacia abajo sobre la corteza coral para pisarla."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Pule sobre a crosta coral para quicar nela."
+            "value": "Pule e empurre o direcional para baixo sobre a crosta coral para quicar nela."
           }
         }
       }

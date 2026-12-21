@@ -179,3 +179,7 @@
 - Six-beat opening (about 40 s, code-drawn placeholder art, 6 captions) before Level 1; any input after 1 s skips; seen is saved in the v1 save; Reduce flashing swaps the iris for a fade. Test mode and routes bypass it, no route re-recorded.
 - 8 new strings in 7 languages (en translated, six others needs_review); title card reads `titleKeys` (Level 3 untouched). Tests 173 to 178; save-key test 22 updated for `seen`.
 - Herman to confirm: beat split 7/6/9/6/5/7 and cutDip 0.12 (PLAYTEST), painted art, the six translations.
+
+## 2026-12-21 · Fix: touch pounce hint
+- `tutorial.touch_pounce` said jump alone pounces; on touch the pounce needs the floating stick pushed down (no Down button). Reworded in 7 languages ("Jump, then push the stick down over the coral crust to pounce."), context corrected, catalog and strings.js rebuilt.
+- Test 146 now checks each language names the stick. No route touched; suite 167/167.

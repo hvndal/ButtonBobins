@@ -6372,6 +6372,7 @@ async function t146(browser) {
     const ks = ['tutorial.keys_flick', 'tutorial.keys_cube', 'tutorial.keys_pounce', 'tutorial.touch_throw', 'tutorial.touch_cube', 'tutorial.touch_pounce', 'caption.sfx.flour', 'caption.sfx.dune', 'caption.sfx.drip'], out = { langs: Object.keys(window.BB_STRINGS).sort(), miss: [], wide: [] };
     const c = document.createElement('canvas').getContext('2d'); c.font = 'bold 12px "Chalkboard SE", "Comic Sans MS", Trebuchet MS, sans-serif';
     for (const l of out.langs) for (const k of ks) { const v = window.BB_STRINGS[l][k]; if (typeof v !== 'string' || !v.trim()) out.miss.push(l + ':' + k); else if (k.indexOf('tutorial') === 0 && c.measureText(v).width > 844 * 0.94 - 32) out.wide.push(l + ':' + k + ':' + Math.round(c.measureText(v).width)); }
+    const stickRe = { en: /stick/, ja: /スティック/, ko: /스틱/, de: /Stick/, fr: /stick/, es: /stick/, 'pt-BR': /direcional/ }; out.pounce = out.langs.filter((l) => !stickRe[l].test(window.BB_STRINGS[l]['tutorial.touch_pounce'] || '')); 
     return out;
   });
   const ok = (id) => r[id].ev.length >= 1 && r[id].ev[r[id].ev.length - 1].id === id && r[id].ev[r[id].ev.length - 1].key === { flick: 'tutorial.keys_flick', cube: 'tutorial.keys_cube', pounce: 'tutorial.keys_pounce' }[id] && r[id].hasRect && r[id].stillUp && r[id].gone && r[id].text;
@@ -6385,6 +6386,7 @@ async function t146(browser) {
     { ok: keyed.length >= 1 && keyed[keyed.length - 1] === 'tutorial.keys_flick', msg: `a key press after a touch brings the keyboard hint back (${keyed.join(',')})` },
     { ok: padRun.keys.length >= 1 && padRun.keys[padRun.keys.length - 1] === 'tutorial.keys_flick' && padRun.touch === 0, msg: `a gamepad-only run on a coarse pointer shows the keyboard hint, no touch wording (${padRun.keys.join(',')}, touch ${padRun.touch})` },
     { ok: layoutRes.every((x) => x.rect && x.hit.length === 0), msg: `touch hint clear of the discs and pause box: ${layoutRes.map((x) => x.vp + ' rect ' + JSON.stringify(x.rect && { x: Math.round(x.rect.x), y: Math.round(x.rect.y), w: Math.round(x.rect.w), h: Math.round(x.rect.h) }) + ' hits ' + (x.hit.join('/') || 'none')).join('; ')}` },
+    { ok: langs.pounce.length === 0, msg: `touch_pounce tells the player to push the stick down (touch has no Down button) in all 7 languages (bad: ${langs.pounce.join(',') || 'none'})` },
     { ok: langs.langs.length === 7 && langs.miss.length === 0, msg: `the nine hint keys exist in all ${langs.langs.length} languages (${langs.miss.length} missing)` },
     { ok: langs.wide.length === 0, msg: langs.wide.length ? `too wide at 12 px for 844 px: ${langs.wide.join(', ')}` : `every hint string fits one line at 12 px inside 844 px in all 7 languages` },
     noErrors(errors),
