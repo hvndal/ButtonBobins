@@ -127,7 +127,13 @@
   var HIT_GRACE = Math.round(TU.rider.hitGraceS * FPS);
   var BODY_H = TU.body.heightKL;
   var BODY_W = TU.body.widthKL;
-  var DUCK_H = BODY_H * TU.body.duckHeightFrac;   // the hit box while ducking (design v3: ducking halves the height)
+  var DUCK_H = BODY_H * TU.body.duckHeightFrac;   // the pickup/trigger reach while ducking (design v3: ducking halves the height)
+  // Design v3 Size: the collision box is 70 percent of the drawn width and 85 percent of the drawn height, anchored at the feet (the
+  // top 15 percent comes off), and ducking halves that height. It is the HURT box: hit and hurt overlap tests only. Floors, walls,
+  // platforms, the camera, the grapple and pickup reach keep BODY_W / BODY_H.
+  var HURT_W = BODY_W * TU.body.hitWidthFrac, HURT_H = BODY_H * TU.body.hitHeightFrac;
+  var HURT_DUCK_H = HURT_H * TU.body.duckHeightFrac;
+  var inTouch = false, touchHurtOk = true;   // set around def.touch: a hit() from a contact the hurt box does not reach is ignored
   var CAM = TU.camera;
   var META = window.BB_LEVEL_META;
   var COG_RING = Math.round(TU.collect.cogRingS * FPS);
@@ -437,7 +443,10 @@
 
   // The hit box height: halved while ducking on the ground (design v3 Size). The standing box (BODY_H) is what the camera, the
   // pickup reach and the drawing use; only the overlap with hazards and pickups reads this.
-  function hitHeight() { return P.duck && P.grounded ? DUCK_H : BODY_H; }
+  function hitHeight() { return P.duck && P.grounded ? HURT_DUCK_H : HURT_H; }
+  // The reach that decides whether a touch hook fires at all (pickups, checkpoints, exits, springboards): the full width, and the
+  // standing or ducked height of the drawn pair, exactly as before the hurt box was shrunk.
+  function touchHeight() { return P.duck && P.grounded ? DUCK_H : BODY_H; }
 
   // Duck again sets the carried object down (design v3 rule 8): a fresh Down press after Down was let go since the lift, grounded
   // and not running, after setDownMinCarryS. The cube is placed setDownAheadKL in front of the facing (on the pair if a solid is
@@ -1168,11 +1177,11 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     var dashing = S.purr.dashLeft > 0, lunge = P.hb.ph === 1;
     if (!dashing && !lunge) return;
     var serial = dashing ? 'd' + S.purr.serial : 'h' + P.hb.serial;
-    var x0 = P.x - BODY_W * 0.5, x1 = P.x + BODY_W * 0.5 + (lunge ? P.facing * ptl(40) : 0);
+    var x0 = P.x - HURT_W * 0.5, x1 = P.x + HURT_W * 0.5 + (lunge ? P.facing * ptl(40) : 0);
     if (x1 < x0) { var t = x0; x0 = x1; x1 = t; }
     for (var i = 0; i < S.ents.length; i++) {
       var e = S.ents[i];
-      if (!enemyHit(e, x0, x1, P.y, P.y + BODY_H) || e.bodyHit === serial) continue;
+      if (!enemyHit(e, x0, x1, P.y, P.y + HURT_H) || e.bodyHit === serial) continue;
       e.bodyHit = serial;
       S.lastHit = { x: P.x + P.facing * BODY_W * 0.5, y: P.y + BODY_H * 0.5 };
       damage(e, dashing ? PU.dashDamage : HB_DAMAGE, dashing ? 'purr-dash' : 'headbutt', { noPips: dashing });
@@ -1233,6 +1242,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   // The 1.2 s safety after a hit still protects.
   function hit(scripted, why, opt) {
     void scripted;
+    if (inTouch && !touchHurtOk) return;   // the contact reaches the pickup box but not the hurt box: a graze
     if (opt && opt.ignoreDodge ? P.graceUntil > S.frame : safeNow()) return;
     S.hits++;
     P.graceUntil = S.frame + HIT_GRACE;
@@ -1846,13 +1856,18 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   }
 
   function touchEntities() {
-    var px0 = P.x - BODY_W * 0.5, px1 = P.x + BODY_W * 0.5, py0 = P.y, py1 = P.y + hitHeight();
+    var px0 = P.x - BODY_W * 0.5, px1 = P.x + BODY_W * 0.5, py0 = P.y, py1 = P.y + touchHeight();
+    var hx0 = P.x - HURT_W * 0.5, hx1 = P.x + HURT_W * 0.5, hy1 = P.y + hitHeight();
     for (var i = 0; i < S.ents.length; i++) {
       var e = S.ents[i];
       if (e.hidden || e.x0 === undefined) continue;
       var def = K[e.k];
       if (!def || !def.touch) continue;
-      if (px1 > e.x0 && px0 < e.x1 && py1 > e.y0 && py0 < e.y1) def.touch(e, E);
+      if (px1 > e.x0 && px0 < e.x1 && py1 > e.y0 && py0 < e.y1) {
+        touchHurtOk = hx1 > e.x0 && hx0 < e.x1 && hy1 > e.y0 && py0 < e.y1;
+        inTouch = true;
+        try { def.touch(e, E); } finally { inTouch = false; touchHurtOk = true; }
+      }
     }
   }
 
@@ -1878,7 +1893,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       S.hissed = true;
       playSfx('hush-wave-loop');
     }
-    if (S.hush.x >= P.x - BODY_W * 0.5) hit(false, 'hush');
+    if (S.hush.x >= P.x - HURT_W * 0.5) hit(false, 'hush');
   }
 
   function updateRider() {
@@ -2235,7 +2250,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
         aimDeg: aimNow().deg, aimSector: aimDir().sector, aimLock: (IN.mask & M_AIMLOCK) !== 0, aimAuto: !!aimNow().auto,
         gait: P.stick === 0 ? 'idle' : (P.gaitRun ? 'run' : 'plant'), planted: P.planted, duck: P.duck, stick: round3(P.stick), skid: P.skid,
         bells: S.bells, maxBells: maxBells(), safe: safeNow(), dodge: P.dodgeUntil > S.frame,
-        width: BODY_W, height: BODY_H, hitHeight: hitHeight(), sinkPt: S.sink, pounce: P.pounce, flutter: P.flut,
+        width: BODY_W, height: BODY_H, hitHeight: hitHeight(), hurtWidth: HURT_W, sinkPt: S.sink, pounce: P.pounce, flutter: P.flut,
         pounceDeg: round3(P.pounceDeg), pounceInCone: P.pounceInCone,
         pounceTell: S.pounceTell && S.ents[S.pounceTell.idx] ? { id: S.ents[S.pounceTell.idx].id, ok: S.pounceTell.ok } : null,
         action: P.pounce !== 0 ? 'pounce' : (P.hb.ph !== 0 ? 'headbutt' : (P.flut !== 0 ? 'flutter' : 'none')),
@@ -3139,6 +3154,13 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     drawCarryArms();
     drawSwapChip();
     if (sunk) g.restore();
+    // The hurt box (70 x 85 percent, feet anchored; half again while ducking), shown with the Hazard Outlines option. Draw only.
+    if (O.outlines) {
+      g.save(); g.setLineDash([inkW(8), inkW(5)]);
+      g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(5); g.strokeRect(P.x - HURT_W * 0.5, P.y, HURT_W, hitHeight());
+      g.strokeStyle = '#ff7a66'; g.lineWidth = inkW(2.5); g.strokeRect(P.x - HURT_W * 0.5, P.y, HURT_W, hitHeight()); g.restore();
+      LAY.draws.push('hurtbox');
+    }
   }
 
   function drawPlayerBody() {

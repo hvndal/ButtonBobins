@@ -4406,11 +4406,13 @@ async function t99(browser) {
   return checkAll(items);
 }
 
-// 100. Ducking is geometry (design v3 Size: "ducking halves the height"): while the pair ducks on the ground its hit box is
-// body.heightKL * body.duckHeightFrac tall (BB.state().player.hitHeight); standing, in the air and the standing height the camera and
-// the pickup reach use (player.height) are unchanged.
+// 100. Ducking is geometry (design v3 Size: "ducking halves the height"). The hurt box is 85 percent of the drawn height
+// (body.hitHeightFrac) and ducking on the ground halves that new base: 0.5 * 0.85 * 1.35 = 0.574 KL (BB.state().player.hitHeight).
+// Standing and in the air the hurt box is 0.85 * 1.35 = 1.1475 KL; the drawn height the camera and the pickup reach use
+// (player.height) stays 1.35.
 async function t100(browser) {
-  const BODY = TUNING_JSON.body, frac = BODY.duckHeightFrac;
+  const BODY = TUNING_JSON.body, frac = BODY.duckHeightFrac, hf = BODY.hitHeightFrac;
+  const stand = BODY.heightKL * hf, half = stand * frac;
   const { page, errors } = await newGame(browser, { opts: { startX: 70 } });
   const r = await page.evaluate(({ NONE }) => {
     const set = (o) => BB.setInput(Object.assign({}, NONE, o || {}));
@@ -4422,14 +4424,14 @@ async function t100(browser) {
     set({ jump: true, down: true, axisY: 1 }); BB.advance(1); out.airDown = pick();
     return out;
   }, { NONE });
-  const half = BODY.heightKL * frac;
+  const near = (a, b) => Math.abs(a - b) < 1e-6;
   return checkAll([
-    { ok: frac === 0.5 && Math.abs(half - BODY.heightKL / 2) < 1e-9, msg: `body.duckHeightFrac is ${frac}: a ducked hit box is ${half.toFixed(3)} KL of the ${BODY.heightKL} KL pair` },
-    { ok: !r.stand.duck && r.stand.hit === BODY.heightKL && r.stand.h === BODY.heightKL, msg: `standing: hitHeight ${r.stand.hit}, height ${r.stand.h} (both ${BODY.heightKL})` },
-    { ok: r.duck.duck && r.duck.grounded && Math.abs(r.duck.hit - half) < 1e-6, msg: `ducked: hitHeight ${r.duck.hit} (want ${half})` },
+    { ok: frac === 0.5 && hf === 0.85 && near(half, 0.5 * 0.85 * 1.35), msg: `body.duckHeightFrac ${frac} x hitHeightFrac ${hf}: a ducked hurt box is ${half.toFixed(4)} KL of the ${BODY.heightKL} KL pair` },
+    { ok: !r.stand.duck && near(r.stand.hit, stand) && r.stand.h === BODY.heightKL, msg: `standing: hitHeight ${r.stand.hit} (want ${stand.toFixed(4)}), height ${r.stand.h} (want ${BODY.heightKL})` },
+    { ok: r.duck.duck && r.duck.grounded && near(r.duck.hit, half), msg: `ducked: hitHeight ${r.duck.hit} (want ${half})` },
     { ok: r.duck.h === BODY.heightKL && r.duck.cam === r.stand.cam, msg: `ducked: player.height stays ${r.duck.h} and the camera's pairHeightFrac stays ${r.duck.cam} (standing ${r.stand.cam})` },
-    { ok: !r.up.duck && r.up.hit === BODY.heightKL, msg: `Down let go: hitHeight back to ${r.up.hit}` },
-    { ok: !r.air.grounded && r.air.hit === BODY.heightKL && !r.airDown.grounded && r.airDown.hit === BODY.heightKL, msg: `in the air, Down held or not: hitHeight ${r.air.hit} / ${r.airDown.hit} (the box is standing height)` },
+    { ok: !r.up.duck && near(r.up.hit, stand), msg: `Down let go: hitHeight back to ${r.up.hit}` },
+    { ok: !r.air.grounded && near(r.air.hit, stand) && !r.airDown.grounded && near(r.airDown.hit, stand), msg: `in the air, Down held or not: hitHeight ${r.air.hit} / ${r.airDown.hit} (the standing hurt box)` },
     noErrors(errors),
   ]);
 }
@@ -4520,10 +4522,10 @@ async function t102(browser) {
   ]);
 }
 
-// 103. A ducked pair now passes under the Moth Usher's lowest dive (its box bottom reaches 0.7 KL; the ducked head is 0.675 KL);
+// 103. A ducked pair passes under the Moth Usher's lowest dive (its box bottom reaches 0.7 KL; the ducked hurt head is 0.574 KL);
 // a standing pair is still hit by it. Reported, not retuned.
 async function t103(browser) {
-  const body = TUNING_JSON.body, duckHead = body.heightKL * body.duckHeightFrac;
+  const body = TUNING_JSON.body, duckHead = body.heightKL * body.hitHeightFrac * body.duckHeightFrac;
   const { page, errors } = await newGame(browser, { start: false, init: T99_INIT });
   const r = await page.evaluate(({ NONE }) => {
     const out = {};
@@ -7216,6 +7218,75 @@ async function t169(browser) {
   ]);
 }
 
+// 170. The collision box (design v3 Size: "70% of the drawn width, 85% of the drawn height"). The hurt box is narrower and shorter than
+// the drawn pair; pickup reach and trigger volumes keep the full box. A synthetic level holds static hazards and a cog; the pair is
+// put beside them by hand. A graze that the old 0.8 x 1.35 box counted is a miss now, a clear overlap still hits, and the same graze
+// is a hit again when the fractions are pulled back to 1 (the tuning file is served with 1 and 1 for the comparison run).
+async function t170(browser) {
+  const B = TUNING_JSON.body, W = B.widthKL, H = B.heightKL, wf = B.hitWidthFrac, hf = B.hitHeightFrac;
+  const grazeX = 0.06, lowBottom = H * hf + 0.1;   // 0.06 KL into the old width; a hazard bottom 0.1 KL above the new head, under the old head
+  const SPEC = { id: 2, lengthKL: 80, entities: [
+    { k: 'floor', x0: -5, x1: 140, y0: -20, y1: 0 },
+    { k: 'hazard', x0: 20, x1: 21, y0: 0, y1: 1.2, id: 'side' },
+    { k: 'hazard', x0: 40, x1: 41, y0: lowBottom, y1: lowBottom + 1, id: 'high' },
+    { k: 'hazard', x0: 60, x1: 61, y0: 0, y1: 1.2, id: 'clear' },
+    { k: 'cog', x: 80.6, y: 0.9, id: 'cogGraze' },
+    { k: 'hazard', x0: 100, x1: 101, y0: 0.4, y1: 1.2, id: 'low' },
+  ] };
+  const INIT = `document.addEventListener('DOMContentLoaded', function () { window.BB_LEVELS[2] = { id: 2, lengthKL: ${SPEC.lengthKL}, hush: { off: true }, entities: ${JSON.stringify(SPEC.entities)} }; window.BB_LEVEL_META.levels[1].built = true; });`;
+  const probe = async (b) => {
+    const { page, errors } = await newGame(b, { start: false, init: INIT });
+    const r = await page.evaluate(({ NONE, grazeX, W, H, wf, hf, ITEM }) => {
+      const hitsAt = (x, y, stepsN) => {
+        BB.start(2, { testMode: true, startX: x });
+        BB.setInput(Object.assign({}, NONE)); BB.placePlayer(x, y, 0); const n0 = BB.events.length; BB.advance(stepsN || 8);
+        return BB.events.slice(n0).filter((e) => e.type === 'hit').length;
+      };
+      const out = {};
+      out.sideX = 20 - W / 2 + grazeX;
+      out.side = hitsAt(out.sideX, 0);                       // right edge of the old box 0.06 KL inside the hazard, the new box 0.06 + 0.12 short
+      out.high = hitsAt(40.5, 0);                            // hazard bottom between the new head (1.1475) and the old head (1.35)
+      out.clear = hitsAt(60.5, 0);                           // centred on the hazard
+      out.low = hitsAt(100.5, 0);                            // a low hazard over the feet stays lethal (the cut comes off the top)
+      const cx = 80.6 - ITEM - W / 2 + 0.05; BB.start(2, { testMode: true, startX: cx }); BB.placePlayer(cx, 0, 0); BB.advance(8);   // the old right edge is 0.05 KL into the cog, the hurt box's 0.07 short of it
+      out.cogHit = BB.state().cogs >= 1;
+      out.hurtW = BB.state().player.hurtWidth;
+      return out;
+    }, { NONE, grazeX, W, H, wf, hf, ITEM: TUNING_JSON.collect.itemHalfKL });
+    return { r, errors, page };
+  };
+  const g = await probe(browser);
+  // Comparison run: the same page with the two fractions served as 1 (the old box).
+  const ctx = await browser.newContext({ viewport: LANDSCAPE, isMobile: true, hasTouch: true });
+  openCtx.add(ctx);
+  await ctx.route('**/tuning.js', async (route) => {
+    let body = require('fs').readFileSync(path.join(PLAYTEST_DIR, 'tuning.js'), 'utf8');
+    body = body.replace(/"hitWidthFrac": [0-9.]+/, '"hitWidthFrac": 1').replace(/"hitHeightFrac": [0-9.]+/, '"hitHeightFrac": 1');
+    await route.fulfill({ status: 200, contentType: 'application/javascript', body });
+  });
+  await ctx.addInitScript(`window.__HZ = ${HZ}; window.__K = ${K};`); await ctx.addInitScript(INIT);
+  const page2 = await ctx.newPage();
+  await page2.goto(INDEX_URL, { waitUntil: 'load' });
+  await page2.waitForFunction(() => typeof window.BB === 'object' && window.BB !== null, null, { timeout: 5000 });
+  const old = await page2.evaluate(({ NONE, grazeX, W }) => {
+    const hitsAt = (x, y) => { BB.start(2, { testMode: true, startX: x }); BB.setInput(Object.assign({}, NONE)); BB.placePlayer(x, y, 0); const n0 = BB.events.length; BB.advance(8); return BB.events.slice(n0).filter((e) => e.type === 'hit').length; };
+    return { side: hitsAt(20 - W / 2 + grazeX, 0), high: hitsAt(40.5, 0), hurtW: BB.state().player.hurtWidth, hh: (BB.start(2, { testMode: true, startX: 5 }), BB.advance(6), BB.state().player.hitHeight) };
+  }, { NONE, grazeX, W });
+  const r = g.r;
+  return checkAll([
+    { ok: wf === 0.7 && hf === 0.85 && B.hitAnchor === 'feet', msg: `tuning body: hitWidthFrac ${wf}, hitHeightFrac ${hf}, anchor ${B.hitAnchor}` },
+    { ok: Math.abs(r.hurtW - W * wf) < 1e-9, msg: `player.hurtWidth ${r.hurtW} = ${W} x ${wf}` },
+    { ok: old.hurtW === W && old.hh === H, msg: `comparison run with both fractions 1: hurt width ${old.hurtW}, height ${old.hh} (the old box)` },
+    { ok: old.side >= 1 && r.side === 0, msg: `a side graze ${grazeX} KL into the old width: old box ${old.side} hit, now ${r.side}` },
+    { ok: old.high >= 1 && r.high === 0, msg: `an overhead hazard whose bottom is 0.1 KL above the new head (under the old one): old box ${old.high} hit, now ${r.high}` },
+    { ok: r.clear >= 1, msg: `a hazard right over the centre still hits (${r.clear})` },
+    { ok: r.low >= 1, msg: `a hazard at foot level (box from 0.4 KL) still hits: the box is anchored at the feet (${r.low})` },
+    { ok: r.cogHit, msg: `pickup reach is the old geometry: a cog 0.05 KL inside the old box edge (0.07 KL outside the new hurt box) is still collected (${r.cogHit})` },
+    noErrors(g.errors),
+  ]);
+}
+
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -7375,6 +7446,7 @@ const TESTS = [
   { n: 167, name: 'A press tapped and released inside a freeze is acted on by the first step after it (no lost jump)', run: t167 },
   { n: 168, name: 'Reduce shake drops the victim tremble, Reduce flashing the hit flash; neither shortens the freeze', run: t168 },
   { n: 169, name: 'Hit-stop and the input log: frozen ticks are not recorded, a log through a Headbutt smash replays step for step', run: t169 },
+  { n: 170, name: 'Collision box: the hurt box is 70 percent wide and 85 percent tall from the feet; a graze that used to land misses, a clear hit and a foot-level hazard still land, pickup reach is unchanged', run: t170 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83, 122, 123, 129].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;

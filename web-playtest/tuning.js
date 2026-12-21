@@ -42,7 +42,11 @@ window.BB_TUNING = Object.freeze({
   "heightKL": 1.35,
   "widthKL": 0.8,
   "duckHeightFrac": 0.5,
-  "duckNote": "Design v3 Spec v3 Size: 'ducking halves the height'. While ducking the hit box is heightKL * duckHeightFrac (0.675 KL); the standing box, the camera, the pickup reach and the drawing stay on heightKL. The same Spec line gives a collision box of 70 percent of the drawn width and 85 percent of the drawn height; that resize is NOT built (it would move every hazard, the camera and the tests that read player.height), an owner decision to take separately."
+  "hitWidthFrac": 0.7,
+  "hitHeightFrac": 0.85,
+  "hitAnchor": "feet",
+  "duckNote": "Design v3 Spec v3 Size: 'ducking halves the height'. While ducking on the ground the hurt box is heightKL * hitHeightFrac * duckHeightFrac (0.574 KL); the standing camera, the pickup reach and the drawing stay on heightKL.",
+  "hitNote": "Design v3 Spec v3 Size: 'Collision box 70% of the drawn width, 85% of the drawn height; ducking halves the height'. Built for the PAIR only (the design line sits in the heroes section); enemy boxes are unchanged. hitAnchor feet: the box is centred on the pair and its bottom stays at the feet, so the top 15 percent comes off and low hazards stay lethal (PLAYTEST: the design does not say where the cut comes from). It applies to hit and hurt overlaps only (contact hits, the Hush front, the pair's own Headbutt and Purr Dash reach); floors, walls, platforms, ceiling bonk, the camera, grapple and pickup or trigger reach keep widthKL x heightKL."
  },
  "run": {
   "speedPtS": 520,

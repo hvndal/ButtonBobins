@@ -152,3 +152,8 @@
 - One `freeze()` for kill 66, heavy hit 50, Headbutt hit 50, hurt 100, phase break 125 and pickup 100 ms (`hitstop` in tuning.json); the simulation pauses, the input log and replay do not move, so routes stay valid (route 2 clears at step 21807, was 21814, nothing re-recorded).
 - Budget 150 ms between and per second, phase breaks exempt; a Salvo freezes once; a press inside a freeze is kept; the victim tremble and hit flash honour Reduce shake and Reduce flashing (Levels 2 and 3 flashes now do too).
 - Tests 165 to 169 new, 35, 39, 135 changed; full suite green. Herman to confirm: the heavy-gun list, drop-not-shorten when over budget, the pounce hold staying player-only.
+
+## 2026-12-21 · D-collision-box: 70 x 85 percent hurt box
+- Pair hurt box is 70 percent wide, 85 percent tall from the feet (`body.hitWidthFrac/hitHeightFrac` in tuning.json); duck halves that (0.574 KL). It only decides hits; pickups, floors, walls, camera keep the old geometry. Hazard Outlines draws the box.
+- Test 170 new, 100 and 103 changed; full suite green. Route 2 re-recorded (grazes became misses); routes 1 and 3 unchanged.
+- Herman to confirm: pair only (enemies unchanged), box cut from the top, and the easier feel (recheck Story and Regular numbers, extra hit stacks).
