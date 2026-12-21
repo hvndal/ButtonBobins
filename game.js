@@ -128,6 +128,7 @@
   var PIT_Y = TU.physics.pitRestartKL;
   var AHEAD_RANGE = TU.ahead.rangeKL;
   var CAPTION_FRAMES = Math.round(TU.ui.captionS * FPS);
+  var HINT_FRAMES = Math.round(TU.ui.hintS * FPS);
   var TSTICK = TU.touch.stick;   // the touch stick's ring, dead zone and knob (px)
   var DEADZONE = TU.input.deadzone, DEADZONE_REL = TU.input.deadzoneRelease;
   // Both edges of the stick (the dead zone, the walk-to-run step) are Schmitt triggers: enter at the higher figure, leave
@@ -168,14 +169,16 @@
     'crossbow-shot': 'caption.sfx.crossbow', 'peg-lodge': 'caption.sfx.peg', 'jet-sweep': 'caption.sfx.jet', 'splash-bounce': 'caption.sfx.splash',
     'bubble-lift': 'caption.sfx.bubble', 'tile-crack': 'caption.sfx.tile', 'ladle-bell': 'caption.sfx.ladle', 'suds-fling': 'caption.sfx.fling', 'tap-open': 'caption.sfx.tap',
     'toast-mortar': 'caption.sfx.mortar', 'caramel-jam': 'caption.sfx.jam', 'cord-whip': 'caption.sfx.whip', 'burner-on': 'caption.sfx.burner',
-    'egg-cup-spring': 'caption.sfx.eggcup', 'crumb-tray': 'caption.sfx.tray', 'toaster-ding': 'caption.sfx.ding'
+    'egg-cup-spring': 'caption.sfx.eggcup', 'crumb-tray': 'caption.sfx.tray', 'toaster-ding': 'caption.sfx.ding',
+    'boss-telegraph': 'caption.boss_warning', 'flour-drop': 'caption.sfx.flour', 'dune-rise': 'caption.sfx.dune', 'pour-drip': 'caption.sfx.drip'
   };
 
   // Level 2 sounds that have no recording yet play the nearest finished one (the event and the caption stay the new id).
   var SFX_FILE = { 'crossbow-shot': 'flick-shot', 'peg-lodge': 'pounce-land', 'jet-sweep': 'hush-wave-loop', 'splash-bounce': 'pounce-land',
     'bubble-lift': 'cup-ring', 'tile-crack': 'scissor-crunch', 'ladle-bell': 'old-tock-chime', 'suds-fling': 'throw', 'tap-open': 'boss-telegraph',
     'toast-mortar': 'throw', 'caramel-jam': 'scissor-crunch', 'cord-whip': 'headbutt-dash', 'burner-on': 'gun-wake', 'egg-cup-spring': 'cup-ring',
-    'crumb-tray': 'scissor-crunch', 'toaster-ding': 'old-tock-chime' };
+    'crumb-tray': 'scissor-crunch', 'toaster-ding': 'old-tock-chime',
+    'flour-drop': 'pounce-land', 'dune-rise': 'sneeze-cloud', 'pour-drip': 'cup-ring' };
   var OPT_KEYS = ['gameSpeed', 'extraHit', 'autoAim', 'pauseHush', 'outlines', 'reduceFlashing', 'reduceShake',
     'captions', 'leftHanded'];
   var OPT_LABEL = { gameSpeed: 'settings.speed', extraHit: 'settings.extra_hit', autoAim: 'settings.auto_aim',
@@ -576,6 +579,10 @@
     // (a front already farther back stays where it is), and the Purr Dash pushes banked so far are spent.
     if (!O.pauseHush) S.hush.x = Math.min(S.hush.x, e.x - NL_PUSH);   // Pause Hush freezes the front where it is
     S.hush.slack = 0;
+    // A refill sleeper at the light a level file names (S.L.refillAt: night-light idx to gun id): a pair that has ever held the Pepper Mill
+    // gets it full once per run, before the snapshot, so a retry from this light keeps it. Every other light already restores the gun on respawn.
+    var rg = S.L.refillAt && S.L.refillAt[e.idx];
+    if (rg === 'pepper' && S.millEver && !S.refilled[e.idx]) { S.refilled[e.idx] = true; giveGun(rg); ev('sleeper-refill', { idx: e.idx, gun: rg }); }
     S.cp = snapshot(e.idx, e.x, e.y0 || 0);   // a Climb night-light sits at its landing's height (y0)
     ev('checkpoint', { x: round3(e.x) });
     playSfx('night-light-checkpoint');
@@ -595,7 +602,7 @@
     // Purr: the banked steps come back as they were at the night-light; a chain in progress and a dash end.
     S.purr.banked = cp.purr; S.purr.chain = 0; S.purr.dashLeft = 0;
     S.kickUntil = 0; S.fx = [];
-    S.shots = []; S.clouds = []; S.gun = null; S.fireAt = 0;
+    S.shots = []; S.clouds = []; S.gun = null; S.fireAt = 0; S.pickF = -1e9;   // pickF: render only, the pickup moment's frame
     if (cp.gun) giveGun(cp.gun.id);   // a refill sleeper at every night-light: a retry never costs the gun
     // The hit grace window survives the restart, so a Hush or hazard contact cannot repeat on the spot.
     var keepGrace = P ? P.graceUntil : 0;
@@ -638,10 +645,10 @@
       cogTotal: 0, ribbonTotal: 0, cp: null, cpIdx: -1, spare: 0, restarts: 0, hits: 0,
       hush: { x: -HUSH.startBehindKL, chase: false, slack: 0 },
       chaseX: chases ? L.lengthKL - HUSH.chaseLastKL : Infinity, lengthKL: L.lengthKL, prevMask: 0, prevDown: false,
-      slick: 1, slow: 1, sink: 0, lastHit: { x: 0, y: 0 }, card: null, cardQueue: [], exitShown: false, scaleDone: false, pocket: 'flick', lockBlend: 0,
+      slick: 1, slow: 1, sink: 0, lastHit: { x: 0, y: 0 }, card: null, cardQueue: [], exitShown: false, scaleDone: false, millEver: false, refilled: {}, expose: {}, pocket: 'flick', lockBlend: 0, pickF: -1e9,
       beatIdx: 0, apexFloat: (opts && opts.apexFloat !== undefined) ? !!opts.apexFloat : TU.jump.apexFloat.enabled,
       cleared: false, hissed: false, beatS: beatSeconds(levelId), music: runMusic(levelId, L),
-      purr: { banked: 0, chain: 0, dmg: 0, dashLeft: 0, serial: 0 }, shots: [], clouds: [], gun: null, fireAt: 0, lastThrowP: -999, bells: 0, hbSerial: 0, kickUntil: 0, fx: [],
+      purr: { banked: 0, chain: 0, dmg: 0, dashLeft: 0, serial: 0 }, shots: [], clouds: [], gun: null, fireAt: 0, lastThrowP: -999, bells: 0, hbSerial: 0, kickUntil: 0, fx: [], hints: {}, hintKey: null, hintUntil: 0,
       // Which of the moves this level has (level file `moves`, each defaults to on). Level 1 teaches Swap and Flutter only.
       moves: { headbutt: !(L.moves && L.moves.headbutt === false), purr: !(L.moves && L.moves.purr === false) }
     };
@@ -800,6 +807,16 @@
     flagVal: function (n) { return S.flags[n]; },
     setFlag: function (n, v) { S.flags[n] = v === undefined ? true : v; },
     sfx: playSfx,
+    // A chalk hint (keyboard and controller only; touch has its own tutorial.touch_* strings): shows the catalog key for ui.hintS and
+    // fires once per run per id. The seen-set lives on S, outside the checkpoint, so a restart at a night-light does not show it again.
+    // Returns true when it was shown. Render only: the sim never reads it.
+    hint: function (id, key) {
+      if (!S || inputSrc === 'touch' || S.hints[id]) return false;
+      S.hints[id] = 1; S.hintKey = key; S.hintUntil = S.frame + HINT_FRAMES;
+      ev('hint', { id: id, key: key });
+      return true;
+    },
+    sneezeU: sneezeU,       // 0 outside the sneeze card, then 0 to 1 over it (eased): a boss draws its blast from it
     hazardInk: hazardInk,   // ink width for hazard shapes drawn in level files (Hazard Outlines option)
     tuning: TU,
     hit: function (scripted, why, opt) { hit(scripted, why, opt); },
@@ -814,7 +831,11 @@
     // body, the camera and BB.state().player.y stay where they are). Reset every step.
     slow: function (f, sinkPt) { if (f < S.slow) S.slow = f; if (sinkPt > S.sink) S.sink = sinkPt; },
     // Cards (title with the Pocket pick, freed, cut, act end) freeze the sim and are drawn over it; see openCard.
-    card: function (kind) { openCard(kind); },
+    card: function (spec) { openCard(spec); },
+    // Queue a card to open when the current one ends (a boss's Freed! card, then its sneeze); opens at once if none is up.
+    queueCard: function (spec) { if (S.card) S.cardQueue.push(spec); else openCard(spec); },
+    // Render-side facts a test reads from BB.state().expose (a far-layer silhouette's fade, say). Never read by the sim.
+    expose: function (k, v) { S.expose[k] = v; },
     // Climb hooks (Level 2). launch: send the pair up to a height (KL) from where they are, as a bounce does. option: an assist
     // option by key (pauseHush). event: put an event in BB.events. pos: move the carried pair up by dy (a rising bubble).
     launch: function (hKL) { takeoff(Math.sqrt(2 * G_RISE * hKL), 'bounce'); },
@@ -854,6 +875,17 @@
     // Render-only: level kinds draw their sprite through these (false means draw the placeholder).
     sprite: function (name, box) { return drawSprite(name, box); },
     spriteOk: artOk,
+    // The rect a sprite fills when fitted to a box ({x0, x1, y0, y1} in KL), or null when it has not loaded.
+    spriteRect: function (name, box) { return spriteRect(name, box); },
+    // The same sprite as a flat colour: its shape filled with `color` over `tintA` of its own paint (1 is a flat silhouette, no ink
+    // or shading), drawn at alpha `drawA`. Cached offscreen, so nothing reads the screen. False when the sprite has not loaded.
+    spriteTint: function (name, box, color, tintA, drawA) { return drawSpriteTint(name, box, color, tintA, drawA); },
+    // A tag for BB.state().layout.draws: what this frame painted that a test wants to see (reset every frame).
+    noteDraw: function (tag) { LAY.draws.push(String(tag)); },
+    // The pickup moment (design v3, gun pickup 100 ms): delayS from now the picture flashes for pickupFlashS and a glow rises on the gun,
+    // and until then Bobbin's paws are drawn empty if the gun has not been fired (a level tosses it to him). Render only: the gun is
+    // already in hand, the sim neither waits nor freezes.
+    pickupMoment: function (delayS) { S.pickF = S.frame + Math.round(Math.max(0, delayS) * FPS); },
     // Render-only. hudClearKL: the highest world y (KL) a screen-space label may reach so that it stays below the Cogs panel; a kind
     // that draws such a label (the Crackle hit-point bar) holds its top at or under it. noteRect: record a world box as a CSS px
     // rectangle in BB.state().layout.rects[name] for the tests.
@@ -896,6 +928,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     var mag = id === 'pepper' ? PP_MAG : (id === 'crossbow' ? XB_MAG : 0);
     if (!mag) return false;
     S.gun = { id: id, ammo: mag, max: mag };
+    if (id === 'pepper') S.millEver = true;   // a run field (not a flag, so a restart keeps it): the refill sleeper at the Old Sack's light reads it
     ev('gun', { id: id, ammo: mag });
     return true;
   }
@@ -952,7 +985,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       e.hp = 0; e.dead = true;
       ev('kill', { id: e.id, kind: e.k });
       playSfx('enemy-pop');
-      if (def && def.onKill) def.onKill(e, E);
+      if (def && def.onKill) def.onKill(e, E, why);
     } else if (def && def.onDamage) def.onDamage(e, E, n, why);
     return real;
   }
@@ -977,7 +1010,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
         if (e.hp > 0 && !e.dead && !e.hidden && e.x0 !== undefined && enemyHit(e, cl.x0, cl.x1, cl.y0, cl.y1)) {
           S.lastHit = { x: (cl.x0 + cl.x1) * 0.5, y: (cl.y0 + cl.y1) * 0.5 };
           damage(e, PPR.cloud.damage, 'ex', { noPips: true });
-          if (!e.dead) e.stallUntil = stall;
+          if (!e.dead) e.stallUntil = Math.max(e.stallUntil || 0, stall);   // never shortens a longer stall (the Old Sack's stagger)
         } else if (!e.hidden && e.x0 !== undefined && e.sneezes && e.x1 > cl.x0 && e.x0 < cl.x1 && e.y1 > cl.y0 && e.y0 < cl.y1) {
           var d = K[e.k];
           if (d && d.onSneeze) d.onSneeze(e, E);
@@ -1798,11 +1831,15 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     if (testMode || BB_SAVE.isCleared(d, 2)) out.push('crossbow');
     return out;
   }
-  function openCard(kind) {
+  // spec: a card kind, or {kind, who, pic} for a card about one boss: who is the catalog key of the name line, pic the level kind
+  // whose drawFreed(g, cx, cy, size, f, E) paints the picture (the freed boss, redrawn in colour). The queue holds specs.
+  function openCard(spec) {
     if (!S) return;
-    S.card = { kind: kind, f: 0, sel: 0, opts: kind === 'title' ? pocketOptions() : null };
+    var kind = typeof spec === 'string' ? spec : spec.kind;
+    S.card = { kind: kind, f: 0, sel: 0, opts: kind === 'title' ? pocketOptions() : null, who: typeof spec === 'string' ? null : (spec.who || null), pic: typeof spec === 'string' ? null : (spec.pic || null) };
     if (kind === 'scale') view.zoom = scaleZoom(0);
     ev('card', { kind: kind });
+    if (kind === 'sneeze') playSfx('sneeze-cloud');
   }
   function endCard() {
     var c = S.card;
@@ -1810,7 +1847,12 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     if (c.kind === 'scale') view.zoom = 1;
     ev('card-end', { kind: c.kind });
     if (S.cardQueue.length) openCard(S.cardQueue.shift());
+    else if (c.kind === 'sneeze') finishClear();   // the sneeze carries the pair out: the level is cleared when it ends
   }
+  // The Old Sack's sneeze (design v3 L1: "Freed, he sneezes you down to the sink"): a self-ending card, the sim frozen, the picture drawn by
+  // drawWorld with the pair carried off to the right (render only). SNEEZE_F steps; sneezeU gives 0 to 1 over them, eased.
+  var SNEEZE_F = Math.round(TU.combat.sack.sneeze.s * FPS);
+  function sneezeU() { var c = S && S.card; if (!c || c.kind !== 'sneeze') return 0; var u = Math.min(1, c.f / SNEEZE_F); return u * u * (3 - 2 * u); }
   function cardStep(pressed) {
     var c = S.card;
     c.f++;
@@ -1829,19 +1871,25 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       }
     } else if (c.kind === 'freed') {
       if (c.f >= CARD_FREED_F) endCard();
+    } else if (c.kind === 'sneeze') {
+      if (c.f >= SNEEZE_F) endCard();
     } else if (c.kind === 'cut') {
       if (c.f >= CARD_CUT_F || ok) endCard();
     } else if (ok) endCard();   // act: waits for a press
   }
 
-  // The camera's left edge held at a level's world x (flag camLockX; false or unset follows the pair).
+  // The camera's left edge held at a level's world x (flag camLockX; false or unset follows the pair). With the optional flag camLockX1
+  // (the room's right end) the frame is not pinned but kept inside the room: it follows the pair between camLockX and camLockX1 and never
+  // shows past either (a lock-room wider than the view, Level 1). A room no wider than the view reads the same as the plain lock.
   function camLockStep(snap) {
-    var lk = S.flags.camLockX, on = typeof lk === 'number';
+    var lk = S.flags.camLockX, on = typeof lk === 'number', hi = S.flags.camLockX1;
     if (snap) S.lockBlend = on ? 1 : 0;
     else S.lockBlend = clamp(S.lockBlend + (on ? CAM_LOCK_BLEND : -CAM_LOCK_BLEND), 0, 1);
     if (S.lockBlend > 0) {
       var b = S.lockBlend * S.lockBlend * (3 - 2 * S.lockBlend);
-      view.camX += ((on ? lk : view.camX) - view.camX) * b;
+      var tgt = view.camX;
+      if (on) tgt = typeof hi === 'number' ? clamp(view.camX, lk, Math.max(lk, hi - view.vw)) : lk;
+      view.camX += (tgt - view.camX) * b;
     }
   }
 
@@ -1908,15 +1956,22 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
         S.exitShown = true; S.cardQueue = S.L.exitCards.slice(1); openCard(S.L.exitCards[0]);
         return;
       }
-      S.cleared = true;
-      S.result = commitClear();
-      S.screen = 'clear';
-      ev('clear', {});
-      playTrack(S.music.clear, false);
-      noteSfx('level-clear-jingle');   // J1 plays as the music track above; this is its sound event
-      showScreen();
+      finishClear();
     }
     if (S.L.onStep) S.L.onStep(E);
+  }
+
+  // The level is done: the result is committed to the save and the clear card comes up. By walking out at the level's end, or when a
+  // boss's sneeze card ends (Level 1).
+  function finishClear() {
+    if (S.cleared) return;
+    S.cleared = true;
+    S.result = commitClear();
+    S.screen = 'clear';
+    ev('clear', {});
+    playTrack(S.music.clear, false);
+    noteSfx('level-clear-jingle');   // J1 plays as the music track above; this is its sound event
+    showScreen();
   }
 
   function advanceSteps(n) {
@@ -2004,6 +2059,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       camera: { x: round3(view.camX), lead: round3(view.lead), facing: view.camFacing > 0 ? 'right' : 'left',
         aheadKL: round3((view.camFacing > 0 ? 1 - view.lead : view.lead) * view.vw),
         viewW: round3(view.vw), viewH: round3(VIEW_H), bottom: round3(view.camBottom), zoom: round3(view.zoom || 1),
+        lockX: typeof S.flags.camLockX === 'number' ? S.flags.camLockX : null, lockX1: typeof S.flags.camLockX1 === 'number' ? S.flags.camLockX1 : null, lockBlend: round3(S.lockBlend || 0),
         pairHeightFrac: round3(BODY_H / VIEW_H), floorFrac: round3(-view.camBottom / VIEW_H) },
       cogs: S.cogs,
       ribbons: S.ribbons,
@@ -2019,7 +2075,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       ahead: aheadList(),
       input: inp,
       cleared: S.cleared,
-      card: S.card ? { kind: S.card.kind, frame: S.card.f, sel: S.card.sel, options: S.card.opts ? S.card.opts.slice() : null } : null,
+      card: S.card ? { kind: S.card.kind, frame: S.card.f, sel: S.card.sel, options: S.card.opts ? S.card.opts.slice() : null, who: S.card.who, pic: S.card.pic } : null,
+      expose: cloneObj(S.expose),
       layout: layoutCopy(),
       pocket: S.pocket,
       results: (S.screen === 'clear' && S.result) ? resultCopy(S.result) : null
@@ -2028,7 +2085,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
 
   // Where the last frame put things, in CSS px. cardLabels: the card's option labels, their measured width and their box.
   function layoutCopy() {
-    var r = { cardLabels: LAY.cardLabels.map(cloneObj), rects: {}, order: LAY.order.slice(), dresserEdges: LAY.dresserEdges };
+    var r = { cardLabels: LAY.cardLabels.map(cloneObj), rects: {}, order: LAY.order.slice(), dresserEdges: LAY.dresserEdges, draws: LAY.draws.slice() };
     for (var k in LAY.rects) r.rects[k] = cloneObj(LAY.rects[k]);
     if (S && S.screen !== 'title') { var hl = hudLayout(); r.rects.hud = { x: hl.x, y: hl.top, w: hl.w, h: hl.h, short: hl.short }; }   // the Cogs panel, always live
     return r;
@@ -2040,7 +2097,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   var cv = null, g = null;
   // Render-side layout memo for BB.state().layout (SPEC "Test hook"): rectangles in CSS px, filled while drawing, so a test reads
   // where things were put without reading pixels. Nothing in the sim reads it.
-  var LAY = { cardLabels: [], rects: {}, order: [], dresserEdges: false };   // order: what the last frame drew, in order ('world', 'hud', 'overlay:<kind>', 'hud-text', 'card')
+  var LAY = { cardLabels: [], rects: {}, order: [], dresserEdges: false, draws: [] };   // order: what the last frame drew, in order ('world', 'hud', 'overlay:<kind>', 'hud-text', 'card')
   // lead: where the player stands across the view, as a fraction of its width from the LEFT edge. camFacing is the
   // facing the camera is framed for (it follows the player's facing after turnHoldS); leadS is the time the current ease takes.
   var view = { sc: 1, camX: 0, camBottom: 0, w: 1, h: 1, dpr: 1, lead: 1 - CAM.leadAheadFrac, vh: VIEW_H, vw: VIEW_H * 16 / 9,
@@ -2095,6 +2152,48 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     return true;
   }
 
+  // The rect a sprite fills when fitted to a box (the same fit drawSprite makes), or null.
+  function spriteRect(name, box) {
+    var a = ART.list[name];
+    if (!a || !a.ok) return null;
+    var H = box.y1 - box.y0;
+    if (!(H > 0)) return null;
+    var W = a.w * H / a.h, cx = (box.x0 + box.x1) * 0.5;
+    return { x0: cx - W * 0.5, x1: cx + W * 0.5, y0: box.y0, y1: box.y1 };
+  }
+
+  // A sprite as a flat colour: an offscreen copy of its shape filled with `color` over tintA of its own paint (source-atop keeps the
+  // alpha mask). Drawing an image onto a canvas is allowed from file://; nothing here reads pixels back.
+  var TINTED = {};
+  function tintedArt(name, color, tintA) {
+    var a = ART.list[name];
+    if (!a || !a.ok) return null;
+    var key = name + '|' + color + '|' + tintA, t = TINTED[key];
+    if (!t) {
+      var c = document.createElement('canvas');
+      c.width = a.w; c.height = a.h;
+      var cg = c.getContext('2d');
+      cg.drawImage(a.img, 0, 0);
+      cg.globalCompositeOperation = 'source-atop';
+      cg.globalAlpha = tintA;
+      cg.fillStyle = color;
+      cg.fillRect(0, 0, a.w, a.h);
+      t = TINTED[key] = { img: c, w: a.w, h: a.h, ok: true };
+    }
+    return t;
+  }
+  function drawSpriteTint(name, box, color, tintA, drawA) {
+    var t = tintedArt(name, color, tintA);
+    var H = box.y1 - box.y0;
+    if (!t || !(H > 0)) return false;
+    var W = t.w * H / t.h;
+    g.save();
+    if (drawA < 1) g.globalAlpha = Math.max(0, drawA);
+    blit(t, (box.x0 + box.x1) * 0.5 - W * 0.5, box.y0, H);
+    g.restore();
+    return true;
+  }
+
   // Tiles a sprite along a ledge at the box height, clipped to the box. Deliberate deviation from the
   // one bottom-centre fit (review R2): one fit of shelf_long (5.2:1) on a 27 KL shelf would leave most of
   // the walking surface bare, so the shelf repeats instead. Render only; the box is unchanged.
@@ -2146,9 +2245,20 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   // Backdrop: bg_window fills the view, mirrored on alternate tiles and scrolled at half the camera speed.
   // The gradient stays as the fallback until the window art has loaded.
   var BG_PARALLAX = 0.5;
+  // A level file can hold the window back (L.backdropFade {clearX, fullX}: none before the view's middle reaches clearX, full at fullX) so
+  // its own painted backdrop (Level 1's cutlery drawer) shows instead. Every other level draws the window at full.
+  function backdropAlpha() {
+    var bf = S && S.L && S.L.backdropFade;
+    if (!bf) return 1;
+    var cx = view.camX + view.vw * 0.5;
+    return Math.max(0, Math.min(1, (cx - bf.clearX) / (bf.fullX - bf.clearX)));
+  }
   function drawWindowBackdrop() {
     var a = ART.list.bg_window;
-    if (!a || !a.ok) return;
+    var al = backdropAlpha();
+    LAY.draws.push('window:' + al.toFixed(2));   // for the drawer-fade test
+    if (!a || !a.ok || al <= 0) return;
+    if (al < 1) { g.save(); g.globalAlpha = al; }
     var th = view.h, tw = a.w * th / a.h;
     var off = -view.camX * view.sc * BG_PARALLAX;
     for (var i = Math.floor(-off / tw); off + i * tw < view.w; i++) {
@@ -2159,6 +2269,17 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
         g.drawImage(a.img, x, 0, tw, th);
       }
     }
+    if (al < 1) g.restore();
+  }
+
+  // A level file's own painted backdrop (L.paintBackdrop(g, E, v), v the visible x range and the frame's bottom and top), in world
+  // units under the world transform, after the window and before any entity: painted and line-free, never touched. Render only.
+  function drawLevelBackdrop() {
+    if (!S || !P || !S.L.paintBackdrop) return;
+    g.save();
+    beginWorld();
+    S.L.paintBackdrop(g, E, { x0: viewL(), x1: viewR(), y0: view.camBottom, y1: view.camBottom + view.vh });
+    g.restore();
   }
 
   // Rider pose from read-only state. Order matters: a tumble and a wall-kick override the rest.
@@ -2275,6 +2396,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     g.fillStyle = gr;
     g.fillRect(0, 0, view.w, view.h);
     drawWindowBackdrop();
+    drawLevelBackdrop();
     drawDresserEdges();
   }
 
@@ -2349,7 +2471,11 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     // Refusal: Bobbin wobbles (not under Reduce shake) and an ink "no" mark shows over him.
     var wobbled = P.refuseF > 0 && !O.reduceShake;
     if (wobbled) { g.save(); g.translate(Math.sin(P.refuseF * 1.7) * 0.08 * (P.refuseF / HB_REFUSE), 0); }
+    // The sneeze (Level 1): the sim is frozen, the picture carries the pair off to the right in an arc. Render only.
+    var snU = sneezeU();
+    if (snU > 0) { g.save(); g.translate(snU * TU.combat.sack.sneeze.carryKL, Math.sin(snU * Math.PI) * 1.4 + snU * 1.2); }
     drawPlayer();
+    if (snU > 0) g.restore();
     if (wobbled) g.restore();
     drawRefuseMark();
     drawCombat();
@@ -2401,12 +2527,36 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       g.fillStyle = '#d7dde6'; g.strokeStyle = '#1c1a2b'; g.lineWidth = lw;
       g.beginPath(); g.arc(bxx, by0, 0.065, 0, Math.PI * 2); g.fill(); g.stroke();
     }
-    if (S.gun) {
+    // A gun that is being tossed to him (E.pickupMoment) is not in his paws yet; once he has fired it, it is.
+    if (S.gun && !(S.frame < S.pickF && S.gun.ammo >= S.gun.max)) {
       var gx = P.x + fc * 0.4, gy = P.y + BODY_H * 0.62, frac = S.gun.ammo / S.gun.max;
       g.fillStyle = '#8a5a34'; g.strokeStyle = '#1c1a2b'; g.lineWidth = lw;
       g.beginPath(); g.rect(Math.min(gx, gx + fc * 0.5), gy, 0.5, 0.2); g.fill(); g.stroke();
       g.fillStyle = '#c9a36a'; g.fillRect(gx - 0.2, by0 + 0.5, 0.4 * frac, 0.06);   // ammo: a thin bar above him
       g.strokeRect(gx - 0.2, by0 + 0.5, 0.4, 0.06);
+    }
+  }
+
+  // The pickup moment (design v3: gun pickup 100 ms): a flash of the whole picture for pickupFlashS (not under Reduce flashing) and a
+  // warm glow on the gun that fades over pickupGlowS. Drawn over the world, under the HUD. It never freezes or moves anything.
+  function drawPickupMoment() {
+    if (!S || !P || !(S.pickF > -1e8)) return;
+    var D = TU.level1.dress, age = S.frame - S.pickF;
+    var flashF = Math.round(D.pickupFlashS * FPS), glowF = Math.max(flashF, Math.round(D.pickupGlowS * FPS));
+    if (age < 0 || age >= glowF) return;
+    g.save();
+    beginWorld();
+    var k = 1 - age / glowF, gx = P.x + P.facing * 0.4, gy = P.y + BODY_H * 0.62;
+    var gr = g.createRadialGradient(gx, gy, 0.05, gx, gy, 1.2);
+    gr.addColorStop(0, 'rgba(255,226,140,' + (0.6 * k) + ')'); gr.addColorStop(1, 'rgba(255,226,140,0)');
+    g.fillStyle = gr;
+    g.beginPath(); g.arc(gx, gy, 1.2, 0, Math.PI * 2); g.fill();
+    g.restore();
+    LAY.draws.push('gunGlow');
+    if (age < flashF && !O.reduceFlashing) {
+      g.fillStyle = 'rgba(255,244,214,' + (D.pickupFlashAlpha * (1 - age / flashF)) + ')';
+      g.fillRect(0, 0, view.w, view.h);
+      LAY.draws.push('pickupFlash');
     }
   }
 
@@ -2431,6 +2581,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       g.fillStyle = '#2f8f8a'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.07);
       g.fillRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0);
       drawFloorArt(e);
+      if (S.L.paintFloor) S.L.paintFloor(g, e, E, { x0: viewL(), x1: viewR() });   // Level 1's drawer front, under the ink line
       g.beginPath(); g.moveTo(e.x0, e.y1); g.lineTo(e.x1, e.y1); g.stroke();
     } else if (e.k === 'ledge') {
       var shelf = shelfName(e);
@@ -2676,6 +2827,36 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     return lay;
   }
 
+  // The chalk hint (Level 1, keyboard and controller): a slate panel with the catalog string lettered in dusty chalk on one line (the font
+  // shrinks to fit, never below 12 px, because every drawn string must be a whole catalog value) and a wobbly chalk underline. The text is
+  // the catalog key through T, never a literal. It fades in and out over 0.15 and 0.25 s (no flashing). Render only.
+  function drawChalkHint(W, top) {
+    var txt = T(S.hintKey), left = S.hintUntil - S.frame, age = HINT_FRAMES - left;
+    var a = Math.max(0, Math.min(1, left / (0.25 * FPS), (age + 1) / (0.15 * FPS)));
+    var maxW = W * 0.94, padX = 16, padY = 8, px0 = 20, fs = px0;
+    g.save();
+    g.textAlign = 'center'; g.textBaseline = 'top';
+    for (; fs > 12; fs--) {
+      g.font = 'bold ' + fs + 'px "Chalkboard SE", "Comic Sans MS", Trebuchet MS, sans-serif';
+      if (g.measureText(txt).width <= maxW - 2 * padX) break;
+    }
+    var tw = g.measureText(txt).width, lh = Math.round(fs * 1.3), pw = tw + 2 * padX, ph = lh + 2 * padY + 4, px = W * 0.5 - pw / 2, r = 10;
+    g.globalAlpha = a * 0.82; g.fillStyle = '#26324f';
+    g.beginPath(); g.moveTo(px + r, top); g.lineTo(px + pw - r, top); g.quadraticCurveTo(px + pw, top, px + pw, top + r); g.lineTo(px + pw, top + ph - r);
+    g.quadraticCurveTo(px + pw, top + ph, px + pw - r, top + ph); g.lineTo(px + r, top + ph); g.quadraticCurveTo(px, top + ph, px, top + ph - r);
+    g.lineTo(px, top + r); g.quadraticCurveTo(px, top, px + r, top); g.closePath(); g.fill();
+    g.strokeStyle = '#d8c9a3'; g.lineWidth = 2; g.stroke();   // a chalked edge
+    var ty = top + padY;
+    g.fillStyle = '#f7f1e0';
+    g.globalAlpha = a * 0.35; g.fillText(txt, W * 0.5 + 1, ty + 1);   // the dust under the letters
+    g.globalAlpha = a * 0.92; g.fillText(txt, W * 0.5, ty);
+    var uy = ty + lh + 1;
+    g.globalAlpha = a * 0.6; g.strokeStyle = '#f7f1e0'; g.lineWidth = 2; g.beginPath(); g.moveTo(px + 14, uy);
+    g.bezierCurveTo(px + pw * 0.3, uy + 2, px + pw * 0.6, uy - 2, px + pw - 14, uy + 1); g.stroke();
+    LAY.rects['hint'] = { x: px, y: top, w: pw, h: ph };
+    g.restore();
+  }
+
   function drawHud() {
     if (!S || S.screen === 'title') return;
     LAY.order.push('hud');
@@ -2722,6 +2903,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       g.fillStyle = '#fff6e0';
       g.fillText(txt, W * 0.5, cy + 5);
     }
+    // chalk hint (keyboard and controller, once per run): under the caption row, centred
+    if (S.hintKey && S.frame < S.hintUntil) drawChalkHint(W, (hl.short ? hl.bottom + 8 : by + 94) + 38);
     g.restore();
     // cog ring (device pixels, in step with the world)
     for (var i = 0; i < S.ents.length; i++) {
@@ -2810,7 +2993,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
 
   function drawCard() {
     var c = S && S.card;
-    if (!c || c.kind === 'scale') return;   // the scale moment is the world seen from farther away: no panel, no text
+    if (!c || c.kind === 'scale' || c.kind === 'sneeze') return;   // the scale moment is the world seen from farther away, the sneeze is the world with the pair blown off: no panel, no text
     LAY.order.push('card');
     var k = view.dpr, W = view.w / k, H = view.h / k;
     g.save();
@@ -2856,10 +3039,13 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       g.fillStyle = '#fff6e0'; g.font = mid + 'px Trebuchet MS, sans-serif';
       g.fillText(T('title.press_to_start'), cx, H * 0.86);
     } else if (c.kind === 'freed') {
+      // With a picture (a level kind's drawFreed: the boss redrawn in colour, smiling, the web torn off) the title rides high and the name low.
+      var pk = c.pic && K[c.pic], yT = pk && pk.drawFreed ? H * 0.17 : H * 0.4, yN = pk && pk.drawFreed ? H * 0.88 : H * 0.6;
+      if (pk && pk.drawFreed) pk.drawFreed(g, cx, H * 0.54, Math.min(W * 0.34, H * 0.52), c.f, E);
       g.fillStyle = '#fff6e0'; g.font = 'bold ' + big * 1.6 + 'px Trebuchet MS, sans-serif';
-      g.lineWidth = 7; g.strokeText(T('card.freed'), cx, H * 0.4); g.fillText(T('card.freed'), cx, H * 0.4);
+      g.lineWidth = 7; g.strokeStyle = '#1c1a2b'; g.strokeText(T('card.freed'), cx, yT); g.fillText(T('card.freed'), cx, yT);
       g.font = 'bold ' + mid * 1.4 + 'px Trebuchet MS, sans-serif';
-      g.fillText(T('char.crackle'), cx, H * 0.6);
+      g.fillText(T(c.who || 'char.crackle'), cx, yN);
     } else {
       g.fillStyle = '#fff6e0'; g.font = 'bold ' + big + 'px Trebuchet MS, sans-serif';
       g.lineWidth = 6; g.strokeText(T('unlock.title'), cx, H * 0.3); g.fillText(T('unlock.title'), cx, H * 0.3);
@@ -2875,11 +3061,13 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     if (!cv) return;
     g.setTransform(1, 0, 0, 1, 0, 0);
     if (S) refreshTouchLabels();
+    LAY.draws = [];   // what this frame drew that a test wants to see (E.noteDraw tags and the engine's own)
     drawBackground();
     LAY.rects = {}; LAY.order = [];
     if (S) {
       noteLanding();
       drawWorld();
+      drawPickupMoment();
       drawHud();
       drawOverlays();
       drawHudText();

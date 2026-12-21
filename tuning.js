@@ -259,7 +259,8 @@ window.BB_TUNING = Object.freeze({
   "rangeKL": 12.0
  },
  "ui": {
-  "captionS": 1.5
+  "captionS": 1.5,
+  "hintS": 2.0
  },
  "hud": {
   "note": "PLAYTEST values (design v3 has no HUD spec). The Cogs panel is laid out in CSS px. In a view shorter than shortViewBelowPx the panel takes the short layout: wider, two text rows plus one row that holds the ribbon slots and count on the left and the Purr pips on the right, so its bottom stays at or above maxBottomPx (clear of the Level 1 lid band and the bells). clearGapPx is the gap a screen-space label (the Ol' Crackle hit-point bar) keeps below the panel. Taller views keep the original tall layout (panel y 2 to 94 with the Purr row, 2 to 70 without).",
@@ -402,6 +403,97 @@ window.BB_TUNING = Object.freeze({
     0.8
    ]
   },
+  "lockRoom": {
+   "note": "PLAYTEST (design v3 Stages: 'Three lock-rooms of 20 to 30 s, three waves each, the third mixed'; Level 1: 'About 50 kills, two lock-rooms'; every number below is a guess, v3 gives only those words). A lock-room is a stretch of the dresser the pair is held in until its three waves are dead. The pair walking in past x0 + enterKL (inside the band enterBandKL, so a test that starts further in or beyond never locks it) raises two inked walls (wallWKL thick, wallHKL tall) at x0 and x1 and holds the camera's left edge at x0 (the flag camLockX; the room is wider than the view, so the flag camLockX1 lets the frame follow the pair between the two ends, never past x1). Wave 1 comes at once; each next wave starts when the one before has nextWaveLeft or fewer left alive or nextWaveS after it began, whichever is first. Walkers spawn off screen on a side: spawnOffKL (fodder) or heavyOffKL from the pair, kept inside the room, and a side that would put them under minSpawnKL of the pair is swapped for the other. A moth swoops in from the right (mothOffKL) and, if it flies off unhurt, comes round again, so a room never ends with one alive. When the last wave is dead the walls drop and the camera is freed. refillMill: the Pepper Mill is topped up when a room locks, if the pair has found it. Room spawns drop no cog (cogs stay 52 of 76). heavy: the big Dust Bunny (design v3: heavies about 300 health; the rest PLAYTEST): drawn scale times a Dust Bunny, hops slowly (walkPtS against 150), and takes the Pepper Mill at combat.pepper.homeMult (2x), so about 4 s of Mill against about 11 s of flick; a room holds 2 at most, in its third wave only. mix: what the recorded route has to show (design v3 Stages: 60 percent fodder, 30 percent specialists, 10 percent heavies, a group every 6 to 10 s, never 12 s without a threat outside planned lulls; the windows and the 46 to 56 kills are the owner brief, the Old Sack does not count). openingS is the quiet opening that teaches the flick (no kill gap is checked up to it), hazardZoneKL the teapot lid and pour stretch (time the pair spends inside it does not count toward a gap, the hazard is the threat there), lullS the 15 s lull before the arena (design v3) with slack, measured from the last kill before it to the first kill in the arena. timeWindowS is design v3's about 4 minutes less and plus 15 percent (3:24 to 4:36); routeBudgetS is what the recorded route has to stay under.",
+   "enterKL": 5,
+   "enterBandKL": 6,
+   "wallWKL": 0.4,
+   "wallHKL": 9,
+   "nextWaveS": 9,
+   "nextWaveLeft": 1,
+   "spawnOffKL": 8.4,
+   "heavyOffKL": 8.2,
+   "mothOffKL": 10,
+   "minSpawnKL": 7,
+   "refillMill": true,
+   "heavy": {
+    "hp": 300,
+    "scale": 1.7,
+    "walkPtS": 70,
+    "hopPt": 60,
+    "hopS": 1.0
+   },
+   "mix": {
+    "killsMin": 46,
+    "killsMax": 56,
+    "fodderFrac": [
+     0.55,
+     0.65
+    ],
+    "specialistFrac": [
+     0.25,
+     0.35
+    ],
+    "heavyFrac": [
+     0.05,
+     0.12
+    ],
+    "maxGapS": 12,
+    "openingS": 32,
+    "hazardZoneKL": [
+     346,
+     400
+    ],
+    "lullS": 20,
+    "timeWindowS": [
+     204,
+     276
+    ],
+    "routeBudgetS": 270,
+    "sackFightS": [
+     34,
+     52
+    ]
+   }
+  },
+  "dress": {
+   "shakerGagS": 1.5,
+   "shakerHopKL": 0.22,
+   "shakerHopS": 0.45,
+   "webTearS": 0.4,
+   "pickupFlashS": 0.1,
+   "pickupFlashAlpha": 0.35,
+   "pickupGlowS": 0.5,
+   "coralDashKL": 0.18,
+   "coralGapKL": 0.12,
+   "seesawLateS": 0.1,
+   "seesawTweenS": 0.15,
+   "seesawWobbles": 2,
+   "seesawWobbleS": 0.4,
+   "seesawWobbleFrac": 0.25,
+   "seesawRockRad": 0.12,
+   "drawerEndX": 46,
+   "windowFullX": 60,
+   "startleS": 0.3,
+   "startleHopKL": 0.2,
+   "startleMarkKL": 0.5,
+   "bunnyArtScale": 1.15,
+   "mothArtScale": 1.2,
+   "puffS": 0.12,
+   "puffScale": 1.25,
+   "burstPepperN": 9,
+   "burstPepperS": 0.5,
+   "burstPepperKL": 1.7,
+   "burstFlickN": 4,
+   "burstFlickS": 0.3,
+   "burstFlickKL": 0.7,
+   "zzzPeriodS": 2.4,
+   "hintFlickKL": 14,
+   "hintCubeKL": 5,
+   "hintPounceKL": 8,
+   "sfxNearKL": 12,
+   "note": "Render only (the Introduce and Develop render pass, then the enemy art and hints pass): nothing here is read by the sim, so the route and every hit box are unchanged. Enemy art pass: startleS 0.3 is the '!' tell and startleHopKL the small hop of the sprite when a napping Dust Bunny wakes (the real hop and the hit timing are unchanged); startleMarkKL is how far above the sprite the '!' stands; bunnyArtScale and mothArtScale are the sprite height as a multiple of the hit box (the fur and wings spill past it); puffS is how long bunny_puff shows on the pop (times puffScale), then a pepper kill draws burstPepperN dust puffs spread burstPepperKL over burstPepperS (the sneeze) and any other kill draws burstFlickN small puffs over burstFlickS (the plain poof); zzzPeriodS is the rise of the nap's Zs. The chalk hint (ui.hintS, keyboard and controller only, once per run) shows when the pair is within hintFlickKL of the nap bunny, hintCubeKL of the first cube or hintPounceKL of the first sugar bowl; sfxNearKL is how near the pair must be for the pour drip to sound. shakerGagS 1.5 is design v3 Spec ('the first coral pounce on the shaker wakes it in colour with a 1.5 s gag, and it tosses Bobbin the gun'); the gun itself is granted at the pounce as before (owner decision, a delay would move the recorded route), and the gag only draws: the shaker hops shakerHopKL over shakerHopS, the web tears over webTearS, the sprite goes from warm taupe to colour, and a Pepper Mill sprite arcs to Bobbin over shakerGagS. pickupFlashS 0.1 is design v3 'Gun pickup: 100 ms' (drawn as a flash of pickupFlashAlpha, off with Reduce flashing, no sim freeze) with a glow that fades over pickupGlowS. coralDashKL and coralGapKL are the stitched-dash pattern (design v3 Readability: 'Coral means pounce or weak spot and always carries a stitched-dash pattern'). seesawLateS 0.1 is Rule 6 ('fixed things ring, wobble or slosh 0.1 s late'): the spoon's drawn tilt starts seesawLateS after the snap, eases over seesawTweenS and then wobbles seesawWobbles times over seesawWobbleS, damped, by seesawWobbleFrac of the travel; seesawRockRad is the rock about its middle. The snap itself (the collision) is instant. drawerEndX is where the cutlery-drawer dressing ends and windowFullX where the window backdrop is fully back. PLAYTEST numbers except shakerGagS, pickupFlashS and seesawLateS."
+  },
   "finale": {
    "lid": {
     "speedKLs": 1.6,
@@ -458,7 +550,9 @@ window.BB_TUNING = Object.freeze({
     "lifeS": 0.6
    },
    "arrivesAfterS": 1.0,
-   "bunniesAfterS": 20
+   "bunniesAfterS": 20,
+   "bossMult": 0.5556,
+   "bossMultNote": "PLAYTEST (design v3 Arsenal rule 9: 'Effective boss damage a second stays between 18.5 and 24 for every gun, against 20 for the flick'). The Pepper Mill's point-blank rate is 5 x 2.4 x 3 = 36 a second, so a boss that takes it at bossMult 20/36 (0.5556) takes 20 a second point-blank, and 25 a second where it is weak (x1.25, v3 weak-gun rule). Level 1's Old Sack is the only boss that reads it for now (its pepperMult is weakMult x bossMult); Ol' Crackle and the Ladle keep their own numbers."
   },
   "cube": {
    "damage": 50,
@@ -493,17 +587,44 @@ window.BB_TUNING = Object.freeze({
    "weakMult": 1.25,
    "cloudEveryS": 2.6,
    "cloudDropPtS": 260,
+   "cloudHangKL": 1.5,
    "cloudWidthPt": 380,
    "cloudHeightPt": 110,
    "burpEveryS": 4.0,
    "burpEveryTurnS": 2.8,
+   "staggerS": 2.0,
+   "staggerNote": "design v3 weak-gun rule: 'Against a mid-boss, a weak gun deals 1.25x and staggers once per fight.' The first Pepper Mill hit on Old Sack stalls him for staggerS (his flour drops and burps wait, the Ladle's twin in level2.js); once per fight, a restart gives it back. staggerS 2.0 is PLAYTEST.",
+   "arena": {
+    "lockX": 517,
+    "wakeX": 517.85,
+    "bandKL": 4,
+    "rightX0": 529,
+    "rightX1": 529.4,
+    "note": "PLAYTEST. The arena the pair is held in once Old Sack wakes. The view is 5.832 KL tall and 12.44 KL wide at 1280x600 (12.62 at 844x390), so the camera's left edge is held at lockX (flag camLockX) and the whole of him (x 524 to 528.5) sits inside the frame at both sizes. The pair wakes him by walking in past wakeX (the left wall's face lockX + level1.lockRoom.wallWKL, plus half the body, plus a little), so the pair is already inside the frame when it locks; a start further in than wakeX + bandKL never wakes him (a test that jumps in). A left wall (lockX, wallWKL thick, like a lock-room's) rises behind the pair so it cannot retreat off screen, and a right wall (rightX0 to rightX1) stands at the frame's right edge. Design v3 gives none of these numbers; the brief said wakeX 512 and a wall at 515, but at 512 the view ends at 519.4 so he is not on screen, and a wall at 515 stands in front of a pair that has not got there yet: the wake is where the frame closes."
+   },
    "dune": {
-    "x0": 506,
-    "x1": 518,
+    "x0": 519,
+    "x1": 525,
     "riseS": 1.5,
     "sinkS": 1.2,
     "heightPt": 90,
-    "note": "SIMPLE VERSION of the turn's flour dune (design v3 L1: 'a flour dune rises as sinking floor'). PLAYTEST: the dune rises over riseS once Old Sack turns; standing on it for sinkS costs a bell (a normal hit) and the sink timer restarts, so the pair must keep moving; it drains at twice the rate off it. It is flat floor to walk on, the sinking is only the timer."
+    "note": "The flour dune of the turn (design v3 L1: 'a flour dune rises as sinking floor'). PLAYTEST: it rises over riseS once Old Sack turns, over the stretch of the arena where the Pepper Mill is in point-blank range of him (x 519 to 525; the mill's pellets die 3.24 KL out). Standing on it is the sugar surface: the pair runs at level1.raft.speedMult (0.6x) with the feet level1.raft.sinkPt (40 pt) lower, and the jump is untouched; on top of that the old sink timer stays: sinkS on it costs a bell and restarts the timer, draining at twice the rate off it (owner decision: no real sinking, only the timer)."
+   },
+   "slump": {
+    "fromX": 240,
+    "fadeInKL": 6,
+    "fadeOutFromX": 440,
+    "fadeOutToX": 500,
+    "alpha": 0.5,
+    "driftPerKL": 0.03,
+    "widthKL": 5.2,
+    "heightKL": 3.6,
+    "note": "Design v3 L1: 'Old Sack slumps in the background at 1:40.' PLAYTEST: a painted silhouette (no outline, no hit, no collision) in the far layer. The recorded route is at x 243.5 at 100 s, so he shows from fromX 240, fades in over fadeInKL, stays, and fades out between fadeOutFromX and fadeOutToX so he is gone before the real one in the arena. driftPerKL 0.03 is how far he slides left across the screen for each KL the pair walks (a far layer; a thing in the world slides 1.0), standing at 0.78 of the view's width when he first shows."
+   },
+   "sneeze": {
+    "s": 1.0,
+    "carryKL": 16,
+    "note": "design v3 L1: 'Freed, he sneezes you down to the sink.' PLAYTEST: after the Freed! card a self-ending 1.0 s sneeze card carries the pair off to the right (render only; the sim is frozen, the run clears when it ends). Level 2's own arrival is Level 2's opening."
    },
    "hitStopNote": "none"
   },
