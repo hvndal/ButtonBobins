@@ -684,6 +684,8 @@
       "hp": 750,
       "turnFrac": 0.5,
       "weakMult": 1.25,
+      "flickMult": 0.7143,
+      "flickMultNote": "design v3 Arsenal rule 9: 'Effective boss damage a second stays between 18.5 and 24 for every gun, against 20 for the flick' and the mid-boss floor of 34 s clean. The flick is 4 x 7 = 28 a second raw, so Old Sack takes it at 20 / 28 = 0.7143 (20 a second effective, 750 hp in 37.5 s of pure fire; the bot measures 37.2 s from wake to kill planted at x 522.9 without clouds, 42.7 s from x 519 with them; it was 27 to 31 s). Applies to the flick on him only (gunMult.flick on his entity); the Pepper Mill (25 a second), EX, Headbutt and Purr damage keep their numbers, so the Mill route stays the faster one. hp stays 750 (design v3).",
       "cloudEveryS": 2.6,
       "cloudDropPtS": 260,
       "cloudHangKL": 1.5,

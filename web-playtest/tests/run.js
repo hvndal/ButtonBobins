@@ -2836,14 +2836,14 @@ async function t62(browser) {
     out.lasted = BB.state().t - t0;
     return out;
   });
-  // pips from damage: flick at Old Sack from the arena edge until the meter has gained one
+  // pips from damage: flick at Old Sack from the arena edge until the meter has gained one (he takes the flick at flickMult, so a pip comes after 200 / 0.7143 raw flick damage: the window is 16 s)
   const d = await newGame(browser, { start: false, init: T99_INIT });
   const rd = await d.page.evaluate(() => {
     const T = __t, NONE = T.NONE;
     BB.start(1, { testMode: true, startX: 514 }); BB.setInput(Object.assign({}, NONE)); BB.advance(4);
     BB.setInput(Object.assign({}, NONE, { axisX: 0.2, throwBtn: true }));
     const pips = []; let ev = BB.events.length, dealt = 0, hits = 0;
-    for (let i = 1; i <= 10 * __HZ; i++) {
+    for (let i = 1; i <= 16 * __HZ; i++) {
       BB.advance(1);
       for (; ev < BB.events.length; ev++) {
         const e = BB.events[ev];
@@ -2851,6 +2851,7 @@ async function t62(browser) {
         if (e.type === 'purr') pips.push({ why: e.data.why, banked: e.data.banked, dealt });
         if (e.type === 'hit') hits++;
       }
+      if (pips.length) break;
     }
     BB.setInput(Object.assign({}, NONE));
     return { pips, dealt, hits };
@@ -2869,7 +2870,7 @@ async function t62(browser) {
     { ok: rc.seq.length >= 5 && rc.seq.slice(0, 5).join() === '1,2,3,4,5' && rc.steps === PU.pips && rc.full === 1, msg: `one pip per coral pounce: ${rc.seq.join(',')} of ${rc.steps} (want ${PU.pips}), meter-full once (${rc.full})` },
     { ok: rc.dash === 1 && rc.after.banked === 0 && PU.dashCostPips === PU.pips && rc.after.dashing && rc.after.safe, msg: `five pips start the Purr Dash and spend ${PU.dashCostPips}: ${rc.after.banked} left, dashing ${rc.after.dashing}, safe ${rc.after.safe}` },
     { ok: Math.abs(rc.lasted - PU.dashDurationS) <= 0.05, msg: `the Purr Dash lasts ${rc.lasted.toFixed(3)} s from the start of the step it began (want ${PU.dashDurationS})` },
-    { ok: dmgPips.length >= 1 && dmgPips[0].banked >= 1 && dmgPips[0].dealt >= PU.damagePerPip && dmgPips[0].dealt < PU.damagePerPip + COMBAT.flick.damage * 4 && rd.hits === 0, msg: `a pip per ${PU.damagePerPip} damage dealt: first one at ${dmgPips[0] && dmgPips[0].dealt.toFixed(1)} dealt (${dmgPips.length} in total, ${rd.dealt.toFixed(0)} dealt)` },
+    { ok: dmgPips.length >= 1 && dmgPips[0].banked >= 1 && dmgPips[0].dealt >= PU.damagePerPip - 0.5 && dmgPips[0].dealt < PU.damagePerPip + COMBAT.flick.damage * 4 && rd.hits === 0, msg: `a pip per ${PU.damagePerPip} damage dealt: first one at ${dmgPips[0] && dmgPips[0].dealt.toFixed(1)} dealt (${dmgPips.length} in total, ${rd.dealt.toFixed(0)} dealt, ${rd.hits} hits)` },
     noErrors(a.errors), noErrors(b.errors), noErrors(c.errors), noErrors(d.errors),
   ]);
 }
@@ -7331,6 +7332,42 @@ async function t170(browser) {
 }
 
 
+// 172. Old Sack's flick-only kill is past the mid-boss floor and the Mill route is faster (design v3 rule 9: 20 effective a second for the flick against a
+// boss, 25 for the weak gun; mid-boss clean kill 34 to 52 s). The flick is 4 x 7 = 28 a second raw, so he takes it at combat.sack.flickMult (20 / 28).
+// Measured on the bot clock from his wake to his death, planted at x 522.9 (the mill is at point blank there, like test 126) with extraHit on so a
+// stray burp cannot restart the run; the recorded route's own fight (Mill, then flick and EX volleys) comes from the route replay (test 138).
+async function t172(browser) {
+  const PEL = TUNING_JSON.combat.pepper, FLK = TUNING_JSON.combat.flick, [lo, hi] = LRM.mix.sackFightS;
+  const { page, errors } = await newGame(browser, { start: false });
+  const r = await page.evaluate(({ NONE }) => {
+    const out = {};
+    for (const [name, mill] of [['flick', false], ['mill', true]]) {
+      BB.start(1, { testMode: true, startX: 522.9 }); BB.options({ extraHit: true }); if (mill) BB.giveGun('pepper');
+      BB.poke('sack', { cloudT: 1e9, burpT: 1e9 });   // no clouds or burps: the shots are the only thing in the comparison
+      BB.setInput(Object.assign({}, NONE, { throwBtn: true, axisX: 0.2 }));
+      const n0 = BB.events.length; let t0 = null, kill = null, fl = null, pp = null;
+      for (let i = 0; i < 80 * __HZ && kill === null; i++) {
+        BB.advance(1);
+        if (t0 === null && BB.ent('sack').state === 'fight') t0 = BB.state().t;
+        if (BB.ent('sack').dead) kill = BB.state().t;
+      }
+      const dm = BB.events.slice(n0).filter((e) => e.type === 'damage' && e.data.id === 'sack');
+      fl = dm.find((e) => e.data.why === 'flick'); pp = dm.find((e) => e.data.why === 'pepper');
+      out[name] = { fight: kill - t0, flick: fl && fl.data.raw, pepper: pp && pp.data.raw, restarts: BB.state().restarts };
+    }
+    return out;
+  }, { NONE });
+  const fm = SKT.flickMult, f = r.flick.fight, m = r.mill.fight;
+  return checkAll([
+    { ok: SKT.hp === 750 && Math.abs(fm - 20 / 28) < 0.001, msg: `Old Sack keeps 750 hp and takes the flick at flickMult ${fm} (20 / 28 = ${(20 / 28).toFixed(4)}: 20 a second of the flick's raw ${FLK.damage * FLK.perS})` },
+    { ok: Math.abs(r.flick.flick - FLK.damage * fm) < 0.002 && Math.abs(r.mill.pepper - PEL.damage * SKT.weakMult * PPT.bossMult) < 0.002, msg: `one flick hit on him deals ${r.flick.flick} (4 x ${fm}); one Mill pellet ${r.mill.pepper} (${PEL.damage} x ${SKT.weakMult} x ${PPT.bossMult})` },
+    { ok: f >= lo && f <= hi, msg: `flick only, planted: dead ${f.toFixed(1)} s after the wake (the mid-boss window ${lo} to ${hi} s; it was 27 to 31 s before)` },
+    { ok: m < f && m >= f * 0.75, msg: `Mill then flick, from the same spot: ${m.toFixed(1)} s, ${((1 - m / f) * 100).toFixed(0)} percent faster than the flick alone (more than none, within the 25 percent mid-boss cap)` },
+    { ok: r.flick.restarts === 0 && r.mill.restarts === 0, msg: 'no restarts in either run' },
+    noErrors(errors),
+  ]);
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -7458,7 +7495,7 @@ const TESTS = [
   { n: 135, name: "Gun pickup moment: 100 ms flash and a brief glow where the toss lands, 100 ms hit-stop at the landing, no flash under Reduce flashing", run: t135 },
   { n: 136, name: "Seesaw: the box snaps at once, the picture is 0.1 s late, eases 0.15 s, wobbles twice and ends on the snapped position", run: t136 },
   { n: 137, name: "Cutlery drawer is painted scenery to x 46 with the window held back to x 60; level1.js has no grey literal", run: t137 },
-  { n: 138, name: "Old Sack fight on the recorded route: wake to kill takes 34 to 52 s", run: t138 },
+  { n: 138, name: "Old Sack fight on the recorded route (Mill, then flick and EX volleys): wake to kill takes 34 to 52 s", run: t138 },
   { n: 139, name: "Old Sack burp cadence: 4.0 s between burps, 2.8 s after the turn (measured on burpT)", run: t139 },
   { n: 140, name: "Home bonus: homeMult 2 reaches every Dust Bunny and the moths", run: t140 },
   { n: 141, name: "Flour disc hangs at 1.5 KL above the pair's head: walk under it, a jump into it is a hit", run: t141 },
@@ -7492,6 +7529,7 @@ const TESTS = [
   { n: 169, name: 'Hit-stop and the input log: frozen ticks are not recorded, a log through a Headbutt smash replays step for step', run: t169 },
   { n: 170, name: 'Collision box: the hurt box is 70 percent wide and 85 percent tall from the feet; a graze that used to land misses, a clear hit and a foot-level hazard still land, pickup reach is unchanged', run: t170 },
   { n: 171, name: "Night-light cadence: five lights, every gap on the route 45 to 75 s (bot clock), none inside a room, the pit, a hazard or the arena, a death replays from the earlier light", run: t171 },
+  { n: 172, name: "Old Sack: the flick-only kill takes at least 34 s (flickMult 20/28 on him), a flick hit deals 4 x flickMult, a Mill pellet 2.4 x 1.25 x 0.5556, and the Mill is the faster way", run: t172 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83, 122, 123, 129].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;

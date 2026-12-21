@@ -49,6 +49,9 @@ const DEFAULT_CFG = {
   roomCentre: 0.4,  // lock-room: with nothing to shoot the pair walks to this fraction of the room (room to back away in)
   mothNearKL: 4.5,  // lock-room: a moth this near is shot before the pair walks on to a ground enemy
   mothKL: 9,        // lock-room: a swooping moth is shot at inside this range
+  sackExMax: 4,     // Old Sack: EX volleys the pair fires once the Mill is dry
+  sackExKeep: 1,    // Old Sack: Purr pips kept back
+  sackExGapS: 2,    // Old Sack: seconds between EX volleys
   sackMillKL: 2.4,  // Old Sack: with the Pepper Mill the pair walks in until his near edge is this near (the mill's close zone is 1.19 KL, its pellets die at 3.24)
   duneX0: TUNING.combat.sack.dune.x0, duneX1: TUNING.combat.sack.dune.x1,   // the flour dune: the bot hops while it stands inside it after the turn
 };
@@ -73,7 +76,7 @@ function routeChunk({ frames, cfg }) {
     window.__route = {
       frame: 0, jumpLeft: 0, flight: null, lastSwapFrame: -999, lastThrowFrame: -999, threwOnce: false, lastRestarts: 0, evSeen: 0,
       maps: {}, events: [], deaths: [], cleared: false, tailLeft: 0, hushFirst: null, hushPrev: false, trace: [],
-      minHushDist: null, throwMaxDist: null, scoopWhileHeld: 0, prevHeld: null, fleeing: false,
+      minHushDist: null, throwMaxDist: null, scoopWhileHeld: 0, prevHeld: null, fleeing: false, exSeq: 0, exUsed: 0, exLast: -9999,
     };
   }
   const M = window.__route;
@@ -140,7 +143,15 @@ function routeChunk({ frames, cfg }) {
           // the mill is 36 dps inside 1.19 KL and falls to 14 by 3.24), then plant; with the flick plant at once (it reaches across the arena).
           if (o.k === 'sack') {
             if (st.gun && o.x0 - p.x > cfg.sackMillKL) break;
-            input.right = false; input.axisX = 0.2; break;
+            input.right = false; input.axisX = 0.2;
+            // Once the Mill is dry the pair spends its banked Purr pips on EX volleys (a double tap of Throw, one pip each, five buttons of 10),
+            // one every sackExGapS, keeping sackExKeep pips back: a player with a full meter does the same, and it is what keeps the Mill route
+            // the faster one now that the flick is 20 a second against him.
+            if (!st.gun && (M.exSeq > 0 || (M.exUsed < cfg.sackExMax && st.purr.banked > cfg.sackExKeep && M.frame - M.exLast > cfg.sackExGapS * 120))) {
+              if (!(M.exSeq > 0)) { M.exSeq = 4; M.exUsed++; }
+              const c = 4 - M.exSeq; input.throwBtn = (c === 1 || c === 3); M.exSeq--; M.exLast = M.frame;
+            }
+            break;
           }
           if (o.x0 > p.x - 0.4 && o.x0 < p.x + (o.k === 'moth' ? cfg.plantMothKL : cfg.plantKL)) { input.right = false; input.axisX = 0.2; break; }
         }

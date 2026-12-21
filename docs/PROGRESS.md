@@ -169,3 +169,8 @@
 - The old gaps were 37 to 51 s plus a 7 s pair at the pit on the bot clock (the 60 to 150 s figure fits a slower human clock); a retry in the finale now starts at x 270 or x 404.
 - Route 1 re-recorded (the scale card shifts replay steps); routes 2 and 3 untouched. Test 171 new; 84, 108, 115, 116, 128, 152 updated; full suite green.
 - Herman to confirm: the human-clock multiplier (PLAYTEST 1.3 to 1.8), and sleepers on the other lights (only x 490 has one).
+
+## 2026-12-21 · K-oldsack-time: Old Sack flick-only kill past 34 s
+- `combat.sack.flickMult` 0.7143 (20 / 28) on his entity only; hp 750 kept. Bot clock: flick only 27 to 31 s before, 37.2 s now (planted); Mill then flick 31.9 s (14 percent faster). Test 172 new; 62 relaxed (pip after 16 s).
+- Route 1 re-recorded: the bot fires four EX volleys once the Mill is dry (`sackExMax` 4); fight 34.8 s, clear 266.5 s (270 budget, 3.5 s spare). Routes 2 and 3 untouched.
+- Herman to confirm: the fight sits 0.8 s above the 34 s floor on the route (four of five pips spent); Ladle and Ol' Crackle have the same flick-versus-weak-gun inversion and are not changed.

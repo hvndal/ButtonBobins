@@ -985,6 +985,7 @@
     make: function (e) {
       e.hp = SK.hp; e.maxHp = SK.hp; e.state = 'slump'; e.t = 0; e.cloudT = 1.4; e.burpT = 3.0; e.turned = false; e.staggered = false;
       e.pepperMult = SK.weakMult * PP.bossMult;   // the weak gun (1.25x) on the boss-scaled Mill (combat.pepper.bossMult): 25 dps point-blank against 20 for the flick
+      e.gunMult = { flick: SK.flickMult };   // the flick is 28 a second raw: 20 effective on a boss (design v3 rule 9), so a flick-only kill is past the 34 s mid-boss floor
       e.n = 0;
     },
     step: function (e, E) {
