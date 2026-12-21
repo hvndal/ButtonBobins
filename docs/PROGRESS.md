@@ -122,3 +122,8 @@
 - Touch gets the `tutorial.touch_*` hint at the flick, cube and pounce zones (`TOUCH_HINT` in game.js), keyboard and controller keep `keys_*`; a pad or key press switches back. New strings `tutorial.touch_cube` and `tutorial.touch_pounce` in 7 languages; `touch_throw` catalog value fixed (was swipe wording).
 - Touch hint wraps to two lines within `ui.hintTouchMaxWFrac` 0.62 (PLAYTEST), centred, fades on use (flick shot, cube throw, pounce bounce). Clear of the discs at 844x390 and 1280x600.
 - Test 146 flipped and extended; routes 1 to 3 unchanged. Full suite 142/142.
+
+## 2026-12-21 · N-mill-delay: the Pepper Mill lands when the toss lands
+- The gun is granted when the 1.5 s gag ends (`E.gunLater`, 180 sim steps, `shakerGagS`), not at the pounce; one `gun` event, plus `gun-wake-land`. Flag `mill` is set then. Paws are empty until it lands.
+- A night-light lit mid-toss saves the steps left; a retry before any such light puts the shaker back to sleep with nothing pending. No double or lost grant.
+- Routes 1 to 3 unchanged (route1's first Mill shot is at the lock-room entry, after the toss). Tests 134 and 135 rewritten, 154 new; full suite green.

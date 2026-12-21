@@ -581,7 +581,8 @@
     for (var i = 0; i < S.ents.length; i++) ents.push(cloneObj(S.ents[i]));
     return { idx: idx, x: x, y: y || 0, ents: ents, cogs: S.cogs, ribbons: S.ribbons, flags: cloneObj(S.flags),
       hushX: S.hush.x, hushChase: S.hush.chase, carry: P.carry, leader: P.leader, purr: S.purr.banked,
-      gun: S.gun ? { id: S.gun.id } : null };
+      gun: S.gun ? { id: S.gun.id } : null,
+      wake: S.wake ? { id: S.wake.id, left: S.wake.left, total: S.wake.total, flag: S.wake.flag } : null };   // remaining steps, never an absolute frame: S.frame is not reset by a restart
   }
 
   function checkpoint(e) {
@@ -615,6 +616,11 @@
     S.kickUntil = 0; S.fx = [];
     S.shots = []; S.clouds = []; S.gun = null; S.fireAt = 0; S.pickF = -1e9;   // pickF: render only, the pickup moment's frame
     if (cp.gun) giveGun(cp.gun.id);   // a refill sleeper at every night-light: a retry never costs the gun
+    // A gun still on its way when the light was lit (E.gunLater) keeps the steps it had left, so it lands once at the same moment; the
+    // flag that marks the start and the pickup moment are rebased on the running frame. A light lit before the wake restores null: the
+    // entities come back asleep and a second wake grants once.
+    S.wake = cp.wake ? { id: cp.wake.id, left: cp.wake.left, total: cp.wake.total, flag: cp.wake.flag } : null;
+    if (S.wake) { S.pickF = S.frame + S.wake.left; if (S.wake.flag) S.flags[S.wake.flag] = S.frame - (S.wake.total - S.wake.left); }
     // The hit grace window survives the restart, so a Hush or hazard contact cannot repeat on the spot.
     var keepGrace = P ? P.graceUntil : 0;
     resetPlayer(cp.x, cp.y);
@@ -656,7 +662,7 @@
       cogTotal: 0, ribbonTotal: 0, cp: null, cpIdx: -1, spare: 0, restarts: 0, hits: 0,
       hush: { x: -HUSH.startBehindKL, chase: false, slack: 0 },
       chaseX: chases ? L.lengthKL - HUSH.chaseLastKL : Infinity, lengthKL: L.lengthKL, prevMask: 0, prevDown: false,
-      slick: 1, slow: 1, sink: 0, lastHit: { x: 0, y: 0 }, card: null, cardQueue: [], exitShown: false, scaleDone: false, millEver: false, refilled: {}, expose: {}, pocket: 'flick', lockBlend: 0, pickF: -1e9,
+      slick: 1, slow: 1, sink: 0, lastHit: { x: 0, y: 0 }, card: null, cardQueue: [], exitShown: false, scaleDone: false, millEver: false, wake: null, refilled: {}, expose: {}, pocket: 'flick', lockBlend: 0, pickF: -1e9,
       beatIdx: 0, apexFloat: (opts && opts.apexFloat !== undefined) ? !!opts.apexFloat : TU.jump.apexFloat.enabled,
       cleared: false, hissed: false, beatS: beatSeconds(levelId), music: runMusic(levelId, L),
       purr: { banked: 0, chain: 0, dmg: 0, dashLeft: 0, serial: 0 }, shots: [], clouds: [], gun: null, fireAt: 0, lastThrowP: -999, bells: 0, hbSerial: 0, kickUntil: 0, fx: [], hints: {}, hintKey: null, hintUntil: 0,
@@ -901,6 +907,18 @@
     // and until then Bobbin's paws are drawn empty if the gun has not been fired (a level tosses it to him). Render only: the gun is
     // already in hand, the sim neither waits nor freezes.
     pickupMoment: function (delayS) { S.pickF = S.frame + Math.round(Math.max(0, delayS) * FPS); },
+    // A gun that is tossed to Bobbin (the wake gag): it is granted when delayS has run out in sim steps (the countdown is in step(), so a
+    // card or pause does not tick it), the same moment the picture lands it (it sets the pickup moment too, so the two cannot drift).
+    // startFlag, if given, is set to the running frame now and kept relative to the wake over a restart. One wake at a time; a second
+    // call while one is pending does nothing. The level's onGunWake(id, E) runs when it lands.
+    gunLater: function (id, delayS, startFlag) {
+      if (S.wake) return false;
+      var n = Math.max(1, Math.round(Math.max(0, delayS) * FPS));
+      S.wake = { id: id, left: n, total: n, flag: startFlag || null };
+      if (startFlag) S.flags[startFlag] = S.frame;
+      S.pickF = S.frame + n;
+      return true;
+    },
     // Render-only. hudClearKL: the highest world y (KL) a screen-space label may reach so that it stays below the Cogs panel; a kind
     // that draws such a label (the Crackle hit-point bar) holds its top at or under it. noteRect: record a world box as a CSS px
     // rectangle in BB.state().layout.rects[name] for the tests.
@@ -1928,6 +1946,12 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
 
     S.frame++;
     S.simT = S.frame * DT;
+    if (S.wake && --S.wake.left <= 0) {   // the toss lands (E.gunLater): the grant is here, not at the pounce
+      var wk = S.wake; S.wake = null;
+      giveGun(wk.id);
+      ev('gun-wake-land', { id: wk.id });
+      if (S.L.onGunWake) S.L.onGunWake(wk.id, E);
+    }
 
     var jumpP = (pressed & M_JUMP) !== 0;
     var jumpH = (mask & M_JUMP) !== 0;
@@ -2081,6 +2105,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       cogTotal: S.cogTotal,
       ribbonTotal: S.ribbonTotal,
       checkpoint: { idx: S.cpIdx, x: S.cp ? round3(S.cp.x) : 0 },
+      wake: S.wake ? S.wake.left : null,   // steps left before a tossed gun lands (E.gunLater), null when none is on its way
       hits: S.hits,
       restarts: S.restarts,
       held: held,
@@ -3841,6 +3866,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     // Test mode only: set the Purr pips banked (0 to the meter size), so a test has an EX in hand without earning it. A no-op outside test mode.
     givePips: function (n) { if (!(testMode && S && S.moves.purr)) return false; S.purr.banked = Math.max(0, Math.min(PU_STEPS, n | 0)); return true; },
     // Test mode only: send the pair back to the last night-light as a lost life does (restoreCheckpoint), so a test can read what a retry puts back.
+    // Test mode only: light a night-light where the pair stands (the snapshot a restart returns to), so a test can restart in the middle of a wake.
+    checkpointHere: function () { if (!(testMode && S && P)) return false; S.cp = snapshot(Math.max(0, S.cpIdx), P.x, P.y); return true; },
     restartAtCheckpoint: function () { if (!(testMode && S && S.cp)) return false; restoreCheckpoint('hit'); return true; },
     poke: function (id, patch) { var e = (testMode && S) ? byId(id) : null; if (!e) return false; for (var k in patch) if (Object.prototype.hasOwnProperty.call(patch, k)) e[k] = patch[k]; return true; },
     // Test mode only: the ids of every entity of a kind (or all), so a test can count kills and landings.

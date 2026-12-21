@@ -5702,58 +5702,67 @@ async function t133(browser) {
   return checkAll(items);
 }
 
-// Shared by 134 and 135: from a standing start at the shaker, the same coral pounce test 61 uses. Returns after the pounce step.
+// Shared by 134, 135 and 154: the same coral pounce test 61 uses. __pounceShaker starts the level at the shaker and returns on the pounce step
+// (the shaker awake; the gun comes F steps later, when the toss lands). __pounceFromHere is the same walk from the start point of a retry.
 const POUNCE_SHAKER = `(() => {
   const P = () => BB.state().player, ent = (id) => BB.world().ents.find((e) => e.id === id);
   const set = (o) => BB.setInput(Object.assign({}, window.__NONE1, o || {}));
   const until = (fn, max) => { for (let i = 0; i < max; i++) { if (fn()) return i; BB.advance(1); } return -1; };
-  window.__pounceShaker = () => {
-    BB.start(1, { testMode: true, startX: 152 }); BB.poke('room1', { state: 'done' }); set(); BB.advance(4);
+  window.__pounceFromHere = () => {
     set({ right: true }); until(() => P().x >= 156.2, 2000);
     set({ right: true, jump: true }); BB.advance(30); set({ right: true }); BB.advance(60);
     set({ right: true }); until(() => P().x >= 159.4, 600); set(); BB.advance(30);
     set({ right: true, jump: true }); BB.advance(1);
     let down = false;
-    for (let k = 0; k < 400 && !BB.state().gun; k++) {
+    for (let k = 0; k < 400 && !BB.ent('shaker').awake; k++) {
       const s = P(), sh = ent('shaker');
       if (!down && !s.grounded && s.vy < 0 && s.x > sh.x0 - 0.3 && s.x < sh.x1 + 0.3 && s.y > sh.y1 + 0.2) { down = true; set({ right: true, axisY: 1 }); }
       BB.advance(1);
     }
     set();
-    return BB.state().gun;
+    return !!BB.ent('shaker').awake;
+  };
+  window.__pounceShaker = () => {
+    BB.start(1, { testMode: true, startX: 152 }); BB.poke('room1', { state: 'done' }); set(); BB.advance(4);
+    return window.__pounceFromHere();
   };
 })();`;
 const NONE1_INIT = `window.__NONE1 = ${JSON.stringify(NONE_IN)};`;
 
-// 134. The wake gag is 1.5 s (180 steps = 90 frames at 60 fps), drawn only: the Mill is in paws at the pounce step, the shaker plays
-// shaker:gag with the toss for the 180 steps and shaker:idle after, and no sim state moved (the gun, ammo and flags are the same as at the pounce).
+// 134. The wake gag is 1.5 s (180 steps = 90 frames at 60 fps) and the gun is granted when it ends: no gun at the pounce step or at step F - 1,
+// the Pepper Mill in paws, full, at step f0 + F, with exactly one gun event. The shaker plays shaker:gag with the toss for the 180 steps and shaker:idle after.
 async function t134(browser) {
   const GAG = TUNING_JSON.level1.dress.shakerGagS, F = Math.round(GAG * HZ);
   const { page, errors } = await newGame(browser, { start: false, init: NONE1_INIT + SPY_INIT + POUNCE_SHAKER });
   const r = await page.evaluate(async ({ F }) => {
     const wait = (ms) => new Promise((res) => setTimeout(res, ms || 130));
-    const gun = __pounceShaker(), E = window.BBENG.E, f0 = E.flagVal('millF'), now = E.frame();
-    const out = { gun: gun && gun.id, ammo: gun && gun.ammo, max: gun && gun.max, f0, now, awake: !!BB.ent('shaker').awake };
+    const E = window.BBENG.E, nGun = () => BB.events.filter((e) => e.type === 'gun').length, nLand = () => BB.events.filter((e) => e.type === 'gun-wake-land').length;
+    const awake = __pounceShaker(), f0 = E.flagVal('millF'), now = E.frame();
+    const out = { awake, f0, now, gun: BB.state().gun, wake: BB.state().wake, mill: E.flag('mill'), gunEv: nGun(), land: nLand() };
     await wait(); out.atPounce = BB.state().layout.draws.filter((d) => /^(shaker|gunToss)/.test(d));
     BB.advance(F - 1 - (now - f0)); await wait();   // step f0 + F - 1: the last gag step
-    out.endMinus1 = { at: E.frame() - f0, draws: BB.state().layout.draws.filter((d) => /^(shaker|gunToss)/.test(d)), gun: BB.state().gun && BB.state().gun.id };
-    BB.advance(1); await wait();                      // step f0 + F: the gag is over
-    out.end = { at: E.frame() - f0, draws: BB.state().layout.draws.filter((d) => /^(shaker|gunToss)/.test(d)), gun: BB.state().gun && BB.state().gun.id, ammo: BB.state().gun.ammo };
+    out.endMinus1 = { at: E.frame() - f0, draws: BB.state().layout.draws.filter((d) => /^(shaker|gunToss)/.test(d)), gun: BB.state().gun, wake: BB.state().wake, mill: E.flag('mill'), gunEv: nGun(), land: nLand() };
+    BB.advance(1); await wait();                      // step f0 + F: the toss lands
+    out.end = { at: E.frame() - f0, draws: BB.state().layout.draws.filter((d) => /^(shaker|gunToss)/.test(d)), gun: BB.state().gun, wake: BB.state().wake, mill: E.flag('mill'), gunEv: nGun(), land: nLand() };
+    BB.advance(120);
+    out.later = { gun: BB.state().gun, gunEv: nGun(), land: nLand() };
     return out;
   }, { F });
+  const e1 = r.endMinus1, e = r.end;
   return checkAll([
-    { ok: r.gun === 'pepper' && r.awake && r.ammo === r.max, msg: `at the pounce step the Pepper Mill is in paws (${r.gun}, ${r.ammo}/${r.max}) and the shaker is awake: the gun is not delayed` },
+    { ok: r.awake && r.gun === null && r.wake === F && !r.mill && r.gunEv === 0 && r.land === 0, msg: `at the pounce step the shaker is awake, the gun is not yet granted (gun ${r.gun}, ${r.wake} steps to go, want ${F}, mill flag ${r.mill}, ${r.gunEv} gun events)` },
     { ok: r.atPounce.includes('shaker:gag') && r.atPounce.includes('gunToss'), msg: `at the pounce the shaker plays its gag and the toss (${r.atPounce.join(', ')})` },
     { ok: F === 180 && F / (HZ / 60) === 90, msg: `the gag is ${GAG} s = ${F} steps at ${HZ} Hz = ${F / (HZ / 60)} render frames at 60 fps (want 90)` },
-    { ok: r.endMinus1.at === F - 1 && r.endMinus1.draws.includes('shaker:gag') && r.endMinus1.draws.includes('gunToss') && !r.endMinus1.draws.includes('shaker:idle'), msg: `step ${r.endMinus1.at}: still the gag with the toss in the air (${r.endMinus1.draws.join(', ')})` },
-    { ok: r.end.at === F && r.end.draws.includes('shaker:idle') && !r.end.draws.includes('shaker:gag') && !r.end.draws.includes('gunToss'), msg: `step ${r.end.at}: the gag is over, idle and no toss (${r.end.draws.join(', ')})` },
-    { ok: r.end.gun === 'pepper' && r.end.ammo === r.max, msg: `the Mill is unchanged through the gag (${r.end.gun}, ${r.end.ammo}/${r.max} rounds)` },
+    { ok: e1.at === F - 1 && e1.gun === null && e1.wake === 1 && !e1.mill && e1.gunEv === 0 && e1.draws.includes('shaker:gag') && e1.draws.includes('gunToss') && !e1.draws.includes('shaker:idle'), msg: `step ${e1.at}: still the gag with the toss in the air, no gun yet (${e1.draws.join(', ')}; gun ${e1.gun}, ${e1.wake} step to go)` },
+    { ok: e.at === F && e.gun && e.gun.id === 'pepper' && e.gun.ammo === e.gun.max && e.wake === null && e.mill && e.gunEv === 1 && e.land === 1, msg: `step ${e.at}: the Pepper Mill is in paws, full (${e.gun && e.gun.ammo}/${e.gun && e.gun.max}), the mill flag is set, exactly one gun event and one landing` },
+    { ok: e.draws.includes('shaker:idle') && !e.draws.includes('shaker:gag') && !e.draws.includes('gunToss'), msg: `step ${e.at}: the gag is over, idle and no toss (${e.draws.join(', ')})` },
+    { ok: r.later.gun && r.later.gun.id === 'pepper' && r.later.gunEv === 1 && r.later.land === 1, msg: `120 steps later still one grant (${r.later.gunEv} gun event, ${r.later.land} landing)` },
     noErrors(errors),
   ]);
 }
 
-// 135. The 100 ms pickup moment: a draw-only warm flash and a brief glow on Bobbin where the toss lands. No sim freeze (the clock and the
-// pair keep moving through it); the flash is off under Reduce flashing.
+// 135. The 100 ms pickup moment: a draw-only warm flash and a brief glow on Bobbin where the toss lands (the moment the gun is granted). No sim freeze
+// (the clock and the pair keep moving through it); the flash is off under Reduce flashing.
 async function t135(browser) {
   const DR = TUNING_JSON.level1.dress, FL = Math.round(DR.pickupFlashS * HZ), GL = Math.round(DR.pickupGlowS * HZ), GAG = Math.round(DR.shakerGagS * HZ);
   const run = async (reduce) => {
@@ -5764,7 +5773,7 @@ async function t135(browser) {
       __pounceShaker(); if (reduce) BB.options({ reduceFlashing: true });
       const f0 = E.flagVal('millF');
       const seen = [];
-      const probe = async (at) => { BB.advance(f0 + at - E.frame()); await wait(); const d = BB.state().layout.draws; seen.push({ at, flash: d.includes('pickupFlash'), glow: d.includes('gunGlow'), t: BB.state().t }); };
+      const probe = async (at) => { BB.advance(f0 + at - E.frame()); await wait(); const d = BB.state().layout.draws; seen.push({ at, flash: d.includes('pickupFlash'), glow: d.includes('gunGlow'), gun: !!BB.state().gun, t: BB.state().t }); };
       await probe(GAG - 1); await probe(GAG); await probe(GAG + FL - 1); await probe(GAG + FL); await probe(GAG + GL - 1); await probe(GAG + GL);
       return seen;
     }, { reduce, GAG, FL, GL });
@@ -5773,13 +5782,68 @@ async function t135(browser) {
   const a = await run(false), b = await run(true);
   const by = (rows, at) => rows.find((x) => x.at === at);
   return checkAll([
-    { ok: !by(a.r, GAG - 1).flash && !by(a.r, GAG - 1).glow, msg: `before the toss lands (step ${GAG - 1}): no flash, no glow` },
-    { ok: by(a.r, GAG).flash && by(a.r, GAG).glow, msg: `as it lands (step ${GAG}): the flash and the glow` },
+    { ok: !by(a.r, GAG - 1).flash && !by(a.r, GAG - 1).glow && !by(a.r, GAG - 1).gun, msg: `before the toss lands (step ${GAG - 1}): no flash, no glow, no gun` },
+    { ok: by(a.r, GAG).flash && by(a.r, GAG).glow && by(a.r, GAG).gun, msg: `as it lands (step ${GAG}): the flash and the glow, and the gun is granted` },
     { ok: by(a.r, GAG + FL - 1).flash && !by(a.r, GAG + FL).flash, msg: `the flash lasts ${DR.pickupFlashS} s = ${FL} steps (on at +${FL - 1}, off at +${FL})` },
     { ok: by(a.r, GAG + GL - 1).glow && !by(a.r, GAG + GL).glow, msg: `the glow lasts ${DR.pickupGlowS} s = ${GL} steps` },
     { ok: a.r[a.r.length - 1].t > a.r[0].t, msg: `the clock ran through it (t ${a.r[0].t.toFixed(3)} to ${a.r[a.r.length - 1].t.toFixed(3)}): no sim freeze` },
     { ok: b.r.every((x) => !x.flash) && by(b.r, GAG).glow, msg: `Reduce flashing: no flash in any frame, the glow stays` },
     noErrors(a.errors), noErrors(b.errors),
+  ]);
+}
+
+// 154. The grant and a restart. (a) a retry in the middle of the delay with no light lit after the pounce: the shaker is asleep again, nothing is
+// pending, no gun lands, and a second pounce grants once. (b) a light lit in the middle of the delay: a retry restores the steps that were left (not
+// a fresh 180), the start flag is rebased, and the gun lands once, on time. (c) a light lit after the landing: a retry keeps the gun and nothing lands twice.
+async function t154(browser) {
+  const F = Math.round(TUNING_JSON.level1.dress.shakerGagS * HZ);
+  const { page, errors } = await newGame(browser, { start: false, init: NONE1_INIT + SPY_INIT + POUNCE_SHAKER });
+  const r = await page.evaluate(({ F }) => {
+    const E = window.BBENG.E, ev = (t) => BB.events.filter((e) => e.type === t).length;
+    const out = {};
+    // (a) restart 60 steps in, from the start of the level (no light after the pounce)
+    __pounceShaker(); BB.advance(60);
+    out.a0 = { wake: BB.state().wake, gun: BB.state().gun };
+    BB.restartAtCheckpoint();
+    out.a1 = { wake: BB.state().wake, gun: BB.state().gun, awake: !!BB.ent('shaker').awake, mill: E.flag('mill'), millF: E.flagVal('millF') };
+    BB.advance(F + 60);
+    out.a2 = { gun: BB.state().gun, land: ev('gun-wake-land'), gunEv: ev('gun') };
+    __pounceFromHere();
+    out.a3 = { wake: BB.state().wake, gun: BB.state().gun, awake: !!BB.ent('shaker').awake };
+    BB.advance(F - 1); out.a4 = { gun: BB.state().gun, land: ev('gun-wake-land') };
+    BB.advance(1); out.a5 = { gun: BB.state().gun && BB.state().gun.id, ammo: BB.state().gun && BB.state().gun.ammo, max: BB.state().gun && BB.state().gun.max, land: ev('gun-wake-land'), gunEv: ev('gun'), mill: E.flag('mill') };
+    BB.advance(F); out.a6 = { land: ev('gun-wake-land'), gunEv: ev('gun') };
+    // (b) a light lit 60 steps into the delay, the retry 30 steps later
+    __pounceShaker(); BB.advance(60);
+    const b0 = ev('gun-wake-land'), bg0 = ev('gun');
+    BB.checkpointHere(); out.bLit = BB.state().wake;
+    BB.advance(30); out.bBefore = BB.state().wake;
+    BB.restartAtCheckpoint();
+    out.b1 = { wake: BB.state().wake, gun: BB.state().gun, awake: !!BB.ent('shaker').awake, mill: E.flag('mill'), since: E.frame() - E.flagVal('millF') };
+    BB.advance(out.bLit - 1); out.b2 = { gun: BB.state().gun, wake: BB.state().wake, mill: E.flag('mill') };
+    BB.advance(1); out.b3 = { gun: BB.state().gun && BB.state().gun.id, ammo: BB.state().gun && BB.state().gun.ammo, max: BB.state().gun && BB.state().gun.max, wake: BB.state().wake, mill: E.flag('mill'), land: ev('gun-wake-land') - b0, gunEv: ev('gun') - bg0 };
+    BB.advance(F + 60); out.b4 = { land: ev('gun-wake-land') - b0, gunEv: ev('gun') - bg0 };
+    // (c) a light lit after the landing, a retry 10 steps later
+    __pounceShaker(); BB.advance(F);
+    const c0 = ev('gun-wake-land');
+    BB.checkpointHere(); BB.advance(10); BB.restartAtCheckpoint();
+    out.c1 = { gun: BB.state().gun && BB.state().gun.id, ammo: BB.state().gun && BB.state().gun.ammo, max: BB.state().gun && BB.state().gun.max, wake: BB.state().wake, awake: !!BB.ent('shaker').awake, mill: E.flag('mill') };
+    BB.advance(F + 60); out.c2 = { gun: BB.state().gun && BB.state().gun.id, land: ev('gun-wake-land') - c0, wake: BB.state().wake };
+    return out;
+  }, { F });
+  const a1 = r.a1, a3 = r.a3, a5 = r.a5, b1 = r.b1, b3 = r.b3;
+  return checkAll([
+    { ok: r.a0.wake === F - 60 && r.a0.gun === null, msg: `(a) 60 steps into the delay the gun is still on its way (${r.a0.wake} to go, gun ${r.a0.gun})` },
+    { ok: a1.wake === null && a1.gun === null && !a1.awake && !a1.mill && a1.millF === undefined, msg: `(a) a retry with no light after the pounce puts the shaker back to sleep, nothing pending, no gun, no start flag (wake ${a1.wake}, gun ${a1.gun}, awake ${a1.awake}, mill ${a1.mill}, millF ${a1.millF})` },
+    { ok: r.a2.gun === null && r.a2.land === 0 && r.a2.gunEv === 0, msg: `(a) the old toss never lands (${F + 60} steps on: gun ${r.a2.gun}, ${r.a2.land} landings, ${r.a2.gunEv} gun events)` },
+    { ok: a3.awake && a3.wake === F && a3.gun === null, msg: `(a) a second pounce wakes it again with the full delay (${a3.wake} steps to go)` },
+    { ok: r.a4.gun === null && r.a4.land === 0 && a5.gun === 'pepper' && a5.ammo === a5.max && a5.land === 1 && a5.gunEv === 1 && a5.mill && r.a6.land === 1 && r.a6.gunEv === 1, msg: `(a) the second wake grants once, at its own end (none at step ${F - 1}; at step ${F}: ${a5.gun} ${a5.ammo}/${a5.max}, ${a5.land} landing, ${a5.gunEv} gun event, still ${r.a6.land} and ${r.a6.gunEv} later)` },
+    { ok: r.bLit === F - 60 && r.bBefore === F - 90, msg: `(b) the light is lit with ${r.bLit} steps to go and the retry comes with ${r.bBefore}` },
+    { ok: b1.wake === r.bLit && b1.gun === null && b1.awake && !b1.mill && b1.since === 60, msg: `(b) the retry restores the steps that were left (${b1.wake}, want ${r.bLit}), the shaker awake, no gun yet, the start flag rebased (${b1.since} steps since the pounce, want 60)` },
+    { ok: r.b2.gun === null && r.b2.wake === 1 && !r.b2.mill && b3.gun === 'pepper' && b3.ammo === b3.max && b3.wake === null && b3.mill && b3.land === 1 && b3.gunEv === 1 && r.b4.land === 1 && r.b4.gunEv === 1, msg: `(b) the gun lands once, ${r.bLit} steps after the retry (none one step before; then ${b3.gun} ${b3.ammo}/${b3.max}, ${b3.land} landing, ${b3.gunEv} gun event, still ${r.b4.land} and ${r.b4.gunEv} later)` },
+    { ok: r.c1.gun === 'pepper' && r.c1.ammo === r.c1.max && r.c1.wake === null && r.c1.awake && r.c1.mill, msg: `(c) a retry after the landing keeps the full Mill (${r.c1.gun} ${r.c1.ammo}/${r.c1.max}), the shaker awake, nothing pending` },
+    { ok: r.c2.gun === 'pepper' && r.c2.land === 0 && r.c2.wake === null, msg: `(c) no second landing after the retry (${r.c2.land} landings, wake ${r.c2.wake})` },
+    noErrors(errors),
   ]);
 }
 
@@ -6501,7 +6565,7 @@ const TESTS = [
   { n: 131, name: "Old Sack freed: his death opens the Freed! card, then the 1.0 s sneeze, then the clear card; the clock stops through both", run: t131 },
   { n: 132, name: "Shaker draw: webbed sprite in warm taupe, no X, no flat box, the old grey gone", run: t132 },
   { n: 133, name: "Coral stitch (0.18 on, 0.12 off, ink under-stroke) is drawn on the shaker, both bowls and the cookie tin", run: t133 },
-  { n: 134, name: "Wake gag: 1.5 s (180 steps, 90 frames at 60 fps) drawn only; the Mill is in paws at the pounce step", run: t134 },
+  { n: 134, name: "Wake gag: 1.5 s (180 steps, 90 frames at 60 fps); the Mill is granted when it ends, not at the pounce step", run: t134 },
   { n: 135, name: "Gun pickup moment: 100 ms flash and a brief glow where the toss lands, no sim freeze, no flash under Reduce flashing", run: t135 },
   { n: 136, name: "Seesaw: the box snaps at once, the picture is 0.1 s late, eases 0.15 s, wobbles twice and ends on the snapped position", run: t136 },
   { n: 137, name: "Cutlery drawer is painted scenery to x 46 with the window held back to x 60; level1.js has no grey literal", run: t137 },
@@ -6521,6 +6585,7 @@ const TESTS = [
   { n: 151, name: "Screenshots: sprite life at 1280x600 and 844x390", run: t151 },
   { n: 152, name: "Scale moment dresser silhouettes read at 1280x600 and 844x390 (pulled back only, full fade)", run: t152 },
   { n: 153, name: "Pepper Mill toss: an inked hourglass mill as long as Bobbin, length and spin from tuning", run: t153 },
+  { n: 154, name: "Pepper Mill grant: lands when the 1.5 s toss ends; a retry mid-delay grants once, restores the steps left, never twice", run: t154 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83, 122, 123, 129].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;

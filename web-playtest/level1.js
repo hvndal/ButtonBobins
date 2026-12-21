@@ -371,9 +371,8 @@
   });
 
   // The webbed pepper shaker on the dresser: a coral pounce wakes it. Design v3: the first coral pounce "wakes it in colour with a 1.5 s
-  // gag, and it tosses Bobbin the gun". The gun itself is granted at the pounce (owner decision: a delay would move the recorded route
-  // and the weapon the bot fires), so the gag is drawn only: the shaker hops, the web tears, it goes from warm taupe to colour, and a
-  // Pepper Mill arcs to Bobbin over shakerGagS; his paws are drawn empty until it lands (E.pickupMoment, which also flashes and glows).
+  // gag, and it tosses Bobbin the gun". The shaker hops, the web tears, it goes from warm taupe to colour, and a Pepper Mill arcs to
+  // Bobbin over shakerGagS; his paws are empty and the gun is granted when it lands (E.gunLater), where the pickup flashes and glows.
   // Asleep it is the sprite in warm taupe (grey is only ever the Hush) under an ink web and a coral stitch; no X, no flat box.
   var WEB = (function () {
     // Strands in the sprite rect's own fractions: sagging cords across the body, a few across its height, and corner cobwebs. No diagonal pair.
@@ -441,11 +440,10 @@
     onPounce: function (e, E) {
       if (e.awake) return false;
       e.awake = 1;
-      E.setFlag('mill', true);
-      E.setFlag('millF', E.frame());
-      E.giveGun('pepper');
+      // The gun is granted when the gag ends (E.gunLater, shakerGagS in sim steps, the same moment the toss is drawn landing); millF is
+      // the pounce frame (the draw and the bunny wave), and the flag 'mill' is set by L.onGunWake when it lands.
+      E.gunLater('pepper', DR.shakerGagS, 'millF');
       E.sfx('gun-wake');
-      E.pickupMoment(DR.shakerGagS);
     },
     draw: function (g, e, E) {
       var u = shakerGagU(e, E), t = u * DR.shakerGagS, calm = E.option('reduceShake');
@@ -1353,6 +1351,7 @@
     moves: { headbutt: true, purr: true },
     // The refill sleeper: night-light idx to gun id (game.js checkpoint). Old Sack's light refills the Pepper Mill, once a run, if the pair ever held it.
     refillAt: { 6: 'pepper' },
+    onGunWake: function (id, E) { if (id === 'pepper') E.setFlag('mill', true); },   // the pair has the Mill: the lock-rooms top it up (LR.refillMill)
     // Render only: the drawer's painted backdrop and floor, and the window held back until the view's middle passes its end.
     paintBackdrop: paintDrawerBack,
     paintFloor: paintDrawerFloor,
