@@ -142,3 +142,8 @@
 - `onSneezeKnock` on the moth kind: knocked (falls), stunned 1.5 s, rises 0.8 s and flies off; no cloud damage, never hits the pair, shots and cog work as before. Numbers `combat.enemy.moth.knock` (PLAYTEST), switch `combat.pepper.cloud.knocksMoths`.
 - A moth not in its swoop in the cloud still takes the 60; a flick EX is unchanged. Event `moth-knocked`. Drawn tipped over with stars while stunned.
 - Tests 157 to 159 new; routes 1 to 3 untouched (no Pepper EX in any). Herman to confirm: stun and recovery lengths, knock without damage.
+
+## 2026-12-21 · E-aim: 8-way aim and the aim-lock
+- Shots take an absolute angle from the stick or keys (8 sectors, `aim` in tuning; forward-up stays 55 PLAYTEST so routes 1 to 3 replay shot for shot). Down aims only in the air, light push (a full Down is the pounce).
+- Aim-lock: key V, pad LT, bit 1024 in input logs; keeps the facing while the stick moves the pair. Touch has no new disc: the plant band is the lock and auto-aims at the nearest enemy in a 35 degree cone; the Auto-aim option now covers shots.
+- Tests 160 to 164 new; full suite green. Herman to confirm: 55 or 45 degrees (45 means re-recording routes 1 and 2), V as the key, the lock keeping the facing versus the design's LT plant, Auto-aim default for an Assist preset.

@@ -334,6 +334,30 @@
     "deadzoneRelease": 0.1,
     "note": "deadzone 0.15 is the magnitude a stick must exceed to start moving; deadzoneRelease 0.1 (a PROPOSAL, not in the audit) is the magnitude it must drop BELOW to stop again, so a stick resting at the dead-zone edge does not flip between standing and walking every step. Both are applied in the engine's stick reading (readStick), which sees the raw merged axis; run.stickThreshold and run.stickReleaseThreshold do the same for walk and run."
   },
+  "aim": {
+    "note": "8-way aim and the aim-lock (design v3 controls: 'a light push aims in 8 directions without moving'). Aim reads the merged stick: a push past input.deadzone sideways counts as a horizontal part, a push past minStick (or the Up key) as a vertical part. The pair of parts picks a sector: elevation below snapDeg (22.5, half a sector) is flat, elevation past 90 minus upConeDeg is straight up or down, anything between is the diagonal. No stick aims along the facing. Down is the duck on the ground, so the two down sectors only count while airborne (downOnlyAirborne), and a Down push past pounce.minDownStick (the keyboard's Down is always one) is the pounce, not an aim: the down sectors are the light push between minStick and the pounce threshold. PLAYTEST numbers: anglesDeg.fwdUp is 55 on purpose, not the 45 of an exact 8-way: it is the angle the flick has always flown when aiming up while moving, and the recorded routes 1 and 2 shoot moths on it (a 45 would miss; re-record both to move to 45). upConeDeg 10 is also a PLAYTEST figure: the routes hold Up with a light 0.2 push sideways (78.7 degrees), which must still be the diagonal, so straight up is only within 10 degrees of vertical (about the dead zone at full Up). The back sectors mirror the front ones (180 minus the angle). lock: holding the aim-lock (key KeyV, gamepad LT = button 6 read as pressed past padThreshold) keeps the facing while the stick moves the pair, so a shot can fly backward; touch has no lock button (design: exactly 4 discs), its lock is the plant band (stick 10 to 22 px), where auto aim snaps to the nearest enemy. auto: the aim assist (Options, Auto-aim) and the touch plant band snap the shot to the nearest enemy within rangeKL whose bearing is within coneDeg of the 8-way direction; the angle is then the true bearing, not a table angle. rangeKL 9 and coneDeg 35 follow the throw assist's range and the design's 35 degree cone for Up + Special.",
+    "snapDeg": 22.5,
+    "upConeDeg": 10,
+    "minStick": 0.5,
+    "anglesDeg": {
+      "fwd": 0,
+      "fwdUp": 55,
+      "up": 90,
+      "fwdDown": -45,
+      "down": -90
+    },
+    "downOnlyAirborne": true,
+    "lock": {
+      "key": "KeyV",
+      "padButton": 6,
+      "padThreshold": 0.5
+    },
+    "auto": {
+      "coneDeg": 35,
+      "rangeKL": 9,
+      "onTouchPlant": true
+    }
+  },
   "v3": {
     "note": "Design v3 Spec v3 frame and size numbers, read by the engine for the pt to KL conversion. The movement, jump, Special, bells and purr numbers are in run, jump, headbutt, rider and purr.",
     "frame": {
@@ -555,7 +579,6 @@
       "speedPtS": 1600,
       "lifeS": 1.4,
       "radiusPt": 16,
-      "upDeg": 55,
       "ex": {
         "buttons": 5,
         "damage": 10,

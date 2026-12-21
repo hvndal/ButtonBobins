@@ -3007,10 +3007,11 @@ async function t65(browser) {
     const at = []; let seen = e0;
     for (let i = 1; i <= 6 * __HZ; i++) { BB.advance(1); for (; seen < BB.events.length; seen++) if (BB.events[seen].type === 'shot') at.push(i); }
     T.set(); out.shotAt = at;
-    // pegs: Throw held with the aim up from the floor at the sponge's face
+    // pegs: Throw held with the aim up from the floor at the sponge's face. The aim is 8-way now: a straight-up stick fires straight
+    // up, so the diagonal bolt takes a light push sideways as well (0.25 is inside the plant band, so the pair stays put).
     BB.options({ extraHit: false });
     T.start(65.6, 0); BB.giveGun('crossbow'); BB.advance(30);
-    T.set({ axisY: -1, throwBtn: true }); BB.advance(1); T.set({ axisY: -1 });
+    T.set({ axisX: 0.25, axisY: -1, throwBtn: true }); BB.advance(1); T.set({ axisX: 0.25, axisY: -1 });
     let pegAt = -1, peg = null;
     for (let i = 0; i < 200 && pegAt < 0; i++) { BB.advance(1); for (let k = 0; k < 6; k++) { const e = BB.ent('peg1_' + k); if (!e.hidden) { pegAt = i; peg = e; } } }
     out.peg = peg ? { x0: peg.x0, x1: peg.x1, y0: peg.y0, y1: peg.y1, solid: !!peg.solid } : null;
@@ -6695,6 +6696,306 @@ async function t159(browser) {
   ]);
 }
 
+// 160 to 164. 8-way aim and the aim-lock (design v3 controls; tuning `aim`). A flick is one shot with no fan, so its velocity
+// is the aim: the angle is atan2(vy, vx) of the first shot in BB.world().shots, the state's player.aimDeg is the same figure
+// before the shot.
+const AIM_T = TUNING_JSON.aim;
+const AIM_DEG = AIM_T.anglesDeg;
+const wrapDeg = (d) => ((d + 540) % 360) - 180;
+// A page-side prober: starts a standing run on the synthetic level, optionally lifts the pair into the air, holds Throw with the
+// given input for one step and reports the first shot and the aim the state shows. Level 99 has no enemies.
+const AIM_PROBE_INIT = `(() => {
+  const T = window.__t;
+  window.__aim = {
+    deg: (s) => Math.atan2(s.vy, s.vx) * 180 / Math.PI,
+    probe: (inp, air, gun) => {
+      T.start({ stand: true, startX: 30 }); T.adv(4);
+      if (gun) BB.giveGun(gun);
+      if (air) { T.press({ jump: true }); T.adv(8); }
+      const before = BB.state().player;
+      T.set(Object.assign({ throwBtn: true }, inp)); T.adv(1);
+      const st = BB.state().player, sh = BB.world().shots;
+      return { grounded: st.grounded, wasGrounded: before.grounded, n: sh.length, shots: sh.map((s) => ({ vx: s.vx, vy: s.vy, deg: window.__aim.deg(s) })),
+        aimDeg: st.aimDeg, sector: st.aimSector, facing: st.facing, px: st.x, shotX: sh.length ? sh[0].x : null };
+    },
+  };
+})();`;
+async function new99aim(browser, o = {}) {
+  const g = await new99(browser, { cfg: { stand: true, startX: 30 }, ...o });
+  await g.page.evaluate(AIM_PROBE_INIT);
+  return g;
+}
+
+// 160. Eight directions from the stick, the keys and the edges: the angle table, flat on the ground for Down, a full Down is the pounce.
+async function t160(browser) {
+  const { page, errors } = await new99aim(browser);
+  const r = await page.evaluate(() => {
+    const A = __aim, out = {};
+    const p = (k, inp, air, gun) => { out[k] = A.probe(inp, air, gun); };
+    // stick, on the ground
+    p('E', { axisX: 1 }); p('NE', { axisX: 0.8, axisY: -0.8 }); p('N', { axisY: -1 }); p('NW', { axisX: -0.8, axisY: -0.8 }); p('W', { axisX: -1 });
+    // keys (digital: Up is a full push)
+    p('kNE', { right: true, up: true }); p('kN', { up: true }); p('kNW', { left: true, up: true });
+    // Down: the duck on the ground (no aim), the light push aims in the air, a full push is the pounce
+    p('gS', { axisY: 0.7 }); p('gSE', { axisX: 0.7, axisY: 0.7 });
+    p('aS', { axisY: 0.7 }, true); p('aSE', { axisX: 0.7, axisY: 0.7 }, true); p('aSW', { axisX: -0.7, axisY: 0.7 }, true);
+    p('aFull', { axisY: 1 }, true); p('aKeyDown', { down: true }, true);
+    // edges: the vertical part needs a push past minStick; straight up is within upConeDeg of vertical; the dead zone ends the horizontal part
+    p('eMin', { axisX: 1, axisY: -0.5 }); p('ePast', { axisX: 1, axisY: -0.51 });
+    p('eCone80', { axisX: 0.17, axisY: -1 }); p('eCone79', { axisX: 0.19, axisY: -1 }); p('eDead', { axisX: 0.14, axisY: -1 });
+    // the legacy case the recorded routes rely on: Up with a light 0.2 push sideways is the 55 degree diagonal, not straight up
+    p('legacy', { up: true, axisX: 0.2 }); p('legacyL', { up: true, axisX: -0.2 });
+    // the pepper fan is centred on the aim, mirrored for a backward aim
+    p('fanNE', { axisX: 0.8, axisY: -0.8 }, false, 'pepper'); p('fanNW', { axisX: -0.8, axisY: -0.8 }, false, 'pepper'); p('fanN', { axisY: -1 }, false, 'pepper');
+    return out;
+  });
+  const D = AIM_DEG, fan = TUNING_JSON.combat.pepper.fanDeg, n = TUNING_JSON.combat.pepper.pellets;
+  const want = {
+    E: D.fwd, NE: D.fwdUp, N: D.up, NW: wrapDeg(180 - D.fwdUp), W: 180, kNE: D.fwdUp, kN: D.up, kNW: wrapDeg(180 - D.fwdUp),
+    gS: 0, gSE: 0, aS: D.down, aSE: D.fwdDown, aSW: wrapDeg(-180 - D.fwdDown), aFull: 0, aKeyDown: 0,
+    eMin: 0, ePast: D.fwdUp, eCone80: D.up, eCone79: D.fwdUp, eDead: D.up, legacy: D.fwdUp, legacyL: wrapDeg(180 - D.fwdUp),
+  };
+  const items = [];
+  for (const k of Object.keys(want)) {
+    const x = r[k];
+    const a = x.n === 1 ? x.shots[0].deg : NaN;
+    const airOk = !/^(a)/.test(k) || (x.wasGrounded === false);
+    items.push({ ok: x.n === 1 && near(wrapDeg(a - want[k]), 0, 0.01) && near(wrapDeg(x.aimDeg - want[k]), 0, 0.01) && airOk, msg: `${k}: shot ${x.n === 1 ? a.toFixed(2) : 'none'}, state ${x.aimDeg} (want ${want[k].toFixed(2)})${airOk ? '' : ' [NOT airborne]'}` });
+  }
+  const fanDegs = (x) => x.shots.map((s) => s.deg);
+  const offs = Array.from({ length: n }, (_, i) => (n === 1 ? 0 : (i / (n - 1) - 0.5) * fan));
+  const sameSet = (got, base, sign) => got.length === n && offs.every((o) => got.some((g) => near(wrapDeg(g - (base + sign * o)), 0, 0.05)));
+  items.push({ ok: sameSet(fanDegs(r.fanNE), D.fwdUp, 1), msg: `Pepper fan on the forward diagonal: ${fanDegs(r.fanNE).map((d) => d.toFixed(1)).join(', ')} (${n} pellets around ${D.fwdUp})` });
+  items.push({ ok: sameSet(fanDegs(r.fanNW), 180 - D.fwdUp, -1), msg: `Pepper fan on the backward diagonal mirrors it: ${fanDegs(r.fanNW).map((d) => d.toFixed(1)).join(', ')}` });
+  items.push({ ok: sameSet(fanDegs(r.fanN), D.up, 1) && r.fanN.shots.some((s) => s.vx > 0) && r.fanN.shots.some((s) => s.vx < 0), msg: `Pepper fan straight up spreads to both sides: ${fanDegs(r.fanN).map((d) => d.toFixed(1)).join(', ')}` });
+  items.push({ ok: r.NE.sector === 'fwdUp' && r.NW.sector === 'fwdUp' && r.N.sector === 'up' && r.aSE.sector === 'fwdDown' && r.aS.sector === 'down' && r.gS.sector === 'fwd', msg: `sector names: ${['NE', 'NW', 'N', 'aSE', 'aS', 'gS'].map((k) => k + '=' + r[k].sector).join(' ')} (the facing follows the stick, so a left diagonal is forward too)` });
+  items.push({ ok: r.NW.facing === 'left' && r.W.facing === 'left' && r.E.facing === 'right', msg: `the facing still follows the stick sideways (NW ${r.NW.facing}, W ${r.W.facing}, E ${r.E.facing})` });
+  items.push({ ok: AIM_T.anglesDeg.fwdUp === 55 && AIM_T.anglesDeg.up === 90 && AIM_T.anglesDeg.fwdDown === -45 && AIM_T.anglesDeg.down === -90, msg: `table from tuning aim.anglesDeg: ${JSON.stringify(AIM_T.anglesDeg)} (fwdUp 55 is the PLAYTEST legacy figure the recorded routes use)` });
+  items.push(noErrors(errors));
+  return checkAll(items);
+}
+
+// 161. The aim-lock: the facing stays while the stick moves the pair, the gun follows the stick (a backward shot), release flips it.
+async function t161(browser) {
+  const { page, errors } = await new99aim(browser);
+  const r = await page.evaluate(() => {
+    const T = __t, A = __aim, out = {};
+    T.start({ stand: true, startX: 30 }); T.adv(4);
+    T.set({ right: true }); T.adv(20); T.set(); T.adv(40);
+    out.start = { facing: BB.state().player.facing };
+    // control: no lock, Left flips the facing and the shot goes left
+    T.set({ left: true, throwBtn: true }); T.adv(1);
+    out.free = { facing: BB.state().player.facing, deg: A.deg(BB.world().shots.slice(-1)[0]) };
+    // back to facing right
+    T.set(); T.adv(30); T.set({ right: true }); T.adv(20); T.set(); T.adv(40);
+    const nShots0 = BB.world().shots.length;
+    // locked: Left moves the pair left, the facing stays right, the shot still follows the stick (left)
+    BB.recordInputs(true);
+    T.set({ aimLock: true, left: true }); T.adv(20);
+    out.mid = { facing: BB.state().player.facing, vx: BB.state().player.vx, lock: BB.state().player.aimLock, inLock: BB.state().input.aimLock };
+    const px0 = BB.state().player.x;
+    T.set({ aimLock: true, left: true, throwBtn: true }); T.adv(1);
+    const sh = BB.world().shots.slice(-1)[0], st = BB.state().player;
+    out.back = { facing: st.facing, deg: A.deg(sh), vx: sh.vx, behind: sh.x < st.x, aimDeg: st.aimDeg, moved: st.x < px0 };
+    // back-up with the lock held: Left + Up
+    T.set({ aimLock: true, left: true }); T.adv(20);
+    T.set({ aimLock: true, left: true, up: true, throwBtn: true }); T.adv(1);
+    const sh2 = BB.world().shots.slice(-1)[0];
+    out.backUp = { facing: BB.state().player.facing, deg: A.deg(sh2), sector: BB.state().player.aimSector };
+    // forward on the stick while locked and facing right: still right
+    T.set({ aimLock: true, right: true }); T.adv(20);
+    T.set({ aimLock: true, right: true, throwBtn: true }); T.adv(1);
+    out.fwd = { facing: BB.state().player.facing, deg: A.deg(BB.world().shots.slice(-1)[0]) };
+    // release: the facing flips the same step to the stick
+    T.set({ left: true, aimLock: false }); T.adv(1);
+    out.release = { facing: BB.state().player.facing, lock: BB.state().input.aimLock };
+    const log = BB.recordedLog(); BB.recordInputs(false);
+    out.logBit = log.steps.some((s) => (s[0] & 1024) !== 0);
+    out.logNoBit = log.steps.some((s) => (s[0] & 1024) === 0);
+    out.newShots = BB.world().shots.length - nShots0;
+    // a replay of a log that holds the lock keeps the facing too
+    T.start({ stand: true, startX: 30 }); T.adv(4);
+    const steps = [];
+    for (let i = 0; i < 30; i++) steps.push([2, 1000, 0, 0]);
+    for (let i = 0; i < 40; i++) steps.push([1 | 1024, -1000, 0, 0]);
+    BB.replayInputs({ v: 2, fps: window.__HZ, frames: steps.length, steps });
+    T.adv(70);
+    out.replay = { facing: BB.state().player.facing, vx: BB.state().player.vx };
+    return out;
+  });
+  return checkAll([
+    { ok: r.start.facing === 'right', msg: `start: facing ${r.start.facing}` },
+    { ok: r.free.facing === 'left' && near(wrapDeg(r.free.deg - 180), 0, 0.01), msg: `no lock: Left flips the facing (${r.free.facing}) and the shot goes left (${r.free.deg.toFixed(2)})` },
+    { ok: r.mid.facing === 'right' && r.mid.vx < 0 && r.mid.lock && r.mid.inLock, msg: `lock held, Left: the pair runs left (vx ${r.mid.vx.toFixed(3)}) and the facing stays ${r.mid.facing}; player.aimLock ${r.mid.lock}` },
+    { ok: r.back.facing === 'right' && near(wrapDeg(r.back.deg - 180), 0, 0.01) && r.back.vx < 0 && r.back.behind && r.back.moved, msg: `lock held, Left, Throw: the shot flies backward (${r.back.deg.toFixed(2)}, vx ${r.back.vx.toFixed(2)}), leaves from behind the pair, facing ${r.back.facing}` },
+    { ok: r.backUp.facing === 'right' && near(wrapDeg(r.backUp.deg - (180 - AIM_DEG.fwdUp)), 0, 0.01) && r.backUp.sector === 'backUp', msg: `lock held, Left + Up: a ${r.backUp.deg.toFixed(2)} degree back diagonal (${r.backUp.sector}), facing ${r.backUp.facing}` },
+    { ok: r.fwd.facing === 'right' && near(wrapDeg(r.fwd.deg), 0, 0.01), msg: `lock held, Right: forward ${r.fwd.deg.toFixed(2)}` },
+    { ok: r.release.facing === 'left' && !r.release.lock, msg: `release: the facing flips on that step to ${r.release.facing}` },
+    { ok: r.logBit && r.logNoBit, msg: `the recorded input log carries the lock bit (1024) only on the steps where it was held (${r.logBit}; steps without it ${r.logNoBit})` },
+    { ok: r.replay.facing === 'right' && r.replay.vx < 0, msg: `a replayed log holding the lock keeps the facing right while the pair runs left (vx ${r.replay.vx.toFixed(3)}, facing ${r.replay.facing})` },
+    noErrors(errors),
+  ]);
+}
+
+// 162. Keyboard and gamepad reach the aim: arrows plus X, V for the lock; pad stick plus X, LT (button 6, analogue past 0.5) for the lock.
+async function t162(browser) {
+  const g = await newGame(browser, { start: false, init: T99_INIT + PAD_INIT });
+  const { page, errors } = g;
+  await connectPad(page);
+  await page.evaluate((init) => { __t.start({ stand: true, startX: 30 }); window.eval(init); }, AIM_PROBE_INIT);
+  const adv = (n) => page.evaluate((n) => __t.adv(n), n);
+  const read = () => page.evaluate(() => { const p = BB.state().player, sh = BB.world().shots; const l = sh[sh.length - 1];
+    return { aimDeg: p.aimDeg, lock: p.aimLock, sector: p.aimSector, facing: p.facing, shotDeg: l ? __aim.deg(l) : null, shots: sh.length, inLock: BB.state().input.aimLock }; });
+  const out = {};
+  await adv(4);
+  // keyboard: Right + Up + X
+  await page.keyboard.down('ArrowRight'); await page.keyboard.down('ArrowUp'); await page.keyboard.down('KeyX'); await adv(1);
+  out.kNE = await read();
+  await page.keyboard.up('KeyX'); await page.keyboard.up('ArrowUp'); await page.keyboard.up('ArrowRight'); await adv(30);
+  // keyboard lock: V + Left + X from a right-facing stand: facing stays, the shot is backward
+  await page.keyboard.down('KeyV'); await page.keyboard.down('ArrowLeft'); await adv(10); await page.keyboard.down('KeyX'); await adv(1);
+  out.kLock = await read();
+  await page.keyboard.up('KeyX'); await page.keyboard.up('ArrowLeft'); await adv(2); out.kHeld = await read();
+  await page.keyboard.up('KeyV'); await adv(2); out.kRel = await read();
+  await adv(60);
+  // gamepad: stick up-right + X
+  await setPad(page, { x: 0.9, y: -0.9, btn: [2] }); await adv(1);
+  out.pNE = await read();
+  await setPad(page, {}); await adv(40);
+  // pad lock: LT as a pressed button (button 6) with the stick left: the facing keeps
+  await page.evaluate(() => __t.start({ stand: true, startX: 30 })); await adv(4);
+  await setPad(page, { x: 0.9 }); await adv(20); await setPad(page, {}); await adv(40);
+  await setPad(page, { x: -0.9, btn: [6] }); await adv(10); await setPad(page, { x: -0.9, btn: [6, 2] }); await adv(1);
+  out.pLock = await read();
+  // LT as an analogue trigger: value 0.3 does not lock, 0.8 does (pressed false in both)
+  const trig = async (v) => { await page.evaluate((v) => { const p = window.__pads[0]; p.buttons[6] = { pressed: false, touched: v > 0, value: v }; p.axes = [0, 0, 0, 0]; }, v); await adv(1); return page.evaluate(() => BB.state().input.aimLock); };
+  await setPad(page, {});
+  out.trig03 = await trig(0.3); out.trig08 = await trig(0.8);
+  await setPad(page, {}); await adv(2);
+  out.pRel = await read();
+  const flip = await page.evaluate(() => { __t.start({ stand: true, startX: 30 }); __t.adv(4); return BB.state().player.facing; });
+  return checkAll([
+    { ok: out.kNE.aimDeg === AIM_DEG.fwdUp && out.kNE.shots === 1 && near(out.kNE.shotDeg, AIM_DEG.fwdUp, 0.01), msg: `keyboard Right + Up + X: ${out.kNE.sector}, state ${out.kNE.aimDeg}, shot ${out.kNE.shots === 1 ? out.kNE.shotDeg.toFixed(2) : 'none'}` },
+    { ok: out.kLock.inLock && out.kLock.facing === 'right' && near(wrapDeg((out.kLock.shotDeg || 0) - 180), 0, 0.01), msg: `keyboard V + Left + X: lock ${out.kLock.inLock}, facing ${out.kLock.facing}, shot ${out.kLock.shotDeg === null ? 'none' : out.kLock.shotDeg.toFixed(2)} (backward)` },
+    { ok: out.kHeld.facing === 'right' && out.kHeld.lock, msg: `keyboard V held with the arrow released: facing ${out.kHeld.facing}, lock ${out.kHeld.lock}` },
+    { ok: !out.kRel.lock, msg: `keyboard V released: lock ${out.kRel.lock}` },
+    { ok: out.pNE.aimDeg === AIM_DEG.fwdUp && near(out.pNE.shotDeg || 0, AIM_DEG.fwdUp, 0.01), msg: `gamepad stick up-right + X: state ${out.pNE.aimDeg}, shot ${out.pNE.shotDeg === null ? 'none' : out.pNE.shotDeg.toFixed(2)}` },
+    { ok: out.pLock.lock && out.pLock.facing === 'right' && near(wrapDeg((out.pLock.shotDeg || 0) - 180), 0, 0.01), msg: `gamepad LT (button 6) + stick left + X: lock ${out.pLock.lock}, facing ${out.pLock.facing}, shot ${out.pLock.shotDeg === null ? 'none' : out.pLock.shotDeg.toFixed(2)}` },
+    { ok: out.trig03 === false && out.trig08 === true, msg: `analogue LT: value 0.3 is not a lock (${out.trig03}), 0.8 is (${out.trig08}); threshold ${AIM_T.lock.padThreshold}` },
+    { ok: !out.pRel.lock, msg: `pad released: lock ${out.pRel.lock}` },
+    { ok: AIM_T.lock.key === 'KeyV' && AIM_T.lock.padButton === 6 && flip === 'right', msg: `lock inputs from tuning aim.lock: key ${AIM_T.lock.key}, pad button ${AIM_T.lock.padButton}` },
+    noErrors(errors),
+  ]);
+}
+
+// An enemy parked at (dx, dy) KL from the pair's feet, found as the first Dust Bunny of Level 1 at startX 50 (it hops, so it is
+// poked back before each step; the shot is taken in the step the poke is read). Returns the bearing the muzzle sees.
+const AIM_ENEMY_INIT = `(() => {
+  window.__ae = {
+    id: null,
+    start: (opts) => {
+      BB.start(1, Object.assign({ testMode: true, startX: 50 }, opts || {})); BB.advance(6);
+      const e = BB.world().ents.find((x) => x.hp > 0 && x.id === 'nap');
+      window.__ae.id = e.id; return e.id;
+    },
+    park: (dx, dy) => {
+      const p = BB.state().player, w = 0.8, h = 0.8;
+      BB.poke(window.__ae.id, { x0: p.x + dx - w / 2, x1: p.x + dx + w / 2, y0: p.y + dy - h / 2, y1: p.y + dy + h / 2 });
+      const mx = p.x + 0.4 * p.width * (p.facing === 'left' ? -1 : 1), my = p.y + p.height * 0.5;
+      return Math.atan2(p.y + dy - my, Math.abs(p.x + dx - mx)) * 180 / Math.PI;
+    },
+    shot: () => { const sh = BB.world().shots; const s = sh[sh.length - 1]; return s ? Math.atan2(s.vy, s.vx) * 180 / Math.PI : null; },
+  };
+})();`;
+
+// 163. Touch: the plant band (stick 10 to 22 px) is the lock and snaps to the nearest enemy in the cone; running does not; no new disc.
+async function t163(browser) {
+  const { page, ctx, errors } = await newGame(browser, { start: false });
+  await page.evaluate(AIM_ENEMY_INIT);
+  await page.evaluate(({ NONE }) => { __ae.start(); BB.setInput({ ...NONE }); BB.advance(4); }, { NONE: NONE_IN });
+  const cdp = await ctx.newCDPSession(page);
+  const lb = await page.locator('[data-testid="touch-left"]').boundingBox();
+  if (!lb) return fail('touch-left has no box (touch layer hidden?)');
+  const px = TUNING_JSON.touch.stick, lx = lb.x + lb.width * 0.3, ly = lb.y + lb.height * 0.5;
+  const dom = await page.evaluate(() => {
+    const layer = document.querySelector('[data-testid="touch-layer"]');
+    const bs = [...layer.querySelectorAll('button')].map((b) => b.dataset.testid);
+    return { all: bs, vbtn: [...layer.querySelectorAll('.vbtn')].map((b) => b.dataset.testid), aimish: bs.filter((t) => /aim|lock/i.test(t)) };
+  });
+  const run = (inp) => page.evaluate(({ inp, NONE }) => { BB.setInput({ ...NONE, ...inp }); BB.advance(1); const p = BB.state().player; return { aimDeg: p.aimDeg, auto: p.aimAuto, planted: p.planted, shot: __ae.shot(), gait: p.gait }; }, { inp, NONE: NONE_IN });
+  const wait = (n) => page.evaluate((n) => { BB.setInput({ left: false, right: false, down: false, up: false, jump: false, special: false, throwBtn: false, swap: false, pause: false, purr: false, axisX: 0 }); BB.advance(n); }, n);
+  // Control: the keyboard-and-pad path (no touch yet) never snaps by itself, even planted
+  const bearing = await page.evaluate(() => __ae.park(4.6, 2.2));
+  const ctl = await page.evaluate(({ NONE }) => { __ae.park(4.6, 2.2); BB.setInput({ ...NONE, axisX: 0.25, throwBtn: true }); BB.advance(1); const p = BB.state().player; return { planted: p.planted, auto: p.aimAuto, shot: __ae.shot(), aimDeg: p.aimDeg }; }, { NONE: NONE_IN });
+  await wait(30);
+  // Touch: finger down, 14 px right (axis 0.22, the plant band)
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: lx, y: ly, id: 1 }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: lx + 14, y: ly, id: 1 }] });
+  await page.evaluate(() => BB.advance(3));
+  await page.evaluate(() => __ae.park(4.6, 2.2));
+  const plant = await page.evaluate(({ NONE }) => { __ae.park(4.6, 2.2); BB.setInput({ ...NONE, throwBtn: true }); BB.advance(1); const p = BB.state().player; return { planted: p.planted, auto: p.aimAuto, shot: __ae.shot(), aimDeg: p.aimDeg, gait: p.gait }; }, { NONE: NONE_IN });
+  await wait(30);
+  // Same finger, no enemy in the cone (behind the pair): the 8-way aim stands, flat
+  const none = await page.evaluate(({ NONE }) => { __ae.park(-5, 1); BB.setInput({ ...NONE, throwBtn: true }); BB.advance(1); const p = BB.state().player; return { auto: p.aimAuto, shot: __ae.shot(), aimDeg: p.aimDeg }; }, { NONE: NONE_IN });
+  await wait(30);
+  // Past the plant band (40 px, a run): no snap, flat
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: lx + 40, y: ly, id: 1 }] });
+  await page.evaluate(() => BB.advance(3));
+  const runN = await page.evaluate(({ NONE }) => { __ae.park(4.6, 2.2); BB.setInput({ ...NONE, throwBtn: true }); BB.advance(1); const p = BB.state().player; return { planted: p.planted, auto: p.aimAuto, shot: __ae.shot(), aimDeg: p.aimDeg, gait: p.gait }; }, { NONE: NONE_IN });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await wait(2);
+  const opt = await page.evaluate(() => BB.options().autoAim);
+  const lo = px.deadPx / px.ringRadiusPx, hi = TUNING_JSON.run.runFromPt / TUNING_JSON.run.stickRadiusPt;
+  return checkAll([
+    { ok: dom.vbtn.length === 4 && dom.vbtn.every((t) => ['btn-jump', 'btn-throw', 'btn-special', 'btn-swap'].includes(t)) && dom.aimish.length === 0, msg: `the touch layer still has exactly four discs (${dom.vbtn.join(', ')}); all its buttons: ${dom.all.join(', ')}; none for aim or lock` },
+    { ok: ctl.planted && !ctl.auto && near(ctl.shot, 0, 0.01), msg: `keyboard or pad source, planted with an enemy in the cone: no snap (shot ${ctl.shot === null ? 'none' : ctl.shot.toFixed(2)}, bearing ${bearing.toFixed(1)}); touch alone brings it` },
+    { ok: plant.planted && plant.auto && plant.shot !== null && near(plant.shot, bearing, 0.6), msg: `touch plant band (stick ${lo.toFixed(2)} to ${hi.toFixed(2)}, gait ${plant.gait}): the shot snaps to the enemy, ${plant.shot === null ? 'none' : plant.shot.toFixed(2)} degrees (bearing ${bearing.toFixed(2)}), player.aimAuto ${plant.auto}` },
+    { ok: near(none.shot, 0, 0.01), msg: `plant band, enemy behind and none in the cone: the 8-way aim stands (${none.shot === null ? 'none' : none.shot.toFixed(2)})` },
+    { ok: !runN.planted && !runN.auto && near(runN.shot, 0, 0.01) && runN.gait === 'run', msg: `touch run (past the band): no snap, flat ${runN.shot === null ? 'none' : runN.shot.toFixed(2)}` },
+    { ok: opt === false, msg: `the Auto-aim option stays off by default (${opt}); the plant band does not need it` },
+    noErrors(errors),
+  ]);
+}
+
+// 164. The Auto-aim assist option snaps shots: cone around the 8-way direction, range, nearest, off by default.
+async function t164(browser) {
+  const { page, errors } = await newGame(browser, { start: false });
+  await page.evaluate(AIM_ENEMY_INIT);
+  const r = await page.evaluate(({ NONE, AIM }) => {
+    const out = {};
+    const fire = (dx, dy, inp) => {
+      __ae.start(); BB.advance(2);
+      const b = __ae.park(dx, dy);
+      BB.setInput({ ...NONE, throwBtn: true, ...(inp || {}) });
+      __ae.park(dx, dy); BB.advance(1);
+      const p = BB.state().player;
+      return { bearing: b, shot: __ae.shot(), auto: p.aimAuto, aimDeg: p.aimDeg };
+    };
+    out.off = fire(4.6, 2.2);
+    BB.options({ autoAim: true });
+    out.on = fire(4.6, 2.2);
+    out.behind = fire(-4.6, 0.4);
+    out.far = fire(AIM.auto.rangeKL + 3, 0.5);
+    out.outCone = fire(2.4, 3.6);
+    out.upNear = fire(3.4, 3.2, { up: true, right: true });
+    out.upFar = fire(3.4, 3.2);
+    out.ground = fire(5.2, 0.5);
+    BB.options({ autoAim: false });
+    return out;
+  }, { NONE: NONE_IN, AIM: AIM_T });
+  const A = AIM_T.auto;
+  return checkAll([
+    { ok: !r.off.auto && near(r.off.shot, 0, 0.01), msg: `option off: the shot stays on the 8-way line (${r.off.shot === null ? 'none' : r.off.shot.toFixed(2)}), enemy bearing ${r.off.bearing.toFixed(1)}` },
+    { ok: r.on.auto && near(r.on.shot, r.on.bearing, 0.6) && r.on.bearing < A.coneDeg, msg: `option on: the shot snaps to the enemy in the ${A.coneDeg} degree cone (${r.on.shot === null ? 'none' : r.on.shot.toFixed(2)}, bearing ${r.on.bearing.toFixed(2)})` },
+    { ok: near(r.behind.shot, 0, 0.01), msg: `an enemy behind the facing is not in the cone: flat (${r.behind.shot === null ? 'none' : r.behind.shot.toFixed(2)})` },
+    { ok: near(r.far.shot, 0, 0.01), msg: `an enemy past ${A.rangeKL} KL is out of range: flat (${r.far.shot === null ? 'none' : r.far.shot.toFixed(2)})` },
+    { ok: near(r.outCone.shot, 0, 0.01) && r.outCone.bearing > A.coneDeg, msg: `an enemy at ${r.outCone.bearing.toFixed(1)} degrees is outside the ${A.coneDeg} degree cone of the flat aim: flat` },
+    { ok: near(r.upNear.shot, r.upNear.bearing, 0.6) && near(r.upFar.shot, 0, 0.01), msg: `the cone follows the aim: the same enemy at ${r.upNear.bearing.toFixed(1)} degrees is snapped to with Up aimed (${r.upNear.shot === null ? 'none' : r.upNear.shot.toFixed(2)}) and ignored without (${r.upFar.shot === null ? 'none' : r.upFar.shot.toFixed(2)})` },
+    { ok: r.ground.auto && near(r.ground.shot, r.ground.bearing, 0.6), msg: `a near-flat enemy is hit on its bearing (${r.ground.shot === null ? 'none' : r.ground.shot.toFixed(2)})` },
+    noErrors(errors),
+  ]);
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -6844,6 +7145,11 @@ const TESTS = [
   { n: 157, name: "Sneeze Cloud knocks a swooping Moth Usher out of its arc: falls, stunned stunS, rises and flies off, never hits the pair, no cloud damage", run: t157 },
   { n: 158, name: "The cloud's knock is for the swoop only: a waiting moth still takes the 60 and pops; a flick EX leaves a swooping moth alone", run: t158 },
   { n: 159, name: "A moth shot while stunned dies once and pays its cog once; a restart puts it back and no knock or kill repeats", run: t159 },
+  { n: 160, name: '8-way aim: the angle table from stick and keys, the edges, Down is the duck on the ground and a full Down the pounce, the Pepper fan follows the aim', run: t160 },
+  { n: 161, name: 'Aim-lock: the facing stays while the stick moves the pair, shots fly backward, release flips the facing, the lock bit rides in the input log', run: t161 },
+  { n: 162, name: 'Aim and the lock from the keyboard (arrows, X, V) and the gamepad (stick, X, LT as a button and as an analogue trigger)', run: t162 },
+  { n: 163, name: 'Touch: the plant band is the lock and snaps to the nearest enemy in the cone, running does not, still four discs', run: t163 },
+  { n: 164, name: 'Auto-aim assist snaps shots to the nearest enemy in the cone of the 8-way aim and the range; off by default', run: t164 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83, 122, 123, 129].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;

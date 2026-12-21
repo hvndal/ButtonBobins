@@ -170,7 +170,7 @@ Added so Level 2 can be built without touching the engine. Every number is a key
 - Throw forward: X or tap. Speed 15 KL/s, range 12 KL.
 - Lob: X with Up held, 45 degrees up.
 - Throw down: X in the air with Down held. Pounce is Down in the air without X, so they never collide.
-- Auto-aim is an assist option.
+- Auto-aim is an assist option (carried throws here; shots too, see Controls, "8-way aim and the aim-lock").
 - Level 1 throwables: matchbox (the box), sewing button (bounces off walls twice), sugar cube (shatters into a short sticky step).
 
 ## Rider and hits (How it plays, health)
@@ -333,7 +333,7 @@ None is hidden by a test. These are design v3 words the build does not carry yet
 - **Opening.** The roughly 40 s skippable opening, the title card with its iris and the Pocket pick on Level 1 (a title card stands in for the film).
 - **Global hit-stop table** (the table of freeze lengths per hit); only the Headbutt's 3 steps exist.
 - **The collision box at 70 / 85 percent** of the drawn size (design v3 Size). Only the duck is built (half height). The rest would shift every hazard, the camera and every test that reads `player.height`.
-- **8-way aim and the aim-lock.**
+- **8-way aim: what is left.** Built (see Controls, "8-way aim and the aim-lock"). Open: the art has no pose for a backward or straight-up aim (only the inked aim tick and the muzzle move); co-op player 2's aim; the design's LT is a Plant that stands the pair still (the lock here keeps the facing while moving, as the task asked); the diagonal is 55 degrees, not 45 (PLAYTEST, routes 1 and 2 shoot moths on it).
 - **Night-light cadence of 45 to 75 s** (seven lights, the gaps vary from 60 to 150 s of route).
 - **The 20 s bunnies rule is tied to position** (the wave waits for the Mill in hand and the pair near); it could run on time alone.
 - **Spice-rack ribbon r3** opens from the save once Level 2 is cleared; a first play cannot take it. The route runs on a clean save.
@@ -438,10 +438,13 @@ A Stage, `lengthKL` 340, Hush off. Entered through a title card that doubles as 
 | Throw down (in air) | X + Down | X + stick down | Push the stick down, then Throw |
 | Pounce (in air) | Down | Stick down in air | Push the stick down in the air |
 | Swap | Q or Shift | Right shoulder (index 5) | Swap disc, 70 px, at the top of the arc |
+| Aim (8 ways) | Arrows with X held: Up, Right + Up, Left + Up | Left stick with X held | The floating stick (a light push aims) |
+| Aim-lock | V (hold) | LT (index 6, pressed or analogue past 0.5) | None. No new disc: the plant band (stick 10 to 22 px) is the lock, and snaps to the nearest enemy |
 | Pause | Esc or P | Start | A small 44 px HUD square in the top-left corner (top-right in the left-handed layout), not a disc |
 
 The four discs (Jump 110, Throw 90, Special 90, Swap 70 CSS px; my reading of the v3 point sizes, 1 pt = 1 CSS px) are brass, flat 40 percent opacity, in an arc around the right thumb; positions are in `tuning.json` touch.buttons. There are no swipes: a drag on the right does nothing (test 40). The keyboard and the gamepad map to the same four verbs (test 59). The old Purr Dash disc and the 0.55 opacity cooling dim are gone; the cooling cue is a dashed edge.
 
+- **8-way aim and the aim-lock (design v3 controls; `aim` in `tuning.json`).** The merged stick (touch, pad, keys, script) picks one of eight directions for every shot (flick, Pepper fan centre, Toothpick bolt, Splinter Bolt, the button volley, the Sneeze Cloud's side). A push past `input.deadzone` sideways is the horizontal part; a push past `aim.minStick` 0.5, or the Up key, is the vertical part; elevation under `snapDeg` 22.5 is flat, within `upConeDeg` 10 of vertical is straight up or down, anything between is the diagonal. No stick aims along the facing. Angles (`aim.anglesDeg`): forward 0, forward-up **55**, up 90, forward-down -45, down -90; the back sectors mirror the front (180 minus the angle). The shot is an absolute angle (`vx = cos * side`), so the gun can point away from the facing. **55 and the 10 degree cone are PLAYTEST on purpose** (not 45 and 22.5): routes 1 and 2 hold Up with a 0.2 sideways push and shoot moths on the old 55; a 45 would change which moths they hit and mean re-recording both. Routes 1 to 3 replay shot for shot (checked: every shot position and velocity, kills, damage and the clear step identical before and after). **Down:** on the ground it is the duck, so the down sectors need the pair in the air, and a Down push past `pounce.minDownStick` 0.8 (the keyboard's Down always is) is the pounce, not an aim; the down aim is the light push between 0.5 and 0.8. **Aim-lock** (`M_AIMLOCK`, bit 1024, key V, pad LT; recorded in input logs, old logs never set it): while held the facing does not follow the stick, so the pair can run left facing right and the shot still follows the stick (a backward shot); release flips the facing on that step. **Touch** has no lock disc (still exactly four): its lock is the plant band, where the shot snaps to the nearest enemy. **Auto-aim:** the Options toggle, and on touch the plant band, snap the shot to the nearest live enemy within `aim.auto.rangeKL` 9 whose bearing is within `coneDeg` 35 of the 8-way direction, at its true bearing (a controller or keyboard player gets it only from the option). The option stays off by default (there is no Assist preset yet; an on default would move the recorded routes). `BB.state().player` has `aimDeg` (what the next shot would fly, degrees counterclockwise from +x), `aimSector` (fwd, back, fwdUp, backUp, up, fwdDown, backDown, down), `aimLock`, `aimAuto`; `BB.setInput({aimLock})`. **Behaviour change:** a stick pushed straight up with no sideways push used to fire the 55 degree diagonal; it now fires straight up (90), and the diagonal needs a sideways push past the dead zone (a light 0.2 push inside the plant band is enough and keeps the pair planted). Test 65 (the sponge pegs) was updated to push 0.25 sideways; the routes never push straight up. Draw only: an inked aim tick at the muzzle while Throw is held and the aim is off the straight line (draw tag `aimTick`). Tests 160 to 164.
 - Purr Dash is on a single button as well as the chord and the Swap hold (audit "Input conflicts": allow it beside the chord), so a player with one free thumb can reach it. The chord is Special pressed while Swap is held, or both pressed on the same step. Special pressed first has already fired its move, so Special-then-Swap is not a chord: a Swap pressed on top of a held Special is a plain Swap (leader changes, no dash, meter kept; test 49). Use the Purr button or the Swap hold.
 - The Swap disc shows a double ring when the meter is full and a solid halo while the dash runs. No assist hides a disc.
 - Left-handed layout (touch and on-screen labels): mirror every touch zone left to right.
@@ -455,7 +458,7 @@ Reachable from the title, the main menu and the pause menu. Back returns to the 
 
 - Game speed 100%, 75%, 50%. Implemented by stepping fewer fixed steps per real second (`BB.tickSeconds`). Music `playbackRate` scales with it, with `preservesPitch` on. dt never changes.
 - One extra hit before restart.
-- Auto-aim for throws.
+- Auto-aim (carried throws, and gun shots within `aim.auto`).
 - Pause the Hush (freezes it in place).
 - Hazard outlines (thicker ink around hazards).
 - Reduce flashing (no full-frame flashes, no pulsing). Off by default; the user chooses.

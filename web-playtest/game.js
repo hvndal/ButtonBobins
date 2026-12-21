@@ -162,7 +162,7 @@
   var EASE_LOG = Math.log(20);
 
   var M_LEFT = 1, M_RIGHT = 2, M_UP = 4, M_DOWN = 8, M_JUMP = 16, M_SPECIAL = 32;
-  var M_THROW = 64, M_SWAP = 128, M_PAUSE = 256, M_PURR = 512;
+  var M_THROW = 64, M_SWAP = 128, M_PAUSE = 256, M_PURR = 512, M_AIMLOCK = 1024;
 
   var SFX_CAPTION = {
     'kitten-jump': 'caption.sfx.jump', 'throw': 'caption.sfx.throw', 'pounce-land': 'caption.sfx.land',
@@ -950,14 +950,58 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   var HB_DAMAGE = HB.damage;
   function ptl(n) { return n * PT; }
 
-  function gunMuzzle() { return { x: P.x + P.facing * BODY_W * 0.4, y: P.y + BODY_H * 0.5 }; }
-  function aimAngle() {
-    var up = (IN.mask & M_UP) !== 0 || IN.axisY < -0.5;
-    return up ? FLK.upDeg * Math.PI / 180 : 0;
+  function gunMuzzle(sx) { return { x: P.x + (sx || P.facing) * BODY_W * 0.4, y: P.y + BODY_H * 0.5 }; }
+  // 8-way aim (design v3 controls, tuning `aim`). The merged stick picks a sector: a push past the dead zone sideways is the
+  // horizontal part, a push past aim.minStick (or the Up key) the vertical part. Elevation under snapDeg is flat, within upConeDeg
+  // of vertical is straight up or down, anything between is the diagonal. No stick aims along the facing. Down is the duck on the
+  // ground, so the down sectors need the pair in the air. The result is {s, rel, sector, deg}: s is the side the shot leaves on
+  // (the sign of its x speed, not always the facing: the aim-lock keeps the facing while the stick turns the gun), rel the
+  // elevation in radians (up is positive), deg the angle from +x, counterclockwise, in (-180, 180].
+  var AIM = TU.aim, AIM_RAD = {};
+  for (var ak in AIM.anglesDeg) AIM_RAD[ak] = AIM.anglesDeg[ak] * Math.PI / 180;
+  function aimDeg(s, rel) {
+    var d = rel * 180 / Math.PI;
+    if (Math.abs(d) > 89.999) return d > 0 ? 90 : -90;
+    return round3(s > 0 ? d : (d >= 0 ? 180 - d : -180 - d));
   }
-  function spawnShot(kind, ang, speedPt, dmg, lifeS, rPt) {
-    var o = gunMuzzle();
-    var s = { kind: kind, x: o.x, y: o.y, x0: o.x, vx: Math.cos(ang) * P.facing * ptl(speedPt), vy: Math.sin(ang) * ptl(speedPt),
+  function aimDir() {
+    var ax = IN.axisX, ay = (IN.mask & M_UP) ? -1 : IN.axisY;
+    var h = Math.abs(ax) > DEADZONE ? (ax > 0 ? 1 : -1) : 0;
+    var v = Math.abs(ay) > AIM.minStick ? (ay < 0 ? 1 : -1) : 0;   // 1 up, -1 down
+    if (v < 0 && ((AIM.downOnlyAirborne && P.grounded) || ay >= POUNCE_MIN)) v = 0;   // a full Down push is the pounce, not an aim
+    var el = h === 0 ? 90 : Math.atan2(Math.abs(ay), Math.abs(ax)) * 180 / Math.PI;   // elevation of the push, degrees
+    if (v !== 0 && el < AIM.snapDeg) v = 0;
+    var s, rel, key;
+    if (v === 0) { s = h || P.facing; rel = 0; key = s === P.facing ? 'fwd' : 'back'; }
+    else if (el > 90 - AIM.upConeDeg) { s = P.facing; rel = v > 0 ? AIM_RAD.up : AIM_RAD.down; key = v > 0 ? 'up' : 'down'; }
+    else {
+      s = h; rel = v > 0 ? AIM_RAD.fwdUp : AIM_RAD.fwdDown;
+      key = (s === P.facing ? 'fwd' : 'back') + (v > 0 ? 'Up' : 'Down');
+    }
+    return { s: s, rel: rel, sector: key, deg: aimDeg(s, rel) };
+  }
+  // Auto-aim (Options, Auto-aim; on touch also the plant band): the nearest live enemy within aim.auto.rangeKL whose bearing from
+  // the muzzle is within coneDeg of the aimed direction takes the shot, at its true bearing. Without one the 8-way aim stands.
+  function autoAimOn() { return O.autoAim || (AIM.auto.onTouchPlant && inputSrc === 'touch' && P.planted); }
+  function autoAimed(a) {
+    var o = gunMuzzle(a.s), dx0 = a.s * Math.cos(a.rel), dy0 = Math.sin(a.rel), best = null, bd = 1e9;
+    var cone = Math.cos(AIM.auto.coneDeg * Math.PI / 180);
+    for (var i = 0; i < S.ents.length; i++) {
+      var t = S.ents[i];
+      if (!(t.hp > 0) || t.dead || t.hidden || t.x0 === undefined) continue;
+      var dx = (t.x0 + t.x1) * 0.5 - o.x, dy = (t.y0 + t.y1) * 0.5 - o.y, d = Math.sqrt(dx * dx + dy * dy);
+      if (d < 1e-6 || d > AIM.auto.rangeKL || d >= bd) continue;
+      if ((dx * dx0 + dy * dy0) / d < cone) continue;
+      bd = d; best = { dx: dx, dy: dy };
+    }
+    if (!best) return a;
+    var side = best.dx >= 0 ? 1 : -1, rel = Math.atan2(best.dy, Math.abs(best.dx));
+    return { s: side, rel: rel, sector: a.sector, deg: aimDeg(side, rel), auto: true };
+  }
+  function aimNow() { var a = aimDir(); return autoAimOn() ? autoAimed(a) : a; }
+  function spawnShot(kind, aim, speedPt, dmg, lifeS, rPt, relOff) {
+    var o = gunMuzzle(aim.s), rel = aim.rel + (relOff || 0);
+    var s = { kind: kind, x: o.x, y: o.y, x0: o.x, vx: Math.cos(rel) * aim.s * ptl(speedPt), vy: Math.sin(rel) * ptl(speedPt),
       dmg: dmg, r: ptl(rPt), life: Math.max(1, Math.round(lifeS * FPS)) };
     S.shots.push(s);
     return s;
@@ -977,7 +1021,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   }
   function tryFire() {
     if (P.carry >= 0 || S.frame < S.fireAt || P.hb.ph !== 0 || P.pounce !== 0 || S.purr.dashLeft > 0) return;
-    var base = aimAngle();
+    var base = aimNow();
     if (S.gun && S.gun.id === 'crossbow') {
       S.fireAt = S.frame + XB_GAP;
       var bolt = spawnShot('crossbow', base, XB.speedPtS, XB.damage, XB.rangePt / XB.speedPtS, XB.radiusPt);
@@ -990,8 +1034,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       S.fireAt = S.frame + PP_GAP;
       var n = PPR.pellets, fan = PPR.fanDeg * Math.PI / 180;
       for (var i = 0; i < n; i++) {
-        var a = base + (n === 1 ? 0 : (i / (n - 1) - 0.5) * fan);
-        spawnShot('pepper', a, PPR.speedPtS, PPR.damage, PPR.rangePt / PPR.speedPtS, PPR.radiusPt);
+        var a = n === 1 ? 0 : (i / (n - 1) - 0.5) * fan;
+        spawnShot('pepper', base, PPR.speedPtS, PPR.damage, PPR.rangePt / PPR.speedPtS, PPR.radiusPt, a);
       }
       if (!S.L.unlimitedAmmo) S.gun.ammo -= 1;
       ev('shot', { gun: 'pepper', ammo: round3(S.gun.ammo) });
@@ -1030,16 +1074,16 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   function tryEX() {
     if (!S.moves.purr || S.purr.dashLeft > 0 || S.purr.banked < PU.exCostPips || P.carry >= 0) return false;
     S.purr.banked -= PU.exCostPips;
-    var o = gunMuzzle();
+    var ea = aimNow();   // the EX goes where the stick aims, like the shot it replaces
     if (S.gun && S.gun.id === 'crossbow') {
       // Splinter Bolt (design v3): one bolt, 70 damage, pierces everything in its line. It is an EX, so it pays no pips back.
-      var sp = spawnShot('splinter', aimAngle(), XB.ex.speedPtS, XB.ex.damage, XB.rangePt / XB.ex.speedPtS, XB.radiusPt * 1.4);
+      var sp = spawnShot('splinter', ea, XB.ex.speedPtS, XB.ex.damage, XB.rangePt / XB.ex.speedPtS, XB.radiusPt * 1.4);
       sp.pierce = 999; sp.hit = [];
       ev('ex', { gun: 'crossbow', banked: S.purr.banked });
       playSfx('crossbow-shot');
     } else if (S.gun) {
       var cw = ptl(PPR.cloud.widthPt), ch = ptl(PPR.cloud.heightPt);
-      var cx0 = P.facing > 0 ? P.x + BODY_W * 0.4 : P.x - BODY_W * 0.4 - cw;
+      var cx0 = ea.s > 0 ? P.x + BODY_W * 0.4 : P.x - BODY_W * 0.4 - cw;
       var cl = { x0: cx0, x1: cx0 + cw, y0: P.y - ch * 0.15, y1: P.y - ch * 0.15 + ch, until: S.frame + Math.round(PPR.cloud.lifeS * FPS) };
       S.clouds.push(cl);
       var stall = S.frame + Math.round(PPR.cloud.stallS * FPS);
@@ -1063,12 +1107,11 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       var n = FLK.ex.buttons;
       for (var j = 0; j < n; j++) {
         var a = (n === 1 ? 0 : (j / (n - 1) - 0.5)) * FLK.ex.spreadDeg * 2 * Math.PI / 180;
-        spawnShot('button', a, FLK.ex.speedPtS, FLK.ex.damage, FLK.lifeS, FLK.radiusPt);
+        spawnShot('button', ea, FLK.ex.speedPtS, FLK.ex.damage, FLK.lifeS, FLK.radiusPt, a);
       }
       ev('ex', { gun: 'flick', banked: S.purr.banked });
       playSfx('flick-shot');
     }
-    void o;
     return true;
   }
   // Body attacks: the Headbutt Dash lunge and the Purr Dash hurt what they touch, once per attack.
@@ -1497,7 +1540,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     P.planted = P.moving && !P.gaitRun;
     P.duck = P.grounded && IN.axisY > 0.5 && P.hb.ph === 0 && P.pounce === 0 && !P.gaitRun;
     P.stick = Math.abs(P.stickX);
-    if (P.stickX !== 0 && P.hb.ph === 0 && P.lockUntil <= S.frame && S.purr.dashLeft <= 0) P.facing = P.stickX > 0 ? 1 : -1;
+    if (P.stickX !== 0 && P.hb.ph === 0 && P.lockUntil <= S.frame && S.purr.dashLeft <= 0 && !(IN.mask & M_AIMLOCK)) P.facing = P.stickX > 0 ? 1 : -1;
   }
 
   function stepPlayer(jumpP, jumpH, specP, throwHeld, swapP, downP, swapH, purrP) {
@@ -1854,7 +1897,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   function setScriptMask(obj) {
     if (replay) return;   // a replay equals its log: script input is ignored while it runs
     var bits = [['left', M_LEFT], ['right', M_RIGHT], ['up', M_UP], ['down', M_DOWN], ['jump', M_JUMP],
-      ['special', M_SPECIAL], ['throwBtn', M_THROW], ['swap', M_SWAP], ['pause', M_PAUSE], ['purr', M_PURR]];
+      ['special', M_SPECIAL], ['throwBtn', M_THROW], ['swap', M_SWAP], ['pause', M_PAUSE], ['purr', M_PURR], ['aimLock', M_AIMLOCK]];
     for (var i = 0; i < bits.length; i++) {
       if (obj[bits[i][0]] !== undefined) {
         if (obj[bits[i][0]]) script.mask |= bits[i][1]; else script.mask &= ~bits[i][1];
@@ -2099,7 +2142,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   function stateObj() {
     var inp = { left: !!(IN.mask & M_LEFT), right: !!(IN.mask & M_RIGHT), up: !!(IN.mask & M_UP), down: !!(IN.mask & M_DOWN),
       jump: !!(IN.mask & M_JUMP), special: !!(IN.mask & M_SPECIAL), throwBtn: !!(IN.mask & M_THROW), swap: !!(IN.mask & M_SWAP),
-      pause: !!(IN.mask & M_PAUSE), purr: !!(IN.mask & M_PURR), axisX: IN.axisX, axisY: IN.axisY };
+      pause: !!(IN.mask & M_PAUSE), purr: !!(IN.mask & M_PURR), aimLock: !!(IN.mask & M_AIMLOCK), axisX: IN.axisX, axisY: IN.axisY };
     if (!S) return { t: 0, screen: optOpen ? 'options' : ui, level: { id: null, length: 0 }, player: null, hush: null,
       cogs: 0, ribbons: 0, checkpoint: null, hits: 0, held: null, thrown: [], options: optsCopy(), events: EVTS,
       ahead: [], input: inp, cleared: false, results: null, purr: null, camera: null, card: null, pocket: null };
@@ -2122,6 +2165,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
         airtime: round3(P.airtime), leader: P.leader, together: P.rider === 'together', fluttersLeft: P.fluttersLeft, headbuttsLeft: P.hbAirLeft,
         dazed: P.rider !== 'together', apexY: round3(P.apexY), apexT: round3(P.apexT),
         facing: P.facing < 0 ? 'left' : 'right', dir: P.facing,
+        aimDeg: aimNow().deg, aimSector: aimDir().sector, aimLock: (IN.mask & M_AIMLOCK) !== 0, aimAuto: !!aimNow().auto,
         gait: P.stick === 0 ? 'idle' : (P.gaitRun ? 'run' : 'plant'), planted: P.planted, duck: P.duck, stick: round3(P.stick), skid: P.skid,
         bells: S.bells, maxBells: maxBells(), safe: safeNow(), dodge: P.dodgeUntil > S.frame,
         width: BODY_W, height: BODY_H, hitHeight: hitHeight(), sinkPt: S.sink, pounce: P.pounce, flutter: P.flut,
@@ -2720,6 +2764,20 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       g.beginPath(); g.rect(Math.min(gx, gx + fc * 0.5), gy, 0.5, 0.2); g.fill(); g.stroke();
       g.fillStyle = '#c9a36a'; g.fillRect(gx - 0.2, by0 + 0.5, 0.4 * frac, 0.06);   // ammo: a thin bar above him
       g.strokeRect(gx - 0.2, by0 + 0.5, 0.4, 0.06);
+    }
+    // Aim tick (draw only): while Throw is held and the aim is off the straight line ahead, a short inked chevron points where
+    // the shot will go, so a backward or diagonal aim reads. It is drawn from the same aim the shot uses and writes nothing.
+    if ((IN.mask & M_THROW) && P.carry < 0) {
+      var am = aimNow();
+      if (am.sector !== 'fwd' || am.auto) {
+        var mz = gunMuzzle(am.s), ar = am.rel, ux = am.s * Math.cos(ar), uy = Math.sin(ar);
+        g.strokeStyle = '#1c1a2b'; g.lineWidth = lw * 1.6; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(mz.x + ux * 0.55, mz.y + uy * 0.55); g.lineTo(mz.x + ux * 0.95, mz.y + uy * 0.95); g.stroke();
+        g.strokeStyle = '#f4d58a'; g.lineWidth = lw * 0.8;
+        g.beginPath(); g.moveTo(mz.x + ux * 0.55, mz.y + uy * 0.55); g.lineTo(mz.x + ux * 0.95, mz.y + uy * 0.95); g.stroke();
+        g.lineCap = 'butt';
+        LAY.draws.push('aimTick');
+      }
     }
   }
 
@@ -3755,6 +3813,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     KeyQ: M_SWAP, ShiftLeft: M_SWAP, ShiftRight: M_SWAP, Escape: M_PAUSE, KeyP: M_PAUSE,
     KeyC: M_PURR, KeyK: M_PURR
   };
+  KEYMAP[AIM.lock.key] = M_AIMLOCK;   // the aim-lock key (tuning aim.lock.key; KeyV)
 
   function pollGamepad() {
     var pads = navigator.getGamepads ? navigator.getGamepads() : [];
@@ -3768,6 +3827,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       if (b[2] && b[2].pressed) m |= M_THROW;
       if (b[4] && b[4].pressed) m |= M_PURR;     // left shoulder: Purr Dash on a single button (audit: allow it beside the chord)
       if (b[5] && b[5].pressed) m |= M_SWAP;
+      var lk = b[AIM.lock.padButton];   // LT is analogue on most pads: pressed past padThreshold counts as held
+      if (lk && (lk.pressed || lk.value > AIM.lock.padThreshold)) m |= M_AIMLOCK;
       if (b[9] && b[9].pressed) m |= M_PAUSE;
       var ax = p.axes && p.axes.length > 0 ? p.axes[0] : 0;
       var ay = p.axes && p.axes.length > 1 ? p.axes[1] : 0;
