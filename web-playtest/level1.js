@@ -21,7 +21,7 @@
   var RUN = TU.run.speedPtS * PT;
   var EN_ = TU.combat.enemy, SK = TU.combat.sack, PP = TU.combat.pepper;
   var L1 = TU.level1, TIN = L1.tin, CUPR = L1.teacupRibbon, CT = L1.teacupTip, CUP = TU.cup, RF = L1.raft, POUR = L1.pour, LID = L1.finale.lid, SAUC = L1.finale.saucers;
-  var LR = L1.lockRoom;
+  var LR = L1.lockRoom, DR = L1.dress;
   var LEVEL_KL = 540;
   // The cold-tea pit under the teacup (Section 3): the floor stops at PIT_X0 and starts again at PIT_X1, where the teapot's spout stands.
   var PIT_X0 = 332.4, PIT_X1 = 340;
@@ -63,6 +63,26 @@
   function flash(e) { return e.hurtF > 0; }
   // A waiting enemy is not hidden (a hidden entity is never stepped): its box sits far outside the world until it arrives.
   function away(e) { e.x0 = -1e6; e.x1 = -1e6 + 1; e.y0 = -1e6; e.y1 = -1e6 + 1; }
+
+  // The stitched-dash outline that means 'pounce here' (design v3 Readability: coral always carries a stitched-dash pattern, so it never
+  // rests on colour alone): coral dashes of coralDashKL on coralGapKL off over a slightly longer ink under-stroke, so they show against
+  // cream. box.ellipse draws an ellipse inscribed in the box, otherwise a rectangle. tag goes to BB.state().layout.draws as 'coral:<tag>'.
+  function coralDash(g, box, E, tag) {
+    var cx = (box.x0 + box.x1) * 0.5, cy = (box.y0 + box.y1) * 0.5, rx = (box.x1 - box.x0) * 0.5, ry = (box.y1 - box.y0) * 0.5;
+    function path() {
+      g.beginPath();
+      if (box.ellipse) g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); else g.rect(box.x0, box.y0, box.x1 - box.x0, box.y1 - box.y0);
+    }
+    g.save();
+    g.lineCap = 'butt'; g.lineJoin = 'round';
+    g.setLineDash([DR.coralDashKL + 0.05, DR.coralGapKL - 0.05]); g.lineDashOffset = 0.025;
+    g.strokeStyle = '#1c1a2b'; g.lineWidth = 0.11; path(); g.stroke();
+    g.setLineDash([DR.coralDashKL, DR.coralGapKL]); g.lineDashOffset = 0;
+    g.strokeStyle = '#f3a58a'; g.lineWidth = 0.06; path(); g.stroke();
+    g.restore();
+    if (E && tag) E.noteDraw('coral:' + tag);
+  }
+  function smooth01(u) { u = u < 0 ? 0 : (u > 1 ? 1 : u); return u * u * (3 - 2 * u); }
 
   // ---------- kinds ----------
   // Dust Bunny: naps until it is shot or the pair comes within wakeKL, then hops toward them. A wave bunny (e.wave) is not
@@ -168,9 +188,18 @@
       for (var i = 0; e.reveals && i < e.reveals.length; i++) E.reveal(e.reveals[i]);
     },
     draw: function (g, e, E) {
-      if (E.sprite(e.cracked ? 'bowl_cracked' : 'bowl', e)) return;
+      var R = E.spriteRect(e.cracked ? 'bowl_cracked' : 'bowl', e);
+      if (R && E.sprite(e.cracked ? 'bowl_cracked' : 'bowl', e)) {
+        // The crust is the bowl's top lid (about the top third of the art: x 9 to 91 percent, y 2 to 31): the coral stitch rings it until it cracks.
+        if (!e.cracked) {
+          var rw = R.x1 - R.x0, rh = R.y1 - R.y0;
+          coralDash(g, { x0: R.x0 + rw * 0.09, x1: R.x0 + rw * 0.91, y0: R.y1 - rh * 0.31, y1: R.y1 - rh * 0.02, ellipse: true }, E, e.id);
+        }
+        return;
+      }
       ink(g, 0.07); g.fillStyle = e.cracked ? '#f7e7b5' : '#f3a58a';
       boxPath(g, e); g.fill(); g.stroke();
+      if (!e.cracked) coralDash(g, { x0: e.x0 + 0.1, x1: e.x1 - 0.1, y0: e.y0 + 0.1, y1: e.y1 - 0.1 }, E, e.id);
     }
   });
 
@@ -194,7 +223,12 @@
       var squash = e.dentF > 0 ? 0.12 : 0, cx = (e.x0 + e.x1) / 2, top = e.y1 - squash;
       var drawn = E.sprite('tin_cookie', { x0: e.x0, x1: e.x1, y0: e.y0, y1: top });
       if (!drawn) { ink(g, 0.07); g.fillStyle = '#e9b86a'; g.beginPath(); g.rect(e.x0, e.y0, e.x1 - e.x0, top - e.y0); g.fill(); g.stroke(); }
-      if (!e.open) return;
+      if (!e.open) {   // the lid is the pounce target: the coral stitch rings the tin's top rim (the left two thirds of the art, y 2 to 38 percent)
+        var R = E.spriteRect('tin_cookie', { x0: e.x0, x1: e.x1, y0: e.y0, y1: top }) || { x0: e.x0, x1: e.x1, y0: e.y0, y1: top };
+        var tw = R.x1 - R.x0, th = R.y1 - R.y0;
+        coralDash(g, { x0: R.x0 + tw * 0.02, x1: R.x0 + tw * 0.58, y0: R.y1 - th * 0.40, y1: R.y1 - th * 0.02, ellipse: true }, E, 'tin');
+        return;
+      }
       // The lid is off: a dark mouth on the top and the round lid tipped aside, so the open tin reads without a second sprite.
       var w = e.x1 - e.x0;
       ink(g, 0.06); g.fillStyle = '#3a2a22';
@@ -204,7 +238,48 @@
     }
   });
 
-  // The webbed pepper shaker on the dresser: a coral pounce wakes it. It sneezes out the Pepper Mill (the gun is in hand).
+  // The webbed pepper shaker on the dresser: a coral pounce wakes it. Design v3: the first coral pounce "wakes it in colour with a 1.5 s
+  // gag, and it tosses Bobbin the gun". The gun itself is granted at the pounce (owner decision: a delay would move the recorded route
+  // and the weapon the bot fires), so the gag is drawn only: the shaker hops, the web tears, it goes from warm taupe to colour, and a
+  // Pepper Mill arcs to Bobbin over shakerGagS; his paws are drawn empty until it lands (E.pickupMoment, which also flashes and glows).
+  // Asleep it is the sprite in warm taupe (grey is only ever the Hush) under an ink web and a coral stitch; no X, no flat box.
+  var WEB = (function () {
+    // Strands in the sprite rect's own fractions: sagging cords across the body, a few across its height, and corner cobwebs. No diagonal pair.
+    var a = [];
+    [0.18, 0.4, 0.62, 0.84].forEach(function (y, i) { a.push([-0.08, y + (i % 2 ? 0.04 : -0.03), 1.08, y + (i % 2 ? -0.03 : 0.05), -0.07]); });
+    [0.22, 0.5, 0.78].forEach(function (x, i) { a.push([x + (i % 2 ? 0.05 : -0.04), -0.06, x + (i % 2 ? -0.06 : 0.07), 1.06, 0.05 * (i - 1)]); });
+    a.push([-0.08, 0.02, 0.3, 0.3, 0.03], [1.08, 0.02, 0.7, 0.3, -0.03], [-0.08, 0.98, 0.3, 0.7, -0.03], [1.08, 0.98, 0.7, 0.7, 0.03]);
+    return a;
+  })();
+  function shakerGagU(e, E) {   // 0 asleep, then 0 to 1 over the gag, 1 after (the pounce frame is the millF flag)
+    if (!e.awake) return 0;
+    var mf = E.flagVal('millF');
+    return mf === undefined ? 1 : Math.min(1, Math.max(0, (E.frame() - mf) / (DR.shakerGagS * FPS)));
+  }
+  function drawWeb(g, R, tear) {
+    var w = R.x1 - R.x0, h = R.y1 - R.y0;
+    g.save();
+    g.lineCap = 'round'; g.strokeStyle = '#1c1a2b'; g.lineWidth = 0.04;
+    if (tear > 0) g.globalAlpha = 1 - tear;
+    for (var i = 0; i < WEB.length; i++) {
+      var q = WEB[i], ax = R.x0 + q[0] * w, ay = R.y1 - q[1] * h, bx = R.x0 + q[2] * w, by = R.y1 - q[3] * h;
+      var mx = (ax + bx) * 0.5, my = (ay + by) * 0.5 - q[4] * h * (1 - tear);
+      if (tear <= 0) { g.beginPath(); g.moveTo(ax, ay); g.quadraticCurveTo(mx, my, bx, by); g.stroke(); continue; }
+      // torn: the two halves recoil to their anchors
+      var k = 0.5 * (1 - tear), cx1 = ax + (bx - ax) * k, cy1 = ay + (by - ay) * k, cx2 = bx + (ax - bx) * k, cy2 = by + (ay - by) * k;
+      g.beginPath(); g.moveTo(ax, ay); g.lineTo(cx1, cy1); g.moveTo(bx, by); g.lineTo(cx2, cy2); g.stroke();
+    }
+    g.restore();
+  }
+  // A Pepper Mill in flight: an inked brown body with a pale cap, turning as it goes (a placeholder shape: no art for it yet).
+  function drawMill(g, x, y, ang) {
+    g.save(); g.translate(x, y); g.rotate(ang);
+    ink(g, 0.06);
+    g.fillStyle = '#8a5a34'; g.beginPath(); g.moveTo(-0.16, -0.26); g.lineTo(0.16, -0.26); g.lineTo(0.1, 0.16); g.lineTo(-0.1, 0.16); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#e9d3a8'; g.beginPath(); g.ellipse(0, 0.2, 0.13, 0.08, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = '#c9a36a'; g.beginPath(); g.arc(0, 0.32, 0.06, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.restore();
+  }
   defineKind('shaker', {
     solid: true,
     ahead: 'ledge',
@@ -215,28 +290,53 @@
       E.setFlag('millF', E.frame());
       E.giveGun('pepper');
       E.sfx('gun-wake');
+      E.pickupMoment(DR.shakerGagS);
     },
     draw: function (g, e, E) {
-      var w = e.x1 - e.x0, h = e.y1 - e.y0;
-      if (!e.awake && E.sprite('shaker', e)) { /* webbed sprite below */ }
-      ink(g, 0.07); g.fillStyle = e.awake ? '#d9c8a8' : '#e9e6f0';
-      boxPath(g, e); g.fill(); g.stroke();
-      g.fillStyle = '#1c1a2b';
-      g.fillRect(e.x0 + w * 0.2, e.y0 + h * 0.6, w * 0.15, 0.05);
-      g.fillRect(e.x0 + w * 0.65, e.y0 + h * 0.6, w * 0.15, 0.05);
-      if (!e.awake) {   // webbing: ink crosses, so it reads as a net, not a colour
-        g.beginPath(); g.moveTo(e.x0, e.y0); g.lineTo(e.x1, e.y1); g.moveTo(e.x1, e.y0); g.lineTo(e.x0, e.y1); g.stroke();
+      var u = shakerGagU(e, E), t = u * DR.shakerGagS, calm = E.option('reduceShake');
+      var hop = (e.awake && t < DR.shakerHopS && !calm) ? DR.shakerHopKL * Math.abs(Math.sin(Math.PI * 2 * t / DR.shakerHopS)) : 0;
+      var idle = (e.awake && u >= 1 && !calm) ? 1 + 0.012 * Math.sin(2 * Math.PI * E.t() / 1.6) : 1;   // a slow breath once the gag is done
+      var box = { x0: e.x0, x1: e.x1, y0: e.y0 + hop, y1: e.y0 + hop + (e.y1 - e.y0) * idle };
+      var R = E.spriteRect('shaker', box);
+      var colour = e.awake ? smooth01(t / DR.webTearS) : 0;   // 0 taupe, 1 full colour
+      if (R) {
+        E.sprite('shaker', box);
+        if (colour < 1) E.spriteTint('shaker', box, '#b39a7c', 0.62, 1 - colour);
+        E.noteDraw(e.awake ? (u >= 1 ? 'shaker:idle' : 'shaker:gag') : 'shaker:asleep');
+      } else {   // the art has not loaded: a taupe or cream block with the same web, never the old X
+        R = { x0: e.x0 + (e.x1 - e.x0) * 0.3, x1: e.x1 - (e.x1 - e.x0) * 0.3, y0: box.y0, y1: box.y1 };
+        ink(g, 0.07); g.fillStyle = e.awake ? '#e9d3a8' : '#b39a7c';
+        g.beginPath(); g.rect(R.x0, R.y0, R.x1 - R.x0, R.y1 - R.y0); g.fill(); g.stroke();
+      }
+      if (!e.awake) { drawWeb(g, R, 0); coralDash(g, { x0: R.x0 - 0.1, x1: R.x1 + 0.1, y0: R.y0 - 0.06, y1: R.y1 + 0.08 }, E, 'shaker'); }
+      else if (t < DR.webTearS) drawWeb(g, R, smooth01(t / DR.webTearS));
+      if (e.awake && u < 1) {   // the toss: a Pepper Mill from the shaker's top to Bobbin's paws, an arc a good deal higher than either
+        var P = E.player(), sx = (R.x0 + R.x1) * 0.5, sy = R.y1, tx = P.x + P.facing * 0.4, ty = P.y + E.tuning.body.heightKL * 0.62, k = smooth01(u);
+        drawMill(g, sx + (tx - sx) * k, sy + (ty - sy) * k + 1.7 * Math.sin(Math.PI * u), u * 4 * Math.PI);
+        E.noteDraw('gunToss');
       }
     }
   });
 
-  // Spoon seesaw: two solid halves of one spoon. Standing on a half tips it down and lifts the other end (it jingles).
+  // Spoon seesaw: two solid halves of one spoon (the handle on the left, the bowl on the right). Standing on a half tips it down and
+  // lifts the other end. The hit box snaps at once (+-0.45 KL); the picture answers 0.1 s late (Rule 6), eases over seesawTweenS and
+  // wobbles seesawWobbles times, damped, then rests exactly on the box. Drawn only; the sound is late with it.
+  var TIP_KL = 0.45;
+  function seesawS(e, E) {   // the drawn tip: -1 (down) to 1 (up), the box's e.tip once it has settled
+    if (e.tipF === undefined) return e.tip;
+    var age = (E.frame() - e.tipF) / FPS - DR.seesawLateS, from = e.tipFrom, to = e.tip;
+    if (age <= 0) return from;
+    if (age < DR.seesawTweenS) return from + (to - from) * smooth01(age / DR.seesawTweenS);
+    var w = (age - DR.seesawTweenS) / DR.seesawWobbleS;
+    if (w >= 1 || E.option('reduceShake')) return to;
+    return to + (to - from) * DR.seesawWobbleFrac * Math.exp(-3 * w) * Math.sin(2 * Math.PI * DR.seesawWobbles * w);
+  }
   defineKind('seesaw', {
     solid: true,
     ahead: 'ledge',
     make: function (e) { e.top0 = e.y1; e.h = e.y1 - e.y0; e.tip = 0; },
     step: function (e, E) {
-      var P = E.player(), tipKL = 0.45;
+      var P = E.player(), tipKL = TIP_KL;
       var other = E.byId(e.mate);
       var on = P.grounded && P.x > e.x0 && P.x < e.x1 && Math.abs(P.y - e.y1) < 0.03;
       var want = e.tip;
@@ -244,16 +344,39 @@
       else if (other && other.on) { want = 1; }
       e.on = on;
       if (want !== e.tip) {
+        e.tipFrom = seesawS(e, E); e.tipF = E.frame();   // the draw starts from where the picture is and answers 0.1 s later
         e.tip = want;
         var ny1 = e.top0 + e.tip * tipKL;
         e.y1 = ny1;
-        if (e.tip !== 0) E.sfx('cup-ring');
+        if (e.tip === -1) e.sfxF = E.frame() + Math.round(DR.seesawLateS * FPS);   // the knock is late with the wobble, once per tip (the half stood on)
       }
+      if (e.sfxF !== undefined && E.frame() >= e.sfxF) { e.sfxF = undefined; E.sfx('pounce-land'); }
     },
     draw: function (g, e, E) {
-      if (E.sprite('spoon', e)) return;
-      ink(g, 0.07); g.fillStyle = '#d7dde6';
-      boxPath(g, e); g.fill(); g.stroke();
+      var s = seesawS(e, E), r = s - e.tip, left = e.id === 'spoonL', w = e.x1 - e.x0;
+      var yTop = e.y1 + r * TIP_KL, cx = (e.x0 + e.x1) * 0.5, rock = E.option('reduceShake') ? 0 : DR.seesawRockRad * r * (left ? -1 : 1);
+      var seam = left ? e.x1 : e.x0;
+      E.noteDraw('seesaw:' + (left ? 'L' : 'R'));
+      E.noteDraw('seesawOff:' + e.id + ':' + (r * TIP_KL).toFixed(3));   // how far the picture is from the hit box, for the tween test
+      if (left) {   // the fulcrum under the seam: two sugar cubes, drawn once
+        ink(g, 0.07); g.fillStyle = '#fffaf0';
+        g.beginPath(); g.rect(seam - 0.5, 0, 0.5, 0.56); g.fill(); g.stroke();
+        g.beginPath(); g.rect(seam, 0, 0.5, 0.56); g.fill(); g.stroke();
+      }
+      g.save();
+      g.translate(cx, yTop); g.rotate(rock); g.translate(-cx, -yTop);
+      ink(g, 0.07); g.fillStyle = '#e8dcc4';
+      g.beginPath();
+      if (left) {   // the handle: a flat bar, rounded at its far end, with the little ball of a spoon handle
+        g.moveTo(seam, yTop); g.lineTo(e.x0 + 0.12, yTop); g.arc(e.x0 + 0.12, yTop - 0.12, 0.12, Math.PI / 2, Math.PI * 1.5, false); g.lineTo(seam, yTop - 0.24);
+      } else {      // the bowl: flat on top (the walking surface), a deep curve underneath
+        g.moveTo(seam, yTop); g.lineTo(e.x1 - 0.5, yTop); g.quadraticCurveTo(e.x1 + 0.05, yTop - 0.03, e.x1 - 0.1, yTop - 0.2);
+        g.quadraticCurveTo(e.x1 - 0.7, yTop - 0.34, seam + w * 0.5, yTop - 0.34); g.quadraticCurveTo(seam + 0.1, yTop - 0.33, seam, yTop - 0.2);
+      }
+      g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#fff6e0';   // a highlight stripe along the top
+      g.fillRect(left ? e.x0 + 0.45 : seam + 0.3, yTop - 0.1, left ? w - 0.75 : w - 1.0, 0.04);
+      g.restore();
     }
   });
 
@@ -1002,6 +1125,61 @@
   wall(536, 537, 0, 7, 'gate');
   arc(502, 520, 6, 1.2, 0.6);
 
+  // ---------- the cutlery drawer (x -5 to drawerEndX): painted dressing, drawn only ----------
+  // Design v3 Level 1 Introduce: "in the cutlery drawer a spoon seesaws under you". The back panel, a divider, standing forks and spoons
+  // (fork.png and spoon.png as flat warm silhouettes: no ink, no silver-grey, so they are painted scenery and never read as touchable) and
+  // a drawer-front floor strip. Warm tones only (grey is the Hush). The window backdrop is held back for it and fades in by windowFullX.
+  var DRAWER_X0 = -9, DRAWER_X1 = DR.drawerEndX;
+  var CUTLERY = [   // [sprite, x (middle), height KL, silhouette colour]: far ones larger and paler, near ones smaller and warmer
+    ['fork', 3.5, 3.4, '#d9a98a'], ['spoon', 8.5, 2.5, '#d9a98a'], ['fork', 13.5, 2.7, '#cf9b80'], ['spoon', 19.8, 3.2, '#d9a98a'],
+    ['fork', 26, 3.6, '#d9a98a'], ['spoon', 27.4, 1.9, '#cf9b80'], ['fork', 39.5, 3.0, '#cf9b80'], ['spoon', 42.5, 3.4, '#d9a98a'], ['fork', 45, 2.2, '#cf9b80']
+  ];
+  function paintDrawerBack(g, E, v) {
+    if (v.x1 < DRAWER_X0 || v.x0 > DRAWER_X1 + 2) return;
+    var xa = Math.max(DRAWER_X0, v.x0 - 1), xb = Math.min(DRAWER_X1, v.x1 + 1), y0 = v.y0 - 1, y1 = v.y1 + 1;
+    g.save();
+    var gr = g.createLinearGradient(0, y1, 0, y0);   // the back panel: warm wood, lighter at the top where the moon comes in
+    gr.addColorStop(0, '#d0987e'); gr.addColorStop(1, '#a8695c');
+    g.fillStyle = gr; g.fillRect(xa, y0, xb - xa, y1 - y0);
+    g.fillStyle = 'rgba(120,64,58,0.12)';   // plank tones: wide soft bands, no lines
+    for (var px = Math.floor(xa / 2) * 2; px < xb; px += 2) if ((px / 2) & 1) g.fillRect(Math.max(px, xa), y0, Math.min(2, xb - px), y1 - y0);
+    // the divider between two compartments: a tall board with its lit face and a shaded edge
+    var dx = 22;
+    if (dx + 1.6 > xa && dx < xb) {
+      g.fillStyle = '#dfae8e'; g.fillRect(dx, y0, 1.2, y1 - y0);
+      g.fillStyle = '#9a5f55'; g.fillRect(dx + 1.2, y0, 0.4, y1 - y0);
+      g.fillStyle = 'rgba(96,52,58,0.22)'; g.fillRect(dx - 0.9, y0, 0.9, y1 - y0);   // the shade it throws
+    }
+    // the drawer's end wall, where the window takes over
+    if (xb >= DRAWER_X1 - 0.01) { g.fillStyle = '#8d5a4e'; g.fillRect(DRAWER_X1, y0, 1.4, y1 - y0); g.fillStyle = '#c28f74'; g.fillRect(DRAWER_X1 - 0.18, y0, 0.18, y1 - y0); }
+    g.restore();
+    for (var i = 0; i < CUTLERY.length; i++) {
+      var c = CUTLERY[i], h = c[2];
+      if (c[1] + h < v.x0 || c[1] - h > v.x1) continue;
+      E.spriteTint(c[0], { x0: c[1] - 1, x1: c[1] + 1, y0: -0.3 * h, y1: 0.7 * h }, c[3], 1, 0.9);
+    }
+    E.noteDraw('drawer');
+  }
+  // The drawer front under the walking surface (the floor's own ink line is drawn after this, on top): a board with a lit lip and brass pulls.
+  function paintDrawerFloor(g, e, E, v) {
+    var xa = Math.max(e.x0, DRAWER_X0, v.x0 - 1), xb = Math.min(e.x1, DRAWER_X1, v.x1 + 1);
+    if (xb <= xa) return;
+    var top = e.y1;
+    g.save();
+    g.fillStyle = '#a9714f'; g.fillRect(xa, top - 4, xb - xa, 4);
+    g.fillStyle = '#c4895f'; g.fillRect(xa, top - 1.0, xb - xa, 1.0);
+    g.fillStyle = '#dcaa80'; g.fillRect(xa, top - 0.16, xb - xa, 0.16);
+    g.fillStyle = '#8d5a4e'; g.fillRect(xa, top - 1.0, xb - xa, 0.05);
+    for (var kx = 6; kx < DRAWER_X1; kx += 12) {   // a brass pull on the front
+      if (kx < xa - 1 || kx > xb + 1) continue;
+      g.fillStyle = '#8a5f2c'; g.beginPath(); g.ellipse(kx, top - 0.55, 0.3, 0.26, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#c99a4a'; g.beginPath(); g.ellipse(kx - 0.04, top - 0.52, 0.22, 0.2, 0, 0, Math.PI * 2); g.fill();
+    }
+    if (xb >= DRAWER_X1 - 0.01) { g.fillStyle = '#8d5a4e'; g.fillRect(DRAWER_X1 - 0.05, top - 1.0, 0.45, 1.0); }
+    g.restore();
+    E.noteDraw('drawer:floor');
+  }
+
   var L = {
     id: 1,
     lengthKL: LEVEL_KL,
@@ -1010,6 +1188,10 @@
     moves: { headbutt: true, purr: true },
     // The refill sleeper: night-light idx to gun id (game.js checkpoint). Old Sack's light refills the Pepper Mill, once a run, if the pair ever held it.
     refillAt: { 6: 'pepper' },
+    // Render only: the drawer's painted backdrop and floor, and the window held back until the view's middle passes its end.
+    paintBackdrop: paintDrawerBack,
+    paintFloor: paintDrawerFloor,
+    backdropFade: { clearX: DR.drawerEndX, fullX: DR.windowFullX },
     entities: ents
   };
   void nap; void RUN;

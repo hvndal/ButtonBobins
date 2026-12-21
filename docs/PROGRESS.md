@@ -92,3 +92,9 @@
 - Arena camera (wake at x 517.85 closes the frame: walls at 517 and 529, camera held, all of him in view at both sizes), far-layer slump from x 240, Mill scaled to a boss dps of 20 (25 weak) with a once-per-fight stagger, refill sleeper at the idx-6 light, soft dune (0.6x, 40 pt) at x 519 to 525, Freed! card then a 1.0 s sneeze into the clear card; r3 moved inside the arena.
 - route1 re-recorded (32,706 steps, clears 267.2 s, 48 cogs, fight 36.4 s); routes 2 and 3 untouched. Tests 1 to 131 pass (120 run); new 125 to 131, 90, 99, 122 updated. Swift build not run (no Xcode here).
 - Left: the flick alone ends him in about 27 s (under the 34 s floor) and the Mill's 25 dps is below the flick's 28; the wake at 517.85 (not 512) is a deviation; non-English `char.sack` needs review.
+
+## 2026-12-21 · Level 1: Introduce and Develop render pass
+- Draw only: shaker wake gag (taupe, web tear, hop, Mill toss, 1.5 s), coral stitch on the shaker, bowls and tin, seesaw tilt 0.1 s late with 2 wobbles, cutlery drawer dressing to x 46 (window fades in by 60), 100 ms pickup flash and glow; warm tones replace two greys.
+- Routes 1 to 3 unchanged; new tests 132 to 137. Swift build not run (no Xcode here).
+- Left (owner call): a real gun delay at the pounce; seesaw sound is `pounce-land` (not clearly quieter than `cup-ring`).
+

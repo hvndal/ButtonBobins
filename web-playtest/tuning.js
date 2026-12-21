@@ -451,6 +451,26 @@ window.BB_TUNING = Object.freeze({
     "routeBudgetS": 270
    }
   },
+  "dress": {
+   "shakerGagS": 1.5,
+   "shakerHopKL": 0.22,
+   "shakerHopS": 0.45,
+   "webTearS": 0.4,
+   "pickupFlashS": 0.1,
+   "pickupFlashAlpha": 0.35,
+   "pickupGlowS": 0.5,
+   "coralDashKL": 0.18,
+   "coralGapKL": 0.12,
+   "seesawLateS": 0.1,
+   "seesawTweenS": 0.15,
+   "seesawWobbles": 2,
+   "seesawWobbleS": 0.4,
+   "seesawWobbleFrac": 0.25,
+   "seesawRockRad": 0.12,
+   "drawerEndX": 46,
+   "windowFullX": 60,
+   "note": "Render only (the Introduce and Develop render pass): nothing here is read by the sim, so the route and every hit box are unchanged. shakerGagS 1.5 is design v3 Spec ('the first coral pounce on the shaker wakes it in colour with a 1.5 s gag, and it tosses Bobbin the gun'); the gun itself is granted at the pounce as before (owner decision, a delay would move the recorded route), and the gag only draws: the shaker hops shakerHopKL over shakerHopS, the web tears over webTearS, the sprite goes from warm taupe to colour, and a Pepper Mill sprite arcs to Bobbin over shakerGagS. pickupFlashS 0.1 is design v3 'Gun pickup: 100 ms' (drawn as a flash of pickupFlashAlpha, off with Reduce flashing, no sim freeze) with a glow that fades over pickupGlowS. coralDashKL and coralGapKL are the stitched-dash pattern (design v3 Readability: 'Coral means pounce or weak spot and always carries a stitched-dash pattern'). seesawLateS 0.1 is Rule 6 ('fixed things ring, wobble or slosh 0.1 s late'): the spoon's drawn tilt starts seesawLateS after the snap, eases over seesawTweenS and then wobbles seesawWobbles times over seesawWobbleS, damped, by seesawWobbleFrac of the travel; seesawRockRad is the rock about its middle. The snap itself (the collision) is instant. drawerEndX is where the cutlery-drawer dressing ends and windowFullX where the window backdrop is fully back. PLAYTEST numbers except shakerGagS, pickupFlashS and seesawLateS."
+  },
   "finale": {
    "lid": {
     "speedKLs": 1.6,

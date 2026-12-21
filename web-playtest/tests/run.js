@@ -5630,6 +5630,220 @@ async function t131(browser) {
   ]);
 }
 
+
+// ---------- Level 1 render pass: the shaker's wake gag, coral stitches, the seesaw's late tilt, the drawer, the pickup moment (tests 132 to 137) ----------
+// All of it is drawn only. The draw log (BB.state().layout.draws) carries tags; a canvas spy (injected before the page script) records
+// the fill colours, rects, line segments and dashed strokes of the frames drawn while it is switched on. Rendering happens on rAF, so a
+// test advances the sim and then waits a few frames. Under file:// the canvas is tainted, so pixels cannot be read back.
+const SPY_INIT = `(() => {
+  const P = CanvasRenderingContext2D.prototype, S = { on: false, fills: new Set(), rects: [], segs: [], curves: [], strokes: [] };
+  window.__spy = S;
+  S.reset = () => { S.fills = new Set(); S.rects = []; S.segs = []; S.curves = []; S.strokes = []; };
+  const cap = (a, v) => { if (a.length < 40000) a.push(v); };
+  const fd = Object.getOwnPropertyDescriptor(P, 'fillStyle');
+  Object.defineProperty(P, 'fillStyle', { configurable: true, get() { return fd.get.call(this); }, set(v) { if (S.on && typeof v === 'string') S.fills.add(v); fd.set.call(this, v); } });
+  for (const m of ['rect', 'fillRect']) { const o = P[m]; P[m] = function (x, y, w, h) { if (S.on) cap(S.rects, [m, x, y, w, h]); return o.apply(this, arguments); }; }
+  let last = [0, 0];
+  const mv = P.moveTo; P.moveTo = function (x, y) { last = [x, y]; return mv.apply(this, arguments); };
+  const ln = P.lineTo; P.lineTo = function (x, y) { if (S.on) cap(S.segs, [last[0], last[1], x, y]); last = [x, y]; return ln.apply(this, arguments); };
+  const qc = P.quadraticCurveTo; P.quadraticCurveTo = function (cx, cy, x, y) { if (S.on) cap(S.curves, [last[0], last[1], x, y]); last = [x, y]; return qc.apply(this, arguments); };
+  const st = P.stroke; P.stroke = function () { if (S.on) cap(S.strokes, { s: String(this.strokeStyle), d: this.getLineDash().slice(), w: this.lineWidth }); return st.apply(this, arguments); };
+})();`;
+
+// 132. The shaker draw: asleep it is the sprite under a web, with no X and no flat box; the old grey is gone.
+async function t132(browser) {
+  const { page, errors } = await newGame(browser, { start: false, init: SPY_INIT });
+  const r = await page.evaluate(async ({ NONE }) => {
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms || 130));
+    BB.start(1, { testMode: true, startX: 152 }); BB.poke('room1', { state: 'done' }); BB.setInput(NONE); BB.advance(4);
+    await wait(); __spy.reset(); __spy.on = true; await wait(260); __spy.on = false;
+    const sh = BB.world().ents.find((e) => e.id === 'shaker'), draws = BB.state().layout.draws.slice();
+    const tol = 0.06, near = (a, b) => Math.abs(a - b) <= tol;
+    const diag = __spy.segs.filter((q) => (near(q[0], sh.x0) && near(q[2], sh.x1) || near(q[0], sh.x1) && near(q[2], sh.x0)) && (near(q[1], sh.y0) && near(q[3], sh.y1) || near(q[1], sh.y1) && near(q[3], sh.y0))).length;
+    const box = __spy.rects.filter((q) => near(q[1], sh.x0) && near(q[2], sh.y0) && near(q[3], sh.x1 - sh.x0) && near(q[4], sh.y1 - sh.y0)).length;
+    const web = __spy.curves.filter((q) => q[0] >= sh.x0 - 0.7 && q[2] <= sh.x1 + 0.7 && q[1] >= sh.y0 - 0.7 && q[3] <= sh.y1 + 0.7).length;
+    return { draws, sh: { x0: sh.x0, x1: sh.x1, y0: sh.y0, y1: sh.y1 }, diag, box, web, fills: [...__spy.fills] };
+  }, { NONE: NONE_IN });
+  const src = fs.readFileSync(path.resolve(PLAYTEST_DIR, 'level1.js'), 'utf8');
+  return checkAll([
+    { ok: r.draws.includes('shaker:asleep') && !r.draws.includes('shaker:gag') && !r.draws.includes('gunToss'), msg: `asleep: the draw log has shaker:asleep and no gag or toss (${r.draws.filter((d) => /^(shaker|gun)/.test(d)).join(', ')})` },
+    { ok: r.diag === 0, msg: `no corner-to-corner line over the shaker box (the old X): ${r.diag} found` },
+    { ok: r.box === 0, msg: `no flat rect the size of the shaker box (the old block): ${r.box} found` },
+    { ok: r.web >= 8, msg: `the web is drawn as ${r.web} sagging strands around the shaker (want at least 8)` },
+    { ok: !r.fills.some((f) => f.toLowerCase() === '#e9e6f0') && !/e9e6f0/i.test(src), msg: `the old grey #e9e6f0 is never filled and is gone from level1.js (${r.fills.length} fill colours seen)` },
+    noErrors(errors),
+  ]);
+}
+
+// 133. The coral stitch is drawn on the shaker, both bowls and the cookie tin: ink under-stroke, then coral dashes 0.18 on and 0.12 off.
+async function t133(browser) {
+  const DR = TUNING_JSON.level1.dress;
+  const { page, errors } = await newGame(browser, { start: false, init: SPY_INIT });
+  const spots = [['shaker', 152], ['bowl1', 186], ['bowl2', 292], ['tin', 320]];
+  const out = [];
+  for (const [id, x] of spots) {
+    out.push(await page.evaluate(async ({ NONE, id, x }) => {
+      const wait = (ms) => new Promise((res) => setTimeout(res, ms || 130));
+      BB.start(1, { testMode: true, startX: x }); BB.poke('room1', { state: 'done' }); BB.setInput(NONE); BB.advance(4);
+      await wait(); __spy.reset(); __spy.on = true; await wait(200); __spy.on = false;
+      const draws = BB.state().layout.draws.slice();
+      const coral = __spy.strokes.map((q, i) => ({ q, i })).filter((o) => o.q.s.toLowerCase() === '#f3a58a' && o.q.d.length === 2);
+      const withInk = coral.filter((o) => { const p = __spy.strokes[o.i - 1]; return p && p.s.toLowerCase() === '#1c1a2b' && p.d.length === 2 && p.d[0] > o.q.d[0] && p.w > o.q.w; });
+      return { id, tagged: draws.includes('coral:' + id), coral: coral.length, withInk: withInk.length, dash: coral[0] ? coral[0].q.d : null };
+    }, { NONE: NONE_IN, id, x }));
+  }
+  const items = out.map((o) => ({ ok: o.tagged && o.coral > 0 && o.withInk === o.coral, msg: `${o.id}: coral dash drawn (tag ${o.tagged}), ${o.coral} coral strokes, each over a longer ink stroke (${o.withInk})` }));
+  items.push({ ok: out.every((o) => o.dash && near(o.dash[0], DR.coralDashKL, 1e-5) && near(o.dash[1], DR.coralGapKL, 1e-5)), msg: `the dash is ${DR.coralDashKL} on and ${DR.coralGapKL} off in every one (${out.map((o) => (o.dash || []).map((v) => v.toFixed(2)).join('/')).join(', ')}) in #f3a58a` });
+  items.push(noErrors(errors));
+  return checkAll(items);
+}
+
+// Shared by 134 and 135: from a standing start at the shaker, the same coral pounce test 61 uses. Returns after the pounce step.
+const POUNCE_SHAKER = `(() => {
+  const P = () => BB.state().player, ent = (id) => BB.world().ents.find((e) => e.id === id);
+  const set = (o) => BB.setInput(Object.assign({}, window.__NONE1, o || {}));
+  const until = (fn, max) => { for (let i = 0; i < max; i++) { if (fn()) return i; BB.advance(1); } return -1; };
+  window.__pounceShaker = () => {
+    BB.start(1, { testMode: true, startX: 152 }); BB.poke('room1', { state: 'done' }); set(); BB.advance(4);
+    set({ right: true }); until(() => P().x >= 156.2, 2000);
+    set({ right: true, jump: true }); BB.advance(30); set({ right: true }); BB.advance(60);
+    set({ right: true }); until(() => P().x >= 159.4, 600); set(); BB.advance(30);
+    set({ right: true, jump: true }); BB.advance(1);
+    let down = false;
+    for (let k = 0; k < 400 && !BB.state().gun; k++) {
+      const s = P(), sh = ent('shaker');
+      if (!down && !s.grounded && s.vy < 0 && s.x > sh.x0 - 0.3 && s.x < sh.x1 + 0.3 && s.y > sh.y1 + 0.2) { down = true; set({ right: true, axisY: 1 }); }
+      BB.advance(1);
+    }
+    set();
+    return BB.state().gun;
+  };
+})();`;
+const NONE1_INIT = `window.__NONE1 = ${JSON.stringify(NONE_IN)};`;
+
+// 134. The wake gag is 1.5 s (180 steps = 90 frames at 60 fps), drawn only: the Mill is in paws at the pounce step, the shaker plays
+// shaker:gag with the toss for the 180 steps and shaker:idle after, and no sim state moved (the gun, ammo and flags are the same as at the pounce).
+async function t134(browser) {
+  const GAG = TUNING_JSON.level1.dress.shakerGagS, F = Math.round(GAG * HZ);
+  const { page, errors } = await newGame(browser, { start: false, init: NONE1_INIT + SPY_INIT + POUNCE_SHAKER });
+  const r = await page.evaluate(async ({ F }) => {
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms || 130));
+    const gun = __pounceShaker(), E = window.BBENG.E, f0 = E.flagVal('millF'), now = E.frame();
+    const out = { gun: gun && gun.id, ammo: gun && gun.ammo, max: gun && gun.max, f0, now, awake: !!BB.ent('shaker').awake };
+    await wait(); out.atPounce = BB.state().layout.draws.filter((d) => /^(shaker|gunToss)/.test(d));
+    BB.advance(F - 1 - (now - f0)); await wait();   // step f0 + F - 1: the last gag step
+    out.endMinus1 = { at: E.frame() - f0, draws: BB.state().layout.draws.filter((d) => /^(shaker|gunToss)/.test(d)), gun: BB.state().gun && BB.state().gun.id };
+    BB.advance(1); await wait();                      // step f0 + F: the gag is over
+    out.end = { at: E.frame() - f0, draws: BB.state().layout.draws.filter((d) => /^(shaker|gunToss)/.test(d)), gun: BB.state().gun && BB.state().gun.id, ammo: BB.state().gun.ammo };
+    return out;
+  }, { F });
+  return checkAll([
+    { ok: r.gun === 'pepper' && r.awake && r.ammo === r.max, msg: `at the pounce step the Pepper Mill is in paws (${r.gun}, ${r.ammo}/${r.max}) and the shaker is awake: the gun is not delayed` },
+    { ok: r.atPounce.includes('shaker:gag') && r.atPounce.includes('gunToss'), msg: `at the pounce the shaker plays its gag and the toss (${r.atPounce.join(', ')})` },
+    { ok: F === 180 && F / (HZ / 60) === 90, msg: `the gag is ${GAG} s = ${F} steps at ${HZ} Hz = ${F / (HZ / 60)} render frames at 60 fps (want 90)` },
+    { ok: r.endMinus1.at === F - 1 && r.endMinus1.draws.includes('shaker:gag') && r.endMinus1.draws.includes('gunToss') && !r.endMinus1.draws.includes('shaker:idle'), msg: `step ${r.endMinus1.at}: still the gag with the toss in the air (${r.endMinus1.draws.join(', ')})` },
+    { ok: r.end.at === F && r.end.draws.includes('shaker:idle') && !r.end.draws.includes('shaker:gag') && !r.end.draws.includes('gunToss'), msg: `step ${r.end.at}: the gag is over, idle and no toss (${r.end.draws.join(', ')})` },
+    { ok: r.end.gun === 'pepper' && r.end.ammo === r.max, msg: `the Mill is unchanged through the gag (${r.end.gun}, ${r.end.ammo}/${r.max} rounds)` },
+    noErrors(errors),
+  ]);
+}
+
+// 135. The 100 ms pickup moment: a draw-only warm flash and a brief glow on Bobbin where the toss lands. No sim freeze (the clock and the
+// pair keep moving through it); the flash is off under Reduce flashing.
+async function t135(browser) {
+  const DR = TUNING_JSON.level1.dress, FL = Math.round(DR.pickupFlashS * HZ), GL = Math.round(DR.pickupGlowS * HZ), GAG = Math.round(DR.shakerGagS * HZ);
+  const run = async (reduce) => {
+    const { page, errors } = await newGame(browser, { start: false, init: NONE1_INIT + SPY_INIT + POUNCE_SHAKER });
+    const r = await page.evaluate(async ({ reduce, GAG, FL, GL }) => {
+      const wait = (ms) => new Promise((res) => setTimeout(res, ms || 130));
+      const E = window.BBENG.E;
+      __pounceShaker(); if (reduce) BB.options({ reduceFlashing: true });
+      const f0 = E.flagVal('millF');
+      const seen = [];
+      const probe = async (at) => { BB.advance(f0 + at - E.frame()); await wait(); const d = BB.state().layout.draws; seen.push({ at, flash: d.includes('pickupFlash'), glow: d.includes('gunGlow'), t: BB.state().t }); };
+      await probe(GAG - 1); await probe(GAG); await probe(GAG + FL - 1); await probe(GAG + FL); await probe(GAG + GL - 1); await probe(GAG + GL);
+      return seen;
+    }, { reduce, GAG, FL, GL });
+    return { r, errors };
+  };
+  const a = await run(false), b = await run(true);
+  const by = (rows, at) => rows.find((x) => x.at === at);
+  return checkAll([
+    { ok: !by(a.r, GAG - 1).flash && !by(a.r, GAG - 1).glow, msg: `before the toss lands (step ${GAG - 1}): no flash, no glow` },
+    { ok: by(a.r, GAG).flash && by(a.r, GAG).glow, msg: `as it lands (step ${GAG}): the flash and the glow` },
+    { ok: by(a.r, GAG + FL - 1).flash && !by(a.r, GAG + FL).flash, msg: `the flash lasts ${DR.pickupFlashS} s = ${FL} steps (on at +${FL - 1}, off at +${FL})` },
+    { ok: by(a.r, GAG + GL - 1).glow && !by(a.r, GAG + GL).glow, msg: `the glow lasts ${DR.pickupGlowS} s = ${GL} steps` },
+    { ok: a.r[a.r.length - 1].t > a.r[0].t, msg: `the clock ran through it (t ${a.r[0].t.toFixed(3)} to ${a.r[a.r.length - 1].t.toFixed(3)}): no sim freeze` },
+    { ok: b.r.every((x) => !x.flash) && by(b.r, GAG).glow, msg: `Reduce flashing: no flash in any frame, the glow stays` },
+    noErrors(a.errors), noErrors(b.errors),
+  ]);
+}
+
+// 136. The seesaw: the hit box snaps at once (+-0.45 KL); the picture answers 0.1 s late, eases over 0.15 s, wobbles twice and ends exactly on the snapped position.
+async function t136(browser) {
+  const DR = TUNING_JSON.level1.dress;
+  const { page, errors } = await newGame(browser, { start: false, init: NONE1_INIT });
+  const r = await page.evaluate(async ({ NONE, DR }) => {
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms || 130));
+    const ent = (id) => BB.ent(id);
+    const set = (o) => BB.setInput(Object.assign({}, NONE, o || {}));
+    BB.start(1, { testMode: true, startX: 27 }); set(); BB.advance(4);
+    const rest = ent('spoonL').y1;
+    set({ right: true }); for (let i = 0; i < 600 && BB.state().player.x < 28.6; i++) BB.advance(1);
+    set({ right: true, jump: true }); BB.advance(30); set({ right: true });
+    let n = 0; while (!(ent('spoonL').on) && n++ < 600) BB.advance(1);
+    set();
+    const off = () => { const t = BB.state().layout.draws.find((d) => d.indexOf('seesawOff:spoonL:') === 0); return t ? parseFloat(t.split(':')[2]) : null; };
+    const o = { rest, tip: ent('spoonL').tip, y1: ent('spoonL').y1, onAfter: n };
+    await wait(); o.offNow = off();
+    const samples = [];
+    for (let i = 0; i < 10; i++) { BB.advance(Math.round(0.05 * __HZ)); await wait(60); samples.push({ s: (i + 1) * 0.05, y1: ent('spoonL').y1, off: off() }); }
+    BB.advance(Math.round(1.0 * __HZ)); await wait(); o.offEnd = off(); o.y1End = ent('spoonL').y1; o.tipEnd = ent('spoonL').tip;
+    o.samples = samples; o.stillOn = ent('spoonL').on;
+    return o;
+  }, { NONE: NONE_IN, DR });
+  const mid = r.samples.filter((x) => x.s >= 0.1 && x.s <= 0.4).map((x) => x.off);
+  return checkAll([
+    { ok: r.tip === -1 && near(r.y1, r.rest - 0.45, 1e-9), msg: `standing on a half snaps its hit box at once: tip ${r.tip}, top ${r.y1.toFixed(3)} (rest ${r.rest.toFixed(3)} minus 0.45)` },
+    { ok: r.offNow !== null && near(r.offNow, 0.45, 0.02), msg: `the picture has not moved yet at the tip step: it is still ${r.offNow} KL above the box (want 0.450, the 0.1 s lateness)` },
+    { ok: mid.some((v) => v > 0.02 && v < 0.43), msg: `it is between the two while it eases (${mid.map((v) => v.toFixed(2)).join(', ')} at 0.10 to 0.40 s)` },
+    { ok: r.samples.every((x) => near(x.y1, r.rest - 0.45, 1e-9)), msg: `the hit box never moves again while it tweens (${r.samples.map((x) => x.y1.toFixed(2)).join(', ')})` },
+    { ok: r.offEnd === 0 && r.tipEnd === -1 && near(r.y1End, r.rest - 0.45, 1e-9), msg: `after the wobble the picture is exactly on the snapped position (offset ${r.offEnd}, box ${r.y1End.toFixed(3)})` },
+    { ok: DR.seesawLateS === 0.1 && DR.seesawTweenS === 0.15 && DR.seesawWobbles === 2, msg: `tuned late ${DR.seesawLateS} s, tween ${DR.seesawTweenS} s, ${DR.seesawWobbles} wobbles` },
+    noErrors(errors),
+  ]);
+}
+
+// 137. The cutlery drawer is painted scenery for x -5 to 46 (a back layer: no ink, no grey), the moon window is held back for it and
+// is full by x 60; and level1.js, like Levels 2 and 3 (test 73), has no grey colour (grey is the Hush).
+async function t137(browser) {
+  const DR = TUNING_JSON.level1.dress;
+  const { page, errors } = await newGame(browser, { start: false, init: SPY_INIT });
+  const rows = [];
+  for (const x of [0, 20, 40, 52, 66]) {
+    rows.push(await page.evaluate(async ({ NONE, x }) => {
+      const wait = (ms) => new Promise((res) => setTimeout(res, ms || 130));
+      BB.start(1, { testMode: true, startX: x }); BB.setInput(NONE); BB.advance(4); await wait(260);
+      const d = BB.state().layout.draws;
+      const w = d.find((q) => q.indexOf('window:') === 0);
+      return { x, drawer: d.includes('drawer'), floor: d.includes('drawer:floor'), win: w ? parseFloat(w.slice(7)) : null };
+    }, { NONE: NONE_IN, x }));
+  }
+  const src = fs.readFileSync(path.resolve(PLAYTEST_DIR, 'level1.js'), 'utf8'), out = [];
+  for (const m of src.matchAll(/'#([0-9a-fA-F]{6})'/g)) if (isGreyRgb(hexRgb('#' + m[1]))) out.push(m[0]);
+  for (const m of src.matchAll(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/g)) if (isGreyRgb([+m[1], +m[2], +m[3]])) out.push(m[0] + ')');
+  const at = (x) => rows.find((q) => q.x === x);
+  return checkAll([
+    { ok: at(0).drawer && at(20).drawer && at(40).drawer && at(0).floor && at(40).floor, msg: `the drawer back and its floor strip are painted at x 0, 20 and 40 (${rows.map((q) => `${q.x}:${q.drawer ? 'drawer' : '-'}`).join(' ')})` },
+    { ok: !at(66).drawer && !at(66).floor, msg: `gone by x 66, past the window fade (end ${DR.drawerEndX}, window full at ${DR.windowFullX})` },
+    { ok: at(0).win === 0 && at(20).win === 0 && at(40).win === 0 && at(66).win === 1 && at(52).win > 0 && at(52).win < 1, msg: `the moon window is held back inside the drawer and full by x 60 (alpha ${rows.map((q) => `${q.x}:${q.win}`).join(' ')})` },
+    { ok: DR.drawerEndX === 46 && DR.windowFullX === 60, msg: `the drawer ends at x ${DR.drawerEndX} and the window is full by x ${DR.windowFullX}` },
+    { ok: out.length === 0, msg: out.length ? `grey colours in level1.js: ${out.join(', ')}` : `no grey literal in level1.js (#e9e6f0 and #d7dde6 are now warm)` },
+    { ok: !/#e9e6f0|#d7dde6/i.test(src), msg: `the two old greys are not in level1.js` },
+    noErrors(errors),
+  ]);
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -5751,6 +5965,12 @@ const TESTS = [
   { n: 129, name: "Old Sack's slump in the far layer: draw only, on by 100 s of route time, off in the first minute", run: t129 },
   { n: 130, name: "The flour dune is soft: 0.6x run speed on the risen dune and not off it, the feet sink 40 pt (drawn only)", run: t130 },
   { n: 131, name: "Old Sack freed: his death opens the Freed! card, then the 1.0 s sneeze, then the clear card; the clock stops through both", run: t131 },
+  { n: 132, name: "Shaker draw: webbed sprite in warm taupe, no X, no flat box, the old grey gone", run: t132 },
+  { n: 133, name: "Coral stitch (0.18 on, 0.12 off, ink under-stroke) is drawn on the shaker, both bowls and the cookie tin", run: t133 },
+  { n: 134, name: "Wake gag: 1.5 s (180 steps, 90 frames at 60 fps) drawn only; the Mill is in paws at the pounce step", run: t134 },
+  { n: 135, name: "Gun pickup moment: 100 ms flash and a brief glow where the toss lands, no sim freeze, no flash under Reduce flashing", run: t135 },
+  { n: 136, name: "Seesaw: the box snaps at once, the picture is 0.1 s late, eases 0.15 s, wobbles twice and ends on the snapped position", run: t136 },
+  { n: 137, name: "Cutlery drawer is painted scenery to x 46 with the window held back to x 60; level1.js has no grey literal", run: t137 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83, 122, 123, 129].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;

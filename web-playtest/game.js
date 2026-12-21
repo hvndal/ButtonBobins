@@ -599,7 +599,7 @@
     // Purr: the banked steps come back as they were at the night-light; a chain in progress and a dash end.
     S.purr.banked = cp.purr; S.purr.chain = 0; S.purr.dashLeft = 0;
     S.kickUntil = 0; S.fx = [];
-    S.shots = []; S.clouds = []; S.gun = null; S.fireAt = 0;
+    S.shots = []; S.clouds = []; S.gun = null; S.fireAt = 0; S.pickF = -1e9;   // pickF: render only, the pickup moment's frame
     if (cp.gun) giveGun(cp.gun.id);   // a refill sleeper at every night-light: a retry never costs the gun
     // The hit grace window survives the restart, so a Hush or hazard contact cannot repeat on the spot.
     var keepGrace = P ? P.graceUntil : 0;
@@ -642,7 +642,7 @@
       cogTotal: 0, ribbonTotal: 0, cp: null, cpIdx: -1, spare: 0, restarts: 0, hits: 0,
       hush: { x: -HUSH.startBehindKL, chase: false, slack: 0 },
       chaseX: chases ? L.lengthKL - HUSH.chaseLastKL : Infinity, lengthKL: L.lengthKL, prevMask: 0, prevDown: false,
-      slick: 1, slow: 1, sink: 0, lastHit: { x: 0, y: 0 }, card: null, cardQueue: [], exitShown: false, scaleDone: false, millEver: false, refilled: {}, expose: {}, pocket: 'flick', lockBlend: 0,
+      slick: 1, slow: 1, sink: 0, lastHit: { x: 0, y: 0 }, card: null, cardQueue: [], exitShown: false, scaleDone: false, millEver: false, refilled: {}, expose: {}, pocket: 'flick', lockBlend: 0, pickF: -1e9,
       beatIdx: 0, apexFloat: (opts && opts.apexFloat !== undefined) ? !!opts.apexFloat : TU.jump.apexFloat.enabled,
       cleared: false, hissed: false, beatS: beatSeconds(levelId), music: runMusic(levelId, L),
       purr: { banked: 0, chain: 0, dmg: 0, dashLeft: 0, serial: 0 }, shots: [], clouds: [], gun: null, fireAt: 0, lastThrowP: -999, bells: 0, hbSerial: 0, kickUntil: 0, fx: [],
@@ -863,6 +863,17 @@
     // Render-only: level kinds draw their sprite through these (false means draw the placeholder).
     sprite: function (name, box) { return drawSprite(name, box); },
     spriteOk: artOk,
+    // The rect a sprite fills when fitted to a box ({x0, x1, y0, y1} in KL), or null when it has not loaded.
+    spriteRect: function (name, box) { return spriteRect(name, box); },
+    // The same sprite as a flat colour: its shape filled with `color` over `tintA` of its own paint (1 is a flat silhouette, no ink
+    // or shading), drawn at alpha `drawA`. Cached offscreen, so nothing reads the screen. False when the sprite has not loaded.
+    spriteTint: function (name, box, color, tintA, drawA) { return drawSpriteTint(name, box, color, tintA, drawA); },
+    // A tag for BB.state().layout.draws: what this frame painted that a test wants to see (reset every frame).
+    noteDraw: function (tag) { LAY.draws.push(String(tag)); },
+    // The pickup moment (design v3, gun pickup 100 ms): delayS from now the picture flashes for pickupFlashS and a glow rises on the gun,
+    // and until then Bobbin's paws are drawn empty if the gun has not been fired (a level tosses it to him). Render only: the gun is
+    // already in hand, the sim neither waits nor freezes.
+    pickupMoment: function (delayS) { S.pickF = S.frame + Math.round(Math.max(0, delayS) * FPS); },
     // Render-only. hudClearKL: the highest world y (KL) a screen-space label may reach so that it stays below the Cogs panel; a kind
     // that draws such a label (the Crackle hit-point bar) holds its top at or under it. noteRect: record a world box as a CSS px
     // rectangle in BB.state().layout.rects[name] for the tests.
@@ -2062,7 +2073,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
 
   // Where the last frame put things, in CSS px. cardLabels: the card's option labels, their measured width and their box.
   function layoutCopy() {
-    var r = { cardLabels: LAY.cardLabels.map(cloneObj), rects: {}, order: LAY.order.slice(), dresserEdges: LAY.dresserEdges };
+    var r = { cardLabels: LAY.cardLabels.map(cloneObj), rects: {}, order: LAY.order.slice(), dresserEdges: LAY.dresserEdges, draws: LAY.draws.slice() };
     for (var k in LAY.rects) r.rects[k] = cloneObj(LAY.rects[k]);
     if (S && S.screen !== 'title') { var hl = hudLayout(); r.rects.hud = { x: hl.x, y: hl.top, w: hl.w, h: hl.h, short: hl.short }; }   // the Cogs panel, always live
     return r;
@@ -2074,7 +2085,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   var cv = null, g = null;
   // Render-side layout memo for BB.state().layout (SPEC "Test hook"): rectangles in CSS px, filled while drawing, so a test reads
   // where things were put without reading pixels. Nothing in the sim reads it.
-  var LAY = { cardLabels: [], rects: {}, order: [], dresserEdges: false };   // order: what the last frame drew, in order ('world', 'hud', 'overlay:<kind>', 'hud-text', 'card')
+  var LAY = { cardLabels: [], rects: {}, order: [], dresserEdges: false, draws: [] };   // order: what the last frame drew, in order ('world', 'hud', 'overlay:<kind>', 'hud-text', 'card')
   // lead: where the player stands across the view, as a fraction of its width from the LEFT edge. camFacing is the
   // facing the camera is framed for (it follows the player's facing after turnHoldS); leadS is the time the current ease takes.
   var view = { sc: 1, camX: 0, camBottom: 0, w: 1, h: 1, dpr: 1, lead: 1 - CAM.leadAheadFrac, vh: VIEW_H, vw: VIEW_H * 16 / 9,
@@ -2129,6 +2140,48 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     return true;
   }
 
+  // The rect a sprite fills when fitted to a box (the same fit drawSprite makes), or null.
+  function spriteRect(name, box) {
+    var a = ART.list[name];
+    if (!a || !a.ok) return null;
+    var H = box.y1 - box.y0;
+    if (!(H > 0)) return null;
+    var W = a.w * H / a.h, cx = (box.x0 + box.x1) * 0.5;
+    return { x0: cx - W * 0.5, x1: cx + W * 0.5, y0: box.y0, y1: box.y1 };
+  }
+
+  // A sprite as a flat colour: an offscreen copy of its shape filled with `color` over tintA of its own paint (source-atop keeps the
+  // alpha mask). Drawing an image onto a canvas is allowed from file://; nothing here reads pixels back.
+  var TINTED = {};
+  function tintedArt(name, color, tintA) {
+    var a = ART.list[name];
+    if (!a || !a.ok) return null;
+    var key = name + '|' + color + '|' + tintA, t = TINTED[key];
+    if (!t) {
+      var c = document.createElement('canvas');
+      c.width = a.w; c.height = a.h;
+      var cg = c.getContext('2d');
+      cg.drawImage(a.img, 0, 0);
+      cg.globalCompositeOperation = 'source-atop';
+      cg.globalAlpha = tintA;
+      cg.fillStyle = color;
+      cg.fillRect(0, 0, a.w, a.h);
+      t = TINTED[key] = { img: c, w: a.w, h: a.h, ok: true };
+    }
+    return t;
+  }
+  function drawSpriteTint(name, box, color, tintA, drawA) {
+    var t = tintedArt(name, color, tintA);
+    var H = box.y1 - box.y0;
+    if (!t || !(H > 0)) return false;
+    var W = t.w * H / t.h;
+    g.save();
+    if (drawA < 1) g.globalAlpha = Math.max(0, drawA);
+    blit(t, (box.x0 + box.x1) * 0.5 - W * 0.5, box.y0, H);
+    g.restore();
+    return true;
+  }
+
   // Tiles a sprite along a ledge at the box height, clipped to the box. Deliberate deviation from the
   // one bottom-centre fit (review R2): one fit of shelf_long (5.2:1) on a 27 KL shelf would leave most of
   // the walking surface bare, so the shelf repeats instead. Render only; the box is unchanged.
@@ -2180,9 +2233,20 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   // Backdrop: bg_window fills the view, mirrored on alternate tiles and scrolled at half the camera speed.
   // The gradient stays as the fallback until the window art has loaded.
   var BG_PARALLAX = 0.5;
+  // A level file can hold the window back (L.backdropFade {clearX, fullX}: none before the view's middle reaches clearX, full at fullX) so
+  // its own painted backdrop (Level 1's cutlery drawer) shows instead. Every other level draws the window at full.
+  function backdropAlpha() {
+    var bf = S && S.L && S.L.backdropFade;
+    if (!bf) return 1;
+    var cx = view.camX + view.vw * 0.5;
+    return Math.max(0, Math.min(1, (cx - bf.clearX) / (bf.fullX - bf.clearX)));
+  }
   function drawWindowBackdrop() {
     var a = ART.list.bg_window;
-    if (!a || !a.ok) return;
+    var al = backdropAlpha();
+    LAY.draws.push('window:' + al.toFixed(2));   // for the drawer-fade test
+    if (!a || !a.ok || al <= 0) return;
+    if (al < 1) { g.save(); g.globalAlpha = al; }
     var th = view.h, tw = a.w * th / a.h;
     var off = -view.camX * view.sc * BG_PARALLAX;
     for (var i = Math.floor(-off / tw); off + i * tw < view.w; i++) {
@@ -2193,6 +2257,17 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
         g.drawImage(a.img, x, 0, tw, th);
       }
     }
+    if (al < 1) g.restore();
+  }
+
+  // A level file's own painted backdrop (L.paintBackdrop(g, E, v), v the visible x range and the frame's bottom and top), in world
+  // units under the world transform, after the window and before any entity: painted and line-free, never touched. Render only.
+  function drawLevelBackdrop() {
+    if (!S || !P || !S.L.paintBackdrop) return;
+    g.save();
+    beginWorld();
+    S.L.paintBackdrop(g, E, { x0: viewL(), x1: viewR(), y0: view.camBottom, y1: view.camBottom + view.vh });
+    g.restore();
   }
 
   // Rider pose from read-only state. Order matters: a tumble and a wall-kick override the rest.
@@ -2309,6 +2384,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     g.fillStyle = gr;
     g.fillRect(0, 0, view.w, view.h);
     drawWindowBackdrop();
+    drawLevelBackdrop();
     drawDresserEdges();
   }
 
@@ -2439,12 +2515,36 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       g.fillStyle = '#d7dde6'; g.strokeStyle = '#1c1a2b'; g.lineWidth = lw;
       g.beginPath(); g.arc(bxx, by0, 0.065, 0, Math.PI * 2); g.fill(); g.stroke();
     }
-    if (S.gun) {
+    // A gun that is being tossed to him (E.pickupMoment) is not in his paws yet; once he has fired it, it is.
+    if (S.gun && !(S.frame < S.pickF && S.gun.ammo >= S.gun.max)) {
       var gx = P.x + fc * 0.4, gy = P.y + BODY_H * 0.62, frac = S.gun.ammo / S.gun.max;
       g.fillStyle = '#8a5a34'; g.strokeStyle = '#1c1a2b'; g.lineWidth = lw;
       g.beginPath(); g.rect(Math.min(gx, gx + fc * 0.5), gy, 0.5, 0.2); g.fill(); g.stroke();
       g.fillStyle = '#c9a36a'; g.fillRect(gx - 0.2, by0 + 0.5, 0.4 * frac, 0.06);   // ammo: a thin bar above him
       g.strokeRect(gx - 0.2, by0 + 0.5, 0.4, 0.06);
+    }
+  }
+
+  // The pickup moment (design v3: gun pickup 100 ms): a flash of the whole picture for pickupFlashS (not under Reduce flashing) and a
+  // warm glow on the gun that fades over pickupGlowS. Drawn over the world, under the HUD. It never freezes or moves anything.
+  function drawPickupMoment() {
+    if (!S || !P || !(S.pickF > -1e8)) return;
+    var D = TU.level1.dress, age = S.frame - S.pickF;
+    var flashF = Math.round(D.pickupFlashS * FPS), glowF = Math.max(flashF, Math.round(D.pickupGlowS * FPS));
+    if (age < 0 || age >= glowF) return;
+    g.save();
+    beginWorld();
+    var k = 1 - age / glowF, gx = P.x + P.facing * 0.4, gy = P.y + BODY_H * 0.62;
+    var gr = g.createRadialGradient(gx, gy, 0.05, gx, gy, 1.2);
+    gr.addColorStop(0, 'rgba(255,226,140,' + (0.6 * k) + ')'); gr.addColorStop(1, 'rgba(255,226,140,0)');
+    g.fillStyle = gr;
+    g.beginPath(); g.arc(gx, gy, 1.2, 0, Math.PI * 2); g.fill();
+    g.restore();
+    LAY.draws.push('gunGlow');
+    if (age < flashF && !O.reduceFlashing) {
+      g.fillStyle = 'rgba(255,244,214,' + (D.pickupFlashAlpha * (1 - age / flashF)) + ')';
+      g.fillRect(0, 0, view.w, view.h);
+      LAY.draws.push('pickupFlash');
     }
   }
 
@@ -2469,6 +2569,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       g.fillStyle = '#2f8f8a'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.07);
       g.fillRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0);
       drawFloorArt(e);
+      if (S.L.paintFloor) S.L.paintFloor(g, e, E, { x0: viewL(), x1: viewR() });   // Level 1's drawer front, under the ink line
       g.beginPath(); g.moveTo(e.x0, e.y1); g.lineTo(e.x1, e.y1); g.stroke();
     } else if (e.k === 'ledge') {
       var shelf = shelfName(e);
@@ -2916,11 +3017,13 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     if (!cv) return;
     g.setTransform(1, 0, 0, 1, 0, 0);
     if (S) refreshTouchLabels();
+    LAY.draws = [];   // what this frame drew that a test wants to see (E.noteDraw tags and the engine's own)
     drawBackground();
     LAY.rects = {}; LAY.order = [];
     if (S) {
       noteLanding();
       drawWorld();
+      drawPickupMoment();
       drawHud();
       drawOverlays();
       drawHudText();
