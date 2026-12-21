@@ -3206,6 +3206,11 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
 
   // Bobbin's coral scarf tail: a tapering inked ribbon from the knot, streaming behind (the art faces right, so behind is -x). It swings
   // on a sine, lies flatter and runs longer the faster he goes. Under Reduce shake it hangs still.
+  function mixHex(a, b, t) {
+    var pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16), o = 0;
+    for (var sh = 16; sh >= 0; sh -= 8) o |= Math.round(((pa >> sh) & 255) * (1 - t) + ((pb >> sh) & 255) * t) << sh;
+    return '#' + ('000000' + o.toString(16)).slice(-6);
+  }
   function scarfTail(rect, knot, idle) {
     var rw = rect.x1 - rect.x0, rh = rect.y1 - rect.y0, bx = rect.x0 + knot[0] * rw, by = rect.y0 + knot[1] * rh;
     var a = Math.min(1, Math.abs(P.vx) / RUN), still = O.reduceShake;
@@ -3221,7 +3226,15 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       var cx = bx + dx * L * u + px * wave, cy = by + dy * L * u + py * wave;
       up.push([cx + px * w, cy + py * w]); dn.push([cx - px * w, cy - py * w]);
     }
-    g.fillStyle = CORAL; g.strokeStyle = INK; g.lineWidth = inkW(view.sc * 0.025); g.lineJoin = 'round';
+    // After a Swap the scarf takes the new leader's chip colour (gold for Bobbin, green for Button) and eases back to coral: the change
+    // reads on the standing pair, which has no leader art. Draw only.
+    var tAge = S.frame - P.swapAt, tLen = Math.round(AN.swapTintS * FPS), fill = CORAL, tw = 1;
+    if (tAge >= 0 && tAge < tLen) {
+      var tu = tAge / tLen, tk = tu < 0.5 ? 1 : 1 - (tu - 0.5) / 0.5;
+      fill = mixHex(CORAL, P.leader === 'bobbin' ? '#ffd24a' : '#3f9a55', tk); tw = 1 + 0.5 * tk;
+      LAY.draws.push('tint:' + P.leader);
+    }
+    g.fillStyle = fill; g.strokeStyle = INK; g.lineWidth = inkW(view.sc * 0.025 * tw); g.lineJoin = 'round';
     g.beginPath(); g.moveTo(up[0][0], up[0][1]);
     for (var j = 1; j <= N; j++) g.lineTo(up[j][0], up[j][1]);
     for (var k = N; k >= 0; k--) g.lineTo(dn[k][0], dn[k][1]);

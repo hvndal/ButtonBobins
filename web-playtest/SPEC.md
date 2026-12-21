@@ -611,6 +611,8 @@ Owner complaint: the cats looked like the same two sprites. Audit of `riderPose(
 
 Draw tags in `BB.state().layout.draws`: `pose:<sprite>`, `anim:<sx>:<sy>:<turnX>:<lean>`, `blink:bobbin`, `blink:button`, `scarf`, `chip:<leader>`, `lead:bobbin` (the halo, on the pair), `carry:arms`. Tests 148 to 151: the state to sprite wiring, the life and its two accessibility options (and that the sim state is the same rendered or not), who is who, and screenshots at 1280x600 and 844x390 (`tests/screenshots/sprite-life-*`).
 
+- **Standing and the Swap (draw only).** Standing uses the settled `rider_land` pose (paws planted, Button already squinting happily, so no Button blink is needed); the run frame it came from eases out over `idleEaseS`. After a Swap the chip floats for `swapChipS` (0.75 s) and the scarf takes the new leader's colour (gold for Bobbin, green for Button) for `swapTintS` (1.4 s), then eases back to coral; tag `tint:<leader>`. Test 183 with screenshots `still-start-*` and `still-after-swap-*`.
+
 **Art still missing, for owner approval before any generation** (nothing was generated; no credits spent). Each is a pose that today is a stand-in or a procedural cheat.
 
 - **True idle pose (needed):** the pair sitting side by side facing right, full body, 3/4 view, Button's eyes OPEN (so he can blink), Bobbin on his back with ears up, both tails visible and clear of the body (so they can sway), no dust clouds, same inked 1930s style and size as `rider_run_1` (about 310 x 355). Plus a second frame with Button's head turned and Bobbin's paws raised for the paw twitch.

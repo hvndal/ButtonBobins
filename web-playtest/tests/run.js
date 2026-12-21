@@ -7612,6 +7612,39 @@ async function t179(browser) {
     detail: `just stopped: ${pose0}; over 30 s: ${states.join(' ')}; ${shots.length} screenshots${problems.length ? ' | ' + problems.join(' | ') : ''}` };
 }
 
+// 183. Standing still after a Swap: the pair shows the settled rider_land pose (never a run frame or mid-air legs), and the leader change
+// reads on it: the chip floats and the scarf takes the leader's colour for swapTintS, then both are gone. Screenshots 'still start' and
+// 'still after swap' at both sizes must differ. Draw only: the sim state is the same with the tint drawn or not.
+async function t183(browser) {
+  const shots = [], problems = [], info = [];
+  for (const [w, h] of [[1280, 600], [844, 390]]) {
+    try {
+      const { page } = await newGame(browser, { viewport: { width: w, height: h }, opts: { startX: 70 } });
+      const raf = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      await page.evaluate((NONE) => { BB.setInput(NONE); BB.advance(60); }, NONE_IN);
+      await raf();
+      const a = await page.evaluate(() => BB.state().layout.draws.slice());
+      await shotTo(page, `still-start-${w}x${h}`, shots);
+      await page.evaluate((NONE) => { BB.setInput({ ...NONE, swap: true }); BB.advance(2); BB.setInput(NONE); BB.advance(Math.round(0.25 * 120)); }, NONE_IN);
+      await raf();
+      const b = await page.evaluate(() => ({ d: BB.state().layout.draws.slice(), leader: BB.state().player.leader }));
+      await shotTo(page, `still-after-swap-${w}x${h}`, shots);
+      await page.evaluate((NONE) => { BB.advance(Math.round(1.6 * 120)); }, NONE_IN);
+      await raf();
+      const c = await page.evaluate(() => BB.state().layout.draws.slice());
+      const bad = (d) => d.filter((x) => /^pose:/.test(x) && x !== 'pose:rider_land');
+      if (bad(a).length || bad(b.d).length) problems.push(`${w}x${h}: non-settled pose ${bad(a).concat(bad(b.d)).join(',')}`);
+      if (!b.d.includes('pose:rider_land')) problems.push(`${w}x${h}: no rider_land after the swap`);
+      if (!(b.leader === 'bobbin' && b.d.includes('chip:bobbin') && b.d.includes('tint:bobbin'))) problems.push(`${w}x${h}: chip or tint missing after the swap (${b.d.join(',')})`);
+      if (a.includes('tint:bobbin') || c.includes('tint:bobbin') || c.includes('chip:bobbin')) problems.push(`${w}x${h}: tint or chip not gone (${c.join(',')})`);
+      info.push(`${w}x${h} ok`);
+    } catch (e) { problems.push(`${w}x${h}: ${firstLine(e.message)}`); }
+  }
+  const sizeOf = (n) => { try { return fs.statSync(path.join(SHOT_DIR, n + '.png')).size; } catch (e) { return -1; } };
+  const differ = [[1280, 600], [844, 390]].every(([w, h]) => sizeOf(`still-start-${w}x${h}`) !== sizeOf(`still-after-swap-${w}x${h}`));
+  return { pass: problems.length === 0 && shots.length === 4 && differ, detail: `${info.join(', ')}; ${shots.length} screenshots, differ ${differ}${problems.length ? ' | ' + problems.join(' | ') : ''}` };
+}
+
 // 182. Touch disc declutter (layout only): at 1280x600 and 844x390 in the Pepper Mill, tea pit and Old Sack arena no two discs meet,
 // none is under tuning minDiscPx, the used discs sit at the tuned opacity, the Special disc drawn inert (class off) recedes to
 // touch.declutter.inertOpacity, the ink border is dark and the label colour is solid. Forcing two discs to overlap (Throw pulled toward
@@ -7908,6 +7941,7 @@ const TESTS = [
   { n: 179, name: 'Idle: the run frame eases into the settled rider_land pose, dust clipped, blinks, ear twitch and tail flick all draw; screenshots at 0, 1.5 and 3 s at both sizes', run: t179 },
   { n: 180, name: 'Touch auto-pounce: a touch jump over coral pounces once (option on by default), not over a plain floor, with the option off or on keyboard and controller; a spent coral surface does not trigger it', run: t180 },
   { n: 182, name: 'Touch disc declutter: no two discs meet at 1280x600 and 844x390 in the Pepper Mill, tea pit and Old Sack arena, none under minDiscPx, inert Special recedes, dark ink border; a forced overlap is nudged then shrunk', run: t182 },
+  { n: 183, name: 'Standing after a Swap: settled rider_land pose, no run frame or mid-air legs, chip and leader-coloured scarf for a moment then gone, before and after screenshots differ at both sizes', run: t183 },
   { n: 181, name: "Held gun: an inked pepper mill in Bobbin's paws, ammo pips under it for 1.5 s after it changes then gone, no floating bar; screenshots of the shaker gag, a lock room and Old Sack at both sizes", run: t181 },
   { n: 178, name: 'Opening: 8 new strings in 7 languages, strings.js matches, English captions fit at 844 px', run: t178 },
 ];

@@ -217,3 +217,8 @@
 - Overlap guard `resolveDiscOverlap`: nudge toward the corner by at most 12 px, then shrink, never under 44 px. No overlap at 1280x600 or 844x390, so it is a guard only.
 - Test 182 with six screenshots (Pepper Mill, tea pit, Old Sack arena at both sizes). No route touched.
 
+
+## 2026-12-21 · Standing pose and Swap legibility
+- Standing already shows the settled rider_land pose (not a mid-stride run frame); verified at both sizes. Button's eyes are closed in it, so only Bobbin blinks.
+- A Swap now also tints the scarf in the new leader's colour for 1.4 s (`swapTintS`) and the chip stays 0.75 s. Draw only; no sim state or route touched.
+- Test 183 with before/after screenshots at 1280x600 and 844x390. True idle art stays on the art wishlist.
