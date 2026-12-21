@@ -98,3 +98,7 @@
 - Routes 1 to 3 unchanged; new tests 132 to 137. Swift build not run (no Xcode here).
 - Left (owner call): a real gun delay at the pounce; seesaw sound is `pounce-land` (not clearly quieter than `cup-ring`).
 
+
+## 2026-12-21 · Level 1: enemy art, startle, accessibility, hints, tests
+- Bunny and moth sprites (nap with Zs, '!' startle, puff and pepper-sneeze or flick-poof bursts), Reduce flashing on the Old Sack, 3 caption sounds, 2 s keyboard and controller chalk hints (7 languages), moth Home bonus (2x). Tests 138 to 147 new, 136 of 136 pass; route1 unchanged, test 122 now 49 cogs.
+- SPEC Level 1 rewritten; open items listed. Owner questions: Level 1 moves flag is true/true (v3 says Level 2 introduces them); `wakeKL` 10 wakes the bunny off screen; touch hints not wired.

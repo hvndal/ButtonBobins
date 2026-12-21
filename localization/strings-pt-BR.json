@@ -165,5 +165,11 @@
   "caption.sfx.burner": "[a boca do fogão acende]",
   "caption.sfx.eggcup": "[o oveiro salta]",
   "caption.sfx.tray": "[a bandeja de migalhas tilinta]",
-  "caption.sfx.ding": "[a torradeira faz ding]"
+  "caption.sfx.ding": "[a torradeira faz ding]",
+  "caption.sfx.flour": "[a farinha despenca]",
+  "caption.sfx.dune": "[a duna de farinha sobe]",
+  "caption.sfx.drip": "[o chá pinga]",
+  "tutorial.keys_flick": "Segure X para dar petelecos.",
+  "tutorial.keys_cube": "Segure Baixo sobre o cubo de açúcar para erguê-lo. X o arremessa. Baixo de novo o apoia no chão.",
+  "tutorial.keys_pounce": "Pule e aperte Baixo no ar para quicar na crosta coral."
 }

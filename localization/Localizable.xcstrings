@@ -9984,6 +9984,294 @@
           }
         }
       }
+    },
+    "caption.sfx.flour": {
+      "comment": "Sound caption: a cloud of flour drops from the Old Sack onto the floor with a thump. Shown in square brackets. Non-English is a machine draft; needs native review. Max 32 characters.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[flour thumps down]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "［小麦粉がドサッと落ちる］"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[밀가루가 쿵 떨어진다]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[Mehl plumpst herunter]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[la farine tombe en bloc]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[cae la harina]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[a farinha despenca]"
+          }
+        }
+      }
+    },
+    "caption.sfx.dune": {
+      "comment": "Sound caption: the flour dune rises over the arena floor when the Old Sack rips. Shown in square brackets. Non-English is a machine draft; needs native review. Max 32 characters.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[flour dune rises]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "［小麦粉の砂丘がせり上がる］"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[밀가루 언덕이 솟아오른다]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[Mehldüne wächst]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[la dune de farine monte]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[sube la duna de harina]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[a duna de farinha sobe]"
+          }
+        }
+      }
+    },
+    "caption.sfx.drip": {
+      "comment": "Sound caption: the first drip of tea from the teapot, just before the pour waterfall starts. Shown in square brackets. Non-English is a machine draft; needs native review. Max 32 characters.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[tea drips]"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "［お茶がぽたりと落ちる］"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[차가 똑 떨어진다]"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[Tee tropft]"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[le thé goutte]"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[gotea el té]"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "[o chá pinga]"
+          }
+        }
+      }
+    },
+    "tutorial.keys_flick": {
+      "comment": "Chalk hint beside the napping Dust Bunny: how to flick. Chalk hint on Level 1, shown for 2 s once per run on keyboard and controller only (touch has tutorial.touch_*). X is the Throw button on keyboard and controller; Down is the Down key or the stick pushed down. Keep the key names X and Down. Warm, short, plain style. Max 60 characters.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold X to flick."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Xを押し続けると、ピシッとはじくよ。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "X를 길게 누르면 탁 튕겨요."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Halte X, um zu schnippen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Maintiens X pour tirer à la pichenette."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Mantén X para disparar capirotazos."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Segure X para dar petelecos."
+          }
+        }
+      }
+    },
+    "tutorial.keys_cube": {
+      "comment": "Chalk hint at the first sugar cube: lift it by ducking over it, throw it, set it down by ducking again. Chalk hint on Level 1, shown for 2 s once per run on keyboard and controller only (touch has tutorial.touch_*). X is the Throw button on keyboard and controller; Down is the Down key or the stick pushed down. Keep the key names X and Down. Warm, short, plain style. Max 110 characters.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold Down over the sugar cube to lift it. X throws it. Down again sets it down."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "角砂糖の上で下を押し続けると持ち上がるよ。Xで投げる。もう一度下で置く。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "각설탕 위에서 아래를 길게 누르면 들어 올려요. X로 던지고, 아래를 다시 누르면 내려놓아요."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Halte Runter über dem Zuckerwürfel, um ihn zu heben. X wirft ihn. Runter noch einmal setzt ihn ab."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Maintiens Bas sur le sucre pour le soulever. X le lance. Bas encore pour le poser."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Mantén Abajo sobre el terrón de azúcar para levantarlo. X lo lanza. Abajo otra vez lo suelta."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Segure Baixo sobre o cubo de açúcar para erguê-lo. X o arremessa. Baixo de novo o apoia no chão."
+          }
+        }
+      }
+    },
+    "tutorial.keys_pounce": {
+      "comment": "Chalk hint at the first sugar bowl: pounce on the coral crust. Chalk hint on Level 1, shown for 2 s once per run on keyboard and controller only (touch has tutorial.touch_*). X is the Throw button on keyboard and controller; Down is the Down key or the stick pushed down. Keep the key names X and Down. Warm, short, plain style. Max 90 characters.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jump, then press Down in the air to pounce on the coral crust."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ジャンプして、空中で下を押すと、サンゴ色のふたにとびかかれるよ。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "점프한 뒤 공중에서 아래를 누르면 산호색 껍질을 덮쳐요."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Spring, dann drück in der Luft Runter, um auf die korallenrote Kruste zu plumpsen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Saute, puis appuie sur Bas en l'air pour piquer sur la croûte corail."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Salta y pulsa Abajo en el aire para pisar la corteza coral."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pule e aperte Baixo no ar para quicar na crosta coral."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

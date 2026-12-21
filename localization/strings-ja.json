@@ -165,5 +165,11 @@
   "caption.sfx.burner": "［コンロがカチッと点く］",
   "caption.sfx.eggcup": "［エッグカップがピョンと跳ねる］",
   "caption.sfx.tray": "［パンくずトレイがガシャンと鳴る］",
-  "caption.sfx.ding": "［トースターがチーンと鳴る］"
+  "caption.sfx.ding": "［トースターがチーンと鳴る］",
+  "caption.sfx.flour": "［小麦粉がドサッと落ちる］",
+  "caption.sfx.dune": "［小麦粉の砂丘がせり上がる］",
+  "caption.sfx.drip": "［お茶がぽたりと落ちる］",
+  "tutorial.keys_flick": "Xを押し続けると、ピシッとはじくよ。",
+  "tutorial.keys_cube": "角砂糖の上で下を押し続けると持ち上がるよ。Xで投げる。もう一度下で置く。",
+  "tutorial.keys_pounce": "ジャンプして、空中で下を押すと、サンゴ色のふたにとびかかれるよ。"
 }

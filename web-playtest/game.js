@@ -128,6 +128,7 @@
   var PIT_Y = TU.physics.pitRestartKL;
   var AHEAD_RANGE = TU.ahead.rangeKL;
   var CAPTION_FRAMES = Math.round(TU.ui.captionS * FPS);
+  var HINT_FRAMES = Math.round(TU.ui.hintS * FPS);
   var TSTICK = TU.touch.stick;   // the touch stick's ring, dead zone and knob (px)
   var DEADZONE = TU.input.deadzone, DEADZONE_REL = TU.input.deadzoneRelease;
   // Both edges of the stick (the dead zone, the walk-to-run step) are Schmitt triggers: enter at the higher figure, leave
@@ -168,14 +169,16 @@
     'crossbow-shot': 'caption.sfx.crossbow', 'peg-lodge': 'caption.sfx.peg', 'jet-sweep': 'caption.sfx.jet', 'splash-bounce': 'caption.sfx.splash',
     'bubble-lift': 'caption.sfx.bubble', 'tile-crack': 'caption.sfx.tile', 'ladle-bell': 'caption.sfx.ladle', 'suds-fling': 'caption.sfx.fling', 'tap-open': 'caption.sfx.tap',
     'toast-mortar': 'caption.sfx.mortar', 'caramel-jam': 'caption.sfx.jam', 'cord-whip': 'caption.sfx.whip', 'burner-on': 'caption.sfx.burner',
-    'egg-cup-spring': 'caption.sfx.eggcup', 'crumb-tray': 'caption.sfx.tray', 'toaster-ding': 'caption.sfx.ding'
+    'egg-cup-spring': 'caption.sfx.eggcup', 'crumb-tray': 'caption.sfx.tray', 'toaster-ding': 'caption.sfx.ding',
+    'boss-telegraph': 'caption.boss_warning', 'flour-drop': 'caption.sfx.flour', 'dune-rise': 'caption.sfx.dune', 'pour-drip': 'caption.sfx.drip'
   };
 
   // Level 2 sounds that have no recording yet play the nearest finished one (the event and the caption stay the new id).
   var SFX_FILE = { 'crossbow-shot': 'flick-shot', 'peg-lodge': 'pounce-land', 'jet-sweep': 'hush-wave-loop', 'splash-bounce': 'pounce-land',
     'bubble-lift': 'cup-ring', 'tile-crack': 'scissor-crunch', 'ladle-bell': 'old-tock-chime', 'suds-fling': 'throw', 'tap-open': 'boss-telegraph',
     'toast-mortar': 'throw', 'caramel-jam': 'scissor-crunch', 'cord-whip': 'headbutt-dash', 'burner-on': 'gun-wake', 'egg-cup-spring': 'cup-ring',
-    'crumb-tray': 'scissor-crunch', 'toaster-ding': 'old-tock-chime' };
+    'crumb-tray': 'scissor-crunch', 'toaster-ding': 'old-tock-chime',
+    'flour-drop': 'pounce-land', 'dune-rise': 'sneeze-cloud', 'pour-drip': 'cup-ring' };
   var OPT_KEYS = ['gameSpeed', 'extraHit', 'autoAim', 'pauseHush', 'outlines', 'reduceFlashing', 'reduceShake',
     'captions', 'leftHanded'];
   var OPT_LABEL = { gameSpeed: 'settings.speed', extraHit: 'settings.extra_hit', autoAim: 'settings.auto_aim',
@@ -645,7 +648,7 @@
       slick: 1, slow: 1, sink: 0, lastHit: { x: 0, y: 0 }, card: null, cardQueue: [], exitShown: false, scaleDone: false, millEver: false, refilled: {}, expose: {}, pocket: 'flick', lockBlend: 0, pickF: -1e9,
       beatIdx: 0, apexFloat: (opts && opts.apexFloat !== undefined) ? !!opts.apexFloat : TU.jump.apexFloat.enabled,
       cleared: false, hissed: false, beatS: beatSeconds(levelId), music: runMusic(levelId, L),
-      purr: { banked: 0, chain: 0, dmg: 0, dashLeft: 0, serial: 0 }, shots: [], clouds: [], gun: null, fireAt: 0, lastThrowP: -999, bells: 0, hbSerial: 0, kickUntil: 0, fx: [],
+      purr: { banked: 0, chain: 0, dmg: 0, dashLeft: 0, serial: 0 }, shots: [], clouds: [], gun: null, fireAt: 0, lastThrowP: -999, bells: 0, hbSerial: 0, kickUntil: 0, fx: [], hints: {}, hintKey: null, hintUntil: 0,
       // Which of the moves this level has (level file `moves`, each defaults to on). Level 1 teaches Swap and Flutter only.
       moves: { headbutt: !(L.moves && L.moves.headbutt === false), purr: !(L.moves && L.moves.purr === false) }
     };
@@ -804,6 +807,15 @@
     flagVal: function (n) { return S.flags[n]; },
     setFlag: function (n, v) { S.flags[n] = v === undefined ? true : v; },
     sfx: playSfx,
+    // A chalk hint (keyboard and controller only; touch has its own tutorial.touch_* strings): shows the catalog key for ui.hintS and
+    // fires once per run per id. The seen-set lives on S, outside the checkpoint, so a restart at a night-light does not show it again.
+    // Returns true when it was shown. Render only: the sim never reads it.
+    hint: function (id, key) {
+      if (!S || inputSrc === 'touch' || S.hints[id]) return false;
+      S.hints[id] = 1; S.hintKey = key; S.hintUntil = S.frame + HINT_FRAMES;
+      ev('hint', { id: id, key: key });
+      return true;
+    },
     sneezeU: sneezeU,       // 0 outside the sneeze card, then 0 to 1 over it (eased): a boss draws its blast from it
     hazardInk: hazardInk,   // ink width for hazard shapes drawn in level files (Hazard Outlines option)
     tuning: TU,
@@ -973,7 +985,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       e.hp = 0; e.dead = true;
       ev('kill', { id: e.id, kind: e.k });
       playSfx('enemy-pop');
-      if (def && def.onKill) def.onKill(e, E);
+      if (def && def.onKill) def.onKill(e, E, why);
     } else if (def && def.onDamage) def.onDamage(e, E, n, why);
     return real;
   }
@@ -2815,6 +2827,36 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     return lay;
   }
 
+  // The chalk hint (Level 1, keyboard and controller): a slate panel with the catalog string lettered in dusty chalk on one line (the font
+  // shrinks to fit, never below 12 px, because every drawn string must be a whole catalog value) and a wobbly chalk underline. The text is
+  // the catalog key through T, never a literal. It fades in and out over 0.15 and 0.25 s (no flashing). Render only.
+  function drawChalkHint(W, top) {
+    var txt = T(S.hintKey), left = S.hintUntil - S.frame, age = HINT_FRAMES - left;
+    var a = Math.max(0, Math.min(1, left / (0.25 * FPS), (age + 1) / (0.15 * FPS)));
+    var maxW = W * 0.94, padX = 16, padY = 8, px0 = 20, fs = px0;
+    g.save();
+    g.textAlign = 'center'; g.textBaseline = 'top';
+    for (; fs > 12; fs--) {
+      g.font = 'bold ' + fs + 'px "Chalkboard SE", "Comic Sans MS", Trebuchet MS, sans-serif';
+      if (g.measureText(txt).width <= maxW - 2 * padX) break;
+    }
+    var tw = g.measureText(txt).width, lh = Math.round(fs * 1.3), pw = tw + 2 * padX, ph = lh + 2 * padY + 4, px = W * 0.5 - pw / 2, r = 10;
+    g.globalAlpha = a * 0.82; g.fillStyle = '#26324f';
+    g.beginPath(); g.moveTo(px + r, top); g.lineTo(px + pw - r, top); g.quadraticCurveTo(px + pw, top, px + pw, top + r); g.lineTo(px + pw, top + ph - r);
+    g.quadraticCurveTo(px + pw, top + ph, px + pw - r, top + ph); g.lineTo(px + r, top + ph); g.quadraticCurveTo(px, top + ph, px, top + ph - r);
+    g.lineTo(px, top + r); g.quadraticCurveTo(px, top, px + r, top); g.closePath(); g.fill();
+    g.strokeStyle = '#d8c9a3'; g.lineWidth = 2; g.stroke();   // a chalked edge
+    var ty = top + padY;
+    g.fillStyle = '#f7f1e0';
+    g.globalAlpha = a * 0.35; g.fillText(txt, W * 0.5 + 1, ty + 1);   // the dust under the letters
+    g.globalAlpha = a * 0.92; g.fillText(txt, W * 0.5, ty);
+    var uy = ty + lh + 1;
+    g.globalAlpha = a * 0.6; g.strokeStyle = '#f7f1e0'; g.lineWidth = 2; g.beginPath(); g.moveTo(px + 14, uy);
+    g.bezierCurveTo(px + pw * 0.3, uy + 2, px + pw * 0.6, uy - 2, px + pw - 14, uy + 1); g.stroke();
+    LAY.rects['hint'] = { x: px, y: top, w: pw, h: ph };
+    g.restore();
+  }
+
   function drawHud() {
     if (!S || S.screen === 'title') return;
     LAY.order.push('hud');
@@ -2861,6 +2903,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       g.fillStyle = '#fff6e0';
       g.fillText(txt, W * 0.5, cy + 5);
     }
+    // chalk hint (keyboard and controller, once per run): under the caption row, centred
+    if (S.hintKey && S.frame < S.hintUntil) drawChalkHint(W, (hl.short ? hl.bottom + 8 : by + 94) + 38);
     g.restore();
     // cog ring (device pixels, in step with the world)
     for (var i = 0; i < S.ents.length; i++) {

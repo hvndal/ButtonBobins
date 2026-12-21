@@ -165,5 +165,11 @@
   "caption.sfx.burner": "[버너가 딸깍 켜진다]",
   "caption.sfx.eggcup": "[에그컵이 튀어 오른다]",
   "caption.sfx.tray": "[부스러기 받침이 쨍 울린다]",
-  "caption.sfx.ding": "[토스터가 땡 울린다]"
+  "caption.sfx.ding": "[토스터가 땡 울린다]",
+  "caption.sfx.flour": "[밀가루가 쿵 떨어진다]",
+  "caption.sfx.dune": "[밀가루 언덕이 솟아오른다]",
+  "caption.sfx.drip": "[차가 똑 떨어진다]",
+  "tutorial.keys_flick": "X를 길게 누르면 탁 튕겨요.",
+  "tutorial.keys_cube": "각설탕 위에서 아래를 길게 누르면 들어 올려요. X로 던지고, 아래를 다시 누르면 내려놓아요.",
+  "tutorial.keys_pounce": "점프한 뒤 공중에서 아래를 누르면 산호색 껍질을 덮쳐요."
 }

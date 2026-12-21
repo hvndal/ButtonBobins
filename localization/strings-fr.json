@@ -165,5 +165,11 @@
   "caption.sfx.burner": "[le feu s'allume]",
   "caption.sfx.eggcup": "[le coquetier jaillit]",
   "caption.sfx.tray": "[le ramasse-miettes cliquette]",
-  "caption.sfx.ding": "[le grille-pain fait ding]"
+  "caption.sfx.ding": "[le grille-pain fait ding]",
+  "caption.sfx.flour": "[la farine tombe en bloc]",
+  "caption.sfx.dune": "[la dune de farine monte]",
+  "caption.sfx.drip": "[le thé goutte]",
+  "tutorial.keys_flick": "Maintiens X pour tirer à la pichenette.",
+  "tutorial.keys_cube": "Maintiens Bas sur le sucre pour le soulever. X le lance. Bas encore pour le poser.",
+  "tutorial.keys_pounce": "Saute, puis appuie sur Bas en l'air pour piquer sur la croûte corail."
 }

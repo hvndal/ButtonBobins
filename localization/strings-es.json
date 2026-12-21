@@ -165,5 +165,11 @@
   "caption.sfx.burner": "[el fogón se enciende]",
   "caption.sfx.eggcup": "[la huevera salta]",
   "caption.sfx.tray": "[la bandeja de migas resuena]",
-  "caption.sfx.ding": "[la tostadora hace ding]"
+  "caption.sfx.ding": "[la tostadora hace ding]",
+  "caption.sfx.flour": "[cae la harina]",
+  "caption.sfx.dune": "[sube la duna de harina]",
+  "caption.sfx.drip": "[gotea el té]",
+  "tutorial.keys_flick": "Mantén X para disparar capirotazos.",
+  "tutorial.keys_cube": "Mantén Abajo sobre el terrón de azúcar para levantarlo. X lo lanza. Abajo otra vez lo suelta.",
+  "tutorial.keys_pounce": "Salta y pulsa Abajo en el aire para pisar la corteza coral."
 }

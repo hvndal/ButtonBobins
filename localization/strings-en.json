@@ -874,5 +874,41 @@
     "en": "[toaster dings]",
     "context": "Sound caption: a toaster bell dings when toast is ready (the golden slice pops up). Shown in square brackets. Non-English is a machine draft; needs native review.",
     "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.flour",
+    "en": "[flour thumps down]",
+    "context": "Sound caption: a cloud of flour drops from the Old Sack onto the floor with a thump. Shown in square brackets. Non-English is a machine draft; needs native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.dune",
+    "en": "[flour dune rises]",
+    "context": "Sound caption: the flour dune rises over the arena floor when the Old Sack rips. Shown in square brackets. Non-English is a machine draft; needs native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.drip",
+    "en": "[tea drips]",
+    "context": "Sound caption: the first drip of tea from the teapot, just before the pour waterfall starts. Shown in square brackets. Non-English is a machine draft; needs native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "tutorial.keys_flick",
+    "en": "Hold X to flick.",
+    "context": "Chalk hint beside the napping Dust Bunny: how to flick. Chalk hint on Level 1, shown for 2 s once per run on keyboard and controller only (touch has tutorial.touch_*). X is the Throw button on keyboard and controller; Down is the Down key or the stick pushed down. Keep the key names X and Down. Warm, short, plain style.",
+    "max_chars": 60
+  },
+  {
+    "key": "tutorial.keys_cube",
+    "en": "Hold Down over the sugar cube to lift it. X throws it. Down again sets it down.",
+    "context": "Chalk hint at the first sugar cube: lift it by ducking over it, throw it, set it down by ducking again. Chalk hint on Level 1, shown for 2 s once per run on keyboard and controller only (touch has tutorial.touch_*). X is the Throw button on keyboard and controller; Down is the Down key or the stick pushed down. Keep the key names X and Down. Warm, short, plain style.",
+    "max_chars": 110
+  },
+  {
+    "key": "tutorial.keys_pounce",
+    "en": "Jump, then press Down in the air to pounce on the coral crust.",
+    "context": "Chalk hint at the first sugar bowl: pounce on the coral crust. Chalk hint on Level 1, shown for 2 s once per run on keyboard and controller only (touch has tutorial.touch_*). X is the Throw button on keyboard and controller; Down is the Down key or the stick pushed down. Keep the key names X and Down. Warm, short, plain style.",
+    "max_chars": 90
   }
 ]

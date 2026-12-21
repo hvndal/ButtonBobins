@@ -259,7 +259,8 @@
     "rangeKL": 12.0
   },
   "ui": {
-    "captionS": 1.5
+    "captionS": 1.5,
+    "hintS": 2.0
   },
   "hud": {
     "note": "PLAYTEST values (design v3 has no HUD spec). The Cogs panel is laid out in CSS px. In a view shorter than shortViewBelowPx the panel takes the short layout: wider, two text rows plus one row that holds the ribbon slots and count on the left and the Purr pips on the right, so its bottom stays at or above maxBottomPx (clear of the Level 1 lid band and the bells). clearGapPx is the gap a screen-space label (the Ol' Crackle hit-point bar) keeps below the panel. Taller views keep the original tall layout (panel y 2 to 94 with the Purr row, 2 to 70 without).",
@@ -429,7 +430,8 @@
       "hazardZoneKL": [346, 400],
         "lullS": 20,
         "timeWindowS": [204, 276],
-        "routeBudgetS": 270
+        "routeBudgetS": 270,
+        "sackFightS": [34, 52]
       }
     },
     "dress": {
@@ -450,7 +452,25 @@
       "seesawRockRad": 0.12,
       "drawerEndX": 46,
       "windowFullX": 60,
-      "note": "Render only (the Introduce and Develop render pass): nothing here is read by the sim, so the route and every hit box are unchanged. shakerGagS 1.5 is design v3 Spec ('the first coral pounce on the shaker wakes it in colour with a 1.5 s gag, and it tosses Bobbin the gun'); the gun itself is granted at the pounce as before (owner decision, a delay would move the recorded route), and the gag only draws: the shaker hops shakerHopKL over shakerHopS, the web tears over webTearS, the sprite goes from warm taupe to colour, and a Pepper Mill sprite arcs to Bobbin over shakerGagS. pickupFlashS 0.1 is design v3 'Gun pickup: 100 ms' (drawn as a flash of pickupFlashAlpha, off with Reduce flashing, no sim freeze) with a glow that fades over pickupGlowS. coralDashKL and coralGapKL are the stitched-dash pattern (design v3 Readability: 'Coral means pounce or weak spot and always carries a stitched-dash pattern'). seesawLateS 0.1 is Rule 6 ('fixed things ring, wobble or slosh 0.1 s late'): the spoon's drawn tilt starts seesawLateS after the snap, eases over seesawTweenS and then wobbles seesawWobbles times over seesawWobbleS, damped, by seesawWobbleFrac of the travel; seesawRockRad is the rock about its middle. The snap itself (the collision) is instant. drawerEndX is where the cutlery-drawer dressing ends and windowFullX where the window backdrop is fully back. PLAYTEST numbers except shakerGagS, pickupFlashS and seesawLateS."
+      "startleS": 0.3,
+      "startleHopKL": 0.2,
+      "startleMarkKL": 0.5,
+      "bunnyArtScale": 1.15,
+      "mothArtScale": 1.2,
+      "puffS": 0.12,
+      "puffScale": 1.25,
+      "burstPepperN": 9,
+      "burstPepperS": 0.5,
+      "burstPepperKL": 1.7,
+      "burstFlickN": 4,
+      "burstFlickS": 0.3,
+      "burstFlickKL": 0.7,
+      "zzzPeriodS": 2.4,
+      "hintFlickKL": 14,
+      "hintCubeKL": 5,
+      "hintPounceKL": 8,
+      "sfxNearKL": 12,
+      "note": "Render only (the Introduce and Develop render pass, then the enemy art and hints pass): nothing here is read by the sim, so the route and every hit box are unchanged. Enemy art pass: startleS 0.3 is the '!' tell and startleHopKL the small hop of the sprite when a napping Dust Bunny wakes (the real hop and the hit timing are unchanged); startleMarkKL is how far above the sprite the '!' stands; bunnyArtScale and mothArtScale are the sprite height as a multiple of the hit box (the fur and wings spill past it); puffS is how long bunny_puff shows on the pop (times puffScale), then a pepper kill draws burstPepperN dust puffs spread burstPepperKL over burstPepperS (the sneeze) and any other kill draws burstFlickN small puffs over burstFlickS (the plain poof); zzzPeriodS is the rise of the nap's Zs. The chalk hint (ui.hintS, keyboard and controller only, once per run) shows when the pair is within hintFlickKL of the nap bunny, hintCubeKL of the first cube or hintPounceKL of the first sugar bowl; sfxNearKL is how near the pair must be for the pour drip to sound. shakerGagS 1.5 is design v3 Spec ('the first coral pounce on the shaker wakes it in colour with a 1.5 s gag, and it tosses Bobbin the gun'); the gun itself is granted at the pounce as before (owner decision, a delay would move the recorded route), and the gag only draws: the shaker hops shakerHopKL over shakerHopS, the web tears over webTearS, the sprite goes from warm taupe to colour, and a Pepper Mill sprite arcs to Bobbin over shakerGagS. pickupFlashS 0.1 is design v3 'Gun pickup: 100 ms' (drawn as a flash of pickupFlashAlpha, off with Reduce flashing, no sim freeze) with a glow that fades over pickupGlowS. coralDashKL and coralGapKL are the stitched-dash pattern (design v3 Readability: 'Coral means pounce or weak spot and always carries a stitched-dash pattern'). seesawLateS 0.1 is Rule 6 ('fixed things ring, wobble or slosh 0.1 s late'): the spoon's drawn tilt starts seesawLateS after the snap, eases over seesawTweenS and then wobbles seesawWobbles times over seesawWobbleS, damped, by seesawWobbleFrac of the travel; seesawRockRad is the rock about its middle. The snap itself (the collision) is instant. drawerEndX is where the cutlery-drawer dressing ends and windowFullX where the window backdrop is fully back. PLAYTEST numbers except shakerGagS, pickupFlashS and seesawLateS."
     },
     "finale": {
       "lid": {
@@ -545,6 +565,7 @@
       "weakMult": 1.25,
       "cloudEveryS": 2.6,
       "cloudDropPtS": 260,
+      "cloudHangKL": 1.5,
       "cloudWidthPt": 380,
       "cloudHeightPt": 110,
       "burpEveryS": 4.0,

@@ -5304,7 +5304,7 @@ function routeMix(browser) {
     const { page, errors } = await newGame(browser, { start: false });
     const out = await page.evaluate(({ log, len, zone, hz }) => {
       BB.start(1, { testMode: true }); BB.replayInputs(log);
-      const kills = [], rooms = []; let seen = 0, clear = null, inZone = 0, arriveT = null;
+      const kills = [], rooms = [], sack = []; let seen = 0, clear = null, inZone = 0, arriveT = null;
       for (let i = 0; i < len && !clear; i++) {
         BB.advance(1);
         const s = BB.state();
@@ -5314,10 +5314,11 @@ function routeMix(browser) {
           const e = BB.events[seen];
           if (e.type === 'kill') { kills.push({ t: e.t, kind: e.data.kind, id: e.data.id, x: s.player.x, zoneSteps: inZone }); }
           else if (e.type === 'room') rooms.push({ t: e.t, id: e.data.id, action: e.data.action, wave: e.data.wave });
+          else if (e.type === 'sack') sack.push({ t: e.t, action: e.data.action });
           else if (e.type === 'clear') clear = e.t;
         }
       }
-      return { kills, rooms, clear, arriveT, restarts: BB.state().restarts, cogs: BB.state().cogs, ribbons: BB.state().ribbons, steps: BB.state().frame };
+      return { kills, rooms, sack, clear, arriveT, restarts: BB.state().restarts, cogs: BB.state().cogs, ribbons: BB.state().ribbons, steps: BB.state().frame };
     }, { log: route.log, len: route.len, zone: LRM.mix.hazardZoneKL, hz: HZ });
     return { ...out, errors };
   })();
@@ -5339,8 +5340,11 @@ async function t122(browser) {
     { ok: m.restarts === 0 && m.clear !== null, msg: `the route clears with ${m.restarts} restarts` },
     { ok: ['room1', 'room2'].every((id) => m.rooms.some((r) => r.id === id && r.action === 'lock') && m.rooms.some((r) => r.id === id && r.action === 'release')), msg: `both rooms lock and release in the route (${m.rooms.filter((r) => r.action !== 'wave').map((r) => r.id + ' ' + r.action + ' ' + r.t.toFixed(0)).join(', ')})` },
     // 52 before the Old Sack fight moved to Mill range. The route plants 2.4 KL short of him, short of where a burped bunny dies (his x0 - 1), so the
-    // four pooled burp cogs lie out of its reach (the bunny drops it at its spawn; getting it means walking into the next burp): 52 - 4, nothing else changed.
-    { ok: m.cogs === 48, msg: `${m.cogs} cogs of 76 (rooms drop none; the arena's four burp cogs lie at the Old Sack's feet, out of reach of a pair planted at Mill range)` },
+    // four pooled burp cogs lie out of its reach (the bunny drops it at its spawn; getting it means walking into the next burp): 52 - 4 = 48. Then the
+    // Home bonus (moth.pepperMult = combat.pepper.homeMult, design v3: the Pepper Mill's 2x at home reaches the moths too) kills a Moth Usher a little
+    // earlier (86.9 s against 87.6 s) and the same recorded route picks up its cog on the way: 49. The route's inputs are unchanged and it still clears
+    // on the same step; only the world's answer to one pepper volley moved.
+    { ok: m.cogs === 49, msg: `${m.cogs} cogs of 76 (rooms drop none; the arena's four burp cogs lie at the Old Sack's feet, out of reach of a pair planted at Mill range; one more than before the moth's Home bonus)` },
   ]);
 }
 
@@ -5844,6 +5848,300 @@ async function t137(browser) {
   ]);
 }
 
+// ---------- the enemy art, startle, accessibility, hints and sound captions pass (G20 coverage) ----------
+const DRT = TUNING_JSON.level1.dress, POURT = TUNING_JSON.level1.pour, PELT = TUNING_JSON.combat.pepper;
+
+// 138. The Old Sack fight on the recorded route, from the wake to the kill, is 34 to 52 s (tuning level1.lockRoom.mix.sackFightS).
+async function t138(browser) {
+  const m = await routeMix(browser);
+  if (m.error) return fail(m.error);
+  const wake = m.sack.find((q) => q.action === 'wake'), kill = m.kills.find((k) => k.kind === 'sack');
+  const [lo, hi] = LRM.mix.sackFightS, fight = wake && kill ? kill.t - wake.t : -1;
+  return checkAll([
+    { ok: !!wake && !!kill, msg: `the route wakes the Old Sack (${wake ? wake.t.toFixed(1) : 'never'} s) and kills him (${kill ? kill.t.toFixed(1) : 'never'} s)` },
+    { ok: fight >= lo && fight <= hi, msg: `the fight takes ${fight.toFixed(1)} s from wake to kill (design: ${lo} to ${hi} s)` },
+    noErrors(m.errors || []),
+  ]);
+}
+
+// 139. The burp cadence: SK.burpEveryS (4.0 s) between burps, SK.burpEveryTurnS (2.8 s) once he has turned. Measured on burpT itself (it jumps up when a
+// burp fires, even when the pooled bunny is still alive and the burp is skipped), with the pooled bunnies put away each step so none can hurt the pair.
+// He turns at 9 s: the burp after that is the tail of a 4.0 s interval already running, the ones after it are 2.8 s.
+async function t139(browser) {
+  const { page, errors } = await newGame(browser, { start: false });
+  const r = await page.evaluate(({ NONE, SKT }) => {
+    BB.start(1, { testMode: true, startX: 519 }); BB.setInput(NONE);   // inside the wake band (517.85 to 521.85), so he is awake
+    for (const q of BB.world().ents) if (q.k === 'moth') BB.poke(q.id, { hidden: true });
+    BB.poke('sack', { cloudT: 1e9 });
+    const resets = []; let prev = BB.ent('sack').burpT, turnedAt = -1;
+    for (let i = 0; i < 24 * __HZ; i++) {
+      if (i === 9 * __HZ) BB.poke('sack', { hp: SKT.hp * SKT.turnFrac - 1 });
+      BB.advance(1);
+      for (let b = 0; b < 4; b++) BB.poke('burp' + b, { hidden: true, state: 'wait', dead: false });
+      const s = BB.ent('sack');
+      if (turnedAt < 0 && s.turned) turnedAt = i / __HZ;
+      if (s.burpT > prev + 1) resets.push(i / __HZ);
+      prev = s.burpT;
+    }
+    return { resets, turnedAt, restarts: BB.state().restarts, state: BB.ent('sack').state };
+  }, { NONE: NONE_IN, SKT });
+  const iv = []; for (let i = 1; i < r.resets.length; i++) iv.push(+(r.resets[i] - r.resets[i - 1]).toFixed(3));
+  const tol = 2 / HZ + 1e-6;
+  const after = iv.slice(2);
+  return checkAll([
+    { ok: r.resets.length >= 6 && Math.abs(r.resets[0] - 3.0) <= tol, msg: `the first burp at ${r.resets[0]} s (burpT starts at 3.0), ${r.resets.length} burps in 24 s (${r.resets.join(', ')})` },
+    { ok: Math.abs(iv[0] - SKT.burpEveryS) <= tol && Math.abs(iv[1] - SKT.burpEveryS) <= tol, msg: `before the turn (and the tail of the interval running when he turned): ${iv[0]} s and ${iv[1]} s between burps (want ${SKT.burpEveryS})` },
+    { ok: r.turnedAt > 0 && r.turnedAt < 9.1, msg: `he turned at ${r.turnedAt} s` },
+    { ok: after.length >= 3 && after.every((v) => Math.abs(v - SKT.burpEveryTurnS) <= tol), msg: `after the turn (the first interval is the tail of a 4.0 s one, ${iv[1]} s): ${after.join(', ')} s between burps (want ${SKT.burpEveryTurnS})` },
+    { ok: r.restarts === 0, msg: `no restart while measuring (${r.restarts})` },
+    noErrors(errors),
+  ]);
+}
+
+// 140. The Home bonus (combat.pepper.homeMult, 2x) reaches every Dust Bunny and the moths: the field is set and a Pepper Mill pellet does twice its damage.
+async function t140(browser) {
+  const { page, errors } = await newGame(browser, { start: false });
+  const r = await page.evaluate(({ NONE }) => {
+    const out = {};
+    BB.start(1, { testMode: true, startX: 50 }); BB.giveGun('pepper'); BB.options({ extraHit: true });
+    out.mults = BB.world().ents.filter((q) => q.k === 'dbun' || q.k === 'dbunBig' || q.k === 'moth').map((q) => ({ id: q.id, k: q.k, m: BB.ent(q.id).pepperMult }));
+    // Point blank (a pellet's damage falls off with range), the bunny and then a moth mid-dive right in front of the muzzle.
+    BB.setInput(NONE); BB.advance(2); let p = BB.state().player; BB.poke('nap', { state: 'hop', x: p.x + 0.9 });
+    BB.setInput(Object.assign({}, NONE, { throwBtn: true })); let n0 = BB.events.length; BB.advance(Math.round(0.3 * __HZ));
+    out.bun = BB.events.slice(n0).filter((e) => e.type === 'damage' && e.data.id === 'nap' && e.data.why === 'pepper').map((e) => e.data.raw);
+    BB.start(1, { testMode: true, startX: 198 }); BB.giveGun('pepper'); BB.options({ extraHit: true });
+    for (const q of BB.world().ents) if (q.k === 'moth' && q.id !== 'mA') BB.poke(q.id, { hidden: true });
+    BB.setInput(NONE); BB.advance(6); p = BB.state().player; BB.poke('mA', { state: 'swoop', sx: p.x + 5, x: p.x + 1.4, t: 0 });
+    BB.setInput(Object.assign({}, NONE, { throwBtn: true })); n0 = BB.events.length; BB.advance(Math.round(0.3 * __HZ));
+    out.moth = BB.events.slice(n0).filter((e) => e.type === 'damage' && e.data.id === 'mA' && e.data.why === 'pepper').map((e) => e.data.raw);
+    return out;
+  }, { NONE: NONE_IN });
+  const want = +(PELT.damage * PELT.homeMult).toFixed(3);
+  return checkAll([
+    { ok: PELT.homeMult === 2 && r.mults.length > 20 && r.mults.every((q) => q.m === PELT.homeMult), msg: `${r.mults.length} Dust Bunnies, heavies and moths all carry pepperMult ${PELT.homeMult} (${[...new Set(r.mults.map((q) => q.k + ':' + q.m))].join(', ')})` },
+    { ok: r.bun.length >= 1 && Math.abs(Math.max(...r.bun) - want) < 1e-2 && r.bun.every((v) => v <= want + 1e-2), msg: `a point-blank Pepper Mill pellet on the bunny does ${Math.max(...r.bun)} (${PELT.damage} x ${PELT.homeMult} = ${want}; ${r.bun.length} pellets, none above it)` },
+    { ok: r.moth.length >= 1 && Math.abs(Math.max(...r.moth) - want) < 1e-2 && r.moth.every((v) => v <= want + 1e-2), msg: `a point-blank pellet on a Moth Usher does ${Math.max(...r.moth)} (${want}; ${r.moth.length} pellets)` },
+    noErrors(errors),
+  ]);
+}
+
+// 141. The flour disc hangs at SK.cloudHangKL (1.5 KL): its box bottom comes to rest there, above the pair's head (1.35 KL), so walking under is safe
+// and a jump into it is a hit.
+async function t141(browser) {
+  const { page, errors } = await newGame(browser, { start: false });
+  const r = await page.evaluate(({ NONE }) => {
+    BB.start(1, { testMode: true, startX: 519 }); BB.setInput(NONE); for (const q of BB.world().ents) if (q.k === 'moth') BB.poke(q.id, { hidden: true });
+    BB.advance(1);   // the wake step
+    BB.poke('sack', { cloudT: 0, burpT: 1e9 }); BB.advance(1); BB.poke('sack', { cloudT: 1e9 });
+    const fl = () => BB.ent('flour1'), top0 = fl().y0, hidden0 = fl().hidden;
+    let rest = -1; for (let i = 0; i < 4 * __HZ && rest < 0; i++) { BB.advance(1); if (Math.abs(fl().y0 - fl().restY) < 1e-9) rest = i; }
+    const hang = fl().y0, p0 = BB.state().player;
+    BB.poke('flour1', { x: p0.x }); BB.advance(1);
+    const n0 = BB.events.length; BB.advance(Math.round(0.8 * __HZ));
+    const under = BB.events.slice(n0).filter((e) => e.type === 'hit' && e.data.why === 'flour').length;
+    BB.setInput(Object.assign({}, NONE, { jump: true })); const n1 = BB.events.length; BB.advance(Math.round(0.5 * __HZ));
+    const jump = BB.events.slice(n1).filter((e) => e.type === 'hit' && e.data.why === 'flour').length;
+    return { top0, hidden0, rest, hang, under, jump, h: BB.ent('flour1').y1 - BB.ent('flour1').y0, flour: BB.ent('flour1').age };
+  }, { NONE: NONE_IN });
+  const BH = TUNING_JSON.body.heightKL;
+  return checkAll([
+    { ok: r.hidden0 === false && r.top0 > SKT.cloudHangKL, msg: `a cloud spawns above its hang height (box bottom ${r.top0.toFixed(2)} KL) and drifts down` },
+    { ok: r.rest >= 0 && Math.abs(r.hang - SKT.cloudHangKL) < 1e-6 && SKT.cloudHangKL === 1.5, msg: `it comes to rest with its bottom at ${r.hang} KL after ${(r.rest / HZ).toFixed(2)} s (design: 1.5 KL)` },
+    { ok: r.hang > BH, msg: `${r.hang} KL is above the pair's ${BH} KL head: a standing pair clears it` },
+    { ok: r.under === 0, msg: `standing under the resting cloud for 0.8 s: ${r.under} flour hits` },
+    { ok: r.jump >= 1, msg: `jumping into it: ${r.jump} flour hit(s)` },
+    noErrors(errors),
+  ]);
+}
+
+// 142. The Moth swoop: the path (a dive from 3.4 KL to a 0.7 KL body height 4 KL on and back up by 8) and the pose that follows it: moth_dive on the way
+// down (0.4 to 4.2 KL in), moth_flap at the spawn and on the climb away.
+async function t142(browser) {
+  const { page, errors } = await newGame(browser, { start: false });
+  const rows = [];
+  for (const dd of [0, 2, 4, 6, 8]) {
+    rows.push(await page.evaluate(async ({ NONE, dd }) => {
+      const wait = (ms) => new Promise((res) => setTimeout(res, ms || 130));
+      BB.start(1, { testMode: true, startX: 198 }); for (const q of BB.world().ents) if (q.k === 'moth' && q.id !== 'mA') BB.poke(q.id, { hidden: true });
+      BB.setInput(NONE); BB.advance(6);
+      const p = BB.state().player; BB.poke('mA', { state: 'swoop', sx: p.x + 7, x: p.x + 7 - dd, t: 0 });   // the spawn point pulled in so every sample is in view
+      BB.advance(1); await wait(260);
+      const m = BB.ent('mA'), d = BB.state().layout.draws;
+      return { dd, y0: m.y0, dive: d.includes('moth:dive'), flap: d.includes('moth:flap') };
+    }, { NONE: NONE_IN, dd }));
+  }
+  const at = (dd) => rows.find((q) => q.dd === dd);
+  return checkAll([
+    { ok: Math.abs(at(0).y0 - 3.4) < 0.05 && Math.abs(at(4).y0 - 0.7) < 0.05 && Math.abs(at(8).y0 - 3.4) < 0.05 && at(6).y0 > 0.7 && at(6).y0 < 3.4, msg: `the path: box bottom ${rows.map((q) => q.dd + ':' + q.y0.toFixed(2)).join(' ')} (3.4 at the spawn, 0.7 at 4 KL, 3.4 by 8)` },
+    { ok: at(2).dive && !at(2).flap && at(4).dive && !at(4).flap, msg: `on the way down (2 and 4 KL in) the moth is drawn in the dive pose` },
+    { ok: at(0).flap && !at(0).dive && at(6).flap && at(8).flap && !at(6).dive, msg: `at the spawn and on the climb away (0, 6, 8 KL) it is drawn flapping (${rows.map((q) => q.dd + ':' + (q.dive ? 'dive' : '') + (q.flap ? 'flap' : '')).join(' ')})` },
+    noErrors(errors),
+  ]);
+}
+
+// 143. Reduce flashing keeps the fill constant after a hit: the Old Sack keeps his cream body (the hurt cream #fffdf6 shows only with the option off), and
+// a Dust Bunny and a Moth Usher draw no white flash. Each has a positive control with the option off.
+async function t143(browser) {
+  const { page, errors } = await newGame(browser, { start: false, init: SPY_INIT });
+  const run = async (reduce) => page.evaluate(async ({ NONE, reduce }) => {
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms || 130)), out = {};
+    BB.options({ reduceFlashing: reduce });
+    BB.start(1, { testMode: true, startX: 522.9 }); BB.setInput(NONE); BB.advance(4);
+    BB.poke('sack', { hurtF: 6, cloudT: 1e9, burpT: 1e9 }); await wait(); __spy.reset(); __spy.on = true; await wait(260); __spy.on = false;
+    out.sack = __spy.fills.has('#fffdf6'); out.sackState = BB.ent('sack').state; out.hurt = BB.ent('sack').hurtF;
+    BB.start(1, { testMode: true, startX: 54 }); BB.setInput(NONE); BB.advance(2);
+    BB.poke('nap', { hurtF: 6 }); await wait(260); out.bunny = BB.state().layout.draws.includes('flash:bunny');
+    BB.start(1, { testMode: true, startX: 198 }); for (const q of BB.world().ents) if (q.k === 'moth' && q.id !== 'mA') BB.poke(q.id, { hidden: true });
+    BB.setInput(NONE); BB.advance(6); const p = BB.state().player; BB.poke('mA', { state: 'swoop', sx: p.x + 12, x: p.x + 9, t: 0 }); BB.advance(1);
+    BB.poke('mA', { hurtF: 6 }); await wait(260); out.moth = BB.state().layout.draws.includes('flash:moth');
+    return out;
+  }, { NONE: NONE_IN, reduce });
+  const off = await run(false), on = await run(true);
+  return checkAll([
+    { ok: off.sack && off.bunny && off.moth, msg: `positive control, option off: the hurt fill is drawn on the Old Sack (${off.sack}), a bunny (${off.bunny}) and a moth (${off.moth})` },
+    { ok: !on.sack, msg: `Reduce flashing on: the Old Sack's fill stays constant after a hit (hurtF ${on.hurt}, state ${on.sackState}, hurt cream drawn: ${on.sack})` },
+    { ok: !on.bunny && !on.moth, msg: `Reduce flashing on: no white flash on the bunny (${on.bunny}) or the moth (${on.moth})` },
+    noErrors(errors),
+  ]);
+}
+
+// 144. The startle: when the nap bunny wakes (wakeKL 10) a '!' is drawn for startleS (0.3 s) and then gone; the nap drew its Zs until then. Under Reduce shake
+// the '!' stays (it is a tell, not a shake). The wake step itself is the sim's, unchanged.
+async function t144(browser) {
+  const { page, errors } = await newGame(browser, { start: false });
+  const r = await page.evaluate(async ({ NONE, startleS }) => {
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms || 130)), out = {};
+    BB.start(1, { testMode: true, startX: 50 }); BB.setInput(NONE); await wait(260);   // not stepped yet: still asleep, 8 KL off and in view
+    out.nap = BB.state().layout.draws.slice();
+    BB.start(1, { testMode: true, startX: 46 }); BB.setInput(NONE); BB.advance(4);
+    BB.setInput(Object.assign({}, NONE, { right: true, axisX: 0.4 }));
+    let f = -1; for (let i = 0; i < 6 * __HZ && f < 0; i++) { BB.advance(1); if (BB.ent('nap').state === 'hop') f = i; }
+    out.dist = Math.abs(BB.state().player.x - BB.ent('nap').x);
+    await wait(260); out.at = BB.state().layout.draws.slice();
+    BB.setInput(NONE); BB.advance(Math.round((startleS * 0.5) * __HZ)); await wait(260); out.mid = BB.state().layout.draws.slice();
+    BB.advance(Math.round((startleS * 0.7) * __HZ)); await wait(260); out.late = BB.state().layout.draws.slice();
+    BB.options({ reduceShake: true }); BB.start(1, { testMode: true, startX: 46 }); BB.setInput(Object.assign({}, NONE, { right: true, axisX: 0.4 }));
+    for (let i = 0; i < 6 * __HZ && BB.ent('nap').state !== 'hop'; i++) BB.advance(1);
+    await wait(260); out.calm = BB.state().layout.draws.slice();
+    return out;
+  }, { NONE: NONE_IN, startleS: DRT.startleS });
+  return checkAll([
+    { ok: r.nap.includes('bunny:nap') && r.nap.includes('zzz') && !r.nap.includes('startle'), msg: `asleep: the nap pose and its Zs are drawn, no '!' (${r.nap.filter((d) => /bunny|zzz|startle/.test(d)).join(', ')})` },
+    { ok: r.dist <= TUNING_JSON.combat.enemy.dustBunny.wakeKL + 0.2, msg: `it wakes at ${r.dist.toFixed(2)} KL (wakeKL ${TUNING_JSON.combat.enemy.dustBunny.wakeKL}), the sim's own rule` },
+    { ok: r.at.includes('startle') && r.at.includes('bunny:startle') && !r.at.includes('zzz'), msg: `the step it wakes: the '!' tell is drawn (${r.at.filter((d) => /bunny|zzz|startle/.test(d)).join(', ')})` },
+    { ok: r.mid.includes('startle') && !r.late.includes('startle') && DRT.startleS === 0.3, msg: `the '!' is up half way through its ${DRT.startleS} s and gone after it (late: ${r.late.includes('startle')})` },
+    { ok: r.calm.includes('startle'), msg: `Reduce shake keeps the '!' (${r.calm.includes('startle')})` },
+    noErrors(errors),
+  ]);
+}
+
+// 145. The burst gag: a pepper kill draws bunny_puff and the sneeze burst of dust puffs; a flick kill draws the puff and the plain poof; both are over by
+// their tuning times (burstPepperS 0.5, burstFlickS 0.3). Drawn only: the kill and the cog are the same either way.
+async function t145(browser) {
+  const { page, errors } = await newGame(browser, { start: false });
+  const kill = (gun) => page.evaluate(async ({ NONE, gun, pepS, flS }) => {
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms || 130)), out = {};
+    BB.start(1, { testMode: true, startX: 50 }); if (gun) BB.giveGun('pepper'); BB.options({ extraHit: true });
+    BB.setInput(Object.assign({}, NONE, { throwBtn: true, axisX: 0.2 }));
+    let k = null; const n0 = BB.events.length;
+    for (let i = 0; i < 6 * __HZ && !k; i++) { BB.advance(1); k = BB.events.slice(n0).find((e) => e.type === 'kill' && e.data.id === 'nap') || null; }
+    out.killed = !!k; out.why = (BB.events.slice(n0).filter((e) => e.type === 'damage' && e.data.id === 'nap').pop() || { data: {} }).data.why;
+    BB.setInput(NONE); BB.advance(1); await wait(260); out.at = BB.state().layout.draws.slice();
+    BB.advance(Math.round(0.2 * __HZ)); await wait(260); out.mid = BB.state().layout.draws.slice();
+    BB.advance(Math.round(0.45 * __HZ)); await wait(260); out.end = BB.state().layout.draws.slice();
+    out.cog = BB.ent('cogNap').hidden;
+    return out;
+  }, { NONE: NONE_IN, gun, pepS: DRT.burstPepperS, flS: DRT.burstFlickS });
+  const pep = await kill(true), fl = await kill(false);
+  return checkAll([
+    { ok: pep.killed && pep.why === 'pepper' && pep.at.includes('burst:pepper') && pep.at.includes('bunny:puff') && !pep.at.includes('burst:flick'), msg: `a Pepper Mill kill (${pep.why}) draws the puff and the sneeze burst (${pep.at.filter((d) => /burst|puff/.test(d)).join(', ')})` },
+    { ok: fl.killed && fl.why !== 'pepper' && fl.at.includes('burst:flick') && fl.at.includes('bunny:puff') && !fl.at.includes('burst:pepper'), msg: `a flick kill (${fl.why}) draws the puff and the plain poof (${fl.at.filter((d) => /burst|puff/.test(d)).join(', ')})` },
+    { ok: pep.mid.includes('burst:pepper') && !pep.mid.includes('bunny:puff') && !pep.end.includes('burst:pepper'), msg: `the sneeze outlasts the puff (0.2 s: ${pep.mid.includes('burst:pepper')}) and is over after ${DRT.burstPepperS} s (0.65 s: ${pep.end.includes('burst:pepper')})` },
+    { ok: fl.mid.includes('burst:flick') && !fl.mid.includes('bunny:puff') && !fl.end.includes('burst:flick'), msg: `the poof is still going at 0.2 s (${fl.mid.includes('burst:flick')}) and over by ${DRT.burstFlickS} s (0.65 s: ${fl.end.includes('burst:flick')})` },
+    { ok: pep.cog === false && fl.cog === false, msg: `the kill pops its cog either way (hidden: ${pep.cog}, ${fl.cog})` },
+    noErrors(errors),
+  ]);
+}
+
+// 146. Keyboard and controller hints: a 2 s chalk hint (ui.hintS) through BB_t at the nap bunny (flick), the first sugar cube (carry) and the first sugar bowl
+// (pounce); once per run (and not again after a night-light restart); none after a touch; every string is in all 7 languages and fits 844 px.
+async function t146(browser) {
+  const { page, ctx, errors } = await newGame(browser, { start: false });
+  const hints = () => page.evaluate(() => BB.events.filter((e) => e.type === 'hint').map((e) => e.data.id));
+  const r = await page.evaluate(async ({ NONE, hintS }) => {
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms || 130)), out = {};
+    const keys = { flick: 'tutorial.keys_flick', cube: 'tutorial.keys_cube', pounce: 'tutorial.keys_pounce' };
+    for (const [id, x] of [['flick', 44.5], ['cube', 72], ['pounce', 183]]) {
+      BB.start(1, { testMode: true, startX: x }); BB.setInput(NONE); BB.advance(2); await wait(260);
+      const hasRect = !!BB.state().layout.rects.hint;
+      BB.advance(Math.round((hintS - 0.1) * __HZ)); await wait(260); const stillUp = !!BB.state().layout.rects.hint;
+      BB.advance(Math.round(0.3 * __HZ)); await wait(260); const gone = !BB.state().layout.rects.hint;
+      out[id] = { ev: BB.events.filter((e) => e.type === 'hint').map((e) => e.data), hasRect, stillUp, gone, text: BB.textLog.includes(window.BB_STRINGS.en[keys[id]]) };
+    }
+    // once per run: leave the zone and come back, and restart at the checkpoint
+    BB.start(1, { testMode: true, startX: 44.5 }); BB.setInput(NONE); BB.advance(2);
+    BB.advance(Math.round(2.4 * __HZ)); const n0 = BB.events.filter((e) => e.type === 'hint').length;
+    BB.restartAtCheckpoint(); BB.advance(2); BB.advance(Math.round(0.5 * __HZ));
+    out.again = BB.events.filter((e) => e.type === 'hint').length - n0;
+    return out;
+  }, { NONE: NONE_IN, hintS: TUNING_JSON.ui.hintS });
+  // touch: one tap on a touch button sets the input source; no hint after it. A key press brings it back.
+  await page.evaluate(() => BB.start(1, { testMode: true, startX: 30 }));
+  const cdp = await ctx.newCDPSession(page);
+  const jb = await page.locator('[data-testid="btn-jump"]').boundingBox();
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: jb.x + jb.width / 2, y: jb.y + jb.height / 2, id: 1 }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  const touch = await page.evaluate(() => { BB.start(1, { testMode: true, startX: 44.5 }); BB.setInput({ left: false, right: false, down: false, up: false, jump: false, special: false, throwBtn: false, swap: false, pause: false, purr: false, axisX: 0 }); BB.advance(4); return BB.events.filter((e) => e.type === 'hint').length; });
+  await page.keyboard.press('KeyP'); await page.keyboard.press('KeyP');
+  const keyed = await page.evaluate(() => { BB.start(1, { testMode: true, startX: 44.5 }); BB.advance(4); return BB.events.filter((e) => e.type === 'hint').length; });
+  const langs = await page.evaluate(() => {
+    const ks = ['tutorial.keys_flick', 'tutorial.keys_cube', 'tutorial.keys_pounce', 'caption.sfx.flour', 'caption.sfx.dune', 'caption.sfx.drip'], out = { langs: Object.keys(window.BB_STRINGS).sort(), miss: [], wide: [] };
+    const c = document.createElement('canvas').getContext('2d'); c.font = 'bold 12px "Chalkboard SE", "Comic Sans MS", Trebuchet MS, sans-serif';
+    for (const l of out.langs) for (const k of ks) { const v = window.BB_STRINGS[l][k]; if (typeof v !== 'string' || !v.trim()) out.miss.push(l + ':' + k); else if (k.indexOf('tutorial') === 0 && c.measureText(v).width > 844 * 0.94 - 32) out.wide.push(l + ':' + k + ':' + Math.round(c.measureText(v).width)); }
+    return out;
+  });
+  const ok = (id) => r[id].ev.length >= 1 && r[id].ev[r[id].ev.length - 1].id === id && r[id].hasRect && r[id].stillUp && r[id].gone && r[id].text;
+  return checkAll([
+    { ok: ok('flick') && ok('cube') && ok('pounce'), msg: `each zone shows its hint (flick ${ok('flick')}, cube ${ok('cube')}, pounce ${ok('pounce')}), through BB_t (the catalog string reaches the text log), up for ${TUNING_JSON.ui.hintS} s and gone just after` },
+    { ok: r.again === 0, msg: `once per run: a night-light restart in the zone shows no second hint (${r.again} more)` },
+    { ok: touch === 0, msg: `after a touch press no hint is shown (${touch})` },
+    { ok: keyed >= 1, msg: `a key press brings the hints back (${keyed})` },
+    { ok: langs.langs.length === 7 && langs.miss.length === 0, msg: `the six new keys exist in all ${langs.langs.length} languages (${langs.miss.length} missing)` },
+    { ok: langs.wide.length === 0, msg: langs.wide.length ? `too wide at 12 px for 844 px: ${langs.wide.join(', ')}` : `every hint string fits one line at 12 px inside 844 px in all 7 languages` },
+    noErrors(errors),
+  ]);
+}
+
+// 147. Sound captions and events: boss-telegraph captions as caption.boss_warning, and the flour drop, the dune rise and the first pour drip each play one sound
+// with their caption (caption.sfx.flour, .dune, .drip). Events only: the sim, the route and the text guard are unaffected.
+async function t147(browser) {
+  const { page, errors } = await newGame(browser, { start: false });
+  const r = await page.evaluate(async ({ NONE, SKT }) => {
+    const out = {}, evs = (n0, type) => BB.events.slice(n0).filter((e) => e.type === type).map((e) => e.data);
+    BB.options({ captions: true });
+    BB.start(1, { testMode: true, startX: 519 }); BB.setInput(NONE); let n0 = 0;
+    for (const q of BB.world().ents) if (q.k === 'moth') BB.poke(q.id, { hidden: true });
+    BB.advance(4); out.wake = { sfx: evs(n0, 'sfx').map((d) => d.id), cap: evs(n0, 'caption').map((d) => d.key) };
+    BB.poke('sack', { cloudT: 0, burpT: 1e9 }); n0 = BB.events.length; BB.advance(2);
+    out.flour = { sfx: evs(n0, 'sfx').map((d) => d.id), cap: evs(n0, 'caption').map((d) => d.key) };
+    BB.poke('sack', { cloudT: 1e9, hp: SKT.hp * SKT.turnFrac - 1 }); n0 = BB.events.length; BB.advance(4);
+    out.turn = { sfx: evs(n0, 'sfx').map((d) => d.id), cap: evs(n0, 'caption').map((d) => d.key) };
+    BB.start(1, { testMode: true, startX: 375 }); BB.setInput(NONE); BB.poke('lid', { hidden: true }); for (const q of BB.world().ents) if (q.k === 'moth') BB.poke(q.id, { hidden: true });
+    n0 = BB.events.length; BB.advance(Math.round(7 * __HZ));
+    out.drip = { sfx: evs(n0, 'sfx').map((d) => d.id), cap: evs(n0, 'caption').map((d) => d.key) };
+    return out;
+  }, { NONE: NONE_IN, SKT });
+  const has = (a, v) => a.includes(v);
+  return checkAll([
+    { ok: has(r.wake.sfx, 'boss-telegraph') && has(r.wake.cap, 'caption.boss_warning'), msg: `the wake plays boss-telegraph and captions it caption.boss_warning (${r.wake.cap.join(', ')})` },
+    { ok: has(r.flour.sfx, 'flour-drop') && has(r.flour.cap, 'caption.sfx.flour'), msg: `a flour drop plays flour-drop with caption.sfx.flour (${r.flour.sfx.filter((d) => /flour/.test(d)).length} sound)` },
+    { ok: has(r.turn.sfx, 'dune-rise') && has(r.turn.cap, 'caption.sfx.dune') && has(r.turn.cap, 'caption.boss_warning'), msg: `the turn plays the telegraph and the dune rise (${r.turn.cap.join(', ')})` },
+    { ok: has(r.drip.sfx, 'pour-drip') && has(r.drip.cap, 'caption.sfx.drip'), msg: `the first drip of a pour near the pair plays pour-drip with caption.sfx.drip (${r.drip.sfx.filter((d) => d === 'pour-drip').length} in 7 s)` },
+    noErrors(errors),
+  ]);
+}
+
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -5955,7 +6253,7 @@ const TESTS = [
   { n: 119, name: "A night-light restart resets a lock-room (walls, camera, members) and it locks again from wave 1", run: t119 },
   { n: 120, name: "Lock-room spawns: a bunny from each side at least 7 KL from the pair and inside the room, the moth from the right", run: t120 },
   { n: 121, name: "The heavy (dbunBig): 300 hp, drawn 1.7x, 2x from the Pepper Mill (about 4 s point blank), about 11 s of flick", run: t121 },
-  { n: 122, name: "Level 1 route enemy mix: 46 to 56 kills, fodder 55 to 65 percent, specialists 25 to 35, heavies 5 to 12; both rooms lock and release; cogs stay 48 of 76 (the 52 of before, less the four burp cogs at the Old Sack's feet)", run: t122 },
+  { n: 122, name: "Level 1 route enemy mix: 46 to 56 kills, fodder 55 to 65 percent, specialists 25 to 35, heavies 5 to 12; both rooms lock and release; cogs stay 49 of 76 (the 52 of before, less the four burp cogs at the Old Sack's feet, plus the moth the Home bonus now drops on the route)", run: t122 },
   { n: 123, name: "Level 1 route pacing: no kill gap over 12 s outside the opening, the teapot and the arena lull; rooms take 12 to 30 s; the route is inside 3:24 to 4:36 and the 4:30 budget", run: t123 },
   { n: 124, name: "A heavy touching the pair is a hit", run: t124 },
   { n: 125, name: "Old Sack's arena: the wake closes the frame (walls up, camera held at x 517, all of him in view at 1280x600 and 844x390), the pair cannot leave, a start past the band never wakes him", run: t125 },
@@ -5971,6 +6269,16 @@ const TESTS = [
   { n: 135, name: "Gun pickup moment: 100 ms flash and a brief glow where the toss lands, no sim freeze, no flash under Reduce flashing", run: t135 },
   { n: 136, name: "Seesaw: the box snaps at once, the picture is 0.1 s late, eases 0.15 s, wobbles twice and ends on the snapped position", run: t136 },
   { n: 137, name: "Cutlery drawer is painted scenery to x 46 with the window held back to x 60; level1.js has no grey literal", run: t137 },
+  { n: 138, name: "Old Sack fight on the recorded route: wake to kill takes 34 to 52 s", run: t138 },
+  { n: 139, name: "Old Sack burp cadence: 4.0 s between burps, 2.8 s after the turn (measured on burpT)", run: t139 },
+  { n: 140, name: "Home bonus: homeMult 2 reaches every Dust Bunny and the moths", run: t140 },
+  { n: 141, name: "Flour disc hangs at 1.5 KL above the pair's head: walk under it, a jump into it is a hit", run: t141 },
+  { n: 142, name: "Moth swoop: the dive path and the dive and flap poses that follow it", run: t142 },
+  { n: 143, name: "Reduce flashing keeps the Old Sack's fill (and the bunny and moth) constant after a hit", run: t143 },
+  { n: 144, name: "Startle: a 0.3 s '!' when the nap bunny wakes, Zs while it sleeps, kept under Reduce shake", run: t144 },
+  { n: 145, name: "Burst gag: pepper kills sneeze a burst of dust puffs, flick kills a plain poof, both draw only", run: t145 },
+  { n: 146, name: "Keyboard and controller hints: 2 s chalk hint at the nap bunny, sugar cube and sugar bowl, once per run, none on touch, 7 languages", run: t146 },
+  { n: 147, name: "Sound captions and events: boss warning, flour drop, dune rise, pour drip", run: t147 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83, 122, 123, 129].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;
