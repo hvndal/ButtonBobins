@@ -223,6 +223,36 @@
   defineKind('dbun', bunnyKind(false));
   defineKind('dbunBig', bunnyKind(true));
 
+  // The knocked moth (state knocked, stunned, recover): falls, lies stunned, then rises and flies off. Never hurts the pair.
+  function mothKnockStep(e, E) {
+    var m = EN_.moth, k = m.knock;
+    e.kt += DT;
+    e.x -= m.speedPtS * PT * k.driftFrac * DT;
+    if (e.state === 'knocked') {
+      e.vy -= k.fallKLps2 * DT; e.y += e.vy * DT;
+      var fl = E.groundAt(e.x, e.y + 0.1);
+      if (e.y <= fl) { e.y = fl; e.vy = 0; e.state = 'stunned'; e.kt = 0; }
+    } else if (e.state === 'stunned') {
+      if (e.kt >= k.stunS) { e.state = 'recover'; e.kt = 0; e.y0r = e.y; }
+    } else {
+      var u = Math.min(1, e.kt / k.recoverS);
+      e.y = e.y0r + (k.recoverToKL - e.y0r) * u;
+      if (u >= 1) { e.state = 'gone'; e.hidden = true; away(e); return; }
+    }
+    e.x0 = e.x - e.w / 2; e.x1 = e.x + e.w / 2; e.y0 = e.y; e.y1 = e.y + e.h;
+  }
+  // Two small inked stars circle over a stunned moth (they hold still with Reduce shake).
+  function drawStunStars(g, cx, y, t, calm) {
+    g.save(); ink(g, 0.04); g.lineJoin = 'round'; g.fillStyle = '#ffd27a';
+    for (var i = 0; i < 2; i++) {
+      var a = (calm ? 0 : 2 * Math.PI * t * 1.2) + i * Math.PI, sx = cx + 0.3 * Math.cos(a), sy = y + 0.06 * Math.sin(a), r = 0.14;
+      g.beginPath();
+      for (var j = 0; j < 8; j++) { var rr = j % 2 ? r * 0.45 : r, aa = Math.PI / 4 * j - Math.PI / 2; g.lineTo(sx + rr * Math.cos(aa), sy + rr * Math.sin(aa)); }
+      g.closePath(); g.fill(); g.stroke();
+    }
+    g.restore();
+  }
+
   // Moth Usher: when the pair passes trig it swoops in from the right on a wide wave (low where it crosses the pair, high
   // either side of that), then flies off to the left. Plant and aim up: two flicks drop it. A stalled moth hangs in the air.
   defineKind('moth', {
@@ -235,6 +265,7 @@
       if (e.dead || e.state === 'gone') return;
       var m = EN_.moth, P = E.player();
       if (e.state === 'wait') return;   // a room moth waits off-world until its lock-room controller sends it in
+      if (e.state === 'knocked' || e.state === 'stunned' || e.state === 'recover') { mothKnockStep(e, E); return; }   // before the stall check: a cloud never holds a knocked moth
       if (e.state === 'idle') {
         if (P.x < e.trig || (e.band && P.x > e.trig + e.band)) return;   // band: a trigger a test or a late start walks past never fires
         e.state = 'swoop'; e.t = 0; e.sx = P.x + 12; e.x = e.sx; E.sfx('moth-whirr-loop');
@@ -250,23 +281,38 @@
       e.x0 = e.x - e.w / 2; e.x1 = e.x + e.w / 2; e.y0 = e.y; e.y1 = e.y + e.h;
     },
     onKill: function (e, E) { popCog(e, E); e.hidden = true; e.state = 'gone'; },
+    // A Sneeze Cloud on a moth in its swoop knocks it out of the arc (no cloud damage, no hit on the pair); in any other state the cloud
+    // does what it always did. Returns true when the knock was taken.
+    onSneezeKnock: function (e, E) {
+      if (e.state !== 'swoop') return false;
+      e.state = 'knocked'; e.vy = 0; e.kt = 0; e.hurtF = 6;
+      E.event('moth-knocked', { id: e.id, x: e.x, y: e.y });
+      return true;
+    },
     touch: function (e, E) { if (!e.dead && e.state === 'swoop') E.hit(false, 'moth'); },
     draw: function (g, e, E) {
       if (e.hidden || e.state === 'idle' || e.state === 'wait') return;
       var cx = (e.x0 + e.x1) / 2, calm = E.option('reduceShake');
+      var down = e.state === 'knocked' || e.state === 'stunned';
       // The pose follows the path: moth_dive on the way down to the pair (0.4 to 4.2 KL into the swoop), moth_flap at the spawn and on the climb away.
-      var dd = e.sx - e.x, dive = dd > 0.4 && dd <= 4.2, name = dive ? 'moth_dive' : 'moth_flap';
-      var H = e.h * DR.mothArtScale, bob = (dive || calm) ? 0 : 0.04 * Math.sin(2 * Math.PI * 6 * e.t);
+      var dd = e.sx - e.x, dive = !down && dd > 0.4 && dd <= 4.2, name = dive ? 'moth_dive' : 'moth_flap';
+      var H = e.h * DR.mothArtScale, bob = (dive || calm || down) ? 0 : 0.04 * Math.sin(2 * Math.PI * 6 * e.t);
       var cy = (e.y0 + e.y1) / 2 + bob, box = { x0: e.x0, x1: e.x1, y0: cy - H * 0.5, y1: cy + H * 0.5 };
+      // Knocked: tipped over (a slow tumble on the way down, still when Reduce shake is on), flat while stunned, with stars over it.
+      var tilt = !down ? 0 : (e.state === 'stunned' || calm) ? 1.2 : 1.2 * Math.min(1, e.kt / 0.4) + 0.5 * Math.sin(10 * e.kt);
+      if (e.state === 'stunned') drawStunStars(g, cx, e.y1 + EN_.moth.knock.starsKL, e.kt, calm);
+      if (tilt) { g.save(); g.translate(cx, cy); g.rotate(-tilt); g.translate(-cx, -cy); }
       if (E.spriteRect(name, box)) {
         mirrored(g, cx, true, function () {   // the art faces right and the moth flies left
           if (E.option('outlines')) E.spriteTint(name, haloBox(box, 0.07), '#1c1a2b', 1, 1);
           E.sprite(name, box);
           if (flash(e, E)) { E.spriteTint(name, box, '#fffbe8', 1, 0.85); E.noteDraw('flash:moth'); }
         });
-        E.noteDraw('moth:' + (dive ? 'dive' : 'flap'));
+        E.noteDraw('moth:' + (down ? 'knocked' : dive ? 'dive' : 'flap'));
+        if (tilt) g.restore();
         return;
       }
+      if (tilt) g.restore();
       var flap = 0.35 * Math.sin(2 * Math.PI * 6 * e.t), cyp = e.y0 + 0.2;   // the art has not loaded: the old inked wings
       ink(g, E.hazardInk()); g.fillStyle = flash(e, E) ? '#fffbe8' : '#e7d9a8';
       g.beginPath(); g.ellipse(cx - 0.3, cyp + 0.1, 0.3, 0.18, -0.5 + flap, 0, Math.PI * 2); g.fill(); g.stroke();

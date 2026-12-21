@@ -1047,6 +1047,9 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
         var e = S.ents[i];
         if (e.hp > 0 && !e.dead && !e.hidden && e.x0 !== undefined && enemyHit(e, cl.x0, cl.x1, cl.y0, cl.y1)) {
           S.lastHit = { x: (cl.x0 + cl.x1) * 0.5, y: (cl.y0 + cl.y1) * 0.5 };
+          // A kind with onSneezeKnock (the Moth Usher) may take the cloud as a knock instead of damage: it returns true when it did.
+          var dk = K[e.k];
+          if (PPR.cloud.knocksMoths && dk && dk.onSneezeKnock && dk.onSneezeKnock(e, E)) continue;
           damage(e, PPR.cloud.damage, 'ex', { noPips: true });
           if (!e.dead) e.stallUntil = Math.max(e.stallUntil || 0, stall);   // never shortens a longer stall (the Old Sack's stagger)
         } else if (!e.hidden && e.x0 !== undefined && e.sneezes && e.x1 > cl.x0 && e.x0 < cl.x1 && e.y1 > cl.y0 && e.y0 < cl.y1) {

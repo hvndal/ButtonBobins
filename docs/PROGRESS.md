@@ -137,3 +137,8 @@
 - `level1.porcelain.gripMult` 0.6 (design v3 Rule 7): `cupT` and `swingCup` call `E.slick` while the pair stands or lands on them; start-up, stopping and turning run at 0.6, top speed and jump untouched, plain again off the rim.
 - Test 156 new: rate ratio 0.600, stop run 1.67x, ring/tip/dip intact, swing cup the same. Route1 re-recorded (rim walk and cup hops changed); routes 2 and 3 unchanged.
 - Full suite 145/145. If the rim feels too icy, `gripMult` is the knob.
+
+## 2026-12-21 · G-moth-sneeze: a Sneeze Cloud knocks a swooping moth out of its arc
+- `onSneezeKnock` on the moth kind: knocked (falls), stunned 1.5 s, rises 0.8 s and flies off; no cloud damage, never hits the pair, shots and cog work as before. Numbers `combat.enemy.moth.knock` (PLAYTEST), switch `combat.pepper.cloud.knocksMoths`.
+- A moth not in its swoop in the cloud still takes the 60; a flick EX is unchanged. Event `moth-knocked`. Drawn tipped over with stars while stunned.
+- Tests 157 to 159 new; routes 1 to 3 untouched (no Pepper EX in any). Herman to confirm: stun and recovery lengths, knock without damage.

@@ -6578,6 +6578,123 @@ async function t156(browser) {
   ]);
 }
 
+// 157 to 159. A Sneeze Cloud knocks a Moth Usher out of its swoop (design v3 Pepper Mill: 'Moth Ushers sneeze out of their arc'). The knock numbers
+// are combat.enemy.moth.knock (PLAYTEST), the switch combat.pepper.cloud.knocksMoths. Setup: level 1 at x 198, the Mill and two pips from the
+// test hooks, the moth mA put where the cloud lands (the EX is the double tap of Throw). The first tap fires a volley, so the moth is poked in
+// after it and given 100 hit points: the cloud's own damage (why 'ex') is what the test reads.
+const MKN = TUNING_JSON.combat.enemy.moth.knock;
+const MOTH_EX_SETUP = (NONE) => ({
+  tapEX: () => { BB.setInput({ ...NONE, throwBtn: true }); BB.advance(2); BB.setInput(NONE); BB.advance(2); },
+  prep: (gun) => {
+    BB.start(1, { testMode: true, startX: 198 }); BB.setInput(NONE);
+    for (const q of BB.world().ents) if (q.k === 'moth' && q.id !== 'mA') BB.poke(q.id, { hidden: true });
+    BB.advance(6); if (gun) BB.giveGun('pepper'); BB.givePips(2);
+  },
+});
+// 157. A moth in its swoop over the pair when the cloud goes off: knocked within a step, falls, lies stunned for stunS, rises and flies off; the
+// pair is never hit by it, even where the box overlaps the pair; the cloud does no damage to it.
+async function t157(browser) {
+  const { page, errors } = await newGame(browser, { start: false, init: `window.__MX = ${MOTH_EX_SETUP.toString()};` });
+  const r = await page.evaluate(async ({ NONE, HZ }) => {
+    const { tapEX, prep } = (__MX)(NONE);
+    prep(true);
+    BB.setInput({ ...NONE, throwBtn: true }); BB.advance(2); BB.setInput(NONE); BB.advance(2);
+    const p = BB.state().player;
+    BB.poke('mA', { state: 'swoop', sx: p.x + 4, x: p.x + 1.2, y: 0.8, t: 0, hp: 100, maxHp: 100 }); BB.advance(1);
+    const n0 = BB.events.length, hp0 = BB.ent('mA').hp;
+    BB.setInput({ ...NONE, throwBtn: true }); BB.advance(1); BB.setInput(NONE);
+    const out = { first: BB.ent('mA').state, y0: BB.ent('mA').y0, exEv: BB.events.slice(n0).filter((e) => e.type === 'ex').length, hp1: BB.ent('mA').hp };
+    const seq = [], ys = [], xs = []; let overlap = 0, last = null;
+    for (let i = 0; i < 4 * HZ; i++) {
+      BB.advance(1); const m = BB.ent('mA');
+      if (m.state !== last) { seq.push({ s: m.state, i }); last = m.state; }
+      if (m.state === 'knocked') ys.push(m.y0);
+      if (m.state === 'knocked' || m.state === 'stunned' || m.state === 'recover') { const q = BB.state().player; if (m.x1 > q.x - 0.3 && m.x0 < q.x + 0.3 && m.y1 > q.y && m.y0 < q.y + 1) overlap++; }
+      if (m.state === 'gone') break;
+    }
+    const ev = BB.events.slice(n0);
+    out.seq = seq; out.ys = ys; out.overlap = overlap;
+    out.hits = ev.filter((e) => e.type === 'hit').length; out.mothHits = ev.filter((e) => e.type === 'hit' && e.data && e.data.why === 'moth').length;
+    out.exDmg = ev.filter((e) => e.type === 'damage' && e.data && e.data.why === 'ex').length;
+    out.knockEv = ev.filter((e) => e.type === 'moth-knocked').length; out.kills = ev.filter((e) => e.type === 'kill').length;
+    const m = BB.ent('mA'); out.end = { state: m.state, hidden: !!m.hidden, dead: !!m.dead, hp: m.hp }; out.hp0 = hp0;
+    return out;
+  }, { NONE: NONE_IN, HZ: HZ });
+  const stun = r.seq.find((q) => q.s === 'stunned'), rec = r.seq.find((q) => q.s === 'recover'), gone = r.seq.find((q) => q.s === 'gone');
+  const mono = r.ys.length > 5 && r.ys.every((y, i) => i === 0 || y < r.ys[i - 1]);
+  const stunSteps = stun && rec ? rec.i - stun.i : -1, recSteps = rec && gone ? gone.i - rec.i : -1;
+  return checkAll([
+    { ok: r.first === 'knocked' && r.exEv === 1 && r.knockEv === 1, msg: `the cloud knocks the swooping moth at once (state ${r.first}, ${r.exEv} ex, ${r.knockEv} moth-knocked)` },
+    { ok: r.exDmg === 0 && r.hp1 === r.hp0 && r.kills === 0, msg: `the knock takes no cloud damage (${r.exDmg} ex damage events, hp ${r.hp0} to ${r.hp1}, ${r.kills} kills)` },
+    { ok: mono, msg: `it falls: box bottom drops every step from ${r.ys[0] && r.ys[0].toFixed(2)} (${r.ys.length} steps)` },
+    { ok: r.overlap > 0 && r.mothHits === 0 && r.hits === 0, msg: `its box crosses the pair for ${r.overlap} steps, with ${r.mothHits} moth hits and ${r.hits} hits in all` },
+    { ok: stun && Math.abs(stunSteps - Math.round(MKN.stunS * HZ)) <= 2, msg: `stunned for ${stunSteps} steps (stunS ${MKN.stunS} s is ${Math.round(MKN.stunS * HZ)})` },
+    { ok: rec && gone && Math.abs(recSteps - Math.round(MKN.recoverS * HZ)) <= 2 && r.end.state === 'gone' && r.end.hidden && !r.end.dead, msg: `it rises for ${recSteps} steps (recoverS ${MKN.recoverS} s) and flies off: ${r.end.state}, hidden ${r.end.hidden}` },
+    noErrors(errors),
+  ]);
+}
+
+// 158. Where the cloud does not knock: a moth not in its swoop keeps the old behaviour (60 damage, a kill, its cog), and a flick EX (no gun,
+// five buttons, no cloud) leaves a swooping moth alone. 
+async function t158(browser) {
+  const { page, errors } = await newGame(browser, { start: false, init: `window.__MX = ${MOTH_EX_SETUP.toString()};` });
+  const r = await page.evaluate(async ({ NONE }) => {
+    const { tapEX, prep } = (__MX)(NONE);
+    const out = {};
+    // A: waiting (not in the swoop) in the cloud.
+    prep(true); let p = BB.state().player; BB.poke('mA', { state: 'idle', x0: p.x + 0.9, x1: p.x + 1.8, y0: 0.3, y1: 1.0 }); BB.advance(0);
+    let n0 = BB.events.length; tapEX(); tapEX();
+    let ev = BB.events.slice(n0), m = BB.ent('mA');
+    out.idle = { dead: !!m.dead, exDmg: ev.filter((e) => e.type === 'damage' && e.data.why === 'ex').length, knock: ev.filter((e) => e.type === 'moth-knocked').length, state: m.state, cog: !BB.ent('cogMA').hidden };
+    // B: a flick EX with a moth in the swoop.
+    prep(false); p = BB.state().player; BB.poke('mA', { state: 'swoop', sx: p.x + 4, x: p.x + 1.2, y: 0.8, t: 0, hp: 100, maxHp: 100 }); BB.advance(1);
+    n0 = BB.events.length; BB.setInput({ ...NONE, throwBtn: true }); BB.advance(2); BB.setInput(NONE); BB.advance(2); BB.setInput({ ...NONE, throwBtn: true }); BB.advance(1); BB.setInput(NONE);
+    ev = BB.events.slice(n0); m = BB.ent('mA');
+    out.flick = { ex: ev.filter((e) => e.type === 'ex').map((e) => e.data.gun), state: m.state, knock: ev.filter((e) => e.type === 'moth-knocked').length };
+    return out;
+  }, { NONE: NONE_IN });
+  return checkAll([
+    { ok: r.idle.dead && r.idle.exDmg >= 1 && r.idle.knock === 0 && r.idle.cog, msg: `a moth waiting in the cloud still takes the 60 and pops (dead ${r.idle.dead}, ${r.idle.exDmg} ex damage, cog dropped ${r.idle.cog})` },
+    { ok: r.flick.ex.length === 1 && r.flick.ex[0] === 'flick' && r.flick.state === 'swoop' && r.flick.knock === 0, msg: `a flick EX (${r.flick.ex.join(',')}) leaves the swooping moth in its arc (${r.flick.state})` },
+    noErrors(errors),
+  ]);
+}
+
+// 159. A knocked moth shot while it lies stunned dies once and pays its cog once; a restart from a night-light puts the moth back (the
+// entity snapshot) and the knock and the kill do not repeat on their own.
+async function t159(browser) {
+  const { page, errors } = await newGame(browser, { start: false, init: `window.__MX = ${MOTH_EX_SETUP.toString()};` });
+  const r = await page.evaluate(async ({ NONE, HZ }) => {
+    const { tapEX, prep } = (__MX)(NONE);
+    const out = {};
+    prep(true); const p = BB.state().player;
+    BB.checkpointHere();
+    BB.setInput({ ...NONE, throwBtn: true }); BB.advance(2); BB.setInput(NONE); BB.advance(2);   // the first tap fires a volley
+    BB.poke('mA', { state: 'swoop', sx: p.x + 4, x: p.x + 1.2, y: 0.8, t: 0, hp: 100, maxHp: 100 }); BB.advance(1);   // out of the first volley's reach
+    BB.setInput({ ...NONE, throwBtn: true }); BB.advance(1); BB.setInput(NONE);
+    for (let i = 0; i < HZ && BB.ent('mA').state !== 'stunned'; i++) BB.advance(1);
+    BB.advance(Math.round(HZ / 4)); BB.poke('mA', { hp: 8, maxHp: 8 });   // the first volley has flown by now
+    out.state = BB.ent('mA').state;
+    BB.poke('mA', { x: p.x + 1.6, y: 0 });
+    const n0 = BB.events.length; BB.setInput({ ...NONE, throwBtn: true }); BB.advance(HZ / 2); BB.setInput(NONE); BB.advance(HZ);
+    let ev = BB.events.slice(n0), m = BB.ent('mA');
+    out.kills = ev.filter((e) => e.type === 'kill' && e.data.id === 'mA').length; out.dead = !!m.dead; out.cog = !BB.ent('cogMA').hidden; out.state2 = m.state;
+    // restart: the moth is whole, idle, and the events do not repeat
+    BB.restartAtCheckpoint(); BB.advance(3); m = BB.ent('mA');
+    out.back = { dead: !!m.dead, hp: m.hp, state: m.state, hidden: !!m.hidden };
+    const n1 = BB.events.length; BB.advance(2 * HZ); ev = BB.events.slice(n1);
+    out.again = { knock: ev.filter((e) => e.type === 'moth-knocked').length, kill: ev.filter((e) => e.type === 'kill').length };
+    return out;
+  }, { NONE: NONE_IN, HZ: HZ });
+  return checkAll([
+    { ok: r.state === 'stunned', msg: `the knocked moth lies stunned (${r.state})` },
+    { ok: r.kills === 1 && r.dead && r.cog, msg: `shot while stunned it dies once (${r.kills} kill) and drops its cog (${r.cog})` },
+    { ok: !r.back.dead && r.back.hp === TUNING_JSON.combat.enemy.moth.hp && r.back.state === 'idle' && !r.back.hidden, msg: `a restart puts the moth back whole (dead ${r.back.dead}, hp ${r.back.hp}, ${r.back.state})` },
+    { ok: r.again.knock === 0 && r.again.kill === 0, msg: `no knock or kill repeats after the restart (${r.again.knock}, ${r.again.kill})` },
+    noErrors(errors),
+  ]);
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -6724,6 +6841,9 @@ const TESTS = [
   { n: 154, name: "Pepper Mill grant: lands when the 1.5 s toss ends; a retry mid-delay grants once, restores the steps left, never twice", run: t154 },
   { n: 155, name: "Pounce cone: counts inside 30 degrees of straight down, a plain landing outside; the coral tell flips ok/off; the routes stay inside it", run: t155 },
   { n: 156, name: "Porcelain: the teacup rim and the swinging cups cut the ground speed change to porcelain.gripMult (0.6), the rim still rings and tips, off the rim it is plain again", run: t156 },
+  { n: 157, name: "Sneeze Cloud knocks a swooping Moth Usher out of its arc: falls, stunned stunS, rises and flies off, never hits the pair, no cloud damage", run: t157 },
+  { n: 158, name: "The cloud's knock is for the swoop only: a waiting moth still takes the 60 and pops; a flick EX leaves a swooping moth alone", run: t158 },
+  { n: 159, name: "A moth shot while stunned dies once and pays its cog once; a restart puts it back and no knock or kill repeats", run: t159 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83, 122, 123, 129].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;

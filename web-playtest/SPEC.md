@@ -322,6 +322,10 @@ Numbers: `level1.dress` (`startleS` 0.3, `startleHopKL`, `startleMarkKL`, `bunny
 - **Flour discs.** A disc spawns at 3.8 KL and drifts down to rest with its bottom at `cloudHangKL` 1.5 KL (the pair is 1.35 KL tall): walking under is safe, jumping into it is a hit (test 141).
 - **Tests 138 to 147.** 138 the Old Sack fight on the route, wake to kill, is 36.4 s (34 to 52); 139 burp cadence 4.0 s then 2.8 s after the turn, measured on `burpT` with the pooled bunnies put away; 140 `homeMult` on bunnies, heavies and moths; 141 flour disc hang and walk-under; 142 the moth path and its poses; 143 Reduce flashing (with a positive control); 144 startle; 145 burst by kill type; 146 hints (once, 2 s, keyboard and controller lines, touch lines on touch, fades on use, clear of the discs at 844x390 and 1280x600, gamepad never touch wording, 7 languages, fits 844 px); 147 captions and the three sounds. Test 123 (route length) and 136, 137 (seesaw, no grey literal) already covered the rest of G20. Test 122 is now 49 cogs.
 
+### Moth sneeze-out-of-arc (built)
+
+Design v3 Pepper Mill: "Moth Ushers sneeze out of their arc." A Sneeze Cloud (EX with the Mill) that overlaps a moth in its swoop does not damage it: `onSneezeKnock` on the moth kind (called from `tryEX`, switch `combat.pepper.cloud.knocksMoths`) sets it `knocked` and fires the event `moth-knocked`. Numbers in `combat.enemy.moth.knock`, all PLAYTEST (v3 gives the words only): it falls at `fallKLps2` 9 KL/s2 onto the ground under it (about 0.4 s from 0.8 KL, 0.9 s from 3.4 KL), drifting on at `driftFrac` 0.25 of its swoop speed, lies `stunned` for `stunS` 1.5 s, then `recover`s: rises for `recoverS` 0.8 s to `recoverToKL` 3.4 and flies off (`gone`; a lock room sends it round again, so a room never stalls on it). It never hurts the pair in any of those states (touch counts only in the swoop) and a second cloud neither stalls nor damages it. It keeps its hit points: shots hit it as usual (Home bonus included), and a kill pays its cog once. A moth in any other state (waiting, rising) in the cloud takes the old 60 and pops; a flick EX has no cloud. Drawn tipped over (flat when stunned, still under Reduce shake) with two stars over it while stunned; the hurt flash honours Reduce flashing. Owner decisions: stun and recovery lengths, whether a knocked moth should instead take the 60 (a nicer kill), and whether it should resume its swoop rather than fly off. Tests 157 to 159. Routes 1 to 3 never fire a Pepper EX, so none changes.
+
 ### Level 1 open items (what is still not built)
 
 None is hidden by a test. These are design v3 words the build does not carry yet; each is an owner decision unless noted.
@@ -331,7 +335,6 @@ None is hidden by a test. These are design v3 words the build does not carry yet
 - **The collision box at 70 / 85 percent** of the drawn size (design v3 Size). Only the duck is built (half height). The rest would shift every hazard, the camera and every test that reads `player.height`.
 - **8-way aim and the aim-lock.**
 - **Night-light cadence of 45 to 75 s** (seven lights, the gaps vary from 60 to 150 s of route).
-- **Moth sneeze-out-of-arc** (a sneeze knocks the moth out of its swoop).
 - **The 20 s bunnies rule is tied to position** (the wave waits for the Mill in hand and the pair near); it could run on time alone.
 - **Spice-rack ribbon r3** opens from the save once Level 2 is cleared; a first play cannot take it. The route runs on a clean save.
 - **PLAYTEST numbers.** All finale, room, heavy, burst and hint numbers are guesses; v3 gives none of them. Rooms run 15 to 21 s on the bot clock against the design's 20 to 30 s.

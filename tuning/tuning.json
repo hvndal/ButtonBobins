@@ -582,7 +582,9 @@
         "widthPt": 300,
         "heightPt": 300,
         "stallS": 1.0,
-        "lifeS": 0.6
+        "lifeS": 0.6,
+        "knocksMoths": true,
+        "knocksMothsNote": "PLAYTEST: true means a cloud knocks a moth in its swoop out of the arc (combat.enemy.moth.knock) instead of doing cloud damage to it; false keeps the old kill."
       },
       "arrivesAfterS": 1.0,
       "bunniesAfterS": 20,
@@ -613,7 +615,16 @@
         "hitHPt": 130,
         "ampPt": 230,
         "periodS": 2.2,
-        "cogs": 1
+        "cogs": 1,
+        "knock": {
+          "stunS": 1.5,
+          "fallKLps2": 9,
+          "driftFrac": 0.25,
+          "recoverS": 0.8,
+          "recoverToKL": 3.4,
+          "starsKL": 0.35,
+          "note": "PLAYTEST (design v3 Pepper Mill: 'Moth Ushers sneeze out of their arc'; it gives no numbers). A Sneeze Cloud that overlaps a moth in its swoop knocks it out of the arc instead of killing it: it falls at fallKLps2 (gravity in KL/s2, about 0.9 s from 3.4 KL) onto the ground under it, drifting on in its flight direction at driftFrac of its swoop speed, lies stunned for stunS (a free shot, and a kill pays its cog as usual), then rises for recoverS back to recoverToKL and flies off (state gone; a lock room sends it round again). While knocked, stunned or rising it never hurts the pair (touch only counts in the swoop) and a second cloud does not stall it. The knock takes no cloud damage: the moth keeps its hit points. starsKL is how far above the box the stars of the stun are drawn (render only)."
+        }
       }
     },
     "sack": {
