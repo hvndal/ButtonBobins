@@ -376,6 +376,7 @@
   defineKind('bowl', {
     solid: true,
     ahead: 'ledge',
+    coral: function (e) { return !e.cracked; },
     onPounce: function (e, E) {
       if (e.cracked) return false;
       e.cracked = 1;
@@ -404,6 +405,7 @@
     ahead: 'ledge',
     make: function (e) { e.n = 0; e.open = 0; e.dentF = 0; },
     step: function (e) { if (e.dentF > 0) e.dentF--; },
+    coral: function (e) { return !e.open; },
     onPounce: function (e, E) {
       if (e.open) return false;
       e.n++; e.dentF = Math.round(0.25 * FPS);
@@ -499,6 +501,7 @@
   defineKind('shaker', {
     solid: true,
     ahead: 'ledge',
+    coral: function (e) { return !e.awake; },
     onPounce: function (e, E) {
       if (e.awake) return false;
       e.awake = 1;

@@ -560,6 +560,12 @@
     "context": "Toggle: mirrors the touch buttons."
   },
   {
+    "key": "settings.touch_pounce",
+    "en": "Pounce on Jump (Touch)",
+    "context": "Toggle in Options, assist group: on a touch screen a jump over a coral surface is the pounce, so no stick push down is needed. On by default. Max 30 characters.",
+    "max_chars": 30
+  },
+  {
     "key": "settings.button_size",
     "en": "Button Size",
     "context": "Slider for touch buttons."
@@ -919,8 +925,8 @@
   },
   {
     "key": "tutorial.touch_pounce",
-    "en": "Jump, then push the stick down over the coral crust to pounce.",
-    "context": "Touch chalk hint at the first sugar bowl: jump, then push the floating stick down over the coral crust to pounce on it (touch has no Down button, the stick push is the pounce). Chalk hint on Level 1, shown for 2 s once per run on touch only (keyboard and controller have tutorial.keys_pounce). Warm, short, plain style.",
+    "en": "Jump over the coral crust and you pounce on it.",
+    "context": "Touch chalk hint at the first sugar bowl: a jump over the coral crust is the pounce on touch (the Options toggle for it is on by default; keyboard and controller push Down, see tutorial.keys_pounce). Chalk hint on Level 1, shown for 2 s once per run on touch only. Warm, short, plain style.",
     "max_chars": 90
   },
   {

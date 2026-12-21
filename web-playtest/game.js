@@ -112,6 +112,7 @@
   for (var hsk in HS.ms) HS_STEPS[hsk] = Math.round(HS.ms[hsk] / 1000 * FPS);
   var HS_GAP = Math.round(HS.budget.minGapMs / 1000 * FPS), HS_CAP = Math.round(HS.budget.perSecondMs / 1000 * FPS);
   var HS_SHAKE = HS.victimShakePt;   // pt, render only
+  var TOUCH_AUTO = TU.pounce.touchAuto;
   var POUNCE_STOP = HS_STEPS.pounce;   // the pounce's impact hold: the pair only (the world keeps moving), not a global freeze (PLAYTEST, see tuning.json hitstop.note)
   // The least number of steps from one Headbutt start to the next: the cooldown, never shorter than the dash plus its follow.
   var HB_GAP = Math.max(Math.round(HB.cooldownS * FPS), HB_ACTIVE + HB_REC);
@@ -203,14 +204,16 @@
     'crumb-tray': 'scissor-crunch', 'toaster-ding': 'old-tock-chime',
     'flour-drop': 'pounce-land', 'dune-rise': 'sneeze-cloud', 'pour-drip': 'cup-ring' };
   var OPT_KEYS = ['gameSpeed', 'extraHit', 'autoAim', 'pauseHush', 'outlines', 'reduceFlashing', 'reduceShake',
-    'captions', 'leftHanded'];
+    'captions', 'leftHanded', 'touchPounce'];
   var OPT_LABEL = { gameSpeed: 'settings.speed', extraHit: 'settings.extra_hit', autoAim: 'settings.auto_aim',
     pauseHush: 'settings.pause_hush', outlines: 'settings.outlines', reduceFlashing: 'settings.reduce_flash',
-    reduceShake: 'settings.reduce_shake', captions: 'settings.sound_captions', leftHanded: 'settings.left_handed' };
+    reduceShake: 'settings.reduce_shake', captions: 'settings.sound_captions', leftHanded: 'settings.left_handed',
+    touchPounce: 'settings.touch_pounce' };
 
   function defaultOptions() {
     return { gameSpeed: SPEEDS[0], extraHit: false, autoAim: false, pauseHush: false, outlines: false,
-      reduceFlashing: false, reduceShake: false, captions: false, leftHanded: false };
+      reduceFlashing: false, reduceShake: false, captions: false, leftHanded: false,
+      touchPounce: TU.pounce.touchAuto.onByDefault };
   }
   var O = defaultOptions();
 
@@ -589,7 +592,9 @@
       // True while a pounce's impact was on a surface that reacted to it, until the bounce counts (or not).
       pounceReact: false,
       // The pounce cone: where Down was pressed (the cone's apex) and the last verdict (degrees from straight down, inside or not).
-      pounceX0: x, pounceY0: y || 0, pounceDeg: 0, pounceInCone: true
+      pounceX0: x, pounceY0: y || 0, pounceDeg: 0, pounceInCone: true,
+      // Touch auto-pounce (PLAYTEST): armed by a jump taken from the touch layer, spent by the auto-pounce or by landing.
+      touchArm: false
     };
   }
 
@@ -1516,6 +1521,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     P.jumpedSince = true;
     P.bufferUntil = -1;
     P.flut = 0;
+    P.touchArm = kind === 'jump' && touchAutoOn();
     P.fluttersLeft = FL_PER_AIRTIME;
     P.hbAirLeft = HB_PER_AIR;
   }
@@ -1524,6 +1530,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     P.grounded = true;
     P.vy = 0;
     P.airKind = 'none';
+    P.touchArm = false;
     P.fluttersLeft = FL_PER_AIRTIME;
     P.hbAirLeft = HB_PER_AIR;
     P.flut = 0;
@@ -1552,6 +1559,30 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       if (P.y >= s2.y1 - EPS && s2.y1 > best) { best = s2.y1; idx = j; }
     }
     if (idx >= 0) S.pounceTell = { idx: idx, ok: pounceCone(P.x, best).inCone };
+  }
+  // Touch auto-pounce (PLAYTEST, tuning pounce.touchAuto): on the touch layer, with the option on, a jump counts as the pounce input on the
+  // way down when the solid right under the feet is a coral surface that still answers (its kind has onPounce, and its coral() says it is
+  // ready) and its top is at least minDropKL below the feet. Keyboard and controller never auto-pounce (they push Down).
+  function touchAutoOn() { return !!O.touchPounce && inputSrc === 'touch'; }
+  function coralBelow() {
+    var best = -1e9, hit = null, solids = S.ents;
+    for (var j = 0; j < solids.length; j++) {
+      var s2 = solids[j];
+      if (!s2.solid || s2.hidden || s2.x0 === undefined || !solidOverlapX(s2)) continue;
+      if (P.y >= s2.y1 - EPS && s2.y1 > best) { best = s2.y1; hit = s2; }
+    }
+    if (!hit || P.y - hit.y1 < TOUCH_AUTO.minDropKL) return null;
+    var kd = hit.k && K[hit.k];
+    return (kd && kd.onPounce && (!kd.coral || kd.coral(hit))) ? hit : null;
+  }
+  function touchPounceNow(throwHeld) {
+    if (!P.touchArm || !touchAutoOn()) return false;
+    if (P.grounded || P.pounce !== 0 || P.vy >= 0 || P.hb.ph !== 0 || P.flut !== 0 || S.purr.dashLeft > 0) return false;
+    if (throwHeld && P.carry >= 0) return false;
+    if (!coralBelow()) return false;
+    P.touchArm = false;
+    ev('auto-pounce', {});
+    return true;
   }
   function solidOverlapX(s) { return P.x + BODY_W * 0.5 > s.x0 + EPS && P.x - BODY_W * 0.5 < s.x1 - EPS; }
 
@@ -1669,7 +1700,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       purrAction('wallkick');
     }
 
-    // pounce: airborne Down past the stick threshold, with no throw held
+    // pounce: airborne Down past the stick threshold, with no throw held (or, on touch, the auto-pounce over a coral surface)
+    if (!downP && touchPounceNow(throwHeld)) downP = true;
     if (downP && !P.grounded && P.pounce === 0 && !(throwHeld && P.carry >= 0)) {   // Throw held only blocks it when an object is in the paws (a throw down)
       P.pounce = 1; P.pounceF = POUNCE_HANG; P.flut = 0;
       P.pounceX0 = P.x; P.pounceY0 = P.y;
@@ -4263,6 +4295,9 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       return stateObj();
     },
     setInput: function (obj) { setScriptMask(obj || {}); return stateObj(); },
+    // Test mode only: pretend the last press came from the touch layer ('touch') or a keyboard or controller ('controller'), the way a real
+    // press sets it (coyote and buffer figures, the plant-band auto aim, the touch auto-pounce). A no-op outside test mode.
+    setInputSource: function (src) { if (!testMode || (src !== 'touch' && src !== 'controller')) return false; inputSrc = src; hintSrc = src; return true; },
     state: function () { return stateObj(); },
     options: function (obj) {
       if (obj) {

@@ -6317,7 +6317,7 @@ async function t146(browser) {
     BB.advance(Math.round(2.4 * __HZ)); const n0 = BB.events.filter((e) => e.type === 'hint').length;
     BB.restartAtCheckpoint(); BB.advance(2); BB.advance(Math.round(0.5 * __HZ));
     out.again = BB.events.filter((e) => e.type === 'hint').length - n0;
-    out.textTouch = BB.textLog.filter((s) => /^(Swipe|Tap the right|Tap Throw|Push the stick|Jump while|Jump, then)/.test(s)).length;
+    out.textTouch = BB.textLog.filter((s) => /^(Swipe|Tap the right|Tap Throw|Push the stick|Jump while|Jump over)/.test(s)).length;
     return out;
   }, { NONE: NONE_IN, hintS: TUNING_JSON.ui.hintS });
   // touch: a press on a touch button sets the device; each zone then shows its touch_* variant, not the keyboard line
@@ -6350,7 +6350,7 @@ async function t146(browser) {
     const wait = (ms) => new Promise((res) => setTimeout(res, ms || 130));
     Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [{ buttons: [{ pressed: true }], axes: [0, 0] }] });
     BB.start(1, { testMode: true, startX: 44.5 }); BB.setInput(NONE); BB.advance(2); await wait(260);
-    return { keys: BB.events.filter((e) => e.type === 'hint').map((e) => e.data.key), touch: BB.textLog.filter((s) => /^(Tap Throw|Push the stick|Jump while)/.test(s)).length };
+    return { keys: BB.events.filter((e) => e.type === 'hint').map((e) => e.data.key), touch: BB.textLog.filter((s) => /^(Tap Throw|Push the stick|Jump while|Jump over)/.test(s)).length };
   }, { NONE: NONE_IN, hintS: TUNING_JSON.ui.hintS });
   await pad.ctx.close();
   // the touch hints fit the layout: no overlap with the four discs or the pause box, at 844x390 and at 1280x600
@@ -6372,7 +6372,7 @@ async function t146(browser) {
     const ks = ['tutorial.keys_flick', 'tutorial.keys_cube', 'tutorial.keys_pounce', 'tutorial.touch_throw', 'tutorial.touch_cube', 'tutorial.touch_pounce', 'caption.sfx.flour', 'caption.sfx.dune', 'caption.sfx.drip'], out = { langs: Object.keys(window.BB_STRINGS).sort(), miss: [], wide: [] };
     const c = document.createElement('canvas').getContext('2d'); c.font = 'bold 12px "Chalkboard SE", "Comic Sans MS", Trebuchet MS, sans-serif';
     for (const l of out.langs) for (const k of ks) { const v = window.BB_STRINGS[l][k]; if (typeof v !== 'string' || !v.trim()) out.miss.push(l + ':' + k); else if (k.indexOf('tutorial') === 0 && c.measureText(v).width > 844 * 0.94 - 32) out.wide.push(l + ':' + k + ':' + Math.round(c.measureText(v).width)); }
-    const stickRe = { en: /stick/, ja: /スティック/, ko: /스틱/, de: /Stick/, fr: /stick/, es: /stick/, 'pt-BR': /direcional/ }; out.pounce = out.langs.filter((l) => !stickRe[l].test(window.BB_STRINGS[l]['tutorial.touch_pounce'] || '')); 
+    out.pounce = out.langs.filter((l) => { const t = window.BB_STRINGS[l]['tutorial.touch_pounce'] || ''; return !t || t === window.BB_STRINGS[l]['tutorial.keys_pounce']; });
     return out;
   });
   const ok = (id) => r[id].ev.length >= 1 && r[id].ev[r[id].ev.length - 1].id === id && r[id].ev[r[id].ev.length - 1].key === { flick: 'tutorial.keys_flick', cube: 'tutorial.keys_cube', pounce: 'tutorial.keys_pounce' }[id] && r[id].hasRect && r[id].stillUp && r[id].gone && r[id].text;
@@ -6386,7 +6386,7 @@ async function t146(browser) {
     { ok: keyed.length >= 1 && keyed[keyed.length - 1] === 'tutorial.keys_flick', msg: `a key press after a touch brings the keyboard hint back (${keyed.join(',')})` },
     { ok: padRun.keys.length >= 1 && padRun.keys[padRun.keys.length - 1] === 'tutorial.keys_flick' && padRun.touch === 0, msg: `a gamepad-only run on a coarse pointer shows the keyboard hint, no touch wording (${padRun.keys.join(',')}, touch ${padRun.touch})` },
     { ok: layoutRes.every((x) => x.rect && x.hit.length === 0), msg: `touch hint clear of the discs and pause box: ${layoutRes.map((x) => x.vp + ' rect ' + JSON.stringify(x.rect && { x: Math.round(x.rect.x), y: Math.round(x.rect.y), w: Math.round(x.rect.w), h: Math.round(x.rect.h) }) + ' hits ' + (x.hit.join('/') || 'none')).join('; ')}` },
-    { ok: langs.pounce.length === 0, msg: `touch_pounce tells the player to push the stick down (touch has no Down button) in all 7 languages (bad: ${langs.pounce.join(',') || 'none'})` },
+    { ok: langs.pounce.length === 0, msg: `touch_pounce has its own wording (a jump over the coral crust, not the Down push) in all 7 languages (bad: ${langs.pounce.join(',') || 'none'})` },
     { ok: langs.langs.length === 7 && langs.miss.length === 0, msg: `the nine hint keys exist in all ${langs.langs.length} languages (${langs.miss.length} missing)` },
     { ok: langs.wide.length === 0, msg: langs.wide.length ? `too wide at 12 px for 844 px: ${langs.wide.join(', ')}` : `every hint string fits one line at 12 px inside 844 px in all 7 languages` },
     noErrors(errors),
@@ -7612,6 +7612,48 @@ async function t179(browser) {
     detail: `just stopped: ${pose0}; over 30 s: ${states.join(' ')}; ${shots.length} screenshots${problems.length ? ' | ' + problems.join(' | ') : ''}` };
 }
 
+// 180. Touch auto-pounce (tuning pounce.touchAuto, PLAYTEST): on the touch layer a jump over a coral surface is the pounce on the way down,
+// once per airtime. A touch jump over a plain floor does not pounce, the option off does not, a coral surface that no longer answers does
+// not, and the keyboard and controller are unchanged (no auto-pounce; Down in the air still pounces). Level 99: springboard 0 to 55, floor to 142.
+async function t180(browser) {
+  const run = (cfg) => newGame(browser, { opts: { startX: cfg.x } }).then(({ page, errors }) => page.evaluate(({ cfg, NONE }) => {
+    BB.start(99, { testMode: true, startX: cfg.x });
+    if (cfg.src) BB.setInputSource(cfg.src);
+    if (cfg.opt !== undefined) BB.options({ touchPounce: cfg.opt });
+    if (cfg.poke) BB.poke(cfg.poke.id, cfg.poke.patch);
+    BB.setInput(NONE); BB.advance(40);
+    const out = { opt: BB.options().touchPounce };
+    BB.setInput({ ...NONE, jump: true }); BB.advance(cfg.down ? 14 : 30);   // a held jump: a 3-step hop is too low to judge (minDropKL)
+    BB.setInput(cfg.down ? { ...NONE, jump: true, axisY: 1 } : { ...NONE });
+    let minVy = 0;
+    for (let i = 0; i < 400; i++) { BB.advance(1); minVy = Math.min(minVy, BB.state().player.vy); }
+    out.pounces = BB.events.filter((e) => e.type === 'pounce').length;
+    out.auto = BB.events.filter((e) => e.type === 'auto-pounce').length;
+    out.react = BB.events.filter((e) => e.type === 'pounce' && e.data.react).length;
+    out.minVy = minVy;
+    return out;
+  }, { cfg, NONE: NONE_IN }).then((o) => ({ ...o, errors })));
+  const coral = await run({ x: 20, src: 'touch' });
+  const plain = await run({ x: 100, src: 'touch' });
+  const off = await run({ x: 20, src: 'touch', opt: false });
+  const kb = await run({ x: 20, src: 'controller' });
+  const kbDown = await run({ x: 20, src: 'controller', down: true });
+  const cracked = await run({ x: 230, src: 'touch', poke: { id: 'crackboard', patch: { cracked: 1 } } });
+  const crackedIds = await newGame(browser, { opts: { startX: 20 } }).then(({ page }) => page.evaluate(() => { BB.start(99, { testMode: true, startX: 230 }); return BB.entIds('crackboard'); }));
+  const fresh = await run({ x: 230, src: 'touch' });
+  return checkAll([
+    { ok: coral.opt === true && TUNING_JSON.pounce.touchAuto.onByDefault === true, msg: `the touch option is on by default (option ${coral.opt}, tuning ${TUNING_JSON.pounce.touchAuto.onByDefault})` },
+    { ok: coral.auto === 1 && coral.pounces === 1 && coral.react === 1 && coral.minVy <= -24.5, msg: `touch jump over coral: ${coral.auto} auto-pounce, ${coral.pounces} pounce, ${coral.react} reacted, fastest drop ${coral.minVy.toFixed(1)} (want 1, 1, 1, <= -24.5)` },
+    { ok: plain.auto === 0 && plain.pounces === 0, msg: `touch jump over a plain floor: ${plain.auto} auto-pounce, ${plain.pounces} pounce (want 0, 0)` },
+    { ok: off.auto === 0 && off.pounces === 0, msg: `option off: a touch jump over coral does not pounce (${off.auto}, ${off.pounces})` },
+    { ok: kb.auto === 0 && kb.pounces === 0, msg: `keyboard and controller: a jump over coral does not pounce (${kb.auto}, ${kb.pounces})` },
+    { ok: kbDown.auto === 0 && kbDown.pounces === 1, msg: `keyboard: Down in the air still pounces (${kbDown.pounces}) with no auto-pounce (${kbDown.auto})` },
+    { ok: crackedIds.length >= 1 && fresh.auto === 1, msg: `a fresh crackboard is a coral target on touch (${fresh.auto} auto-pounce, ids ${crackedIds.join(',')})` },
+    { ok: crackedIds.length >= 1 && cracked.auto === 0, msg: `a cracked crackboard no longer answers, so no auto-pounce (${cracked.auto})` },
+    noErrors(coral.errors),
+  ]);
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -7780,6 +7822,7 @@ const TESTS = [
   { n: 176, name: 'Opening: the Pocket pick offers the flick on a fresh live save and adds the Pepper Mill after Level 1; the pick fires pocket', run: t176 },
   { n: 177, name: 'Opening: Reduce flashing swaps the iris for a plain fade', run: t177 },
   { n: 179, name: 'Idle: the run frame eases into the settled rider_land pose, dust clipped, blinks, ear twitch and tail flick all draw; screenshots at 0, 1.5 and 3 s at both sizes', run: t179 },
+  { n: 180, name: 'Touch auto-pounce: a touch jump over coral pounces once (option on by default), not over a plain floor, with the option off or on keyboard and controller; a spent coral surface does not trigger it', run: t180 },
   { n: 178, name: 'Opening: 8 new strings in 7 languages, strings.js matches, English captions fit at 844 px', run: t178 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.

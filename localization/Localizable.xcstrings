@@ -5185,6 +5185,54 @@
         }
       }
     },
+    "settings.touch_pounce": {
+      "comment": "Toggle in Options, assist group: on a touch screen a jump over a coral surface is the pounce, so no stick push down is needed. On by default. Max 30 characters.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pounce on Jump (Touch)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ジャンプでとびかかり（タッチ）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "점프로 덮치기(터치)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plumps beim Springen (Touch)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Piqué en sautant (tactile)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pisar al saltar (táctil)"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quicar ao pular (toque)"
+          }
+        }
+      }
+    },
     "settings.button_size": {
       "comment": "Slider for touch buttons.",
       "extractionState": "manual",
@@ -10706,49 +10754,49 @@
       }
     },
     "tutorial.touch_pounce": {
-      "comment": "Touch chalk hint at the first sugar bowl: jump, then push the floating stick down over the coral crust to pounce on it (touch has no Down button, the stick push is the pounce). Chalk hint on Level 1, shown for 2 s once per run on touch only (keyboard and controller have tutorial.keys_pounce). Warm, short, plain style. Max 90 characters.",
+      "comment": "Touch chalk hint at the first sugar bowl: a jump over the coral crust is the pounce on touch (the Options toggle for it is on by default; keyboard and controller push Down, see tutorial.keys_pounce). Chalk hint on Level 1, shown for 2 s once per run on touch only. Warm, short, plain style.",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jump, then push the stick down over the coral crust to pounce."
+            "value": "Jump over the coral crust and you pounce on it."
           }
         },
         "ja": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "ジャンプして、サンゴ色のふたの上でスティックを下に倒すと、とびかかれるよ。"
+            "state": "translated",
+            "value": "サンゴ色のふたの上でジャンプすると、とびかかれるよ。"
           }
         },
         "ko": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "점프한 뒤 산호색 껍질 위에서 스틱을 아래로 밀면 덮쳐요."
+            "state": "translated",
+            "value": "산호색 껍질 위에서 점프하면 덮쳐요."
           }
         },
         "de": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Spring und drück den Stick über der korallenroten Kruste nach unten, um zu plumpsen."
+            "state": "translated",
+            "value": "Spring über die korallenrote Kruste, um darauf zu plumpsen."
           }
         },
         "fr": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Saute, puis pousse le stick vers le bas au-dessus de la croûte corail pour piquer."
+            "state": "translated",
+            "value": "Saute au-dessus de la croûte corail pour piquer dessus."
           }
         },
         "es": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Salta y empuja el stick hacia abajo sobre la corteza coral para pisarla."
+            "state": "translated",
+            "value": "Salta sobre la corteza coral para pisarla."
           }
         },
         "pt-BR": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "Pule e empurre o direcional para baixo sobre a crosta coral para quicar nela."
+            "state": "translated",
+            "value": "Pule sobre a crosta coral para quicar nela."
           }
         }
       }

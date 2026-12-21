@@ -114,6 +114,11 @@ window.BB_TUNING = Object.freeze({
   "dropKLs": 25.0,
   "bounceKL": 2.5,
   "bounceHeldKL": 3.5,
+  "touchAuto": {
+   "onByDefault": true,
+   "minDropKL": 0.8,
+   "note": "PLAYTEST (design v3: 'jump while over something coral'; touch has no stick push in the air). Touch auto-pounce: with the touch layer in use and the Options toggle 'Pounce on jump over coral' on (it is on by default), a jump taken from the touch layer counts as the pounce input (the same as stick Down) on the way down, once per airtime, when the solid directly under the feet is a coral surface that still answers (its kind has onPounce and its coral() says it is ready: not a cracked bowl, an open tin, an awake jar) and its top is at least minDropKL below the feet, so a hop that is about to land is a plain landing. It does not fire in a Headbutt, a flutter or a Purr Dash, nor with an object in the paws and Throw held. The pounce cone then judges it as it always does, from where the auto-pounce began. Off for keyboard and controller (they push Down), and off when the option is off."
+  },
   "note": "The pounce only counts inside a cone of maxAngleDeg (30) measured from straight down, from where Down was pressed to where the feet land (BROWSER-TO-SWIFT rule 7; design v3 is silent on the number, so Herman confirms it). Outside it the bounce still happens but the surface does not react and no pip or refill comes. A drop under coneMinDropKL (0.3, PLAYTEST) is not judged, so a tiny hop never fails."
  },
  "throw": {

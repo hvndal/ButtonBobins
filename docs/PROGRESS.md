@@ -192,3 +192,8 @@
 - Standing pair now shows `rider_land` (the settled sitting pose, dust clipped) after a 0.1 s ease from the stopped run frame, plus a settle dip.
 - Added Bobbin ear flick and a slow scarf tail flick (tuning anim.*), existing breath and blinks kept. Test 179, screenshots idle-*.
 - No sim change; routes replay unchanged. Real idle art is listed in SPEC "Art still missing".
+
+## 2026-12-21 · Touch auto-pounce
+- On touch, a held jump over a coral surface that still answers now counts as Down on the way down (once per airtime, `pounce.touchAuto`, PLAYTEST, drop at least 0.8 KL). Options toggle `touchPounce` ("Pounce on Jump (Touch)"), on by default; keyboard and controller still push Down.
+- Kinds with a spent state (bowl, tin, shaker, jar, egg cup, crackboard) say so through `coral(e)`. `BB.setInputSource` added for tests; `tutorial.touch_pounce` reworded in 7 languages (needs native review).
+- Test 180, test 146 updated; no route touched (they use keyboard-style input).
