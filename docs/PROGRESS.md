@@ -187,3 +187,8 @@
 ## 2026-12-21 · Fix: Bobbin leading no longer draws as sticks
 - Bobbin leading now uses the pair sprite family (run frames, landing squash) like Button; the flat `bobbin_leap` plus `button_glide` composition is gone. Leader cue: a warm halo behind Bobbin (still under Reduce flashing) plus the swap chip. Solo sprites stay for flutter, wall-kick and dazed.
 - Render only; tuning `leadHalo*` (PLAYTEST) replaces `bobbinLead*` offsets. Tests 150 updated. No route touched.
+
+## Idle pose (render only)
+- Standing pair now shows `rider_land` (the settled sitting pose, dust clipped) after a 0.1 s ease from the stopped run frame, plus a settle dip.
+- Added Bobbin ear flick and a slow scarf tail flick (tuning anim.*), existing breath and blinks kept. Test 179, screenshots idle-*.
+- No sim change; routes replay unchanged. Real idle art is listed in SPEC "Art still missing".

@@ -586,7 +586,7 @@ Owner complaint: the cats looked like the same two sprites. Audit of `riderPose(
 
 | State | Sprite | Note |
 |---|---|---|
-| Standing still, grounded | `rider_run_1` | stand-in (no idle art); breath, blink, scarf tail |
+| Standing still, grounded | the last run frame for `idleEaseS` (0.1 s), then `rider_land` (the settled sitting pair; its two dust puffs are clipped away) | stand-in (no idle art); settle dip, breath, Bobbin blink, ear flick every 7.3 s, scarf tail flick every 4.6 s (test 179). Button's eyes are already closed in this art, so his blink does not show here |
 | Walking and running | `rider_run_1` to `rider_run_4`, `floor(P.phase) % 4` | the rate follows the speed; forward lean by speed |
 | Skid on a stop or turn | `rider_land` | stand-in (no skid art) |
 | Touchdown, 0.2 s | `rider_land` | plus the landing squash |
@@ -611,6 +611,8 @@ Owner complaint: the cats looked like the same two sprites. Audit of `riderPose(
 Draw tags in `BB.state().layout.draws`: `pose:<sprite>`, `anim:<sx>:<sy>:<turnX>:<lean>`, `blink:bobbin`, `blink:button`, `scarf`, `chip:<leader>`, `lead:bobbin` (the halo, on the pair), `carry:arms`. Tests 148 to 151: the state to sprite wiring, the life and its two accessibility options (and that the sim state is the same rendered or not), who is who, and screenshots at 1280x600 and 844x390 (`tests/screenshots/sprite-life-*`).
 
 **Art still missing, for owner approval before any generation** (nothing was generated; no credits spent). Each is a pose that today is a stand-in or a procedural cheat.
+
+- **True idle pose (needed):** the pair sitting side by side facing right, full body, 3/4 view, Button's eyes OPEN (so he can blink), Bobbin on his back with ears up, both tails visible and clear of the body (so they can sway), no dust clouds, same inked 1930s style and size as `rider_run_1` (about 310 x 355). Plus a second frame with Button's head turned and Bobbin's paws raised for the paw twitch.
 
 | Pose | Character | Where it plays |
 |---|---|---|
@@ -860,7 +862,7 @@ Recorded when the engine stopped being an auto-runner. Each one is open and none
 - **Help text.** `help.touch.body` is rewritten in all 7 languages (the non-English values are my drafts, unreviewed). `help.keyboard.body` still says "Left: trot. Right: sprint." and `help.gamepad.body` "trot or sprint", and `tutorial.touch_throw` says "Swipe up to throw." (it is not used by the game). Easy run is not built.
 - **Level 1 pace.** The view is 5.8 KL tall but the movement is still the KL model: the run is 5 KL/s, which is about 1.8 times faster across the screen than the v3 run (520 pt/s). At 1280x600 the view is 12.4 KL wide, so 7.5 KL ahead of the player is 1.5 s of sight at a run, exactly `camera.warningS`. The camera lifts a little (about 0.2 KL) at the top of a full jump (`camera.vertFreeFrac` 0.05).
 - **Not built from the movement design (docs/BROWSER-TO-SWIFT.md section 12).** Rule 4, the Level 1 run gap (see Level 1 above); rule 6, `input.airJumpFlutters` (no key, no code, so a jump press in the air still follows the old Flutter rule); rule 7, the pounce edge trigger (the 30-degree cone is built, see Pounce); rule 9, the pounce and throw hit-stop; rule 10, the dazed locks; and `moth.followKLs`. Nothing reads these keys, so they are not in `tuning.json`.
-- **Stand-in art.** Idle uses `rider_run_1`, walk reuses the run frames at a slower rate, and skid uses `rider_land`; there are no real idle, walk or skid sprites. The render-only sprite life (squash, breath, blink, scarf tail, flip, a Bobbin lead halo) hides this on the move but cannot replace art; the pose list for the owner to approve is under "Sprite life".
+- **Stand-in art.** Idle uses `rider_land` (clipped of its dust) after an ease from the stopped run frame, walk reuses the run frames at a slower rate, and skid uses `rider_land`; there are no real idle, walk or skid sprites. The render-only sprite life (squash, breath, blink, scarf tail, flip, a Bobbin lead halo) hides this on the move but cannot replace art; the pose list for the owner to approve is under "Sprite life".
 - **My own decisions, not in the design.** The left-edge clamp at x 0.4; the `ahead` list follows the facing; the facing is held during a Headbutt, the wall-kick lock and a Purr Dash; a thrown box cannot be rescooped for 0.5 s (`throw.rescoopLockS`, needed because a held Left or Right would otherwise scoop it again at once); the camera is eased in the fixed step.
 - **All the new numbers are proposals that nobody has played.** `walkKLs`, `groundDecelS`, `turnS`, `airReleaseDecelS`, `skidSpeedFrac`, `turnHoldS`, `creepKLs`, `maxBehindKL`, `nightLightPushKL`, `rescoopLockS`, `run.stickReleaseThreshold` 0.40 and `input.deadzoneRelease` 0.10 are not in the audit.
 - **`CLAUDE.md` still calls the game an auto-runner.** It was not edited (instruction). The genre line needs the owner's correction.

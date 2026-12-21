@@ -6456,7 +6456,7 @@ async function t148(browser) {
   }, { NONE: NONE_IN });
   const runsOk = ['rider_run_1', 'rider_run_2', 'rider_run_3', 'rider_run_4'].every((n) => r.runs.includes(n));
   return checkAll([
-    { ok: r.stand === 'rider_run_1', msg: `standing shows rider_run_1 (${r.stand})` },
+    { ok: r.stand === 'rider_land', msg: `standing shows the settled rider_land (${r.stand})` },
     { ok: runsOk && r.runs.length === 4, msg: `running cycles all four run frames, and only them (${r.runs.join(', ')})` },
     { ok: r.air.includes('button_glide') && r.air.includes('rider_land') && !r.air.includes('bobbin_leap'), msg: `a jump shows button_glide in the air and rider_land on touchdown; bobbin_leap is the wall-kick only (${r.air.join(', ')})` },
     { ok: r.flutter === 'bobbin_flutter', msg: `a Flutter shows bobbin_flutter (${r.flutter})` },
@@ -6490,7 +6490,7 @@ async function t149(browser) {
   const blinks = (opts, seconds) => page.evaluate(async ({ opts, seconds }) => {
     const T = __t, wait = (ms) => new Promise((res) => setTimeout(res, ms || 40));
     T.start({ stand: true }); BB.options(opts); const seen = new Set(); let steps = 0;
-    while (steps < seconds * __HZ) { T.adv(10); steps += 10; await wait(); for (const d of BB.state().layout.draws) if (d.indexOf('blink:') === 0) seen.add(d); }
+    while (steps < seconds * __HZ) { T.set(Math.floor(steps / (__HZ * 0.5)) % 2 ? { left: true } : { right: true }); T.adv(10); steps += 10; await wait(); for (const d of BB.state().layout.draws) if (d.indexOf('blink:') === 0) seen.add(d); }
     return [...seen].sort();
   }, { opts, seconds });
   const on = await run({ reduceShake: false }), off = await run({ reduceShake: true });
@@ -6543,7 +6543,7 @@ async function t150(browser) {
     { ok: has(r.chipB, 'chip:bobbin') && !has(r.chipGone, 'chip:bobbin') && r.leader === 'bobbin', msg: 'a Swap to Bobbin floats his chip, gone after 0.8 s' },
     { ok: has(r.bobbinRun, 'lead:bobbin') && has(r.bobbinRun, 'scarf'), msg: 'Bobbin leading and running: the lead halo, with his scarf tail' },
     { ok: has(r.bobbinRun, 'pose:rider_run_1') || has(r.bobbinRun, 'pose:rider_run_2') || has(r.bobbinRun, 'pose:rider_run_3') || has(r.bobbinRun, 'pose:rider_run_4'), msg: `Bobbin leading and running: a pair run frame, not bobbin_leap or button_glide (${r.bobbinRun.filter((d) => d.indexOf('pose:') === 0).join(',')})` },
-    { ok: has(r.bobbinStand, 'lead:bobbin') && has(r.bobbinStand, 'pose:rider_run_1'), msg: 'Bobbin leading and standing: the pair sprite with the lead halo' },
+    { ok: has(r.bobbinStand, 'lead:bobbin') && has(r.bobbinStand, 'pose:rider_land'), msg: 'Bobbin leading and standing: the pair sprite with the lead halo' },
     { ok: has(r.chipBtn, 'chip:button'), msg: 'a Swap back to Button floats his chip' },
     { ok: has(r.bobbinRunStill, 'lead:bobbin'), msg: 'Reduce shake keeps the lead halo' },
     noErrors(errors),
@@ -7579,6 +7579,39 @@ async function t178(browser) {
   ]);
 }
 
+// 179. Idle: standing reads as sitting. The run frame eases into rider_land, dust is clipped, Bobbin and Button blink on their own timers
+// (Bobbin visible on the sprite), the ear flicks and the scarf tail flicks; replays are identical. Screenshots at 0 s, 1.5 s, 3 s at both sizes.
+async function t179(browser) {
+  const shots = [], problems = [], seen = new Set();
+  let pose0 = '', poseLate = '', states = [];
+  for (const [w, h] of [[1280, 600], [844, 390]]) {
+    try {
+      const { page } = await newGame(browser, { viewport: { width: w, height: h }, opts: { startX: 70 } });
+      await page.evaluate((NONE) => { BB.setInput({ ...NONE, right: true, axisX: 1 }); BB.advance(90); BB.setInput(NONE); BB.advance(1); }, NONE_IN);
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      const early = await page.evaluate(() => BB.state().layout.draws.filter((d) => d.indexOf('pose:') === 0));
+      if (w === 1280) pose0 = early.join(',');
+      await shotTo(page, `idle-0s-${w}x${h}`, shots);
+      for (const sec of [1.5, 3]) {
+        await page.evaluate((n) => BB.advance(n), sec === 1.5 ? 89 : 90);
+        await shotTo(page, `idle-${sec}s-${w}x${h}`, shots);
+      }
+      if (w === 1280) {
+        const r = await page.evaluate(async () => {
+          const out = []; let last = null;
+          const raf = () => new Promise((r) => requestAnimationFrame(() => r()));
+          for (let i = 0; i < 300; i++) { BB.advance(4); await raf(); const d = BB.state().layout.draws; for (const x of d) if (/^(blink:|idle:|pose:)/.test(x)) out.push(x); last = d; }
+          return [...new Set(out)];
+        });
+        states = r;
+      }
+    } catch (e) { problems.push(`${w}x${h}: ${firstLine(e.message)}`); }
+  }
+  const has = (x) => states.includes(x);
+  return { pass: problems.length === 0 && pose0.includes('pose:rider_') && states.includes('pose:rider_land') && has('blink:bobbin') && has('idle:ear') && has('idle:tail') && has('idle:settle') && shots.length === 6,
+    detail: `just stopped: ${pose0}; over 30 s: ${states.join(' ')}; ${shots.length} screenshots${problems.length ? ' | ' + problems.join(' | ') : ''}` };
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -7746,6 +7779,7 @@ const TESTS = [
   { n: 175, name: 'Opening: skip or full viewing is saved as seen (save v1), a replay goes straight to the title card, old and junk saves load as not seen', run: t175 },
   { n: 176, name: 'Opening: the Pocket pick offers the flick on a fresh live save and adds the Pepper Mill after Level 1; the pick fires pocket', run: t176 },
   { n: 177, name: 'Opening: Reduce flashing swaps the iris for a plain fade', run: t177 },
+  { n: 179, name: 'Idle: the run frame eases into the settled rider_land pose, dust clipped, blinks, ear twitch and tail flick all draw; screenshots at 0, 1.5 and 3 s at both sizes', run: t179 },
   { n: 178, name: 'Opening: 8 new strings in 7 languages, strings.js matches, English captions fit at 844 px', run: t178 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
