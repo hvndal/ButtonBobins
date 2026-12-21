@@ -182,7 +182,10 @@
           var flip = !nap && E.player().x < cx;
           mirrored(g, cx, flip, function () {
             if (E.option('outlines')) E.spriteTint('bunny_idle', haloBox(box, 0.07 * sc), '#1c1a2b', 1, 1);
+            // Always on, thin: a 2 px ink halo so the grey-lilac fluff reads against the curtain (draw only).
+            E.spriteTint('bunny_idle', haloBox(box, E.inkPx(2)), '#1c1a2b', 1, 1); E.noteDraw('bunny:halo');
             E.sprite('bunny_idle', box);
+            E.spriteTint('bunny_idle', box, '#d9b98a', 0.18, 0.28);   // a warm lint-beige wash over the fluff
             if (big) E.spriteTint('bunny_idle', box, '#a98fd6', 0.32, 1);
             if (flash(e, E)) { E.spriteTint('bunny_idle', box, '#fff2f0', 1, 0.85); E.noteDraw('flash:bunny'); }
             if (nap) {   // eyes shut: two inked lids over the big eyes (about x 0.51 and 0.68 of the art, 0.52 down from the top)
@@ -199,6 +202,8 @@
           E.noteDraw(nap ? 'bunny:nap' : (su >= 0 ? 'bunny:startle' : 'bunny:hop'));
         } else {   // the art has not loaded: the old inked blob
           var sz = (nap ? 0.9 : 1) * sc;
+          var hp2 = E.inkPx(2);   // the same thin always-on ink halo as the sprite, drawn behind the blob
+          g.fillStyle = '#1c1a2b'; g.beginPath(); g.ellipse(cx, e.y0 + hopY + 0.4 * sz, 0.4 * sz + hp2, 0.36 * sz + hp2, 0, 0, Math.PI * 2); g.fill();
           ink(g, E.hazardInk()); g.fillStyle = flash(e, E) ? '#fff2f0' : (big ? '#a98fd6' : '#c9b6e4');
           g.beginPath(); g.ellipse(cx, e.y0 + hopY + 0.4 * sz, 0.4 * sz, 0.36 * sz, 0, 0, Math.PI * 2); g.fill(); g.stroke();
           g.fillStyle = '#1c1a2b';

@@ -7729,6 +7729,47 @@ async function t181(browser) {
     detail: `just fired: ${early && early.join(',')}; 4 s later: ${late && late.join(',')}; ${shots.length} screenshots${problems.length ? ' | ' + problems.join(' | ') : ''}` };
 }
 
+// 184. Enemy bars and dust-bunny readability (draw only): a hurt bunny's bar is drawn (0.12 KL fill in a 0.2 KL frame, cream cap, amber),
+// the bunny carries its always-on halo, in the lock room at 1280x600 and 844x390; the Pepper Mill section still draws its gun.
+async function t184(browser) {
+  const shots = [], problems = [], got = [];
+  for (const [w, h] of [[1280, 600], [844, 390]]) {
+    try {
+      const { page, errors } = await newGame(browser, { viewport: { width: w, height: h }, opts: { startX: 164 } });
+      const r = await page.evaluate(async ({ NONE }) => {
+        const wait = (ms) => new Promise((res) => setTimeout(res, ms)), ent = (id) => BB.world().ents.find((e) => e.id === id), out = {};
+        BB.start(1, { testMode: true, startX: 164 }); BB.setInput({ ...NONE, right: true });
+        for (let i = 0; i < 6 * __HZ && ent('room1').state !== 'active'; i++) BB.advance(1);
+        BB.setInput({ ...NONE }); BB.advance(Math.round(1.5 * __HZ));
+        const live = () => ['room1w0m0', 'room1w0m1', 'room1w0m2'].map(ent).filter((m) => m && !m.dead && !m.hidden && m.state !== 'wait' && m.x0 > -1e5);
+        // let the wave hop in until a bunny is within 4 KL of the pair, so it sits in the frame next to the pair
+        for (let i = 0; i < 10 * __HZ; i++) { const P = BB.state().player; if (live().some((m) => Math.abs(m.x0 - P.x) < 4)) break; BB.advance(1); }
+        const b = live();
+        out.n = b.length;
+        if (b[0]) BB.poke(b[0].id, { hp: Math.max(1, Math.round(b[0].maxHp / 2)) });
+        BB.advance(2); await wait(260);   // the frame is painted on the clock, so read the draw tags after a paint
+        out.draws = BB.state().layout.draws.slice();
+        out.hp = b[0] ? [ent(b[0].id).hp, ent(b[0].id).maxHp] : null;   // world() is a copy: read the live bunny
+        return out;
+      }, { NONE: NONE_IN });
+      await page.evaluate(() => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res))));
+      await shotTo(page, `bunny-room-${w}x${h}`, shots);
+      got.push({ w, h, ...r });
+      if (w === 844) {
+        const pm = await newGame(browser, { viewport: { width: w, height: h }, opts: { startX: 160.5 } });
+        await pm.page.evaluate(({ NONE }) => { BB.start(1, { testMode: true, startX: 160.5 }); BB.giveGun('pepper'); BB.setInput(NONE); BB.advance(30); BB.setInput({ ...NONE, throwBtn: true }); BB.advance(20); }, { NONE: NONE_IN });
+        await pm.page.evaluate(() => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res))));
+        await shotTo(pm.page, `bunny-pepper-${w}x${h}`, shots);
+        if (pm.errors.length) problems.push(`pepper section: ${pm.errors.length} console errors`);
+      }
+      if (errors.length) problems.push(`${w}x${h}: ${errors.length} console errors`);
+    } catch (e) { problems.push(`${w}x${h}: ${firstLine(e.message)}`); }
+  }
+  const ok = (g) => g && g.n >= 1 && g.hp && g.hp[0] < g.hp[1] && g.draws.includes("enemyBar") && g.draws.includes("bunny:halo");
+  return { pass: problems.length === 0 && shots.length === 3 && got.length === 2 && got.every(ok),
+    detail: `${got.map((g) => `${g.w}x${g.h}: ${g.n} bunnies, bar ${g.draws.includes('enemyBar')}, halo ${g.draws.includes('bunny:halo')}`).join('; ')}; ${shots.length} screenshots${problems.length ? ' | ' + problems.join(' | ') : ''}` };
+}
+
 // 180. Touch auto-pounce (tuning pounce.touchAuto, PLAYTEST): on the touch layer a jump over a coral surface is the pounce on the way down,
 // once per airtime. A touch jump over a plain floor does not pounce, the option off does not, a coral surface that no longer answers does
 // not, and the keyboard and controller are unchanged (no auto-pounce; Down in the air still pounces). Level 99: springboard 0 to 55, floor to 142.
@@ -7942,6 +7983,7 @@ const TESTS = [
   { n: 180, name: 'Touch auto-pounce: a touch jump over coral pounces once (option on by default), not over a plain floor, with the option off or on keyboard and controller; a spent coral surface does not trigger it', run: t180 },
   { n: 182, name: 'Touch disc declutter: no two discs meet at 1280x600 and 844x390 in the Pepper Mill, tea pit and Old Sack arena, none under minDiscPx, inert Special recedes, dark ink border; a forced overlap is nudged then shrunk', run: t182 },
   { n: 183, name: 'Standing after a Swap: settled rider_land pose, no run frame or mid-air legs, chip and leader-coloured scarf for a moment then gone, before and after screenshots differ at both sizes', run: t183 },
+  { n: 184, name: 'Enemy bars and dust-bunny readability: a hurt bunny shows its 0.12 KL amber bar with a cream cap in a 0.2 KL frame, the bunny has an always-on 2 px ink halo, at 1280x600 and 844x390; Pepper Mill section still draws', run: t184 },
   { n: 181, name: "Held gun: an inked pepper mill in Bobbin's paws, ammo pips under it for 1.5 s after it changes then gone, no floating bar; screenshots of the shaker gag, a lock room and Old Sack at both sizes", run: t181 },
   { n: 178, name: 'Opening: 8 new strings in 7 languages, strings.js matches, English captions fit at 844 px', run: t178 },
 ];

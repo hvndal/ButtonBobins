@@ -884,3 +884,5 @@ Recorded when the engine stopped being an auto-runner. Each one is open and none
 - No console errors. Test 18 proves no hard-coded player text.
 - Generated files (`tuning.js`, `strings.js`) match their sources (the build tools rerun with no diff).
 - Nothing outside `web-playtest/`, `tuning/`, `localization/Localizable.xcstrings` and `docs/BROWSER-TO-SWIFT.md` changes. `ButtonBobbin/` and `project.yml` are untouched.
+
+**Enemy bars and dust-bunny readability (item P-enemy-bars, draw only).** A hurt enemy's bar is 0.12 KL tall in a 0.2 KL ink frame (`drawCombat` in `game.js`), filled warm amber `#f2b233` with a cream `#fff6e0` cap at the left end, so it does not rely on colour. Dust bunnies (`bunnyKind` in `level1.js`) always carry a 2 px ink halo (`E.inkPx(2)`, sprite and blob) and a faint lint-beige wash (`#d9b98a`, `drawSpriteTint`). Hit points, hit boxes and damage are unchanged. Test 184 with screenshots at 1280x600 and 844x390. No route touched.

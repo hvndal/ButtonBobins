@@ -870,6 +870,7 @@
     },
     sneezeU: sneezeU,       // 0 outside the sneeze card, then 0 to 1 over it (eased): a boss draws its blast from it
     hazardInk: hazardInk,   // ink width for hazard shapes drawn in level files (Hazard Outlines option)
+    inkPx: function (px) { return inkW(px); }, // a width of px screen pixels in KL (draw only), for thin always-on inks
     tuning: TU,
     hit: function (scripted, why, opt) { hit(scripted, why, opt); },
     hits: function () { return S.hits; },
@@ -2986,9 +2987,12 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     for (var j = 0; j < S.ents.length; j++) {
       var e = S.ents[j];
       if (e.hidden || e.dead || !(e.hp > 0) || e.maxHp === undefined || e.hp >= e.maxHp || e.x0 === undefined) continue;
-      var bw = Math.max(0.8, Math.min(3, (e.x1 - e.x0))), bx = (e.x0 + e.x1) * 0.5 - bw * 0.5, by = e.y1 + 0.12;
-      g.fillStyle = '#1c1a2b'; g.fillRect(bx - 0.04, by - 0.04, bw + 0.08, 0.16);
-      g.fillStyle = '#e0664f'; g.fillRect(bx, by, bw * e.hp / e.maxHp, 0.08);
+      // 0.12 KL bar in a 0.2 KL ink frame; warm amber fill, and a cream cap at the left end so the bar does not rely on colour alone.
+      var bw = Math.max(0.8, Math.min(3, (e.x1 - e.x0))), bx = (e.x0 + e.x1) * 0.5 - bw * 0.5, by = e.y1 + 0.12, bh = 0.12, capW = 0.06;
+      g.fillStyle = '#1c1a2b'; g.fillRect(bx - 0.04, by - 0.04, bw + 0.08, bh + 0.08);
+      g.fillStyle = '#f2b233'; g.fillRect(bx, by, bw * e.hp / e.maxHp, bh);
+      g.fillStyle = '#fff6e0'; g.fillRect(bx, by, capW, bh);
+      LAY.draws.push('enemyBar');
     }
     // Bobbin's bells on his scarf, and the gun in his paws.
     var fc = P.facing, bx0 = P.x - fc * 0.32, by0 = P.y + BODY_H * 0.74;

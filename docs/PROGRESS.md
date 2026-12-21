@@ -222,3 +222,9 @@
 - Standing already shows the settled rider_land pose (not a mid-stride run frame); verified at both sizes. Button's eyes are closed in it, so only Bobbin blinks.
 - A Swap now also tints the scarf in the new leader's colour for 1.4 s (`swapTintS`) and the chip stays 0.75 s. Draw only; no sim state or route touched.
 - Test 183 with before/after screenshots at 1280x600 and 844x390. True idle art stays on the art wishlist.
+
+
+## 2026-12-21 · Enemy bars and bunny readability
+- Enemy bar is 0.12 KL in a 0.2 KL ink frame, amber fill with a cream left cap (no longer red only). Draw only; hp and hit boxes unchanged.
+- Dust bunnies carry an always-on 2 px ink halo and a faint lint-beige wash, so they read against the curtain. Blob fallback gets the halo too.
+- Test 184 with screenshots at 1280x600 and 844x390 (lock room, Pepper Mill). Full suite 173/173. No route re-recorded.
