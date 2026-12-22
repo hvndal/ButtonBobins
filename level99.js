@@ -98,6 +98,7 @@
   // Crackboard: answers the first pounce only. Afterwards a pounce on it is a plain landing.
   defineKind('crackboard', {
     solid: true,
+    coral: function (e) { return !e.cracked; },
     onPounce: function (e) {
       if (e.cracked) return false;
       e.cracked = 1;
@@ -117,7 +118,7 @@
   floor(55, 142);
   add({ k: 'springboard', x0: 142, x1: 168, y0: FLOOR_BOTTOM_KL, y1: 0 });   // past the crust column: the restart test banks steps here
   floor(168, 200);
-  add({ k: 'crackboard', x0: 200, x1: 260, y0: FLOOR_BOTTOM_KL, y1: 0 });
+  add({ k: 'crackboard', id: 'crackboard', x0: 200, x1: 260, y0: FLOOR_BOTTOM_KL, y1: 0 });
   floor(260, 352);
   add({ k: 'springboard', x0: 352, x1: 372, y0: FLOOR_BOTTOM_KL, y1: 0 });   // the air-Headbutt station (test 48)
   floor(372, 386);

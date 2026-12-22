@@ -86,9 +86,13 @@
   #touch-layer { position: fixed; inset: 0; pointer-events: none; }
   #touch-left { position: absolute; left: 0; bottom: 0; height: 100%; pointer-events: auto; touch-action: none; }
   #touch-layer.lefty #touch-left { left: auto; right: 0; }
-  #touch-layer .vbtn { position: absolute; pointer-events: auto; touch-action: none; border-radius: 50%; border: 3px solid #1c1a2b;
-    background: radial-gradient(circle at 35% 30%, #f3d27a 0, #c99a3c 60%, #8a6422 100%); color: #1c1a2b; font-size: 16px;
-    font-weight: bold; padding: 0; box-shadow: 0 3px 0 #1c1a2b; }
+  #touch-layer .vbtn { position: absolute; pointer-events: auto; touch-action: none; border-radius: 50%; border: 3px solid #0b0914;
+    background: radial-gradient(circle at 35% 30%, #f3d27a 0, #c99a3c 60%, #8a6422 100%); color: #0b0914; font-size: 16px;
+    font-weight: 800; padding: 0; box-shadow: 0 3px 0 #0b0914;
+    /* Contrast at 40 percent: a darker ink edge and a solid label with a cream halo so it reads over any floor. */
+    text-shadow: 0 0 2px #fff6e0, 0 0 2px #fff6e0, 0 1px 0 #fff6e0; }
+  /* A disc whose move is not in this level (Special before the Headbutt is learnt) recedes; the tap area is unchanged. */
+  #touch-layer #btn-special.off { opacity: var(--disc-inert, 0.2) !important; }
   #touch-layer .vbtn:active { transform: scale(0.94); }
   /* Cues are shapes as well as colours: a dashed edge while the Headbutt repeat gap runs or the move is not in this level, a
      double ring on Swap when the Purr is full (hold to dash), a solid halo while the dash runs. */

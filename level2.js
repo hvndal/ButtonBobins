@@ -163,6 +163,7 @@
   defineKind('jar', {
     solid: true,
     ahead: 'ledge',
+    coral: function (e) { return !e.awake; },
     onPounce: function (e, E) {
       if (e.awake) return false;
       e.awake = 1;

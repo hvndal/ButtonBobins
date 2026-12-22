@@ -235,6 +235,7 @@
         if (e.y1 <= e.base + 1e-6) { e.y1 = e.base; e.state = 'idle'; e.t = 0; }
       }
     },
+    coral: function (e) { return e.state === 'idle'; },
     onPounce: function (e, E) {
       if (e.state !== 'idle') return;
       e.state = 'up'; e.t = 0; E.sfx('egg-cup-spring'); E.event('egg-cup', { id: e.id });

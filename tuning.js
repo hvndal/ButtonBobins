@@ -114,6 +114,11 @@ window.BB_TUNING = Object.freeze({
   "dropKLs": 25.0,
   "bounceKL": 2.5,
   "bounceHeldKL": 3.5,
+  "touchAuto": {
+   "onByDefault": true,
+   "minDropKL": 0.3,
+   "note": "PLAYTEST (design v3: 'jump while over something coral'; touch has no stick push in the air). Touch auto-pounce: with the touch layer in use and the Options toggle 'Pounce on jump over coral' on (it is on by default), a jump taken from the touch layer counts as the pounce input (the same as stick Down) on the way down, once per airtime, when the solid directly under the feet is a coral surface that still answers (its kind has onPounce and its coral() says it is ready: not a cracked bowl, an open tin, an awake jar) and its top is at least minDropKL below the feet, so a hop that is about to land is a plain landing (0.3: a held jump from the floor over a 1.4 coral top drops only 0.43). It does not fire in a Headbutt, a flutter or a Purr Dash, nor with an object in the paws and Throw held. The pounce cone then judges it as it always does, from where the auto-pounce began. Off for keyboard and controller (they push Down), and off when the option is off."
+  },
   "note": "The pounce only counts inside a cone of maxAngleDeg (30) measured from straight down, from where Down was pressed to where the feet land (BROWSER-TO-SWIFT rule 7; design v3 is silent on the number, so Herman confirms it). Outside it the bounce still happens but the surface does not react and no pip or refill comes. A drop under coneMinDropKL (0.3, PLAYTEST) is not judged, so a tiny hop never fails."
  },
  "throw": {
@@ -335,6 +340,11 @@ window.BB_TUNING = Object.freeze({
  "touch": {
   "note": "V1 controls (design v3). All sizes are CSS px (a reading of the v3 point sizes, see docs/CONVERSION.md): 1 pt = 1 CSS px, 78 pt = 1 cm in the 1920x1080 frame. A floating stick on the left (its ring appears where the thumb lands: ringRadiusPx 64, deadPx 10 which is the 0.15 dead zone of input.deadzone, knobRadiusPx 22) and exactly four brass discs in a right-hand arc, each at opacity 0.4. centerRight and centerBottom are the disc centre's distance from the right and bottom edges (mirrored for the left-handed layout). No swipes: a drag on the right does nothing. Down on the stick in the air is the pounce; the stick up or down when Throw is pressed is the lob or the drop. Purr Dash has no disc: hold Swap, or Swap with Special.",
   "opacity": 0.4,
+  "declutter": {
+   "note": "PLAYTEST, layout only. A disc whose move is not in this level (Special while Button leads and the Headbutt is not learnt) is drawn at inertOpacity so it stops competing with the playfield; every other disc keeps opacity. If two discs ever overlap, offsets are first pulled toward the corner by at most nudgeMaxPx, then the discs shrink (never below short.minDiscPx).",
+   "inertOpacity": 0.2,
+   "nudgeMaxPx": 12
+  },
   "short": {
    "note": "PLAYTEST, not v3. In a view shorter than belowViewHeightPx CSS px (a phone in landscape) the v3 numbers in buttons would put Throw and Headbutt on top of Ol' Crackle in phase 3 (he fills x 428 to 695 of an 844x390 view), so the four discs are drawn at scale times their v3 size and pull in toward the corner by the same scale. No disc goes below minDiscPx, and the disc labels drop to labelPx so Headbutt still fits. The v3 numbers in buttons are unchanged and still apply to every taller view.",
    "belowViewHeightPx": 430,
@@ -622,6 +632,10 @@ window.BB_TUNING = Object.freeze({
   }
  },
  "render": {
+  "purrAura": {
+   "note": "PLAYTEST. Draw only. Centre alpha of the gold glow behind the pair while the Purr meter is banked but not full, so it does not read as a solid blob. The full meter and the dash keep their brighter glow; the meter itself is unchanged.",
+   "notFullAlpha": 0.15
+  },
   "dresser": {
    "note": "PLAYTEST, not v3 (design v3 says 'the whole dresser' and nothing about its look). Draw-only: the scale moment's pulled-back silhouettes of the dresser's uprights, top cornice and a shelf rail (drawDresserEdges in game.js). Geometry is unchanged; these set the colours and bands so they read against the night window. woodRGB is the warm fill, litRGB the top-lit edge, shadowRGB the inner shadow band, plumRGB the painted edge (a deep plum, not the touchable ink). fillAlpha, edgeAlpha, litAlpha and shadowAlpha scale those. outlinePx is the edge band as a fraction of view.sc (times the pull-back zoom), with a floor of minPx and a cap of a quarter of an upright's width. railFactor softens the shelf rail against the uprights. Static: no pulse, so Reduce flashing and Reduce shake change nothing here.",
    "woodRGB": [
@@ -653,7 +667,7 @@ window.BB_TUNING = Object.freeze({
    "railFactor": 0.6
   },
   "anim": {
-   "note": "PLAYTEST, not v3 (design v3 names 'squash-and-pops' and idle arcs but gives no numbers). Draw-only life on the one pair sprite: every figure here moves the picture about the feet (P.x, P.y), never the body, hit box, camera or timing, and none of it is read by the sim. squashLand is the touchdown squash (y squashLandY, x squashLandX, easing back to 1 over squashLandS); stretchTake is the takeoff stretch for stretchTakeS; airStretchY is the extra height at full rise speed (and the width gives back as much). breath is a slow y scale of breathAmp over breathPeriodS while the pair stands. A blink is blinkLenS long, every blinkMinS to blinkMaxS (a seeded counter, not random; Button and Bobbin use different seeds). leanRunDeg and leanWalkDeg tip the pair forward by speed. tailSwayRad and tailPeriodS swing Bobbin's coral scarf tail; scarfLag is the extra tail length at a full run (a fraction of scarfLenKL; it also lies flatter the faster he goes). turnS is the facing flip, squashed through x to turnMinX on the way. swapChipS is how long the leader chip floats after a Swap. bobbinLead* place the Bobbin-leading composition when moving on the ground (bobbin_leap in front, button_glide trailing, until a real Bobbin-leading run cycle exists): the two offsets from P.x, the hop and the two sprite heights, all draw sizes in KL. Kept small so Bobbin's nose stays within about 0.3 KL of the hit box. Reduce shake turns squash, stretch, breath, lean, sway and the flip squash off (they become exactly 1 or 0); Reduce flashing turns the blink off.",
+   "note": "PLAYTEST, not v3 (design v3 names 'squash-and-pops' and idle arcs but gives no numbers). Draw-only life on the one pair sprite: every figure here moves the picture about the feet (P.x, P.y), never the body, hit box, camera or timing, and none of it is read by the sim. squashLand is the touchdown squash (y squashLandY, x squashLandX, easing back to 1 over squashLandS); stretchTake is the takeoff stretch for stretchTakeS; airStretchY is the extra height at full rise speed (and the width gives back as much). breath is a slow y scale of breathAmp over breathPeriodS while the pair stands. A blink is blinkLenS long, every blinkMinS to blinkMaxS (a seeded counter, not random; Button and Bobbin use different seeds). leanRunDeg and leanWalkDeg tip the pair forward by speed. tailSwayRad and tailPeriodS swing Bobbin's coral scarf tail; scarfLag is the extra tail length at a full run (a fraction of scarfLenKL; it also lies flatter the faster he goes). turnS is the facing flip, squashed through x to turnMinX on the way. swapChipS is how long the leader chip floats after a Swap. leadHalo* draw the Bobbin-leading cue: Bobbin leads on the same pair sprite (the run cycle and landing squash are Button's, with Bobbin riding), and a soft warm halo sits behind his head and thimble while he leads (radius leadHaloKL, peak alpha leadHaloAlpha, a slow pulse of leadHaloPulse over leadHaloPeriodS, still under Reduce flashing); the chip still floats at the Swap. Reduce shake turns squash, stretch, breath, lean, sway and the flip squash off (they become exactly 1 or 0); Reduce flashing turns the blink off.",
    "squashLandY": 0.82,
    "squashLandX": 1.14,
    "squashLandS": 0.2,
@@ -663,6 +677,15 @@ window.BB_TUNING = Object.freeze({
    "airStretchY": 0.06,
    "breathAmp": 0.015,
    "breathPeriodS": 2.4,
+   "idleEaseS": 0.1,
+   "settleS": 0.3,
+   "settleY": 0.05,
+   "earTwitchPeriodS": 7.3,
+   "earTwitchS": 0.22,
+   "earTwitchDeg": 14,
+   "tailFlickPeriodS": 4.6,
+   "tailFlickS": 0.7,
+   "tailFlickRad": 0.5,
    "blinkMinS": 3,
    "blinkMaxS": 5,
    "blinkLenS": 0.12,
@@ -674,12 +697,12 @@ window.BB_TUNING = Object.freeze({
    "scarfLag": 0.35,
    "turnS": 0.08,
    "turnMinX": 0.15,
-   "swapChipS": 0.6,
-   "bobbinLeadFrontKL": 0.15,
-   "bobbinLeadBackKL": 0.8,
-   "bobbinLeadHopKL": 0.1,
-   "bobbinLeadBobbinHKL": 0.95,
-   "bobbinLeadButtonHKL": 0.75
+   "swapChipS": 0.75,
+   "swapTintS": 1.4,
+   "leadHaloKL": 0.75,
+   "leadHaloAlpha": 0.95,
+   "leadHaloPulse": 0.12,
+   "leadHaloPeriodS": 1.6
   }
  },
  "combat": {

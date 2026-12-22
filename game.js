@@ -112,6 +112,7 @@
   for (var hsk in HS.ms) HS_STEPS[hsk] = Math.round(HS.ms[hsk] / 1000 * FPS);
   var HS_GAP = Math.round(HS.budget.minGapMs / 1000 * FPS), HS_CAP = Math.round(HS.budget.perSecondMs / 1000 * FPS);
   var HS_SHAKE = HS.victimShakePt;   // pt, render only
+  var TOUCH_AUTO = TU.pounce.touchAuto;
   var POUNCE_STOP = HS_STEPS.pounce;   // the pounce's impact hold: the pair only (the world keeps moving), not a global freeze (PLAYTEST, see tuning.json hitstop.note)
   // The least number of steps from one Headbutt start to the next: the cooldown, never shorter than the dash plus its follow.
   var HB_GAP = Math.max(Math.round(HB.cooldownS * FPS), HB_ACTIVE + HB_REC);
@@ -203,14 +204,16 @@
     'crumb-tray': 'scissor-crunch', 'toaster-ding': 'old-tock-chime',
     'flour-drop': 'pounce-land', 'dune-rise': 'sneeze-cloud', 'pour-drip': 'cup-ring' };
   var OPT_KEYS = ['gameSpeed', 'extraHit', 'autoAim', 'pauseHush', 'outlines', 'reduceFlashing', 'reduceShake',
-    'captions', 'leftHanded'];
+    'captions', 'leftHanded', 'touchPounce'];
   var OPT_LABEL = { gameSpeed: 'settings.speed', extraHit: 'settings.extra_hit', autoAim: 'settings.auto_aim',
     pauseHush: 'settings.pause_hush', outlines: 'settings.outlines', reduceFlashing: 'settings.reduce_flash',
-    reduceShake: 'settings.reduce_shake', captions: 'settings.sound_captions', leftHanded: 'settings.left_handed' };
+    reduceShake: 'settings.reduce_shake', captions: 'settings.sound_captions', leftHanded: 'settings.left_handed',
+    touchPounce: 'settings.touch_pounce' };
 
   function defaultOptions() {
     return { gameSpeed: SPEEDS[0], extraHit: false, autoAim: false, pauseHush: false, outlines: false,
-      reduceFlashing: false, reduceShake: false, captions: false, leftHanded: false };
+      reduceFlashing: false, reduceShake: false, captions: false, leftHanded: false,
+      touchPounce: TU.pounce.touchAuto.onByDefault };
   }
   var O = defaultOptions();
 
@@ -589,7 +592,9 @@
       // True while a pounce's impact was on a surface that reacted to it, until the bounce counts (or not).
       pounceReact: false,
       // The pounce cone: where Down was pressed (the cone's apex) and the last verdict (degrees from straight down, inside or not).
-      pounceX0: x, pounceY0: y || 0, pounceDeg: 0, pounceInCone: true
+      pounceX0: x, pounceY0: y || 0, pounceDeg: 0, pounceInCone: true,
+      // Touch auto-pounce (PLAYTEST): armed by a jump taken from the touch layer, spent by the auto-pounce or by landing.
+      touchArm: false
     };
   }
 
@@ -859,12 +864,14 @@
       var touch = hintSrc === 'touch' || (hintSrc === 'none' && touchPointer());
       if (touch && !TOUCH_HINT[key]) return false;   // no touch variant: show nothing rather than keyboard wording
       var k = touch ? TOUCH_HINT[key] : key;
+      if (touch && key === 'tutorial.keys_pounce' && !O.touchPounce) k = 'tutorial.touch_pounce_stick';   // option off: touch pushes the stick down
       S.hints[id] = 1; S.hintKey = k; S.hintUntil = S.frame + HINT_FRAMES; S.hintTouch = touch ? id : null; S.hintT = S.simT;
       ev('hint', { id: id, key: k });
       return true;
     },
     sneezeU: sneezeU,       // 0 outside the sneeze card, then 0 to 1 over it (eased): a boss draws its blast from it
     hazardInk: hazardInk,   // ink width for hazard shapes drawn in level files (Hazard Outlines option)
+    inkPx: function (px) { return inkW(px); }, // a width of px screen pixels in KL (draw only), for thin always-on inks
     tuning: TU,
     hit: function (scripted, why, opt) { hit(scripted, why, opt); },
     hits: function () { return S.hits; },
@@ -1516,6 +1523,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     P.jumpedSince = true;
     P.bufferUntil = -1;
     P.flut = 0;
+    P.touchArm = kind === 'jump' && touchAutoOn();
     P.fluttersLeft = FL_PER_AIRTIME;
     P.hbAirLeft = HB_PER_AIR;
   }
@@ -1524,6 +1532,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     P.grounded = true;
     P.vy = 0;
     P.airKind = 'none';
+    P.touchArm = false;
     P.fluttersLeft = FL_PER_AIRTIME;
     P.hbAirLeft = HB_PER_AIR;
     P.flut = 0;
@@ -1552,6 +1561,30 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       if (P.y >= s2.y1 - EPS && s2.y1 > best) { best = s2.y1; idx = j; }
     }
     if (idx >= 0) S.pounceTell = { idx: idx, ok: pounceCone(P.x, best).inCone };
+  }
+  // Touch auto-pounce (PLAYTEST, tuning pounce.touchAuto): on the touch layer, with the option on, a jump counts as the pounce input on the
+  // way down when the solid right under the feet is a coral surface that still answers (its kind has onPounce, and its coral() says it is
+  // ready) and its top is at least minDropKL below the feet. Keyboard and controller never auto-pounce (they push Down).
+  function touchAutoOn() { return !!O.touchPounce && inputSrc === 'touch'; }
+  function coralBelow() {
+    var best = -1e9, hit = null, solids = S.ents;
+    for (var j = 0; j < solids.length; j++) {
+      var s2 = solids[j];
+      if (!s2.solid || s2.hidden || s2.x0 === undefined || !solidOverlapX(s2)) continue;
+      if (P.y >= s2.y1 - EPS && s2.y1 > best) { best = s2.y1; hit = s2; }
+    }
+    if (!hit || P.y - hit.y1 < TOUCH_AUTO.minDropKL) return null;
+    var kd = hit.k && K[hit.k];
+    return (kd && kd.onPounce && (!kd.coral || kd.coral(hit))) ? hit : null;
+  }
+  function touchPounceNow(throwHeld) {
+    if (!P.touchArm || !touchAutoOn()) return false;
+    if (P.grounded || P.pounce !== 0 || P.vy >= 0 || P.hb.ph !== 0 || P.flut !== 0 || S.purr.dashLeft > 0) return false;
+    if (throwHeld && P.carry >= 0) return false;
+    if (!coralBelow()) return false;
+    P.touchArm = false;
+    ev('auto-pounce', {});
+    return true;
   }
   function solidOverlapX(s) { return P.x + BODY_W * 0.5 > s.x0 + EPS && P.x - BODY_W * 0.5 < s.x1 - EPS; }
 
@@ -1669,7 +1702,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       purrAction('wallkick');
     }
 
-    // pounce: airborne Down past the stick threshold, with no throw held
+    // pounce: airborne Down past the stick threshold, with no throw held (or, on touch, the auto-pounce over a coral surface)
+    if (!downP && touchPounceNow(throwHeld)) downP = true;
     if (downP && !P.grounded && P.pounce === 0 && !(throwHeld && P.carry >= 0)) {   // Throw held only blocks it when an object is in the paws (a throw down)
       P.pounce = 1; P.pounceF = POUNCE_HANG; P.flut = 0;
       P.pounceX0 = P.x; P.pounceY0 = P.y;
@@ -2543,6 +2577,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
 
   // Rider pose from read-only state. Order matters: a tumble and a wall-kick override the rest.
   var RUN_POSES = ['rider_run_1', 'rider_run_2', 'rider_run_3', 'rider_run_4'];
+  var IDLE_POSE = 'rider_land';
   var LAND_FRAMES = Math.round(0.2 * FPS);     // rider_land shows for 0.2 s after touchdown
   var THROW_POSE_S = 0.25;                     // button_throw shows for 0.25 s after a release
   function riderPose() {
@@ -2561,7 +2596,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     // No walk, idle or skid art yet: a skid shows the landing squash, standing shows the first run frame, and a walk
     // and a run cycle the run frames at a rate that follows the speed (12 frames a second at top speed).
     if (P.skid) return 'rider_land';
-    if (Math.abs(P.vx) < EPS) return RUN_POSES[0];
+    // Standing: the run frame the pair stopped on eases (idleEaseS) into rider_land, the one settled, sitting pair pose in the art.
+    if (Math.abs(P.vx) < EPS) return f - view.moveF < AN_IDLE_F ? (view.runPose || RUN_POSES[0]) : IDLE_POSE;
     return RUN_POSES[Math.floor(P.phase) % 4];
   }
 
@@ -2574,12 +2610,14 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   var AN_TAKE_F = Math.max(1, Math.round(AN.stretchTakeS * FPS));
   var AN_TURN_F = Math.max(1, Math.round(AN.turnS * FPS));
   var AN_BLINK_SEED = [1.7, 6.3];
+  var AN_IDLE_F = Math.max(1, Math.round(AN.idleEaseS * FPS));
+  var AN_SETTLE_F = Math.max(1, Math.round(AN.settleS * FPS));
   var AN_VY_REF = Math.sqrt(2 * G_RISE * FL_RISE);   // the jump's launch speed, the scale for the air stretch
   function animRnd(n, seed) { var x = Math.sin(n * 127.1 + seed * 311.7) * 43758.5453; return x - Math.floor(x); }
   function blinkGap(who, n) { return AN.blinkMinS + (AN.blinkMaxS - AN.blinkMinS) * animRnd(n, AN_BLINK_SEED[who]); }
   function resetAnimMemo() {
     if (!AN) return;   // resetInputs can run before this block is set up
-    view.airF = 0; view.landAmp = 1; view.takeF = -999; view.faceSign = 0; view.faceF = -999; view.lastF = 0;
+    view.moveF = -999; view.runPose = null; view.airF = 0; view.landAmp = 1; view.takeF = -999; view.faceSign = 0; view.faceF = -999; view.lastF = 0;
     for (var w = 0; w < 2; w++) { view.blink[w].n = 0; view.blink[w].at = blinkGap(w, 0); }
   }
   // Landing and takeoff memo: runs once per rendered frame, after the camera. Touchdown is an air-to-ground edge.
@@ -2588,6 +2626,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     var f = S.frame;
     if (f < view.lastF) resetAnimMemo();   // a restart put the clock back
     view.lastF = f;
+    if (P.grounded && Math.abs(P.vx) >= EPS) { view.moveF = f; view.runPose = RUN_POSES[Math.floor(P.phase) % 4]; }
     if (!P.grounded) {
       if (!view.airWas) { view.airF = f; view.takeF = P.vy > 0 ? f : -999; }   // a jump stretches; walking off a ledge does not
       view.airWas = true;
@@ -2621,6 +2660,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
         r.y = 1 + (AN.squashLandY - 1) * k; r.x = 1 + (AN.squashLandX - 1) * k;
       } else if (Math.abs(P.vx) < EPS && P.hb.ph === 0) {
         r.y = 1 + AN.breathAmp * Math.sin(2 * Math.PI * S.simT / AN.breathPeriodS);   // breathing while the pair stands
+        var su = (f - view.moveF - AN_IDLE_F) / AN_SETTLE_F;   // the settle after a stop: a short dip and back, as the pose eases in
+        if (su >= 0 && su < 1) { var sv = Math.sin(Math.PI * su); r.y -= AN.settleY * sv; r.x += AN.settleY * 0.6 * sv; }
       }
       if (P.carry >= 0) r.y *= 1.03;   // reaching up with the load
     } else {
@@ -2864,6 +2905,57 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   }
 
 
+  // Where the gun sits: in Bobbin's paws, a little ahead of his chest. The pickup glow uses the same point.
+  function gunPaws() { return { x: P.x + P.facing * 0.4, y: P.y + BODY_H * 0.62 }; }
+
+  // Draw only: the frame the held gun's ammo last changed (and which gun it was), so the ammo pips show for 1.5 s after a shot,
+  // a pickup or a refill and then tuck away. It reads state and writes nothing the simulation looks at.
+  var gunSeen = { id: null, ammo: -1, f: -1e9 };
+
+  // The held gun, inked, in Bobbin's paws: a small pepper mill (a rounded barrel with a cap and a crank dot) for the Pepper Mill,
+  // a stubby crossbow for the Crossbow. It faces the way the pair faces and tilts with the aim while Throw is held. Ammo is a short
+  // row of pips under it, shown only while the ammo has just changed.
+  function drawHeldGun(lw) {
+    var fc = P.facing, pw = gunPaws(), gun = S.gun;
+    if (gunSeen.id !== gun.id || gunSeen.ammo !== gun.ammo || S.frame < gunSeen.f) gunSeen = { id: gun.id, ammo: gun.ammo, f: S.frame };
+    var tilt = 0;
+    if (IN.mask & M_THROW) { var am = aimNow(); tilt = am.rel * (am.s === fc ? 1 : 0.6); }
+    g.save();
+    g.translate(pw.x, pw.y); g.scale(fc * 1.3, 1.3); g.rotate(tilt);
+    g.strokeStyle = '#1c1a2b'; g.lineWidth = lw; g.lineJoin = 'round'; g.lineCap = 'round';
+    if (gun.id === 'crossbow') {
+      g.fillStyle = '#8a5a34';
+      g.beginPath(); g.rect(-0.2, -0.05, 0.5, 0.1); g.fill(); g.stroke();                  // the stock
+      g.fillStyle = '#e8c98c';
+      g.beginPath(); g.moveTo(0.12, -0.2); g.quadraticCurveTo(0.26, 0, 0.12, 0.2); g.stroke(); // the bow arm
+      g.fillStyle = '#e0664f'; g.beginPath(); g.arc(0.3, 0, 0.04, 0, Math.PI * 2); g.fill(); g.stroke();
+    } else {
+      g.fillStyle = '#8a5a34';                                                             // the barrel: wider at the back, narrow at the muzzle
+      g.beginPath(); g.moveTo(-0.17, -0.1); g.lineTo(0.22, -0.07); g.lineTo(0.22, 0.07); g.lineTo(-0.17, 0.1); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#c9a36a';                                                             // the cap at the back
+      g.beginPath(); g.ellipse(-0.19, 0, 0.06, 0.12, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = '#5a3a2a';                                                             // the muzzle
+      g.beginPath(); g.rect(0.22, -0.075, 0.07, 0.15); g.fill(); g.stroke();
+      g.fillStyle = '#f3d27a';                                                             // the crank dot on top
+      g.beginPath(); g.moveTo(-0.05, 0.09); g.lineTo(-0.05, 0.19); g.stroke();
+      g.beginPath(); g.arc(-0.05, 0.2, 0.04, 0, Math.PI * 2); g.fill(); g.stroke();
+    }
+    g.restore();
+    var age = S.frame - gunSeen.f, showF = Math.round(1.5 * FPS);
+    if (age >= 0 && age < showF) {
+      var n = Math.min(gun.max, 8), on = Math.ceil(gun.ammo / gun.max * n - 1e-6), pitch = 0.16, x0 = pw.x - (n - 1) * pitch * 0.5, y = pw.y - 0.36;
+      g.globalAlpha = Math.min(1, (showF - age) / Math.round(0.3 * FPS));
+      g.lineWidth = lw * 0.8; g.strokeStyle = '#1c1a2b';
+      for (var i = 0; i < n; i++) {
+        g.fillStyle = i < on ? '#f3d27a' : '#5b5a6e';
+        g.beginPath(); g.arc(x0 + i * pitch, y, 0.045, 0, Math.PI * 2); g.fill(); g.stroke();
+      }
+      g.globalAlpha = 1;
+      LAY.draws.push('gunPips');
+    }
+    LAY.draws.push('gunHeld');
+  }
+
   // Combat drawing (KL units, Y up): shots, the Sneeze Cloud, the gun and its ammo on Bobbin, the bells on his scarf,
   // and a thin hit-point bar on an enemy that has been hurt.
   function drawCombat() {
@@ -2896,9 +2988,12 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     for (var j = 0; j < S.ents.length; j++) {
       var e = S.ents[j];
       if (e.hidden || e.dead || !(e.hp > 0) || e.maxHp === undefined || e.hp >= e.maxHp || e.x0 === undefined) continue;
-      var bw = Math.max(0.8, Math.min(3, (e.x1 - e.x0))), bx = (e.x0 + e.x1) * 0.5 - bw * 0.5, by = e.y1 + 0.12;
-      g.fillStyle = '#1c1a2b'; g.fillRect(bx - 0.04, by - 0.04, bw + 0.08, 0.16);
-      g.fillStyle = '#e0664f'; g.fillRect(bx, by, bw * e.hp / e.maxHp, 0.08);
+      // 0.12 KL bar in a 0.2 KL ink frame; warm amber fill, and a cream cap at the left end so the bar does not rely on colour alone.
+      var bw = Math.max(0.8, Math.min(3, (e.x1 - e.x0))), bx = (e.x0 + e.x1) * 0.5 - bw * 0.5, by = e.y1 + 0.12, bh = 0.12, capW = 0.06;
+      g.fillStyle = '#1c1a2b'; g.fillRect(bx - 0.04, by - 0.04, bw + 0.08, bh + 0.08);
+      g.fillStyle = '#f2b233'; g.fillRect(bx, by, bw * e.hp / e.maxHp, bh);
+      g.fillStyle = '#fff6e0'; g.fillRect(bx, by, capW, bh);
+      LAY.draws.push('enemyBar');
     }
     // Bobbin's bells on his scarf, and the gun in his paws.
     var fc = P.facing, bx0 = P.x - fc * 0.32, by0 = P.y + BODY_H * 0.74;
@@ -2908,13 +3003,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       g.beginPath(); g.arc(bxx, by0, 0.065, 0, Math.PI * 2); g.fill(); g.stroke();
     }
     // A gun that is being tossed to him (E.pickupMoment) is not in his paws yet; once he has fired it, it is.
-    if (S.gun && !(S.frame < S.pickF && S.gun.ammo >= S.gun.max)) {
-      var gx = P.x + fc * 0.4, gy = P.y + BODY_H * 0.62, frac = S.gun.ammo / S.gun.max;
-      g.fillStyle = '#8a5a34'; g.strokeStyle = '#1c1a2b'; g.lineWidth = lw;
-      g.beginPath(); g.rect(Math.min(gx, gx + fc * 0.5), gy, 0.5, 0.2); g.fill(); g.stroke();
-      g.fillStyle = '#c9a36a'; g.fillRect(gx - 0.2, by0 + 0.5, 0.4 * frac, 0.06);   // ammo: a thin bar above him
-      g.strokeRect(gx - 0.2, by0 + 0.5, 0.4, 0.06);
-    }
+    if (S.gun && !(S.frame < S.pickF && S.gun.ammo >= S.gun.max)) drawHeldGun(lw);
     // Aim tick (draw only): while Throw is held and the aim is off the straight line ahead, a short inked chevron points where
     // the shot will go, so a backward or diagonal aim reads. It is drawn from the same aim the shot uses and writes nothing.
     if ((IN.mask & M_THROW) && P.carry < 0) {
@@ -2940,7 +3029,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     if (age < 0 || age >= glowF) return;
     g.save();
     beginWorld();
-    var k = 1 - age / glowF, gx = P.x + P.facing * 0.4, gy = P.y + BODY_H * 0.62;
+    var k = 1 - age / glowF, gp = gunPaws(), gx = gp.x, gy = gp.y;
     var gr = g.createRadialGradient(gx, gy, 0.05, gx, gy, 1.2);
     gr.addColorStop(0, 'rgba(255,226,140,' + (0.6 * k) + ')'); gr.addColorStop(1, 'rgba(255,226,140,0)');
     g.fillStyle = gr;
@@ -3049,8 +3138,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     }
   }
 
-  // Purr glow on the pair: it grows in the meter's steps and is a warm gold disc with a ring; a dash adds speed
-  // streaks. The pulse is held still under Reduce flashing.
+  // Purr glow on the pair: a soft warm gold radial gradient that grows in the meter's steps. It stays faint (render.purrAura)
+  // until the meter is full or a dash runs; a dash adds speed streaks. The pulse is held still under Reduce flashing.
   function drawPurrAura() {
     var p = S.purr, dashing = p.dashLeft > 0;
     if (!S.moves.purr || (!dashing && p.banked <= 0)) return;
@@ -3058,7 +3147,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     var pulse = O.reduceFlashing ? 0.5 : 0.5 + 0.5 * Math.sin(S.frame * Math.PI * 2 / PU_AURA);
     var cx = P.x - 0.1, cy = P.y + BODY_H * 0.5;
     var r = 0.8 + 0.3 * lvl + (dashing ? 0.3 : 0.1 * pulse);
-    var a = 0.16 + 0.1 * lvl + (dashing ? 0.1 : 0.06 * pulse);
+    var a = lvl < PU_STEPS ? TU.render.purrAura.notFullAlpha : 0.16 + 0.1 * lvl + (dashing ? 0.1 : 0.06 * pulse);
+    LAY.draws.push('purrAura:' + a.toFixed(2));
     var gr = g.createRadialGradient(cx, cy, 0.1, cx, cy, r);
     gr.addColorStop(0, 'rgba(255,210,122,' + a + ')'); gr.addColorStop(1, 'rgba(255,210,122,0)');
     g.fillStyle = gr;
@@ -3122,10 +3212,19 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
 
   // Bobbin's coral scarf tail: a tapering inked ribbon from the knot, streaming behind (the art faces right, so behind is -x). It swings
   // on a sine, lies flatter and runs longer the faster he goes. Under Reduce shake it hangs still.
-  function scarfTail(rect, knot) {
+  function mixHex(a, b, t) {
+    var pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16), o = 0;
+    for (var sh = 16; sh >= 0; sh -= 8) o |= Math.round(((pa >> sh) & 255) * (1 - t) + ((pb >> sh) & 255) * t) << sh;
+    return '#' + ('000000' + o.toString(16)).slice(-6);
+  }
+  function scarfTail(rect, knot, idle) {
     var rw = rect.x1 - rect.x0, rh = rect.y1 - rect.y0, bx = rect.x0 + knot[0] * rw, by = rect.y0 + knot[1] * rh;
     var a = Math.min(1, Math.abs(P.vx) / RUN), still = O.reduceShake;
     var sway = still ? 0 : AN.tailSwayRad * Math.sin(2 * Math.PI * S.simT / AN.tailPeriodS);
+    if (idle && !still) {   // standing: a slow flick every tailFlickPeriodS on top of the sway
+      var fd = (S.simT % AN.tailFlickPeriodS) / AN.tailFlickS;
+      if (fd < 1) { sway += AN.tailFlickRad * Math.sin(Math.PI * fd); LAY.draws.push('idle:tail'); }
+    }
     var th = 0.55 * (1 - (still ? 0 : a)) + sway, L = AN.scarfLenKL * (1 + (still ? 0 : AN.scarfLag * a));
     var dx = -Math.cos(th), dy = -Math.sin(th), px = -dy, py = dx, N = 5, up = [], dn = [];
     for (var i = 0; i <= N; i++) {
@@ -3133,7 +3232,15 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       var cx = bx + dx * L * u + px * wave, cy = by + dy * L * u + py * wave;
       up.push([cx + px * w, cy + py * w]); dn.push([cx - px * w, cy - py * w]);
     }
-    g.fillStyle = CORAL; g.strokeStyle = INK; g.lineWidth = inkW(view.sc * 0.025); g.lineJoin = 'round';
+    // After a Swap the scarf takes the new leader's chip colour (gold for Bobbin, green for Button) and eases back to coral: the change
+    // reads on the standing pair, which has no leader art. Draw only.
+    var tAge = S.frame - P.swapAt, tLen = Math.round(AN.swapTintS * FPS), fill = CORAL, tw = 1;
+    if (tAge >= 0 && tAge < tLen) {
+      var tu = tAge / tLen, tk = tu < 0.5 ? 1 : 1 - (tu - 0.5) / 0.5;
+      fill = mixHex(CORAL, P.leader === 'bobbin' ? '#ffd24a' : '#3f9a55', tk); tw = 1 + 0.5 * tk;
+      LAY.draws.push('tint:' + P.leader);
+    }
+    g.fillStyle = fill; g.strokeStyle = INK; g.lineWidth = inkW(view.sc * 0.025 * tw); g.lineJoin = 'round';
     g.beginPath(); g.moveTo(up[0][0], up[0][1]);
     for (var j = 1; j <= N; j++) g.lineTo(up[j][0], up[j][1]);
     for (var k = N; k >= 0; k--) g.lineTo(dn[k][0], dn[k][1]);
@@ -3147,7 +3254,24 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     if (!rect) return;
     if (li.bob && blinkClosed(0)) { lid(rect, li.bob[0], li.er, '#f5e8c6'); lid(rect, li.bob[1], li.er, '#f5e8c6'); LAY.draws.push('blink:bobbin'); }
     if (withButton && li.btn && blinkClosed(1)) { lid(rect, li.btn[0], BTN_EYE, '#f0d9aa'); lid(rect, li.btn[1], BTN_EYE, '#f0d9aa'); LAY.draws.push('blink:button'); }
-    if (li.knot) scarfTail(rect, li.knot);
+    if (pose === IDLE_POSE && P.grounded && Math.abs(P.vx) < EPS && !O.reduceShake) idleLife(rect);
+    if (li.knot) scarfTail(rect, li.knot, pose === IDLE_POSE && Math.abs(P.vx) < EPS);
+  }
+  // Idle life on the settled pose, drawn about Bobbin: his far ear flicks now and then. (The scarf tail flick is in scarfTail.) Render only.
+  function idleLife(rect) {
+    var t = S.simT, ph = (t + 1.3) % AN.earTwitchPeriodS, d = ph - (AN.earTwitchPeriodS - AN.earTwitchS);
+    if (!(d >= 0)) return;
+    var u = d / AN.earTwitchS, a = AN.earTwitchDeg * Math.PI / 180 * Math.sin(Math.PI * u);
+    var rw = rect.x1 - rect.x0, rh = rect.y1 - rect.y0;
+    function pt(fx, fy) { return [rect.x0 + fx * rw, rect.y0 + fy * rh]; }
+    var bc = pt(0.585, 0.785), c = Math.cos(-a), s = Math.sin(-a);
+    function rot(fx, fy) { var p = pt(fx, fy), dx = p[0] - bc[0], dy = p[1] - bc[1]; return [bc[0] + dx * c - dy * s, bc[1] + dx * s + dy * c]; }
+    var b0 = rot(0.53, 0.8), b1 = rot(0.625, 0.765), tip = rot(0.615, 0.92), i0 = rot(0.56, 0.81), i1 = rot(0.6, 0.79), itip = rot(0.603, 0.89);
+    g.fillStyle = '#f5e8c6'; g.strokeStyle = INK; g.lineWidth = inkW(view.sc * 0.03); g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(b0[0], b0[1]); g.lineTo(tip[0], tip[1]); g.lineTo(b1[0], b1[1]); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#f3a99a'; g.beginPath(); g.moveTo(i0[0], i0[1]); g.lineTo(itip[0], itip[1]); g.lineTo(i1[0], i1[1]); g.closePath(); g.fill();
+    g.lineJoin = 'miter';
+    LAY.draws.push('idle:ear');
   }
 
   // Carrying: Bobbin's arms reach from beside the thimble up to the cube overhead. Drawn over the body, untransformed (the cube is not squashed).
@@ -3234,18 +3358,21 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     // the placeholders are skipped, except Bobbin's when dazed: he has no solo art, so his shape stays.
     var pose = riderPose();
     LAY.draws.push('pose:' + pose);
-    // Bobbin leading, moving on the ground: the lighter kitten bounds out in front on his own sprite and Button trails behind him on his
-    // (no Bobbin-leading run cycle exists yet, so this stands in: SPEC "Art still missing"). Draw only; the boxes above do not change.
-    if (P.rider === 'together' && P.leader === 'bobbin' && P.grounded && Math.abs(P.vx) >= EPS && RUN_POSES.indexOf(pose) >= 0 && artOk('bobbin_leap') && artOk('button_glide')) {
-      var hop = O.reduceShake ? 0 : AN.bobbinLeadHopKL * Math.abs(Math.sin(Math.PI * P.phase * 0.5));
-      var bH = AN.bobbinLeadBobbinHKL, tH = AN.bobbinLeadButtonHKL, fx = x + AN.bobbinLeadFrontKL, tx0 = x - AN.bobbinLeadBackKL;
-      var trail = { x0: tx0 - tH, x1: tx0 + tH, y0: y, y1: y + tH };
-      var front = { x0: fx - bH * 0.55, x1: fx + bH * 0.55, y0: y + hop, y1: y + hop + bH };
-      drawSprite('button_glide', trail);
-      drawSprite('bobbin_leap', front);
-      lifeOverlay('bobbin_leap', front, false);
-      LAY.draws.push('lead:bobbin');
-      return;
+    // Bobbin leading: the pair sprite family carries the movement (run frames, landing squash) exactly as for Button, since Bobbin rides
+    // on his back and there is no separate Bobbin-leading cycle. Who leads is shown by a warm halo behind Bobbin's head and thimble (plus
+    // the swap chip at the Swap). Solo sprites stay for the solo actions only (flutter, wall-kick, dazed). Draw only.
+    if (P.rider === 'together' && P.leader === 'bobbin' && LIFE[pose] && LIFE[pose].bob) {
+      var hr = spriteRect(pose, bodyBox);
+      if (hr) {
+        var hc = LIFE[pose].bob, hw = hr.x1 - hr.x0, hh = hr.y1 - hr.y0;
+        var hx = hr.x0 + (hc[0][0] + hc[1][0]) * 0.5 * hw, hy = hr.y0 + ((hc[0][1] + hc[1][1]) * 0.5 + 0.06) * hh;
+        var pulse = O.reduceFlashing ? 0 : AN.leadHaloPulse * Math.sin(2 * Math.PI * S.simT / AN.leadHaloPeriodS);
+        var ha = AN.leadHaloAlpha * (1 + pulse), hrad = AN.leadHaloKL;
+        var gr = g.createRadialGradient(hx, hy, hrad * 0.15, hx, hy, hrad);
+        gr.addColorStop(0, 'rgba(255,236,190,' + ha.toFixed(3) + ')'); gr.addColorStop(0.5, 'rgba(255,170,130,' + (ha * 0.62).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,150,120,0)');
+        g.save(); g.fillStyle = gr; g.beginPath(); g.arc(hx, hy, hrad, 0, Math.PI * 2); g.fill(); g.restore();
+        LAY.draws.push('lead:bobbin');
+      }
     }
     var solo = P.rider === 'together' ? SOLO_POSE[pose] : null;
     if (solo && artOk(pose) && artOk(solo.partner)) {
@@ -3255,7 +3382,18 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       if (solo.who === 'bobbin') lifeOverlay(pose, soloBox, false);
       return;
     }
+    // Settled idle: the landing art's two dust puffs are clipped away (they belong to the touchdown, not to sitting).
+    var calm = pose === IDLE_POSE && P.grounded && !P.skid && Math.abs(P.vx) < EPS && S.frame - view.landF >= LAND_FRAMES, cr = calm ? spriteRect(pose, bodyBox) : null;
+    if (cr) {
+      var cw = cr.x1 - cr.x0, ch = cr.y1 - cr.y0, big = 50;
+      g.save(); g.beginPath();
+      g.rect(cr.x0 - big, cr.y0 - big, cw + 2 * big, ch + 2 * big);
+      g.rect(cr.x0 - big, cr.y0 - big, big + 0.145 * cw, big + 0.32 * ch);
+      g.rect(cr.x0 + 0.87 * cw, cr.y0 - big, big + 0.13 * cw, big + 0.22 * ch);
+      g.clip('evenodd'); LAY.draws.push('idle:settle');
+    }
     var art = drawSprite(pose, bodyBox);
+    if (cr) g.restore();
     if (art && P.rider !== 'dazed') { lifeOverlay(pose, bodyBox, true); return; }
     // Dazed: Bobbin's own dazed sprite, in front of Button's tumble.
     if (art && drawSprite('bobbin_dazed', bobbinBox)) return;
@@ -3937,19 +4075,55 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     var TB = TU.touch.buttons, left = !!O.leftHanded, side = left ? 'left' : 'right', other = left ? 'right' : 'left';
     // A short landscape view (tuning touch.short) pulls the discs in: size and offsets times the scale, no disc under minDiscPx.
     var TS = TU.touch.short, short = window.innerHeight < TS.belowViewHeightPx, sc = short ? TS.scale : 1;
-    [['jump', dom.btnJump], ['throw', dom.btnThrow], ['special', dom.btnSpecial], ['swap', dom.btnSwap]].forEach(function (p) {
-      var b = TB[p[0]], el = p[1], size = short ? Math.max(TS.minDiscPx, b.sizePx * sc) : b.sizePx, half = size / 2;
-      el.style.width = el.style.height = size + 'px';
-      el.style[side] = (b.centerRight * sc - half) + 'px'; el.style[other] = 'auto';
-      el.style.bottom = (b.centerBottom * sc - half) + 'px';
+    var DC = TU.touch.declutter, discs = [['jump', dom.btnJump], ['throw', dom.btnThrow], ['special', dom.btnSpecial], ['swap', dom.btnSwap]].map(function (p) {
+      var b = TB[p[0]], size = short ? Math.max(TS.minDiscPx, b.sizePx * sc) : b.sizePx;
+      return { el: p[1], cx: b.centerRight * sc, cy: b.centerBottom * sc, size: size };   // centre distances from the corner edges
+    });
+    resolveDiscOverlap(discs, TS.minDiscPx, DC.nudgeMaxPx);
+    discs.forEach(function (d) {
+      var el = d.el, half = d.size / 2;
+      el.style.width = el.style.height = d.size + 'px';
+      el.style[side] = (d.cx - half) + 'px'; el.style[other] = 'auto';
+      el.style.bottom = (d.cy - half) + 'px';
       el.style.opacity = String(TU.touch.opacity);
       el.style.fontSize = short ? TS.labelPx + 'px' : '';
     });
+    dom.touch.style.setProperty('--disc-inert', String(DC.inertOpacity));
     var pz = TU.touch.pause;
     dom.btnPause.style.width = dom.btnPause.style.height = pz.sizePx + 'px';
     dom.btnPause.style[left ? 'right' : 'left'] = pz.inset + 'px'; dom.btnPause.style[left ? 'left' : 'right'] = 'auto';
     dom.btnPause.style.top = pz.inset + 'px';
     dom.touchLeft.style.width = (TU.touch.stick.zoneWidthFrac * 100) + '%';
+  }
+
+  // Layout only: if any two discs overlap, first pull one of the pair toward the corner (along the bottom edge, the side edge or the
+  // diagonal, whichever opens the biggest gap) by at most nudgeMax px in all, then shrink the pair (never below minPx). A disc's tap
+  // area is its drawn box, so nothing here goes under minPx. With the tuned numbers no pair overlaps at 1280x600 or 844x390, so this
+  // is a guard for odd sizes. Pickups, cogs and level geometry are never touched.
+  function resolveDiscOverlap(d, minPx, nudgeMax) {
+    function gap(a, b) { return Math.sqrt((a.cx - b.cx) * (a.cx - b.cx) + (a.cy - b.cy) * (a.cy - b.cy)) - (a.size + b.size) / 2; }
+    var DIRS = [[1, 0], [0, 1], [0.7071, 0.7071]], i, j, k, m, n, a, b, best, trial, step, need, ra, rb, tot, sh;
+    for (i = 0; i < d.length; i++) d[i].moved = 0;
+    for (i = 0; i < d.length; i++) for (j = i + 1; j < d.length; j++) {
+      a = d[i]; b = d[j];
+      if (gap(a, b) >= 0) continue;
+      best = null;
+      for (m = 0; m < 2; m++) for (k = 0; k < DIRS.length; k++) {
+        n = m ? b : a;
+        step = Math.min(-gap(a, b) + 0.01, nudgeMax - n.moved);
+        if (step <= 0) continue;
+        trial = { n: n, cx: Math.max(n.size / 2, n.cx - DIRS[k][0] * step), cy: Math.max(n.size / 2, n.cy - DIRS[k][1] * step) };
+        trial.used = Math.max(n.cx - trial.cx, n.cy - trial.cy);
+        var ox = n.cx, oy = n.cy; n.cx = trial.cx; n.cy = trial.cy; trial.g = gap(a, b); n.cx = ox; n.cy = oy;
+        if (!best || trial.g > best.g) best = trial;
+      }
+      if (best && best.g > gap(a, b)) { best.n.cx = best.cx; best.n.cy = best.cy; best.n.moved += Math.max(best.used, 0); }
+      if (gap(a, b) < 0) {
+        need = -gap(a, b);
+        ra = Math.max(0, (a.size - minPx) / 2); rb = Math.max(0, (b.size - minPx) / 2); tot = ra + rb; sh = Math.min(need, tot);
+        if (tot > 0) { a.size -= 2 * sh * ra / tot; b.size -= 2 * sh * rb / tot; }
+      }
+    }
   }
 
   // Touch discs: the paw disc on Jump and the swap disc on Swap. Only the background changes; the size,
@@ -4067,7 +4241,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       if (Math.abs(ay) > DEADZONE && Math.abs(ay) > Math.abs(y)) y = ay;
     }
     dev.gp = m; dev.gpX = x; dev.gpY = y;
-    if (m || Math.abs(x) > DEADZONE || Math.abs(y) > DEADZONE) hintSrc = 'controller';
+    if (m || Math.abs(x) > DEADZONE || Math.abs(y) > DEADZONE) { inputSrc = 'controller'; hintSrc = 'controller'; }
   }
 
   function bindKeys() {
@@ -4221,6 +4395,9 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       return stateObj();
     },
     setInput: function (obj) { setScriptMask(obj || {}); return stateObj(); },
+    // Test mode only: pretend the last press came from the touch layer ('touch') or a keyboard or controller ('controller'), the way a real
+    // press sets it (coyote and buffer figures, the plant-band auto aim, the touch auto-pounce). A no-op outside test mode.
+    setInputSource: function (src) { if (!testMode || (src !== 'touch' && src !== 'controller')) return false; inputSrc = src; hintSrc = src; return true; },
     state: function () { return stateObj(); },
     options: function (obj) {
       if (obj) {
