@@ -2070,6 +2070,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     dev.kb = 0; dev.touch = 0; dev.touchAxis = 0; dev.touchAxisY = 0; dev.gp = 0; dev.gpX = 0; dev.gpY = 0;
     pendingMask = 0; pendingDir = -1;
     if (dom.stickRing) dom.stickRing.hidden = true;
+    if (S.card) S.card.tap = false;   // a tap made just before the pause does not skip the opening on resume
     SND.hold(true);
     screenPauseToggle();
   }
@@ -4715,8 +4716,9 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     window.addEventListener('pointerdown', function (e3) {
       setPadNav(false);
       if (!audioState.unlocked) unlockAudio();
-      // A tap anywhere skips the opening (once it has been up skipAfterS; cardStep decides). The pause button does not count.
-      if (S && S.card && S.card.kind === 'opening' && !(dom.btnPause && dom.btnPause.contains && dom.btnPause.contains(e3.target))) S.card.tap = true;
+      // A tap anywhere skips the opening (once it has been up skipAfterS; cardStep decides). The pause button does not count,
+      // nor does a tap on the pause or options screen (Resume).
+      if (S && S.screen === 'play' && S.card && S.card.kind === 'opening' && !(dom.btnPause && dom.btnPause.contains && dom.btnPause.contains(e3.target))) S.card.tap = true;
     }, true);   // capture: the touch layer stops its own events from bubbling
   }
 

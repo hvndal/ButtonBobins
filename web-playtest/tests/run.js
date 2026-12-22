@@ -8292,6 +8292,28 @@ async function t196(browser) {
   return checkAll(items);
 }
 
+// 198. A paused opening survives the return: the taps on Options, Back and Resume do not skip it; a tap in play still does.
+async function t198(browser) {
+  const { page, errors } = await newGame(browser, { start: false, query: '?touch=1', viewport: LANDSCAPE });
+  await page.evaluate(() => BB.start(1, {}));
+  const card = () => page.evaluate(() => { const s = BB.state(); return { screen: s.screen, kind: s.card && s.card.kind, f: s.card && s.card.frame }; });
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  const items = [];
+  await page.click('[data-testid="btn-options"]');
+  await page.click('[data-testid="btn-options-back"]');
+  await page.click('[data-testid="btn-resume"]');
+  await page.waitForTimeout(500);
+  let c = await card();
+  items.push({ ok: c.screen === 'play' && c.kind === 'opening', msg: `after Options, Back and Resume the opening is still on (${c.screen}, ${c.kind}, frame ${c.f})` });
+  await page.mouse.click(422, 120);
+  await page.waitForTimeout(300);
+  c = await card();
+  items.push({ ok: c.kind !== 'opening', msg: `a tap in play skips it (card ${c.kind})` });
+  items.push(noErrors(errors));
+  return checkAll(items);
+}
+
 // 197. Gamepad on the menus (a mocked pad, no keyboard): title, menu, level list, a run, pause, options, back, results.
 async function t197(browser) {
   const { page, errors } = await newGame(browser, { start: false, init: PAD_INIT });
@@ -8536,6 +8558,7 @@ const TESTS = [
   { n: 195, name: 'Loading gate: ?level=N waits behind the loading screen for a tap', run: t195 },
   { n: 196, name: 'Auto-pause on portrait, blur, pagehide and hidden; safe-area insets on the touch controls and HUD', run: t196 },
   { n: 197, name: 'Gamepad alone drives the menus, pause, options and results', run: t197 },
+  { n: 198, name: 'A paused opening is not skipped by the taps that resume it', run: t198 },
   { n: 178, name: 'Opening: 8 new strings in 7 languages, strings.js matches, English captions fit at 844 px', run: t178 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
