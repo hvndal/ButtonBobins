@@ -632,6 +632,14 @@ window.BB_TUNING = Object.freeze({
   }
  },
  "render": {
+  "teapot": {
+   "note": "PLAYTEST. Draw only, boxes unchanged. The teapot finale: pourTopKL is the height of the painted spout each pour falls from, cupDrawHKL the depth of the painted swinging cup, plateTopKL how far a saucer plate's far rim stands over its step, wallDropKL and wallDropS the drop-in of a lock-room's matchbox wall (off with Reduce shake).",
+   "pourTopKL": 3.5,
+   "cupDrawHKL": 0.75,
+   "plateTopKL": 0.05,
+   "wallDropKL": 0.8,
+   "wallDropS": 0.18
+  },
   "ledge": {
    "note": "PLAYTEST. Draw only. Every ledge is one wooden plank (the plank band of shelf_short.png as left cap, repeated middle and right cap) this thick with its top on the box top, over a flat inked panel with end posts postKL wide that fills the rest of the solid box down to y0, so nothing solid looks like open air.",
    "plankKL": 0.34,

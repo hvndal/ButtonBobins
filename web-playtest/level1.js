@@ -20,7 +20,7 @@
   var PT = TU.body.heightKL / TU.v3.size.pairHeightPt;   // KL per pt
   var RUN = TU.run.speedPtS * PT;
   var EN_ = TU.combat.enemy, SK = TU.combat.sack, PP = TU.combat.pepper;
-  var L1 = TU.level1, TIN = L1.tin, CUPR = L1.teacupRibbon, CT = L1.teacupTip, PORC = L1.porcelain.gripMult, CUP = TU.cup, RF = L1.raft, POUR = L1.pour, LID = L1.finale.lid, SAUC = L1.finale.saucers;
+  var L1 = TU.level1, TIN = L1.tin, CUPR = L1.teacupRibbon, CT = L1.teacupTip, PORC = L1.porcelain.gripMult, CUP = TU.cup, RF = L1.raft, POUR = L1.pour, LID = L1.finale.lid, SAUC = L1.finale.saucers, ART_D = TU.render.teapot;
   var LR = L1.lockRoom, DR = L1.dress;
   var LEVEL_KL = 540;
   // The cold-tea pit under the teacup (Section 3): the floor stops at PIT_X0 and starts again at PIT_X1, where the teapot's spout stands.
@@ -729,25 +729,30 @@
       rattleWatch(e, E);
     },
     draw: function (g, e, E) {
-      var cx = (e.x0 + e.x1) * 0.5, w = e.x1 - e.x0, h = e.y1 - e.y0, hookX = e.cx, hookY = e.y1 + 8;
+      var cx = (e.x0 + e.x1) * 0.5, w = e.x1 - e.x0, hookX = e.cx, hookY = e.y1 + 8;
       var ang = rattleAng(e, E);
-      // The chain: from the hook straight to the cup's handle, drawn as links.
-      var sx = hookX, sy = hookY, ex = cx, ey = e.y1 + 0.55, n = 14;
-      ink(g, 0.05); g.fillStyle = '#d9d2c4';
+      // One continuous chain from the hook, ending in a small sling of two strings to the rim.
+      var ey = e.y1 + 0.6, n = Math.ceil((hookY - ey) / 0.2);
+      ink(g, 0.04); g.fillStyle = '#d9d2c4';
       for (var i = 0; i <= n; i++) {
-        var f = i / n, lx = sx + (ex - sx) * f, ly = sy + (ey - sy) * f;
-        g.beginPath(); g.ellipse(lx, ly, 0.09, (i % 2 ? 0.16 : 0.11), 0, 0, Math.PI * 2); g.fill(); g.stroke();
+        var f = i / n;
+        g.beginPath(); g.ellipse(hookX + (cx - hookX) * f, hookY + (ey - hookY) * f, i % 2 ? 0.045 : 0.085, 0.14, 0, 0, Math.PI * 2); g.fill(); g.stroke();
       }
       ink(g, 0.07); g.fillStyle = '#7a6f5f';
       g.beginPath(); g.arc(hookX, hookY, 0.16, 0, Math.PI * 2); g.fill(); g.stroke();
       g.save();
       if (ang) { g.translate(cx, e.y1); g.rotate(ang); g.translate(-cx, -e.y1); }
-      // The cup: a bowl under a flat rim (the walking surface is the rim, y1), a small handle on the right.
-      ink(g, 0.07); g.fillStyle = e.fill || '#9fd0e4';
-      g.beginPath(); g.moveTo(e.x0, e.y1); g.lineTo(e.x1, e.y1); g.lineTo(cx + w * 0.3, e.y0); g.lineTo(cx - w * 0.3, e.y0); g.closePath(); g.fill(); g.stroke();
-      g.beginPath(); g.ellipse(cx + w * 0.5 + 0.02, e.y1 - h * 0.5, 0.16, h * 0.32, 0, 0, Math.PI * 2); g.stroke();
-      g.fillStyle = '#fff2d8'; g.fillRect(e.x0 + w * 0.06, e.y1 - 0.06, w * 0.88, 0.06);
-      g.strokeStyle = '#1c1a2b'; g.lineWidth = 0.05; g.beginPath(); g.moveTo(e.x0 + 0.1, e.y1); g.lineTo(e.x1 - 0.1, e.y1); g.stroke();
+      ink(g, 0.05); g.beginPath(); g.moveTo(e.x0 + 0.2, e.y1); g.lineTo(cx, ey); g.lineTo(e.x1 - 0.2, e.y1); g.stroke();
+      // The cup: the painted teacup, tinted, its rim (source px 28 to 160 of 197) spanning the platform and its far lip just over y1.
+      var W = w * 197 / 132, H = ART_D.cupDrawHKL, ax = e.x0 - W * 28 / 197, ay = e.y1 + H * 18 / 106 - H, o = E.inkPx(2);
+      for (var k = 0; k < 4; k++) E.spriteBox('cup', ax + [o, -o, 0, 0][k], ay + [0, 0, o, -o][k], W, H, '#1c1a2b', 1);   // the ink edge
+      if (!E.spriteBox('cup', ax, ay, W, H, e.fill || '#9fd0e4', 0.45)) {
+        ink(g, 0.07); g.fillStyle = e.fill || '#9fd0e4';
+        g.beginPath(); g.moveTo(e.x0, e.y1); g.lineTo(e.x1, e.y1); g.lineTo(cx + w * 0.3, e.y0); g.lineTo(cx - w * 0.3, e.y0); g.closePath(); g.fill(); g.stroke();
+      }
+      ink(g, 0.05); g.beginPath(); g.moveTo(e.x0 + 0.08, e.y1); g.lineTo(e.x1 - 0.08, e.y1); g.stroke();   // the standing line
+      g.fillStyle = '#fff2d8'; g.fillRect(e.x0 + 0.12, e.y1 - 0.07, w - 0.24, 0.05);
+      E.noteDraw('cup:hung');
       g.restore();
     }
   });
@@ -824,12 +829,8 @@
         // Each cube starts to go a little after the one before it, so the raft eats away from the left; all are gone at u = 1.
         var cu = Math.max(0, Math.min(1, (u * (1 + 0.5) - i * 0.5 / n) / 1)), sc = 1 - 0.75 * cu;
         var cx = e.x0 + cw * (i + 0.5), cy = e.y0 + h * 0.5 * (1 - cu * 0.3);
-        var r = Math.round(255 + (191 - 255) * cu), gg = Math.round(250 + (232 - 250) * cu), b = Math.round(240 + (238 - 240) * cu);
         g.save(); g.globalAlpha = 1 - 0.55 * cu;
-        ink(g, 0.06); g.fillStyle = 'rgb(' + r + ',' + gg + ',' + b + ')';
-        g.fillRect(cx - cw * 0.5 * sc, cy - h * 0.5 * sc, cw * sc, h * sc); g.strokeRect(cx - cw * 0.5 * sc, cy - h * 0.5 * sc, cw * sc, h * sc);
-        g.fillStyle = '#e8dcc0'; g.globalAlpha *= 0.8;
-        g.fillRect(cx - cw * 0.3 * sc, cy - h * 0.3 * sc, cw * 0.2 * sc, h * 0.2 * sc);
+        E.cube(cx - cw * 0.5 * sc, cy - h * 0.5 * sc, cw * sc, h * sc, cu);
         g.restore();
       }
       // The tea laps over the lower part of the raft.
@@ -837,6 +838,61 @@
       g.fillRect(e.x0, e.y0, e.x1 - e.x0, RF.teaLevelKL - e.y0);
     }
   });
+
+  // The teapot and the saucer stacks: how the finale's ledges are painted (L.paintLedge; their boxes are the plain ledges'). The pot is
+  // inked and flat exactly where it is solid: the spout is spout1 and spout2, the shoulder is 'teapot', flat on top of each box.
+  function paintFinaleLedge(g, e, E) {
+    var x0 = e.x0, x1 = e.x1, y1 = e.y1, w = x1 - x0, x, i;
+    g.save(); g.lineJoin = 'round';
+    if (e.art === 'saucer') {   // one painted saucer plate per rise, stacked to the floor, on a porcelain column so it reads solid
+      var rise = SAUC.riseKL, W = w * 191 / 163, H = W * 64 / 191;
+      ink(g, 0.07); g.fillStyle = '#ddc69c'; g.beginPath(); g.rect(x0 + 0.22, 0, w - 0.44, y1 - 0.06); g.fill(); g.stroke();
+      for (x = rise; x < y1 + 0.01; x += rise) E.spriteBox('saucer', x0 - W * 13 / 191, x + ART_D.plateTopKL - H, W, H);
+      ink(g, 0.06); g.beginPath(); g.moveTo(x0 + 0.06, y1); g.lineTo(x1 - 0.06, y1); g.stroke();
+      g.fillStyle = '#fff2d8'; g.fillRect(x0 + 0.12, y1 - 0.08, w - 0.24, 0.06);
+      E.noteDraw('pot:saucer');
+    } else if (e.art === 'teapot') {
+      // the handle beyond the right end: not solid, so painted line-free and muted
+      g.strokeStyle = '#a98a78'; g.lineWidth = 0.24; g.beginPath(); g.ellipse(x1, 0.72, 1.1, 0.48, 0, -Math.PI * 0.5, Math.PI * 0.5); g.stroke();
+      var body = function () {
+        g.beginPath(); g.moveTo(x0, 0); g.lineTo(x0, y1); g.lineTo(x1, y1); g.lineTo(x1, 0.35); g.quadraticCurveTo(x1, 0, x1 - 0.35, 0); g.closePath();
+      };
+      body(); g.fillStyle = '#f3e3c0'; g.fill();
+      g.save(); body(); g.clip();
+      g.fillStyle = '#ddc69c'; g.fillRect(x0, 0, w, 0.28);
+      g.fillStyle = '#5b7fae'; g.fillRect(x0, 0.62, w, 0.4);
+      for (x = x0 + 1; x < x1; x += 2) {   // painted flowers along the band
+        g.fillStyle = '#f3e3c0';
+        for (i = 0; i < 5; i++) { g.beginPath(); g.arc(x + Math.cos(i * 1.2566) * 0.1, 0.82 + Math.sin(i * 1.2566) * 0.1, 0.07, 0, Math.PI * 2); g.fill(); }
+        g.fillStyle = '#e8b95a'; g.beginPath(); g.arc(x, 0.82, 0.06, 0, Math.PI * 2); g.fill();
+      }
+      g.strokeStyle = '#fff2d8'; g.lineWidth = 0.1; g.lineCap = 'round';   // glaze shine
+      for (x = x0 + 1.6; x < x1 - 1; x += 4) { g.beginPath(); g.moveTo(x, 1.17); g.lineTo(x + 0.7, 1.17); g.stroke(); }
+      g.restore();
+      ink(g, 0.08); body(); g.stroke();
+      g.fillStyle = '#fff2d8'; g.fillRect(x0 + 0.05, y1 - 0.11, w - 0.1, 0.08);
+      E.noteDraw('pot:body');
+    } else if (e.art === 'spout1') {   // the spout: a tube curving out of the pot, on a dark shaded block that fills the box
+      ink(g, 0.08); g.fillStyle = '#8d6f5c'; g.beginPath(); g.rect(x0, 0, w, y1); g.fill(); g.stroke();
+      var tube = function () {
+        g.beginPath(); g.moveTo(x0, y1); g.lineTo(x1, y1); g.lineTo(x1, 0); g.bezierCurveTo(x0 + 1.6, 0, x0 + 1.3, 0.42, x0, 0.44); g.closePath();
+      };
+      tube(); g.fillStyle = '#f3e3c0'; g.fill(); g.stroke();
+      g.fillStyle = '#5b7fae'; g.beginPath(); g.rect(x0, 0.38, 0.34, y1 - 0.38); g.fill(); g.stroke();   // the lip the tea pours from
+      g.fillStyle = '#fff2d8'; g.fillRect(x0 + 0.4, y1 - 0.11, w - 0.45, 0.08);
+      E.noteDraw('pot:spout1');
+    } else {   // the neck: porcelain like the shoulder, the blue band running on into it
+      ink(g, 0.08); g.fillStyle = '#f3e3c0'; g.beginPath(); g.rect(x0, 0, w, y1); g.fill(); g.stroke();
+      g.fillStyle = '#ddc69c'; g.fillRect(x0 + 0.05, 0, w - 0.1, 0.28);
+      g.fillStyle = '#ddc69c'; g.beginPath(); g.moveTo(x0, 0.8); g.bezierCurveTo(x0 + 0.7, 0.8, x0 + 0.6, y1, x0 + 1.4, y1); g.lineTo(x0, y1); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#5b7fae'; g.beginPath(); g.moveTo(x0, 0.25); g.quadraticCurveTo(x0 + 0.8, 0.62, x0 + 1.6, 0.62); g.lineTo(x1, 0.62); g.lineTo(x1, 1.02); g.lineTo(x0 + 1.6, 1.02); g.quadraticCurveTo(x0 + 0.8, 1.0, x0, 0.62); g.closePath(); g.fill();
+      g.fillStyle = '#e8b95a'; g.beginPath(); g.rect(x1 - 0.24, 0, 0.24, y1); g.fill(); g.stroke();   // the brass collar
+      g.fillStyle = '#fff2d8'; g.fillRect(x0 + 1.4, y1 - 0.11, w - 1.7, 0.08);
+      E.noteDraw('pot:spout2');
+    }
+    g.restore();
+    return true;
+  }
 
   // Pour: where the teapot's waterfall lands. Off, then a drip, then falls (timings: tuning level1.pour). The stream is drawn full height
   // (pale aqua, ink edge, ripple lines); only its pool at the bottom hurts, so a jump clears it.
@@ -853,20 +909,42 @@
     },
     touch: function (e, E) { if (e.on) E.hit(false, 'pour'); },
     draw: function (g, e, E) {
-      var w = e.x1 - e.x0, h = e.y1 - e.y0;
+      // The spout it falls from: porcelain painted line-free (it is overhead scenery, never touched), there in every phase.
+      var w = e.x1 - e.x0, cx = (e.x0 + e.x1) / 2, top = ART_D.pourTopKL, t = E.t(), i;
+      g.fillStyle = '#cdb795';
+      g.beginPath(); g.moveTo(cx - 1.7, top + 1.0); g.quadraticCurveTo(cx - 0.5, top + 0.95, cx + 0.32, top);
+      g.lineTo(cx - 0.22, top - 0.08); g.quadraticCurveTo(cx - 0.6, top + 0.4, cx - 1.7, top + 0.4); g.closePath(); g.fill();
+      g.fillStyle = '#8aa3c4'; g.fillRect(cx - 1.35, top + 0.45, 0.16, 0.48);
+      g.fillStyle = '#e8d8ba'; g.beginPath(); g.ellipse(cx + 0.05, top - 0.02, 0.3, 0.09, 0.15, 0, Math.PI * 2); g.fill();
+      E.noteDraw('pot:nozzle');
       if (e.phase === 'off') return;
+      g.fillStyle = '#bfe8ee';
       if (e.phase === 'drip') {
-        g.fillStyle = '#bfe8ee'; ink(g, 0.05);
-        g.beginPath(); g.arc((e.x0 + e.x1) / 2, e.y1 - 0.3 - ((E.t() * 4) % 1) * 1.2, 0.14, 0, Math.PI * 2); g.fill(); g.stroke();
+        ink(g, 0.05); var du = (t * 1.6) % 1, dy = top - 0.25 - du * du * (top - 0.5);
+        g.beginPath(); g.moveTo(cx, dy + 0.3); g.quadraticCurveTo(cx + 0.18, dy, cx, dy - 0.12); g.quadraticCurveTo(cx - 0.18, dy, cx, dy + 0.3); g.fill(); g.stroke();
         return;
       }
-      ink(g, E.hazardInk()); g.fillStyle = '#bfe8ee';
-      g.beginPath(); g.rect(e.x0 + w * 0.1, e.y0, w * 0.8, 5.5); g.fill(); g.stroke();   // the stream
-      g.beginPath(); g.ellipse((e.x0 + e.x1) / 2, e.y0 + 0.2, w * 0.9, 0.3, 0, 0, Math.PI * 2); g.fill(); g.stroke();   // the pool
+      // The stream: narrow at the mouth, wider at the foot, both edges wobbling together (still with Reduce shake).
+      var amp = E.option('reduceShake') ? 0 : 0.05, K2 = 10;
+      function edge(side, k) { var f = k / K2; return [cx + side * w * (0.2 + 0.24 * f) + amp * f * Math.sin(t * 11 + k * 1.3), top - 0.05 - (top - 0.15) * f]; }
+      ink(g, E.hazardInk()); g.beginPath();
+      for (i = 0; i <= K2; i++) { var p = edge(-1, i); if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }
+      for (i = K2; i >= 0; i--) { var q = edge(1, i); g.lineTo(q[0], q[1]); }
+      g.closePath(); g.fill(); g.stroke();
+      g.beginPath(); g.ellipse(cx, e.y0 + 0.2, w * 0.9, 0.3, 0, 0, Math.PI * 2); g.fill(); g.stroke();   // the pool: the part that hurts
       g.strokeStyle = '#4a8fa3'; g.lineWidth = 0.05;
-      for (var i = 0; i < 4; i++) {
-        var yy = e.y0 + 0.6 + ((i + (E.t() * 2) % 1) / 4) * 4.5;
-        g.beginPath(); g.moveTo(e.x0 + w * 0.2, yy); g.quadraticCurveTo(e.x0 + w * 0.5, yy + 0.15, e.x0 + w * 0.8, yy); g.stroke();
+      for (i = 0; i < 4; i++) {
+        var yy = top - 0.4 - ((i + (t * 2) % 1) / 4) * (top - 1);
+        g.beginPath(); g.moveTo(cx - w * 0.18, yy + 0.2); g.lineTo(cx - w * 0.08, yy - 0.15); g.stroke();
+      }
+      for (i = 0; i < 2; i++) {   // ripple rings spreading over the pool
+        var ru = (t * 1.4 + i * 0.5) % 1;
+        g.beginPath(); g.ellipse(cx, e.y0 + 0.22, w * (0.25 + 0.6 * ru), 0.08 + 0.18 * ru, 0, 0, Math.PI * 2); g.stroke();
+      }
+      ink(g, 0.04);
+      for (i = 0; i < 5; i++) {   // splash droplets hopping off the pool
+        var su = (t * 1.9 + i * 0.21) % 1, sd = (i - 2) * 0.24;
+        g.beginPath(); g.arc(cx + sd * (0.6 + su), e.y0 + 0.3 + Math.sin(su * Math.PI) * (0.4 + (i % 2) * 0.2), 0.07, 0, Math.PI * 2); g.fill(); g.stroke();
       }
     }
   });
@@ -893,16 +971,23 @@
     },
     touch: function (e, E) { E.hit(false, 'lid'); },
     draw: function (g, e, E) {
-      var rx = e.w * 0.5, ry = e.h * 0.5, cx = e.x, cy = e.y0 + ry;
-      ink(g, E.hazardInk()); g.fillStyle = '#d9a441';
-      g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); g.fill(); g.stroke();      // the lid seen edge on, warm brass
-      g.fillStyle = '#a8741f';
-      g.beginPath(); g.ellipse(cx, cy, rx * 0.62, ry * 0.8, 0, 0, Math.PI * 2); g.fill();       // a dark ring
-      g.fillStyle = '#d9a441';
-      g.beginPath(); g.ellipse(cx, cy, rx * 0.4, ry * 0.62, 0, 0, Math.PI * 2); g.fill();
-      var ky = cy + Math.sin(e.ang) * ry * 0.4;                                                 // the knob rides round as it rolls
-      g.fillStyle = '#f2cf74'; ink(g, 0.05);
-      g.beginPath(); g.arc(cx, ky, rx * 0.42, 0, Math.PI * 2); g.fill(); g.stroke();
+      // The teapot's porcelain lid rolling on its rim, tipped so the dome and knob show. All of it stays inside the hit box.
+      var rx = e.w * 0.5, ry = e.h * 0.5, cx = e.x, cy = e.y0 + ry, rimX = cx + rx * 0.3, rimR = rx * 0.64;
+      ink(g, E.hazardInk()); g.fillStyle = '#f3e3c0';
+      g.beginPath(); g.moveTo(rimX, e.y1 - 0.06);
+      g.bezierCurveTo(e.x0 - 0.04, cy + ry * 0.85, e.x0 - 0.04, cy - ry * 0.85, rimX, e.y0 + 0.06);
+      g.closePath(); g.fill(); g.stroke();                                                       // the dome
+      g.beginPath(); g.ellipse(rimX, cy, rimR, ry - 0.04, 0, 0, Math.PI * 2); g.fill(); g.stroke();   // the rim
+      g.fillStyle = '#5b7fae'; g.beginPath(); g.ellipse(rimX, cy, rimR * 0.62, ry * 0.76, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#ddc69c'; g.beginPath(); g.ellipse(rimX, cy, rimR * 0.3, ry * 0.52, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#fff2d8';
+      for (var i = 0; i < 3; i++) {   // three glaze dots ride round as it rolls
+        var a = -e.ang + i * Math.PI * 2 / 3;
+        g.beginPath(); g.arc(rimX + Math.cos(a) * rimR * 0.46, cy + Math.sin(a) * ry * 0.64, 0.055, 0, Math.PI * 2); g.fill();
+      }
+      g.fillStyle = '#5b7fae'; ink(g, 0.05);
+      g.beginPath(); g.arc(e.x0 + rx * 0.34, cy, rx * 0.34, 0, Math.PI * 2); g.fill(); g.stroke();   // the knob
+      E.noteDraw('pot:lid');
     }
   });
   function placeLid(e, pos) {
@@ -924,10 +1009,21 @@
     draw: function (g, e, E) {
       if (e.hidden) return;
       var cx = (e.x0 + e.x1) / 2, cy = (e.y0 + e.y1) / 2;
-      // Flour puffs: inked tan dust circles with a dark edge (not white, so they never read as Bobbin).
+      // Flour clouds: one scalloped, inked tan puff with speckles (tan, not white, so they never read as Bobbin).
       g.globalAlpha = e.age > 3.5 ? 0.55 : 1; ink(g, E.hazardInk()); g.strokeStyle = '#4a3a2a'; g.fillStyle = '#d9c08f';
-      for (var i = -1; i <= 1; i++) { g.beginPath(); g.arc(cx + i * (e.w * 0.3), cy + (i === 0 ? 0.1 : 0), e.h * 0.55, 0, Math.PI * 2); g.fill(); g.stroke(); }
+      var rx = e.w * 0.41, ry = e.h * 0.42, N = 11, i;
+      g.beginPath(); g.moveTo(cx + rx, cy);
+      for (i = 0; i < N; i++) {
+        var m = (i + 0.5) / N * Math.PI * 2, n = (i + 1) / N * Math.PI * 2;
+        g.quadraticCurveTo(cx + Math.cos(m) * rx * 1.3, cy + Math.sin(m) * ry * 1.75, cx + Math.cos(n) * rx, cy + Math.sin(n) * ry);
+      }
+      g.closePath(); g.fill(); g.stroke();
+      for (i = 0; i < 14; i++) {
+        g.fillStyle = i % 3 ? '#f1ddae' : '#8a6c46';
+        g.beginPath(); g.arc(cx + Math.cos(i * 2.4) * rx * 0.85 * Math.sqrt((i + 1) / 15), cy + Math.sin(i * 2.4) * ry * 0.85 * Math.sqrt((i + 1) / 15), 0.04, 0, Math.PI * 2); g.fill();
+      }
       g.globalAlpha = 1;
+      E.noteDraw('flour:cloud');
     }
   });
 
@@ -1203,14 +1299,37 @@
   // after it began, whichever is first. When every member is dead the walls drop and the camera is free. All state lives on this entity,
   // its two walls and its pooled members (every spawn is pre-allocated off-world), so a night-light snapshot restores the room whole:
   // dying in a room restarts it from the night-light before it with the enemies back and the walls down.
+  // Draw only: when each wall rose, so it drops in once (the box is solid from the first step). Watched from the backdrop hook, which
+  // runs every frame, so a wall scrolled back into view does not drop again.
+  var wallSeen = {};
+  function watchWalls(E) {
+    var ents = E.ents(), f = E.frame();
+    for (var i = 0; i < ents.length; i++) {
+      var e = ents[i];
+      if (e.k !== 'roomWall') continue;
+      var s = wallSeen[e.id] || (wallSeen[e.id] = { hidden: !!e.hidden, from: -1e9 });
+      if (s.hidden && !e.hidden) s.from = f;
+      if (f < s.from) s.from = -1e9;
+      s.hidden = !!e.hidden;
+    }
+  }
   defineKind('roomWall', {
     solid: true, ahead: 'wall',
-    draw: function (g, e) {
-      var w = e.x1 - e.x0;
+    draw: function (g, e, E) {
+      var w = e.x1 - e.x0, f = E.frame(), s = wallSeen[e.id] || { from: -1e9 };
+      var u = Math.min(1, (f - s.from) / Math.max(1, ART_D.wallDropS * FPS)), lift = E.option('reduceShake') ? 0 : ART_D.wallDropKL * (1 - u * u);
+      g.save(); g.translate(0, lift);
+      // A stack of matchboxes on an inked wooden back, so no gap between them looks open.
       ink(g, 0.09); g.fillStyle = '#a0623a'; g.beginPath(); g.rect(e.x0, e.y0, w, e.y1 - e.y0); g.fill(); g.stroke();
-      ink(g, 0.05); g.beginPath();
-      for (var y = e.y0 + 0.9; y < e.y1; y += 0.9) { g.moveTo(e.x0, y); g.lineTo(e.x1, y); }
-      g.stroke();
+      var bh = w * 222 / 150;
+      g.beginPath(); g.rect(e.x0, e.y0, w, e.y1 - e.y0); g.clip();
+      for (var y = e.y0; y < e.y1; y += bh * 0.94) {
+        E.spriteBox('matchbox', e.x0, y, w, bh);
+        ink(g, 0.07); g.beginPath(); g.moveTo(e.x0, y); g.lineTo(e.x1, y); g.stroke();
+      }
+      g.restore();
+      E.noteDraw('wall:matches');
+      if (lift > 0) E.noteDraw('wall:drop');
     }
   });
   function roomAlive(e, E, w) {
@@ -1379,9 +1498,9 @@
 
   // Section 4, Finale: the teapot. The spout bridge up, the rolling lid on the shoulder, then the pour waterfalls and the
   // stacked saucers climbed beside the middle one, then the dust bunnies.
-  ledge(340, 343, 0.8, 0, 'spout1');
-  ledge(343, 346, 1.4, 0, 'spout2');
-  ledge(346, 372, 1.4, 0, 'teapot');                          // the teapot's shoulder; the lid rolls on it
+  ledge(340, 343, 0.8, 0, 'spout1').art = 'spout1';
+  ledge(343, 346, 1.4, 0, 'spout2').art = 'spout2';
+  ledge(346, 372, 1.4, 0, 'teapot').art = 'teapot';           // the teapot's shoulder; the lid rolls on it
   add({ k: 'rollLid', id: 'lid', spanX0: 356, baseY: 1.4 });   // baseY is the walking surface; the band hangs above it
   arc(348, 356, 5, 2.4, 0.5);
   arc(366, 371, 4, 2.4, 0.4);
@@ -1393,7 +1512,7 @@
   // step starts clear of pour1's box and the last ends before pour2's.
   for (var si = 0; si < SAUC.steps; si++) {
     var sx0 = 383.2 + si * (SAUC.treadKL + SAUC.stepGapKL);
-    ledge(sx0, sx0 + SAUC.treadKL, (si + 1) * SAUC.riseKL, 0, 'saucer' + si);
+    ledge(sx0, sx0 + SAUC.treadKL, (si + 1) * SAUC.riseKL, 0, 'saucer' + si).art = 'saucer';
   }
   add({ k: 'dbun', id: 'tp1', x: 410, popId: 'cogTP1' }); cog(410, 0.6, 'cogTP1', true);
   add({ k: 'dbun', id: 'tp2', x: 418, popId: 'cogTP2' }); cog(418, 0.6, 'cogTP2', true);
@@ -1504,8 +1623,9 @@
     refillAt: { 4: 'pepper' },
     onGunWake: function (id, E) { if (id === 'pepper') E.setFlag('mill', true); },   // the pair has the Mill: the lock-rooms top it up (LR.refillMill)
     // Render only: the drawer's painted backdrop and floor, and the window held back until the view's middle passes its end.
-    paintBackdrop: paintDrawerBack,
+    paintBackdrop: function (g, E, v) { watchWalls(E); paintDrawerBack(g, E, v); },
     paintFloor: paintDrawerFloor,
+    paintLedge: paintFinaleLedge,
     backdropFade: { clearX: DR.drawerEndX, fullX: DR.windowFullX },
     entities: ents
   };

@@ -7986,6 +7986,71 @@ async function t189(browser) {
   ]);
 }
 
+// 190. Teapot finale art (draw only): the pot skins the spout and shoulder ledges, saucer plates the steps, porcelain spouts feed the
+// pours, the lid is porcelain, the raft is sugar cubes; boxes unchanged; screenshots at both sizes.
+async function t190(browser) {
+  const out = [], errors = [], seen = [];
+  for (const [w, h] of [[1280, 600], [844, 390]]) {
+    for (const [name, x, y] of [['spout', 342, 0.8], ['lid', 356, 1.4], ['pour', 385, 0.8], ['raft', 339, -0.2]]) {
+      const g = await newGame(browser, { viewport: { width: w, height: h }, start: false });
+      const o = await g.page.evaluate(async ({ x, y, name }) => {
+        await BB.artReady();
+        BB.start(1, { testMode: true, startX: x, startY: y });
+        for (const q of BB.world().ents) if (q.k === 'moth') BB.poke(q.id, { hidden: true });
+        if (name === 'lid') BB.poke('lid', { speedKLs: 0, phaseKL: 3 });
+        BB.advance(30);
+        if (name === 'pour') for (let i = 0; i < 600 && BB.ent('pour1').phase !== 'on'; i++) BB.advance(2);
+        await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+        const box = (id) => { const e = BB.ent(id); return [e.x0, e.x1, e.y0, e.y1].map((v) => +v.toFixed(2)).join(); };
+        return { draws: BB.state().layout.draws.slice(), boxes: ['spout1', 'spout2', 'teapot', 'saucer2', 'pour1'].map(box).join(' ') };
+      }, { x, y, name });
+      await shotTo(g.page, `teapot-${name}-${w}x${h}`, out);
+      seen.push({ name, ...o });
+      errors.push(...g.errors);
+      await g.ctx.close();
+    }
+  }
+  // The fight and the carry: flour clouds, matchbox walls (they drop once, not again after scrolling away) and the carried cube.
+  const f = await newGame(browser, { viewport: { width: 844, height: 390 }, start: false });
+  const fight = await f.page.evaluate(async () => {
+    await BB.artReady();
+    const frame = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+    const draws = () => BB.state().layout.draws.slice();
+    BB.start(1, { testMode: true, startX: 512 }); BB.giveGun('pepper'); BB.advance(2); await frame();
+    BB.setInput({ right: true }); BB.advance(120); BB.setInput({});
+    for (let i = 0; i < 900 && BB.ent('flour0').hidden; i++) BB.advance(10);
+    BB.advance(150); await frame();
+    const arena = draws();
+    BB.start(1, { testMode: true, startX: 75 }); BB.advance(2);
+    const c = BB.ent('cube1'); BB.placePlayer((c.x0 + c.x1) / 2, 0, 0); BB.advance(10);
+    BB.setInput({ down: true }); BB.advance(60); BB.setInput({}); BB.advance(30); await frame();
+    return { arena, carry: draws(), held: !!BB.state().held };
+  });
+  await shotTo(f.page, 'teapot-carry-844x390', out);
+  const room = await f.page.evaluate(async () => {
+    const frame = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+    const draws = () => BB.state().layout.draws.slice();
+    const at = async (x) => { BB.placePlayer(x, 0, 0); BB.advance(1); await frame(); return BB.state().layout.draws.slice(); };
+    BB.start(1, { testMode: true, startX: 160 }); await frame();
+    const rise = await at(172);
+    BB.advance(120); await at(190); BB.advance(180);
+    await at(169); BB.advance(180); await frame();
+    return { rise, back: draws(), up: !BB.ent('room1L').hidden };
+  });
+  errors.push(...f.errors);
+  await f.ctx.close();
+  const has = (n, tags) => seen.filter((s) => s.name === n).every((s) => tags.every((t) => s.draws.includes(t)));
+  return checkAll([
+    { ok: has('spout', ['pot:spout1', 'pot:spout2', 'pot:body']) && has('lid', ['pot:body', 'pot:lid']), msg: 'the pot, its spout and its porcelain lid are painted' },
+    { ok: has('pour', ['pot:saucer', 'pot:nozzle']) && has('raft', ['cup:hung']), msg: 'saucer plates, pour spouts and hung cups are painted' },
+    { ok: seen.every((s) => s.boxes === '340,343,0,0.8 343,346,0,1.4 346,372,0,1.4 387.6,389.8,0,2.4 382,382.7,0,0.9'), msg: `boxes unchanged: ${seen[0].boxes}` },
+    { ok: fight.arena.includes('flour:cloud') && fight.arena.includes('wall:matches') && fight.held && fight.carry.includes('cube:painted'), msg: 'the fight paints flour clouds and matchbox walls, and the carried cube is the sugar cube' },
+    { ok: room.up && room.rise.includes('wall:drop') && room.back.includes('wall:matches') && !room.back.includes('wall:drop'), msg: `a lock-room wall drops in once, not again after scrolling back (${room.up}, ${room.rise.filter((d) => d.startsWith('wall'))} then ${room.back.filter((d) => d.startsWith('wall'))})` },
+    noErrors(errors),
+    { ok: out.length === 9, msg: `${out.length} screenshots` },
+  ]);
+}
+
 // 187. Touch pounce fixes: a held jump from the floor auto-pounces on Level 1's bowl1 and tin (drop 0.43); a pad jump after a touch
 // press is a controller jump; with the option off the touch hint keeps the push-stick-down wording.
 async function t187(browser) {
@@ -8200,6 +8265,7 @@ const TESTS = [
   { n: 185, name: 'Old Sack readability: burlap-brown body with a stitched patch, inked webs, curved rip, floor shadow, tan puffs, hurt flash a warm lighten not white; hit box unchanged; screenshots at both sizes', run: t185 },
   { n: 188, name: 'Baked counter tiles cropped off the sprites, painted teacup under the feet, dresser-door gate; boxes unchanged; screenshots at both sizes', run: t188 },
   { n: 189, name: 'Solid surfaces: one plank on every ledge, seamless counter, tea pit basin, contact shadows; boxes unchanged; screenshots at both sizes', run: t189 },
+  { n: 190, name: 'Teapot finale art: pot, spouts, saucer plates, porcelain lid, hung cups; boxes unchanged; screenshots at both sizes', run: t190 },
   { n: 187, name: 'Touch pounce fixes: Level 1 bowl and tin auto-pounce from a floor jump, pad jumps never auto-pounce, the hint follows the option', run: t187 },
   { n: 178, name: 'Opening: 8 new strings in 7 languages, strings.js matches, English captions fit at 844 px', run: t178 },
 ];

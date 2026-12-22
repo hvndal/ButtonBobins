@@ -936,6 +936,9 @@
     // The same sprite as a flat colour: its shape filled with `color` over `tintA` of its own paint (1 is a flat silhouette, no ink
     // or shading), drawn at alpha `drawA`. Cached offscreen, so nothing reads the screen. False when the sprite has not loaded.
     spriteTint: function (name, box, color, tintA, drawA) { return drawSpriteTint(name, box, color, tintA, drawA); },
+    // A sprite stretched to x0, y0, w, H (tinted when a color is given), and the shared sugar cube. Draw only.
+    spriteBox: function (name, x0, y0, w, H, color, tintA) { return drawSpriteBox(name, x0, y0, w, H, color, tintA); },
+    cube: function (x0, y0, w, h, melt) { paintCube(x0, y0, w, h, melt); },
     // A tag for BB.state().layout.draws: what this frame painted that a test wants to see (reset every frame).
     noteDraw: function (tag) { LAY.draws.push(String(tag)); },
     // Render only: 'ok' when the pounce now aimed at this entity is inside the cone, 'off' when it is outside, null when it is not the target.
@@ -2489,6 +2492,42 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     return true;
   }
 
+  // A sprite stretched to the box x0, y0, w, H (KL), tinted by tintA of color when a color is given. Draw only.
+  function drawSpriteBox(name, x0, y0, w, H, color, tintA) {
+    var a = color ? tintedArt(name, color, tintA) : ART.list[name];
+    if (!a || !a.ok) return false;
+    g.save(); g.translate(x0, y0 + H); g.scale(1, -1);
+    g.drawImage(a.img, 0, 0, a.w, a.h, 0, 0, w, H);
+    g.restore();
+    return true;
+  }
+
+  // One sugar cube for the raft and the cube that is carried: warm cream (never pure white), a front face with rounded corners, a top
+  // and a side face, and a few speckles. melt 0 to 1 turns it pale aqua as it dissolves.
+  var CUBE_FACES = [['#f6e7c4', 246, 231, 196], ['#fcf2d8', 252, 242, 216], ['#ddc69c', 221, 198, 156]];
+  function paintCube(x0, y0, w, h, melt) {
+    var d = Math.min(w, h) * 0.18, fw = w - d, fh = h - d, r = Math.min(w, h) * 0.14, u = melt || 0;
+    function col(i) { var c = CUBE_FACES[i]; return u > 0 ? 'rgb(' + [c[1] + (191 - c[1]) * u, c[2] + (232 - c[2]) * u, c[3] + (238 - c[3]) * u].map(Math.round).join(',') + ')' : c[0]; }
+    function face(i, pts) {
+      g.fillStyle = col(i); g.beginPath(); g.moveTo(pts[0], pts[1]);
+      for (var k = 2; k < pts.length; k += 2) g.lineTo(pts[k], pts[k + 1]);
+      g.closePath(); g.fill(); g.stroke();
+    }
+    g.save();
+    g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.05); g.lineJoin = 'round';
+    face(1, [x0, y0 + fh, x0 + d, y0 + h, x0 + w, y0 + h, x0 + fw, y0 + fh]);
+    face(2, [x0 + fw, y0, x0 + w, y0 + d, x0 + w, y0 + h, x0 + fw, y0 + fh]);
+    g.fillStyle = col(0); g.beginPath();
+    g.moveTo(x0 + r, y0); g.lineTo(x0 + fw - r, y0); g.quadraticCurveTo(x0 + fw, y0, x0 + fw, y0 + r);
+    g.lineTo(x0 + fw, y0 + fh - r); g.quadraticCurveTo(x0 + fw, y0 + fh, x0 + fw - r, y0 + fh);
+    g.lineTo(x0 + r, y0 + fh); g.quadraticCurveTo(x0, y0 + fh, x0, y0 + fh - r);
+    g.lineTo(x0, y0 + r); g.quadraticCurveTo(x0, y0, x0 + r, y0); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#c9a86f';
+    var sp = [0.22, 0.7, 0.6, 0.8, 0.45, 0.45, 0.75, 0.3, 0.3, 0.22];
+    for (var i = 0; i < sp.length; i += 2) { g.beginPath(); g.arc(x0 + fw * sp[i], y0 + fh * sp[i + 1], Math.min(w, h) * 0.035, 0, Math.PI * 2); g.fill(); }
+    g.restore();
+  }
+
   // Floor: counter_strip is tiled with its top edge on the walking surface (y1), at a fixed height on screen.
   // Tiles are world-aligned so they do not slide with the camera, and clipped to the floor's own span.
   // Deliberate deviation from the box fit (review R2): the floor box runs from y -20 to 0, so a fit to
@@ -3138,7 +3177,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       if (S.L.paintFloor) S.L.paintFloor(g, e, E, { x0: viewL(), x1: viewR() });   // Level 1's drawer front, under the ink line
       g.beginPath(); g.moveTo(e.x0, e.y1); g.lineTo(e.x1, e.y1); g.stroke();
     } else if (e.k === 'ledge') {
-      drawLedge(e);
+      if (!(e.art && S.L.paintLedge && S.L.paintLedge(g, e, E))) drawLedge(e);
     } else if (e.k === 'wall') {
       drawDresserDoor(e);
       LAY.draws.push('door');
@@ -3163,10 +3202,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       g.fillRect(e.x - 0.18, nly, 0.36, 0.7); g.strokeRect(e.x - 0.18, nly, 0.36, 0.7);
       g.beginPath(); g.arc(e.x, nly + 0.9, 0.2, 0, Math.PI * 2); g.fill(); g.stroke();
     } else if (e.k === 'box' && e.cube) {
-      var cw = e.x1 - e.x0, ch = e.y1 - e.y0;
-      g.fillStyle = '#fffaf0'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.07);
-      g.fillRect(e.x0, e.y0, cw, ch); g.strokeRect(e.x0, e.y0, cw, ch);
-      g.fillStyle = '#e8dcc0'; g.fillRect(e.x0 + cw * 0.15, e.y0 + ch * 0.15, cw * 0.2, ch * 0.2); g.fillRect(e.x0 + cw * 0.55, e.y0 + ch * 0.5, cw * 0.25, ch * 0.2);
+      paintCube(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0, 0);
+      LAY.draws.push('cube:painted');
     } else if (e.k === 'box') {
       if (drawSprite('matchbox', e)) return;
       g.fillStyle = '#c8443a'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.07);

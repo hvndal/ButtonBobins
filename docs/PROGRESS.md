@@ -248,3 +248,7 @@
 ## 2026-12-22 · Solid surfaces (L07)
 - Ledges are one inked plank over a solid panel and posts; counter seams gone; tea pit is a porcelain basin with tea and steam; contact shadows. Draw only, `render.ledge` and `render.shadow` (PLAYTEST).
 - Test 189, screenshots at 1280x600 and 844x390; no route re-recorded. 60 fps under 6x throttle not measured on a device.
+
+## 2026-12-22 · Teapot finale art (L08)
+- Painted pot, spouts and saucer stacks, pour spouts and splashes, porcelain lid, hung cups, sugar cubes, flour clouds, matchbox walls. Draw only, `render.teapot` (PLAYTEST).
+- Test 190, screenshots at both sizes; 179/179 pass; no route re-recorded. The pot is inked only to x 372 (where it is solid), not to 400.
