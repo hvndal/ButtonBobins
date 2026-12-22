@@ -8215,6 +8215,25 @@ async function t193(browser) {
   return checkAll([...items, noErrors(errors)]);
 }
 
+// 195. Loading gate: a ?level=N link holds the run behind the loading screen until the tap.
+async function t195(browser) {
+  const { page, errors } = await newGame(browser, { start: false, query: '?level=1' });
+  const look = () => page.evaluate(() => ({ frame: BB.state().card ? BB.state().card.frame : -1, t: BB.state().t }));
+  const a = await look();
+  const up = await isVis(page, 'screen-loading') && await isVis(page, 'btn-load-start');
+  await page.waitForTimeout(500);
+  const b = await look();
+  await page.click('[data-testid="btn-load-start"]');
+  await page.waitForTimeout(500);
+  const c = await look();
+  return checkAll([
+    { ok: up, msg: 'the loading screen is up with its tap button' },
+    { ok: a.frame === b.frame && a.t === b.t, msg: `the run is held before the tap (card frame ${a.frame} -> ${b.frame})` },
+    { ok: !(await isVis(page, 'screen-loading')) && (c.frame > b.frame || c.t > b.t), msg: `the tap starts it (card frame ${c.frame})` },
+    noErrors(errors),
+  ]);
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -8398,6 +8417,7 @@ const TESTS = [
   { n: 192, name: 'Cog and ribbon pop: halo, rims and a render-only bob at both sizes, still under Reduce shake and flashing', run: t192 },
   { n: 193, name: 'Cog and ribbon pop: one baked image per pickup', run: t193 },
   { n: 194, name: 'Audio layer: preload counter settles on file://; Music and Sound Effects cycle, save and reload', run: t194 },
+  { n: 195, name: 'Loading gate: ?level=N waits behind the loading screen for a tap', run: t195 },
   { n: 178, name: 'Opening: 8 new strings in 7 languages, strings.js matches, English captions fit at 844 px', run: t178 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.

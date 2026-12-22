@@ -2437,7 +2437,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   var SPRITE_CROP = { cup: 106, saucer: 64, shaker: 124, spoon: 76, fork: 120, rolling_pin: 76 };
   var LOAD = TU.loading;
   // The loading gate (SPEC, Loading): up until every sprite and sound has settled. The sim never waits for it in test mode.
-  var gate = { up: true, booted: false, settled: false, retrying: false, retried: false, waitTap: false, poll: 0, cap: 0 };
+  var gate = { up: true, booted: false, settled: false, retrying: false, retried: false, waitTap: false, poll: 0, since: 0 };
   var ART = { list: {}, total: 0, done: 0, resolve: null, ready: null };
   ART.ready = new Promise(function (res) { ART.resolve = res; });
   (function loadArt() {
@@ -2455,11 +2455,18 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   })();
   // One sprite: retried with a cache-busting query, and given up on after the timeout. done() is called exactly once.
   // A picture that arrives later still draws.
+  // The timeout runs from the last file (picture or sound) to arrive, so a slow link is not mistaken for a dead one.
+  function stalledMs() { return performance.now() - (window.BB_PROGRESS_AT || 0); }
   function loadImage(a, done) {
-    var tries = 0, ended = false, timer = setTimeout(end, LOAD.timeoutS * 1000);
+    var asked = performance.now(), tries = 0, ended = false, timer = setTimeout(late, LOAD.timeoutS * 1000);
+    function late() {
+      var left = LOAD.timeoutS * 1000 - Math.min(stalledMs(), performance.now() - asked);
+      if (left > 0) timer = setTimeout(late, left); else end();
+    }
     function end() { if (ended) return; ended = true; clearTimeout(timer); done(); }
     a.img.onload = function () {
       a.ok = a.img.naturalWidth > 0;
+      window.BB_PROGRESS_AT = performance.now();
       if (a.img.decode) a.img.decode().catch(function () {});   // warm-up only: never waited for
       if (ended || (gate && gate.retrying)) { BAKED = {}; if (dom.ready) applyTouchArt(); }
       end();
@@ -4600,7 +4607,11 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     var al = SND.load || { total: 0, done: 0, failed: 0 };
     var total = ART.total + al.total, done = ART.done + al.done;
     el('load-bar').style.width = (total ? 100 * done / total : 100) + '%';
-    if (done < total) return;
+    if (done < total) {
+      // The backstop: nothing has arrived for longer than any one file is given.
+      if (Math.min(stalledMs(), performance.now() - gate.since) > (LOAD.timeoutS + 1) * 1000) gateSettled();
+      return;
+    }
     // A refused fetch (sandboxed page) is not a failure to report: those sounds play on elements. Only one miss among hits is.
     if (!gate.retried && (missingArt().length || (al.failed && al.reachable))) gateFailed();
     else gateSettled();
@@ -4610,7 +4621,6 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   function gateFailed() {
     gate.settled = true;
     if (window.BB_LOADFAIL) return;
-    clearTimeout(gate.cap);
     setLabel(el('load-msg'), 'load.failed');
     var b = el('btn-load-retry');
     setLabel(b, 'load.retry');
@@ -4640,7 +4650,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   function gateOpen() {
     if (!gate.up) return;
     gate.up = false;
-    clearInterval(gate.poll); clearTimeout(gate.cap);
+    clearInterval(gate.poll);
     var box = el('screen-loading');
     if (box) box.hidden = true;
     shownScreen = null;   // so the screen under it takes focus now
@@ -4978,9 +4988,10 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     gate.booted = true;
     window.BB_BOOTED = true;
     if (!window.BB_LOADFAIL) el('load-panel').hidden = true;
-    // The sounds have no per-file event, so the gate looks. The cap is the backstop: nothing may hold it shut.
+    // The sounds have no per-file event, so the gate looks.
+    gate.since = performance.now();
     gate.poll = setInterval(gateCheck, 100);
-    gate.cap = setTimeout(gateSettled, (LOAD.timeoutS + 1) * 1000);
+    el('load-track').hidden = false;
     gateCheck();
     lastNow = performance.now();
     function frame(now) {

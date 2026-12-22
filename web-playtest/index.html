@@ -250,7 +250,6 @@
 // Runs before every other script. A required script that fails, or a boot that never happens, shows a reload panel.
 (function () {
   function fail() {
-    window.BB_LOADFAIL = true;
     var t = window.BB_t;
     document.getElementById('load-msg').textContent = t ? t('load.failed') : "Something didn't load.";
     var b = document.getElementById('btn-load-retry');
@@ -262,7 +261,7 @@
   }
   window.addEventListener('error', function (e) {
     var s = e.target;
-    if (s && s.tagName === 'SCRIPT' && /(^|\/)(tuning|strings|levels-meta|save|game|level1)\.js(\?|$)/.test(s.src)) fail();
+    if (s && s.tagName === 'SCRIPT' && /(^|\/)(tuning|strings|levels-meta|save|game|level1)\.js(\?|$)/.test(s.src)) { window.BB_LOADFAIL = true; fail(); }
   }, true);
   function check() { if (!window.BB_BOOTED) fail(); }
   window.addEventListener('load', function () { setTimeout(check, 0); });

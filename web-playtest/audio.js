@@ -157,6 +157,7 @@
       function finish(ok) {
         if (done) return;
         done = true; clearTimeout(timer);
+        if (ok) window.BB_PROGRESS_AT = performance.now();
         if (decode) {
           if (!again) { load.done++; if (!ok) load.failed++; } else if (ok) load.failed--;
           if (!ok) missed.push({ name: name, rapid: rapid });
@@ -177,7 +178,12 @@
           }).catch(miss);
         } catch (e) { fail(); }
       }
-      var timer = setTimeout(fail, TA.loadTimeoutS * 1000);
+      // As for the pictures: loadTimeoutS runs from the last file to arrive.
+      var asked = performance.now(), timer = setTimeout(late, TA.loadTimeoutS * 1000);
+      function late() {
+        var left = TA.loadTimeoutS * 1000 - Math.min(performance.now() - (window.BB_PROGRESS_AT || 0), performance.now() - asked);
+        if (left > 0) timer = setTimeout(late, left); else fail();
+      }
       attempt();
     });
   }

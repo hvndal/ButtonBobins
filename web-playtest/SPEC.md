@@ -480,7 +480,7 @@ The four discs (Jump 110, Throw 90, Special 90, Swap 70 CSS px; my reading of th
 Sound only: it reads nothing from the sim and the sim reads nothing from it; `noteSfx` and the event log are unchanged. Numbers: `tuning.json` `audio` (PLAYTEST).
 
 - One `AudioContext`, made at boot, resumed on `pointerdown`, `pointerup`, `touchend`, `keydown` and `click`, and on return to the page.
-- At boot the Level 1 sfx and the clear and retry jingles are fetched and decoded, then the act loop and the Hush loop are fetched. Counter: `BB_SND.load` `{total, done, failed, ready}` (also `BB.audio().preload`) covers the sfx and jingles only, and every item settles within `loadTimeoutS`. A loading gate may wait on `done === total`, but `failed` must never block: a failed sound still plays on an element. If `audio.js` is missing, `game.js` uses a silent stub and the game plays on.
+- At boot the Level 1 sfx and the clear and retry jingles are fetched and decoded, then the act loop and the Hush loop are fetched. Counter: `BB_SND.load` `{total, done, failed, reachable, ready}`, with `BB_SND.retry()` for one more round (also `BB.audio().preload`) covers the sfx and jingles only, and every item settles within `loadTimeoutS`. A loading gate may wait on `done === total`, but `failed` must never block: a failed sound still plays on an element. If `audio.js` is missing, `game.js` uses a silent stub and the game plays on.
 - Each sfx is a new `AudioBufferSource` through the sfx gain, with pitch jitter on jump, shot, land and cog. Jingles play from their buffers through the music gain (on the element under the speed assist, to keep the pitch). Loops stay on the music element, routed through the music gain once the context runs.
 - Fails open: with no `AudioContext`, a refused or failed fetch or decode, or a context that will not run, sounds play on pooled `Audio` elements, played and paused once inside a gesture.
 - **Deviation:** on `file://` fetch is not tried at all (one narrow protocol check), because the refusal is logged as a console error. Everywhere else the fallback follows the failure. There, and wherever the music is not routed, iOS ignores `element.volume`, so Low sounds like Full; Off still mutes.
@@ -489,11 +489,11 @@ Sound only: it reads nothing from the sim and the sim reads nothing from it; `no
 
 `#screen-loading` is the only screen in the static HTML (title ships `hidden`): the game name, a CSS night-light and a progress bar over sprites and sounds. Numbers: `tuning.json` `loading` and `audio.loadTimeoutS` (PLAYTEST). The gate is a DOM overlay: `ui` and `BB.state().screen` do not change.
 
-- It opens when every sprite in `art.js` and every counted sound has settled. A sprite or sound is retried twice with `?retry=`, then given up on (15 s cap), and there is a backstop timer, so it cannot hang.
+- It opens when every sprite in `art.js` and every counted sound has settled. A sprite or sound is retried twice with `?retry=`, then given up on after 15 s in which nothing at all has arrived (so a slow link is not a failure); it cannot hang.
 - A missing sprite, or a sound that failed while other fetches worked, shows `load.failed` with a `load.retry` button. One retry, then the game goes on regardless. A refused fetch (sandboxed page) shows no panel.
 - An inline script, ahead of all others, shows a reload panel if `tuning.js`, `strings.js`, `levels-meta.js`, `save.js`, `game.js` or `level1.js` fails to load, or boot never finishes (English fallback text without `strings.js`).
 - `?level=N` builds the run at once but holds the live loop until the `title.press_to_start` button is tapped. `BB.start` in test mode opens the gate at once; `BB.advance` and replays ignore it.
-- `img.decode()` is started as a warm-up but never waited for (deviation: waiting would show the title after `load` on `file://`).
+- `img.decode()` is started as a warm-up but never waited for (deviation: expected to show the title after `load` on `file://`; not measured).
 
 ## Options (accessibility, CLAUDE.md required)
 
@@ -718,6 +718,7 @@ Tests and the engine agree on these ids. Keep them exact.
 | --- | --- |
 | `game` | The game canvas (`<canvas id="game">`). |
 | `rotate-prompt` | Portrait prompt. Shown by a CSS media query only. |
+| `screen-loading`, `load-track`, `load-panel`, `btn-load-retry`, `btn-load-start` | Loading screen: progress bar, failure panel and its button, and the `?level=N` tap. |
 | `screen-title`, `btn-start` | Title screen and its "Tap to start" button. |
 | `screen-menu`, `btn-play`, `btn-levels-menu`, `btn-help` | Main menu, Play, Levels (opens the level select) and How to play. |
 | `screen-levels`, `levels-list`, `btn-levels-back` | Level select, its list, and its back button. |
