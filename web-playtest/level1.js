@@ -886,7 +886,8 @@
     draw: function (g, e, E) {
       if (e.hidden) return;
       var cx = (e.x0 + e.x1) / 2, cy = (e.y0 + e.y1) / 2;
-      g.globalAlpha = e.age > 3.5 ? 0.5 : 1; ink(g, E.hazardInk()); g.fillStyle = '#f4efe6';
+      // Flour puffs: inked tan dust circles with a dark edge (not white, so they never read as Bobbin).
+      g.globalAlpha = e.age > 3.5 ? 0.55 : 1; ink(g, E.hazardInk()); g.strokeStyle = '#4a3a2a'; g.fillStyle = '#d9c08f';
       for (var i = -1; i <= 1; i++) { g.beginPath(); g.arc(cx + i * (e.w * 0.3), cy + (i === 0 ? 0.1 : 0), e.h * 0.55, 0, Math.PI * 2); g.fill(); g.stroke(); }
       g.globalAlpha = 1;
     }
@@ -936,11 +937,23 @@
   // One painter for the world, the Freed! card and the sneeze: a flour sack in a tied-off cloth bag, KL units, y up, drawn from its
   // floor line y0 and centre cx. o: mood ('slump' | 'fight' | 'dazed' | 'freed'), turned, hurt, t (seconds, for the little motions),
   // sneeze (0 to 1 over the sneeze), lw (ink width).
+  function mixHex(a, b, k) {
+    var out = '#';
+    for (var i = 1; i < 7; i += 2) { var x = parseInt(a.substr(i, 2), 16), y = parseInt(b.substr(i, 2), 16), v = Math.round(x + (y - x) * k); out += (v < 16 ? '0' : '') + v.toString(16); }
+    return out;
+  }
   function paintSack(g, cx, y0, w, h, o) {
     var hw = w * 0.5, mood = o.mood, sq = mood === 'slump' ? 0.8 : 1, t = o.t || 0, freed = mood === 'freed';
     var bob = freed ? Math.sin(t * 5) * 0.05 * h * 0.1 : 0, lw = o.lw;
+    if (!o.noShadow) {   // the floor shadow: a flat dark ellipse under him, so he sits on the floor and not in it
+      g.save(); g.fillStyle = 'rgba(28,26,43,0.3)'; g.beginPath(); g.ellipse(cx, y0, hw * 1.05, Math.max(0.12, h * 0.06), 0, 0, Math.PI * 2); g.fill(); g.restore();
+    }
     g.save(); g.translate(cx, y0); g.scale(mood === 'slump' ? 1.08 : 1, sq); g.translate(0, bob);
-    ink(g, lw); g.fillStyle = o.hurt ? '#fffdf6' : (freed ? '#f6e2b4' : (o.turned ? '#cdb78c' : '#d8c6a0'));
+    // Burlap brown so he parts from white Bobbin, the cream cats and the pale floor. The hurt flash is a 30 percent warm lighten of the
+    // fill, never pure white (render only).
+    var fillC = freed ? '#c9955f' : (o.turned ? '#8f6840' : '#a9794a');
+    if (o.hurt) fillC = mixHex(fillC, '#ffecc8', 0.3);
+    ink(g, lw * 1.5); g.fillStyle = fillC;
     g.beginPath();
     g.moveTo(-hw * 0.55, 0); g.lineTo(hw * 0.55, 0);
     g.bezierCurveTo(hw * 1.15, h * 0.05, hw * 1.0, h * 0.62, hw * 0.2, h * 0.78);
@@ -948,10 +961,16 @@
     g.bezierCurveTo(-hw * 1.0, h * 0.62, -hw * 1.15, h * 0.05, -hw * 0.55, 0);
     g.closePath(); g.fill(); g.stroke();
     // The tie at the neck.
-    g.fillStyle = '#a0623a'; g.beginPath(); g.rect(-hw * 0.24, h * 0.76, hw * 0.48, h * 0.06); g.fill(); g.stroke();
-    // Cloth patch: a stitched square, so he reads as a sack and not a blob.
-    ink(g, lw * 0.6); g.fillStyle = freed ? '#e9c98f' : '#c4af86';
-    g.beginPath(); g.rect(hw * 0.28, h * 0.12, hw * 0.34, h * 0.22); g.fill(); g.stroke();
+    g.fillStyle = '#5a3b22'; g.beginPath(); g.rect(-hw * 0.24, h * 0.76, hw * 0.48, h * 0.06); g.fill(); g.stroke();
+    // Face: a lighter cloth oval so the eyes and mouth read on the brown.
+    ink(g, lw * 0.5); g.fillStyle = freed ? '#f0dcb0' : '#d9c08f';
+    g.beginPath(); g.ellipse(0, h * 0.47, hw * 0.62, h * 0.19, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    // Cloth patch: a darker stitched square, so he reads as a sack and not a blob (dashed stitches round its edge).
+    ink(g, lw * 0.8); g.fillStyle = freed ? '#9a6a3c' : '#6e4a2a';
+    var px0 = hw * 0.28, py0 = h * 0.12, pw = hw * 0.34, ph = h * 0.22;
+    g.beginPath(); g.rect(px0, py0, pw, ph); g.fill(); g.stroke();
+    g.save(); g.strokeStyle = '#e6d3a8'; g.lineWidth = lw * 0.45; g.setLineDash([lw * 1.6, lw * 1.4]);
+    g.beginPath(); g.rect(px0 + pw * 0.1, py0 + ph * 0.12, pw * 0.8, ph * 0.76); g.stroke(); g.restore();
     // Face.
     var ey = h * 0.55, ex = hw * 0.34;
     g.fillStyle = '#1c1a2b'; ink(g, lw * 0.7);
@@ -973,18 +992,22 @@
     } else if (mood === 'dazed') { g.beginPath(); g.ellipse(0, my, 0.2, 0.14, 0, 0, Math.PI * 2); g.stroke(); }
     else if (mood === 'slump') { g.beginPath(); g.moveTo(-0.3, my); g.lineTo(0.3, my - 0.04); g.stroke(); }
     else { g.beginPath(); g.moveTo(-0.45, my + 0.02); g.lineTo(0.45, my - 0.04); g.stroke(); }
-    if (o.turned && !freed) { ink(g, lw * 0.8); g.beginPath(); g.moveTo(-hw * 0.85, h * 0.38); g.lineTo(-hw * 0.4, h * 0.52); g.lineTo(-hw * 0.78, h * 0.66); g.stroke(); }   // the rip
+    if (o.turned && !freed) {   // the rip: one curved inked line with a lighter inner seam
+      g.beginPath(); g.moveTo(-hw * 0.85, h * 0.3); g.bezierCurveTo(-hw * 0.35, h * 0.42, -hw * 0.95, h * 0.56, -hw * 0.5, h * 0.7);
+      ink(g, lw * 1.1); g.stroke(); g.strokeStyle = '#d9c08f'; g.lineWidth = lw * 0.35; g.stroke();
+    }
     // The web: cream strands over the body while he is held. Freed, the strands hang off him and drift down (o.t).
     if (!freed) {
-      ink(g, lw * 0.5); g.strokeStyle = '#f4efe6'; g.lineWidth = lw * 0.9;
+      // Slightly darker cream strands over a dark edge line (an inked strand, so it is not read as a scratch on the screen).
       g.beginPath();
       g.moveTo(-hw * 0.9, h * 0.1); g.lineTo(hw * 0.2, h * 0.9);
       g.moveTo(hw * 0.9, h * 0.1); g.lineTo(-hw * 0.2, h * 0.9);
       g.moveTo(-hw * 1.0, h * 0.45); g.lineTo(hw * 1.0, h * 0.4);
       g.moveTo(-hw * 0.8, h * 0.72); g.lineTo(hw * 0.8, h * 0.68);
-      g.stroke();
+      g.strokeStyle = '#3a2c20'; g.lineWidth = lw * 1.5; g.stroke();
+      g.strokeStyle = '#e6dcc6'; g.lineWidth = lw * 0.7; g.stroke();
     } else {
-      g.strokeStyle = '#f4efe6'; g.lineWidth = lw * 0.9;
+      g.strokeStyle = '#e6dcc6'; g.lineWidth = lw * 0.9;
       for (var wi = 0; wi < 5; wi++) {
         var wf = (t * 0.7 + wi * 0.31) % 1, wx = (wi - 2) * hw * 0.55, wy = h * (0.9 - wf * 0.95);
         g.save(); g.translate(wx, wy); g.rotate((wi % 2 ? 1 : -1) * (0.5 + wf * 2)); g.globalAlpha = 1 - wf * 0.7;
@@ -1055,7 +1078,7 @@
         var u = E.sneezeU();
         paintSack(g, cx, e.y0, w, h, { mood: 'freed', t: t, sneeze: u, lw: 0.07 });
         if (u > 0) {
-          ink(g, 0.06); g.fillStyle = '#f4efe6';
+          ink(g, 0.06); g.strokeStyle = '#4a3a2a'; g.fillStyle = '#d9c08f';
           for (var k = 0; k < 6; k++) {
             var pu = Math.min(1, u * 1.4 - k * 0.05); if (pu <= 0) continue;
             var px = cx - 0.6 - pu * (3 + k * 1.1), py = e.y0 + h * 0.4 + Math.sin(k * 1.7) * 0.5 * pu, pr = 0.3 + pu * (0.5 + 0.12 * k);
@@ -1075,7 +1098,7 @@
     drawFreed: function (g, cx, cy, size, f, E) {
       var sc = size / 4.6;
       g.save(); g.translate(cx, cy + size * 0.38); g.scale(sc, -sc);
-      paintSack(g, 0, 0, 4.5, 3.4, { mood: 'freed', t: f / 60, lw: 0.1 });
+      paintSack(g, 0, 0, 4.5, 3.4, { mood: 'freed', t: f / 60, lw: 0.1, noShadow: true });
       g.restore();
     }
   });

@@ -5511,6 +5511,66 @@ async function t125(browser) {
   return checkAll(items);
 }
 
+// 185. Old Sack readability: a burlap-brown body (not cream or white) with a darker stitched patch, inked webs, a curved rip after the turn, a floor
+// shadow, tan inked flour puffs, and a hurt flash that is a warm lighten and never pure white. Screenshots at 1280x600 and 844x390 at the
+// start of the fight, mid-fight (rip, puffs) and on a hit. Render only: his hp and boxes are read before and after drawing.
+async function t185(browser) {
+  const items = [], shots = [];
+  for (const [w, h] of [[1280, 600], [844, 390]]) {
+    const { page, errors } = await newGame(browser, { start: false, viewport: { width: w, height: h } });
+    await page.evaluate(({ NONE }) => {
+      BB.start(1, { testMode: true, startX: 510 }); BB.options({ extraHit: true });
+      BB.poke('sack', { cloudT: 1e9, burpT: 1e9 });
+      window.__set = (o) => BB.setInput(Object.assign({}, NONE, o || {}));
+      for (let i = 0; i < 12 * __HZ && BB.ent('sack').state !== 'fight'; i++) { __set({ right: true, axisX: 1 }); BB.advance(1); }
+      __set(); BB.advance(Math.round(1.2 * __HZ));
+    }, { NONE });
+    const probe = () => page.evaluate(() => {
+      const sk = BB.ent('sack');
+      return { x0: sk.x0, x1: sk.x1, y0: sk.y0, y1: sk.y1 };
+    });
+    const before = await probe();
+    await shotTo(page, `sack-readout-start-${w}x${h}`, shots);
+    // Sample the body colour from the screenshot at the sack's lower body (left of the patch, clear of the face and webs).
+    const sample = async (want) => {
+      await page.evaluate(() => BB.artReady());
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+      const png = (await page.screenshot()).toString('base64');
+      const pos = await page.evaluate(() => {
+        const sk = BB.ent('sack'), cam = BB.state().camera, cv = document.querySelector('canvas'), ppu = cv.width / cam.viewW;
+        const pts = [];
+        for (const fx of [0.12, 0.2, 0.3]) for (const fy of [0.08, 0.2, 0.3]) pts.push({ x: (sk.x0 + (sk.x1 - sk.x0) * fx - cam.x) * ppu, y: cv.height - ((sk.y0 + (sk.y1 - sk.y0) * fy) - cam.bottom) * ppu });
+        return pts;
+      });
+      return page.evaluate(async ({ png, pos, want }) => {   // a screenshot decoded from a data URL is not tainted, so its pixels can be read
+        const img = new Image(); img.src = 'data:image/png;base64,' + png; await img.decode();
+        const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+        // Several body points (a web strand or the ink may cross one): the one nearest the burlap tan is the body.
+        let best = null, bd = 1e9;
+        for (const q of pos) { const d = x.getImageData(Math.round(q.x), Math.round(q.y), 1, 1).data, e = Math.abs(d[0] - want[0]) + Math.abs(d[1] - want[1]) + Math.abs(d[2] - want[2]); if (e < bd) { bd = e; best = [d[0], d[1], d[2]]; } }
+        return best;
+      }, { png, pos, want });
+    };
+    const near = (p, q) => p.every((v, i) => Math.abs(v - q[i]) <= 24);
+    const body = await sample([169, 121, 74]);   // #a9794a
+    items.push({ ok: near(body, [169, 121, 74]), msg: `${w}x${h}: body sample rgb(${body.join(',')}) is burlap brown #a9794a, not cream or white` });
+    await page.evaluate(() => { BB.poke('sack', { cloudT: 0.01 }); BB.advance(Math.round(0.9 * __HZ)); BB.poke('sack', { cloudT: 1e9, burpT: 1e9 }); BB.poke('sack', { hp: BB.ent('sack').maxHp * 0.4 }); BB.advance(Math.round(1.8 * __HZ)); });
+    const up = await page.evaluate(() => ({ turned: BB.ent('sack').turned, rise: BB.ent('dune').rise, puff: [0, 1, 2].some((i) => !BB.ent('flour' + i).hidden) }));
+    items.push({ ok: up.turned && up.rise === 1 && up.puff, msg: `${w}x${h}: mid-fight shot has the rip (turned ${up.turned}), the dune (rise ${up.rise}) and a flour puff (${up.puff})` });
+    await shotTo(page, `sack-readout-mid-${w}x${h}`, shots);
+    const calm = await sample([143, 104, 64]);   // #8f6840, turned
+    await page.evaluate(() => { BB.poke('sack', { hurtF: 6 }); });
+    await shotTo(page, `sack-readout-hit-${w}x${h}`, shots);
+    const hit = await sample([177, 144, 105]);   // #8f6840 mixed 30 percent toward #ffecc8
+    items.push({ ok: near(hit, [177, 144, 105]) && hit[0] > calm[0] + 20 && Math.max(...hit) < 215, msg: `${w}x${h}: hurt flash rgb(${calm.join(',')}) to rgb(${hit.join(',')}) is a warm lighten, not pure white` });
+    const after = await probe();
+    items.push({ ok: after.x0 === before.x0 && after.x1 === before.x1 && after.y0 === before.y0 && after.y1 === before.y1, msg: `${w}x${h}: his hit box is unchanged (${before.x0}..${before.x1})` });
+    items.push(noErrors(errors));
+  }
+  items.push({ ok: shots.length === 6, msg: `${shots.length} screenshots written` });
+  return checkAll(items);
+}
+
 // 126. The Pepper Mill against a boss (design v3 Arsenal rule 9: boss damage a second 18.5 to 24 for every gun, against 20 for the flick): its
 // point-blank 36 dps times bossMult is 20 (the cap), and 25 on Old Sack, who is weak to it (x1.25). Measured on him: damage events over two seconds of fire.
 async function t126(browser) {
@@ -6210,7 +6270,7 @@ async function t142(browser) {
   ]);
 }
 
-// 143. Reduce flashing keeps the fill constant after a hit: the Old Sack keeps his cream body (the hurt cream #fffdf6 shows only with the option off), and
+// 143. Reduce flashing keeps the fill constant after a hit: the Old Sack keeps his brown body (the lightened hurt fill #c39c70 shows only with the option off), and
 // a Dust Bunny and a Moth Usher draw no white flash. Each has a positive control with the option off.
 async function t143(browser) {
   const { page, errors } = await newGame(browser, { start: false, init: SPY_INIT });
@@ -6219,7 +6279,7 @@ async function t143(browser) {
     BB.options({ reduceFlashing: reduce });
     BB.start(1, { testMode: true, startX: 522.9 }); BB.setInput(NONE); BB.advance(4);
     BB.poke('sack', { hurtF: 6, cloudT: 1e9, burpT: 1e9 }); await wait(); __spy.reset(); __spy.on = true; await wait(260); __spy.on = false;
-    out.sack = __spy.fills.has('#fffdf6'); out.sackState = BB.ent('sack').state; out.hurt = BB.ent('sack').hurtF;
+    out.sack = __spy.fills.has('#c39c70'); out.sackState = BB.ent('sack').state; out.hurt = BB.ent('sack').hurtF;
     BB.start(1, { testMode: true, startX: 54 }); BB.setInput(NONE); BB.advance(2);
     BB.poke('nap', { hurtF: 6 }); await wait(260); out.bunny = BB.state().layout.draws.includes('flash:bunny');
     BB.start(1, { testMode: true, startX: 198 }); for (const q of BB.world().ents) if (q.k === 'moth' && q.id !== 'mA') BB.poke(q.id, { hidden: true });
@@ -6230,7 +6290,7 @@ async function t143(browser) {
   const off = await run(false), on = await run(true);
   return checkAll([
     { ok: off.sack && off.bunny && off.moth, msg: `positive control, option off: the hurt fill is drawn on the Old Sack (${off.sack}), a bunny (${off.bunny}) and a moth (${off.moth})` },
-    { ok: !on.sack, msg: `Reduce flashing on: the Old Sack's fill stays constant after a hit (hurtF ${on.hurt}, state ${on.sackState}, hurt cream drawn: ${on.sack})` },
+    { ok: !on.sack, msg: `Reduce flashing on: the Old Sack's fill stays constant after a hit (hurtF ${on.hurt}, state ${on.sackState}, hurt lighten drawn: ${on.sack})` },
     { ok: !on.bunny && !on.moth, msg: `Reduce flashing on: no white flash on the bunny (${on.bunny}) or the moth (${on.moth})` },
     noErrors(errors),
   ]);
@@ -7985,6 +8045,7 @@ const TESTS = [
   { n: 183, name: 'Standing after a Swap: settled rider_land pose, no run frame or mid-air legs, chip and leader-coloured scarf for a moment then gone, before and after screenshots differ at both sizes', run: t183 },
   { n: 184, name: 'Enemy bars and dust-bunny readability: a hurt bunny shows its 0.12 KL amber bar with a cream cap in a 0.2 KL frame, the bunny has an always-on 2 px ink halo, at 1280x600 and 844x390; Pepper Mill section still draws', run: t184 },
   { n: 181, name: "Held gun: an inked pepper mill in Bobbin's paws, ammo pips under it for 1.5 s after it changes then gone, no floating bar; screenshots of the shaker gag, a lock room and Old Sack at both sizes", run: t181 },
+  { n: 185, name: 'Old Sack readability: burlap-brown body with a stitched patch, inked webs, curved rip, floor shadow, tan puffs, hurt flash a warm lighten not white; hit box unchanged; screenshots at both sizes', run: t185 },
   { n: 178, name: 'Opening: 8 new strings in 7 languages, strings.js matches, English captions fit at 844 px', run: t178 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
