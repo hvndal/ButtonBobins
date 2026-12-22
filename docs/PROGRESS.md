@@ -241,3 +241,6 @@
 ## 2026-12-22 · Touch auto-pounce fixes
 - `pounce.touchAuto.minDropKL` 0.8 to 0.3 (PLAYTEST): plain jumps now fire on Level 1 bowls and tin from some start spots (partial fix). Pad jumps after a touch press are controller jumps again.
 - With the toggle off, the touch hint shows `tutorial.touch_pounce_stick` (7 languages). Test 187; routes unchanged.
+
+## 2026-12-22 · Baked tiles cropped, teacup and end gate
+- No floating counter tiles under sprites; painted 3.4 KL teacup on a saucer and post; end gate is a dresser door. Draw only, no route re-recorded.

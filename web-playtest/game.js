@@ -2402,6 +2402,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   // counted and skipped. The onerror handler adds no message of its own, but Chromium logs every failed
   // image load as a console error (net::ERR_FILE_NOT_FOUND), so a build that ships art.js without
   // assets/art/ fails Test 1 (zero console errors). Its kind keeps the placeholder shape.
+  // Object rows of the images that have a slab of counter tiles baked under them: only these top rows are drawn (checked by eye).
+  var SPRITE_CROP = { cup: 106, saucer: 64, shaker: 124, spoon: 76, fork: 120, rolling_pin: 76 };
   var ART = { list: {}, total: 0, done: 0, resolve: null, ready: null };
   ART.ready = new Promise(function (res) { ART.resolve = res; });
   (function loadArt() {
@@ -2412,7 +2414,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     function settle() { ART.done++; if (ART.done >= ART.total) ART.resolve(); }
     names.forEach(function (name) {
       var m = man[name];
-      var a = { img: new Image(), w: m.w, h: m.h, ok: false };
+      var a = { img: new Image(), w: m.w, h: SPRITE_CROP[name] || m.h, ok: false };   // h is the drawn source height
       ART.list[name] = a;
       a.img.onload = function () { a.ok = a.img.naturalWidth > 0; settle(); };
       a.img.onerror = function () { settle(); };
@@ -2428,7 +2430,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     g.save();
     g.translate(x, y0);
     g.scale(k, -k);
-    g.drawImage(a.img, 0, -a.h, a.w, a.h);
+    g.drawImage(a.img, 0, 0, a.w, a.h, 0, -a.h, a.w, a.h);
     g.restore();
     return a.w * k;
   }
@@ -3058,6 +3060,19 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     g.closePath(); g.fill(); g.stroke();
   }
 
+  // A plain wall (Level 1's end gate) is a tall dresser door, inked and flat: a frame, a column of inset panels and brass knobs.
+  function drawDresserDoor(e) {
+    var w = e.x1 - e.x0, h = e.y1 - e.y0, n = Math.max(1, Math.round(h / 1.6)), ph = h / n;
+    g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.09);
+    g.fillStyle = '#a9714f'; g.fillRect(e.x0, e.y0, w, h); g.strokeRect(e.x0, e.y0, w, h);
+    g.lineWidth = inkW(view.sc * 0.05);
+    for (var i = 0; i < n; i++) {
+      var y = e.y0 + ph * i;
+      g.fillStyle = '#c4895f'; g.fillRect(e.x0 + w * 0.14, y + ph * 0.1, w * 0.72, ph * 0.8); g.strokeRect(e.x0 + w * 0.14, y + ph * 0.1, w * 0.72, ph * 0.8);
+      g.fillStyle = '#e8b95a'; g.beginPath(); g.arc(e.x0 + w * 0.3, y + ph * 0.5, Math.min(0.11, w * 0.14), 0, Math.PI * 2); g.fill(); g.stroke();
+    }
+  }
+
   function drawKindDefault(e) {
     if (e.k === 'floor') {
       // Drawn from its collision box: the walking surface is the top edge at y1, with an ink line.
@@ -3072,9 +3087,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       g.fillStyle = '#5fb8b2'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.07);
       g.fillRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0); g.strokeRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0);
     } else if (e.k === 'wall') {
-      if (drawSprite('shaker', e)) return;
-      g.fillStyle = '#9fd0e4'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.09);
-      g.fillRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0); g.strokeRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0);
+      drawDresserDoor(e);
+      LAY.draws.push('door');
     } else if (e.k === 'hazard') {
       drawHazard(e);
     } else if (e.k === 'cog') {
@@ -3754,7 +3768,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     var a = ART.list[name];
     if (!a || !a.ok) return false;
     var w = a.w * h / a.h;
-    g.save(); g.translate(cx, bottom); g.scale(sx || 1, sy || 1); g.drawImage(a.img, -w / 2, -h, w, h); g.restore();
+    g.save(); g.translate(cx, bottom); g.scale(sx || 1, sy || 1); g.drawImage(a.img, 0, 0, a.w, a.h, -w / 2, -h, w, h); g.restore();
     return true;
   }
 

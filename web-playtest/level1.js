@@ -633,6 +633,31 @@
     return CT.dipKL * (1 - v * v * (3 - 2 * v));
   }
 
+  // The teacup is painted (cup.png fitted to the 3.4 KL rim would stand 2.8 KL tall and hide the raft), in its cream and blue band. The rim
+  // is the box top y1 and the cup keeps its height as it tips. Under it: a saucer on a line-free painted post standing in the tea (scenery).
+  function paintTeacup(g, e) {
+    var cx = (e.x0 + e.x1) * 0.5, hw = (e.x1 - e.x0) * 0.5, y = e.y1, foot = y - (e.top0 - e.y0) + 0.1;
+    g.fillStyle = '#c28f74';
+    g.beginPath(); g.moveTo(cx - 0.3, foot - 0.1); g.lineTo(cx + 0.3, foot - 0.1); g.lineTo(cx + 0.55, RF.bedTopKL - 0.3); g.lineTo(cx - 0.55, RF.bedTopKL - 0.3); g.closePath(); g.fill();
+    ink(g, 0.07); g.fillStyle = '#f3e3c0';
+    g.beginPath(); g.ellipse(cx, foot - 0.06, hw * 0.86, 0.13, 0, 0, Math.PI * 2); g.fill(); g.stroke();   // saucer
+    // the handle, behind the body
+    g.lineWidth = 0.26; g.strokeStyle = '#1c1a2b'; g.beginPath(); g.ellipse(e.x1 - 0.12, y - 0.32, 0.36, 0.23, 0, -Math.PI * 0.5, Math.PI * 0.5); g.stroke();
+    g.lineWidth = 0.12; g.strokeStyle = '#f3e3c0'; g.stroke();
+    var body = function () {
+      g.beginPath(); g.moveTo(e.x0, y); g.lineTo(e.x1, y);
+      g.quadraticCurveTo(cx + hw * 0.94, foot + 0.05, cx + hw * 0.55, foot);
+      g.lineTo(cx - hw * 0.55, foot);
+      g.quadraticCurveTo(cx - hw * 0.94, foot + 0.05, e.x0, y); g.closePath();
+    };
+    body(); g.fillStyle = '#f3e3c0'; g.fill();
+    g.save(); body(); g.clip();
+    g.fillStyle = '#5b7fae'; g.fillRect(e.x0, y - 0.36, hw * 2, 0.2);
+    g.restore();
+    ink(g, 0.07); body(); g.stroke();
+    g.fillStyle = '#fff2d8'; g.fillRect(e.x0 + 0.08, y - 0.09, hw * 2 - 0.16, 0.07);   // the rim's lit lip
+  }
+
   // Teacup rim platform: it rings when stood on, CT.ringS later it tips (the rim eases down CT.dipKL carrying the pair, see dipAt) and is
   // back CT.tipS after the tip began; it does not carry the pair back up, so a pair still on it is left over the tea. Then it wobbles
   // (drawn only). Bobbin and Button are never pushed.
@@ -665,10 +690,8 @@
       var ang = rattleAng(e, E);
       g.save();
       if (off || ang) { var mx = (e.x0 + e.x1) * 0.5; g.translate(mx, e.y1); g.rotate(ang); g.translate(-mx, -e.y1 + off); }
-      if (!E.sprite('cup', e)) {
-        ink(g, 0.07); g.fillStyle = e.state === 'ring' ? '#f7c0cf' : '#f0a6b8';
-        boxPath(g, e); g.fill(); g.stroke();
-      }
+      paintTeacup(g, e);
+      E.noteDraw('cup:painted');
       g.restore();
     }
   });
@@ -1405,6 +1428,7 @@
     ['fork', 3.5, 3.4, '#d9a98a'], ['spoon', 8.5, 2.5, '#d9a98a'], ['fork', 13.5, 2.7, '#cf9b80'], ['spoon', 19.8, 3.2, '#d9a98a'],
     ['fork', 26, 3.6, '#d9a98a'], ['spoon', 27.4, 1.9, '#cf9b80'], ['fork', 39.5, 3.0, '#cf9b80'], ['spoon', 42.5, 3.4, '#d9a98a'], ['fork', 45, 2.2, '#cf9b80']
   ];
+  var CUT_FRAC = { fork: 120 / 184, spoon: 76 / 139 };   // the object's share of the image above its baked tiles (game.js SPRITE_CROP)
   function paintDrawerBack(g, E, v) {
     if (v.x1 < DRAWER_X0 || v.x0 > DRAWER_X1 + 2) return;
     var xa = Math.max(DRAWER_X0, v.x0 - 1), xb = Math.min(DRAWER_X1, v.x1 + 1), y0 = v.y0 - 1, y1 = v.y1 + 1;
@@ -1427,7 +1451,7 @@
     for (var i = 0; i < CUTLERY.length; i++) {
       var c = CUTLERY[i], h = c[2];
       if (c[1] + h < v.x0 || c[1] - h > v.x1) continue;
-      E.spriteTint(c[0], { x0: c[1] - 1, x1: c[1] + 1, y0: -0.3 * h, y1: 0.7 * h }, c[3], 1, 0.9);
+      E.spriteTint(c[0], { x0: c[1] - 1, x1: c[1] + 1, y0: -0.05, y1: h * CUT_FRAC[c[0]] - 0.05 }, c[3], 1, 0.9);
     }
     E.noteDraw('drawer');
   }

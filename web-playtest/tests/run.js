@@ -7891,6 +7891,53 @@ async function t180(browser) {
   ]);
 }
 
+// 188. Draw only: shaker.png is drawn from its object rows alone, the teacup is painted on its rim box (feet on the rim idle and dipped),
+// the end gate is a door, and none of the three boxes moved.
+async function t188(browser) {
+  const out = [], seen = [], errors = [];
+  let r = null;
+  for (const [w, h] of [[1280, 600], [844, 390]]) {
+    for (const [name, x, y] of [['cup', 335.5, 1.0], ['pit', 332, 0], ['dresser', 159, 0.6], ['gate', 533, 0]]) {
+      const g = await newGame(browser, { viewport: { width: w, height: h }, start: false });
+      const o = await g.page.evaluate(async ({ x, y }) => {
+        await BB.artReady();
+        const src = [], orig = CanvasRenderingContext2D.prototype.drawImage;
+        CanvasRenderingContext2D.prototype.drawImage = function (img, ...a) {
+          if (a.length === 8 && /shaker\.png$/.test(img.src || '')) src.push(a[3]);
+          return orig.call(this, img, ...a);
+        };
+        BB.start(1, { testMode: true, startX: x, startY: y });
+        const ent = (id) => BB.world().ents.find((e) => e.id === id);
+        const box = (id) => { const e = ent(id); return [e.x0, e.x1, e.y0, e.y1].join(); };
+        const boxes = [box('cupT'), box('shaker'), box('gate')];
+        if (x > 500) ent('sack').hidden = true;
+        BB.advance(2);
+        await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+        const feet = () => ({ y: BB.state().player.y, rim: ent('cupT').y1, g: BB.state().player.grounded });
+        const idle = feet(), draws = BB.state().layout.draws.slice();
+        return { src, boxes, idle, draws };
+      }, { x, y });
+      await shotTo(g.page, `crop-${name}-${w}x${h}`, out);
+      if (name === 'cup') {
+        o.dip = await g.page.evaluate(() => { BB.advance(Math.round(0.95 * window.__HZ)); const e = BB.world().ents.find((q) => q.id === 'cupT'), p = BB.state().player; return { y: p.y, rim: e.y1, g: p.grounded }; });
+        r = o;
+      }
+      seen.push({ name, ...o });
+      errors.push(...g.errors);
+      await g.ctx.close();
+    }
+  }
+  const of = (n) => seen.filter((s) => s.name === n);
+  return checkAll([
+    { ok: of('dresser').every((s) => s.src.length > 0 && s.src.every((v) => v === 124)), msg: `the shaker is drawn from its top 124 source rows (${[...new Set(of('dresser').flatMap((s) => s.src))].join()})` },
+    { ok: of('cup').every((s) => s.draws.includes('cup:painted') && s.idle.g && Math.abs(s.idle.y - s.idle.rim) < 1e-6 && s.dip.g && Math.abs(s.dip.y - s.dip.rim) < 0.03) && r.idle.rim === 1 && r.dip.rim < 0.35, msg: `painted cup, feet on the rim idle (${r.idle.y}) and dipped (${r.dip.y.toFixed(3)}, rim ${r.dip.rim.toFixed(3)})` },
+    { ok: of('gate').every((s) => s.draws.includes('door')), msg: 'the end gate draws as a door' },
+    { ok: r.boxes.join(' ') === '334,337.4,0.2,1 161,163,0.6,1.5 536,537,0,7', msg: `boxes unchanged: ${r.boxes.join(' ')}` },
+    noErrors(errors),
+    { ok: out.length === 8, msg: `${out.length} screenshots` },
+  ]);
+}
+
 // 187. Touch pounce fixes: a held jump from the floor auto-pounces on Level 1's bowl1 and tin (drop 0.43); a pad jump after a touch
 // press is a controller jump; with the option off the touch hint keeps the push-stick-down wording.
 async function t187(browser) {
@@ -8103,6 +8150,7 @@ const TESTS = [
   { n: 181, name: "Held gun: an inked pepper mill in Bobbin's paws, ammo pips under it for 1.5 s after it changes then gone, no floating bar; screenshots of the shaker gag, a lock room and Old Sack at both sizes", run: t181 },
   { n: 186, name: 'Purr aura: faint while the meter is banked but not full, the brighter glow kept at a full meter, none when empty', run: t186 },
   { n: 185, name: 'Old Sack readability: burlap-brown body with a stitched patch, inked webs, curved rip, floor shadow, tan puffs, hurt flash a warm lighten not white; hit box unchanged; screenshots at both sizes', run: t185 },
+  { n: 188, name: 'Baked counter tiles cropped off the sprites, painted teacup under the feet, dresser-door gate; boxes unchanged; screenshots at both sizes', run: t188 },
   { n: 187, name: 'Touch pounce fixes: Level 1 bowl and tin auto-pounce from a floor jump, pad jumps never auto-pounce, the hint follows the option', run: t187 },
   { n: 178, name: 'Opening: 8 new strings in 7 languages, strings.js matches, English captions fit at 844 px', run: t178 },
 ];
