@@ -532,12 +532,12 @@
   {
     "key": "settings.music",
     "en": "Music",
-    "context": "Volume slider."
+    "context": "Label in Options; the value cycles Off, Low, Full. Max 30 characters."
   },
   {
     "key": "settings.sfx",
     "en": "Sound Effects",
-    "context": "Volume slider."
+    "context": "Label in Options; the value cycles Off, Low, Full. Max 30 characters."
   },
   {
     "key": "settings.haptics",
@@ -629,6 +629,18 @@
     "key": "settings.off",
     "en": "Off",
     "context": "Toggle state."
+  },
+  {
+    "key": "settings.volume_low",
+    "en": "Low",
+    "context": "Value of the Music and Sound Effects options: quiet volume. Sound level, not quality or height. Max 10 characters.",
+    "max_chars": 10
+  },
+  {
+    "key": "settings.volume_full",
+    "en": "Full",
+    "context": "Value of the Music and Sound Effects options: full volume (the loudest setting; \"full\" means level, not complete or packed). Max 10 characters.",
+    "max_chars": 10
   },
   {
     "key": "caption.hush",

@@ -121,6 +121,8 @@
   "settings.sound_captions": "Subtítulos de sonido",
   "settings.on": "Activado",
   "settings.off": "Desactivado",
+  "settings.volume_low": "Bajo",
+  "settings.volume_full": "Máximo",
   "caption.hush": "[el Silencio sisea]",
   "caption.boss_warning": "[fanfarria de alerta]",
   "caption.clock": "[el reloj da la hora]",

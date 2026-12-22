@@ -121,6 +121,8 @@
   "settings.sound_captions": "Legendas de Sons",
   "settings.on": "Ativado",
   "settings.off": "Desativado",
+  "settings.volume_low": "Baixo",
+  "settings.volume_full": "Máximo",
   "caption.hush": "[o Psiu sibila]",
   "caption.boss_warning": "[fanfarra de alerta]",
   "caption.clock": "[o relógio badala]",

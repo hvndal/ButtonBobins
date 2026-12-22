@@ -4898,7 +4898,7 @@
       }
     },
     "settings.music": {
-      "comment": "Volume slider.",
+      "comment": "Label in Options; the value cycles Off, Low, Full. Max 30 characters.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -4946,7 +4946,7 @@
       }
     },
     "settings.sfx": {
-      "comment": "Volume slider.",
+      "comment": "Label in Options; the value cycles Off, Low, Full. Max 30 characters.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -5853,6 +5853,102 @@
           "stringUnit": {
             "state": "translated",
             "value": "Desativado"
+          }
+        }
+      }
+    },
+    "settings.volume_low": {
+      "comment": "Value of the Music and Sound Effects options: quiet volume. Sound level, not quality or height. Max 10 characters.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Low"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小さめ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "작게"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leise"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faible"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bajo"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baixo"
+          }
+        }
+      }
+    },
+    "settings.volume_full": {
+      "comment": "Value of the Music and Sound Effects options: full volume (the loudest setting; \"full\" means level, not complete or packed). Max 10 characters.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最大"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최대"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voll"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maximum"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máximo"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máximo"
           }
         }
       }

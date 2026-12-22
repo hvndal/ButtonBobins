@@ -10,6 +10,23 @@ window.BB_TUNING = Object.freeze({
   "pitRestartKL": -6.0,
   "maxFrameS": 0.1
  },
+ "audio": {
+  "music": [
+   0,
+   0.3,
+   0.6
+  ],
+  "sfx": [
+   0,
+   0.5,
+   1
+  ],
+  "pitchJitter": 0.05,
+  "rapidVoices": 2,
+  "resumeGraceMs": 300,
+  "loadTimeoutS": 30,
+  "note": "PLAYTEST (all). music and sfx: gain for Options off, low, full. pitchJitter: playback rate 1 +/- this on jump, shot, land and cog. rapidVoices: elements per such sound when Web Audio is not available. resumeGraceMs: how long after asking the context to resume a sound still goes to it. loadTimeoutS: a preload item that has not arrived counts as failed."
+ },
  "hitstop": {
   "ms": {
    "lightHit": 0,

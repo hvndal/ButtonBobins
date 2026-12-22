@@ -121,6 +121,8 @@
   "settings.sound_captions": "サウンドキャプション",
   "settings.on": "オン",
   "settings.off": "オフ",
+  "settings.volume_low": "小さめ",
+  "settings.volume_full": "最大",
   "caption.hush": "［シジマがシューッとささやく］",
   "caption.boss_warning": "［警告のファンファーレ］",
   "caption.clock": "［時計の鐘が鳴る］",

@@ -8163,6 +8163,28 @@ async function t192(browser) {
 }
 
 // 193. Cog and ribbon pop cost (draw only): halo, rims and sprite are baked once per sprite, so each pickup is one drawImage a frame.
+// 194. Audio layer: on file:// the preload counter settles, and the Music and Sound Effects options cycle, save and reload.
+async function t194(browser) {
+  const { page, errors } = await newGame(browser, { start: false });
+  const audio = () => page.evaluate(() => BB.audio());
+  const a = await audio();
+  await page.click('[data-testid="btn-options"]:visible');
+  await page.click('[data-testid="opt-music"]');   // full to off
+  await page.click('[data-testid="opt-sfx"]');
+  await page.click('[data-testid="opt-sfx"]');     // off to low
+  const b = await audio();
+  await page.reload({ waitUntil: 'load' });
+  const o = await page.evaluate(() => BB.options());
+  const G = TUNING_JSON.audio;
+  return checkAll([
+    { ok: a.preload.total > 30 && a.preload.done === a.preload.total && a.preload.failed === 0, msg: `preload ${JSON.stringify(a.preload)}` },
+    { ok: a.musicGain === G.music[2] && a.sfxGain === G.sfx[2], msg: `default gains ${a.musicGain}, ${a.sfxGain}` },
+    { ok: b.musicGain === G.music[0] && b.sfxGain === G.sfx[1], msg: `after the clicks ${b.musicGain}, ${b.sfxGain}` },
+    { ok: o.music === 0 && o.sfx === 1, msg: `after a reload music ${o.music}, sfx ${o.sfx}` },
+    noErrors(errors),
+  ]);
+}
+
 async function t193(browser) {
   const FLOOR = { k: 'floor', x0: -5, x1: 90, y0: -20, y1: 0 };
   const PICK = [0, 1, 2, 3, 4, 5].map((i) => ({ k: 'cog', x: 22 + i, y: 2.2, id: 'c' + i })).concat([0, 1].map((i) => ({ k: 'ribbon', x: 23 + i * 3, y: 3.4, id: 'r' + i })));
@@ -8375,6 +8397,7 @@ const TESTS = [
   { n: 191, name: 'Level 1 backdrops: a distinct painted place per stretch, wall panels between windows, the far Old Sack on fixed shelves with parallax; screenshots at both sizes', run: t191 },
   { n: 192, name: 'Cog and ribbon pop: halo, rims and a render-only bob at both sizes, still under Reduce shake and flashing', run: t192 },
   { n: 193, name: 'Cog and ribbon pop: one baked image per pickup', run: t193 },
+  { n: 194, name: 'Audio layer: preload counter settles on file://; Music and Sound Effects cycle, save and reload', run: t194 },
   { n: 178, name: 'Opening: 8 new strings in 7 languages, strings.js matches, English captions fit at 844 px', run: t178 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.

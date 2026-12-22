@@ -121,6 +121,8 @@
   "settings.sound_captions": "Geräusch-Untertitel",
   "settings.on": "Ein",
   "settings.off": "Aus",
+  "settings.volume_low": "Leise",
+  "settings.volume_full": "Voll",
   "caption.hush": "[die Stille zischt]",
   "caption.boss_warning": "[Warnfanfare]",
   "caption.clock": "[die Uhr schlägt]",

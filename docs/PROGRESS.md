@@ -264,3 +264,8 @@
 ## 2026-12-22 · Review fixes: tea steam, pickup cost
 - Tea steam is tapered pale aqua wisps (not grey discs). Cog and ribbon pop is baked per sprite: 1 drawImage a pickup, was 17. Draw only.
 - Test 193; no route re-recorded. Frame time not measured on a device.
+
+## 2026-12-22 · Web Audio layer (L02)
+- `web-playtest/audio.js`: preload (counter `BB_SND.load`), gesture unlock, buffer sfx with jitter, buffered jingles, Music and Sound Effects (Off, Low, Full). Falls back to elements.
+- `file://` skips fetch (console error). Sim, events and routes unchanged. Test 194.
+- Not tried on a real iPhone or on slow 3G: owner's check.

@@ -203,15 +203,24 @@
     'toast-mortar': 'throw', 'caramel-jam': 'scissor-crunch', 'cord-whip': 'headbutt-dash', 'burner-on': 'gun-wake', 'egg-cup-spring': 'cup-ring',
     'crumb-tray': 'scissor-crunch', 'toaster-ding': 'old-tock-chime',
     'flour-drop': 'pounce-land', 'dune-rise': 'sneeze-cloud', 'pour-drip': 'cup-ring' };
-  var OPT_KEYS = ['gameSpeed', 'extraHit', 'autoAim', 'pauseHush', 'outlines', 'reduceFlashing', 'reduceShake',
+  // The files Level 1 plays (after SFX_FILE), fetched and decoded at boot; a sound not listed is fetched on first use.
+  var PRELOAD_SFX = ['kitten-jump', 'flick-shot', 'pounce-land', 'cog-pickup', 'pepper-shot', 'ui-tap', 'menu-back', 'throw',
+    'swap-brothers', 'flutter-hover', 'rider-hit', 'colour-returns', 'lost-ribbon-found', 'night-light-checkpoint',
+    'respawn-night-light', 'enemy-pop', 'sneeze-cloud', 'headbutt-dash', 'bobbin-bark', 'scissor-crunch', 'purr-meter-full',
+    'purr-dash', 'hush-wave-loop', 'bobbin-happy-chirp', 'old-tock-chime', 'button-triumph', 'dust-bunny-wheeze',
+    'moth-whirr-loop', 'gun-wake', 'cup-ring', 'boss-telegraph', 'unlock-door'];
+  var RAPID_SFX = { 'kitten-jump': true, 'flick-shot': true, 'pepper-shot': true, 'pounce-land': true, 'cog-pickup': true };
+  var VOLUME_KEYS = ['music', 'sfx'];   // options with three states: 0 off, 1 low, 2 full (gains in tuning audio)
+  var VOLUME_LABEL = ['settings.off', 'settings.volume_low', 'settings.volume_full'];
+  var OPT_KEYS = ['music', 'sfx', 'gameSpeed', 'extraHit', 'autoAim', 'pauseHush', 'outlines', 'reduceFlashing', 'reduceShake',
     'captions', 'leftHanded', 'touchPounce'];
-  var OPT_LABEL = { gameSpeed: 'settings.speed', extraHit: 'settings.extra_hit', autoAim: 'settings.auto_aim',
+  var OPT_LABEL = { music: 'settings.music', sfx: 'settings.sfx', gameSpeed: 'settings.speed', extraHit: 'settings.extra_hit', autoAim: 'settings.auto_aim',
     pauseHush: 'settings.pause_hush', outlines: 'settings.outlines', reduceFlashing: 'settings.reduce_flash',
     reduceShake: 'settings.reduce_shake', captions: 'settings.sound_captions', leftHanded: 'settings.left_handed',
     touchPounce: 'settings.touch_pounce' };
 
   function defaultOptions() {
-    return { gameSpeed: SPEEDS[0], extraHit: false, autoAim: false, pauseHush: false, outlines: false,
+    return { music: 2, sfx: 2, gameSpeed: SPEEDS[0], extraHit: false, autoAim: false, pauseHush: false, outlines: false,
       reduceFlashing: false, reduceShake: false, captions: false, leftHanded: false,
       touchPounce: TU.pounce.touchAuto.onByDefault };
   }
@@ -231,7 +240,10 @@
   var optsFromSave = false;  // O holds options read from the real save; a plain test-mode start puts the defaults back
   var shownScreen = null;    // the screen last shown, so focus moves only when the screen changes
   var lastOpts = {};
-  var audioState = { track: null, el: null, unlocked: false, sfxCount: 0, pool: {}, resume: null };
+  // Fail open: if audio.js is missing or did not run, the game plays on without sound effects.
+  var SND = window.BB_SND || { init: function () {}, play: function () {}, jingle: function () { return false; }, stopJingle: function () {},
+    music: function () {}, levels: function () {}, info: function () { return {}; } };
+  var audioState = { elTrack: null, track: null, el: null, unlocked: false, sfxCount: 0, pool: {}, resume: null };
   var K = {};          // kind definitions
   var S = null;        // run state
   var P = null;        // player
@@ -302,27 +314,38 @@
 
   function playSfx(id) {
     noteSfx(id);
-    var a = audioState.pool[id];
-    if (!a) {
-      try { a = new Audio('assets/sfx/' + (SFX_FILE[id] || id) + '.mp3'); } catch (e) { return; }
-      audioState.pool[id] = a;
-    }
-    try { a.currentTime = 0; var p = a.play(); if (p && p.catch) p.catch(noop); } catch (e) { /* cannot play: event still recorded */ }
+    var file = SFX_FILE[id] || id;
+    SND.play('sfx/' + file, !!RAPID_SFX[file]);
   }
 
+  function applyVolumes() { SND.levels(TU.audio.music[O.music], TU.audio.sfx[O.sfx]); }
+
+  function preloadAudio() {
+    var first = metaRow(1).music, sh = META.shared;
+    SND.init(PRELOAD_SFX.map(function (n) { return { name: 'sfx/' + n, rapid: !!RAPID_SFX[n] }; }),
+      ['music/' + sh.clear, 'music/' + sh.retry], ['music/' + first, 'music/' + sh.hush]);
+  }
+
+  // A one-shot cue has ended: the loop that was waiting for it comes back.
+  function trackEnded() {
+    if (audioState.resume) { var r = audioState.resume; audioState.resume = null; playTrack(r, true); }
+  }
   function ensureMusic() {
     if (audioState.el) return;
     audioState.el = new Audio();
     audioState.el.preservesPitch = true;
     if ('webkitPreservesPitch' in audioState.el) audioState.el.webkitPreservesPitch = true;
-    audioState.el.addEventListener('ended', function () {
-      if (audioState.resume) { var r = audioState.resume; audioState.resume = null; playTrack(r, true); }
-    });
+    audioState.el.addEventListener('ended', trackEnded);
+    SND.music(audioState.el);
   }
   function playTrack(id, loop) {
     ensureMusic();
     var el = audioState.el;
     audioState.track = id;
+    SND.stopJingle();
+    // A jingle starts at once from its buffer. Under the speed assist it stays on the element, which keeps the pitch.
+    if (!loop && O.gameSpeed === SPEEDS[0] && SND.jingle('music/' + id, trackEnded)) { audioState.elTrack = null; el.pause(); return; }
+    audioState.elTrack = id;   // the track the element holds
     el.loop = !!loop;
     el.src = 'assets/music/' + id + '.mp3';
     el.defaultPlaybackRate = O.gameSpeed;
@@ -766,6 +789,7 @@
   function stopMusic() {
     audioState.resume = null;
     audioState.track = null;
+    SND.stopJingle();
     if (audioState.el) { try { audioState.el.pause(); } catch (e) { /* ignore */ } }
   }
 
@@ -818,6 +842,7 @@
   // ---------- options and the save ----------
   function applyOptionEffects() {
     if (audioState.el) { audioState.el.defaultPlaybackRate = O.gameSpeed; audioState.el.playbackRate = O.gameSpeed; }
+    applyVolumes();
     if (dom.ready) applyLeftHanded();
   }
 
@@ -828,6 +853,7 @@
       var k = OPT_KEYS[i];
       if (!src || !(k in src)) continue;
       if (k === 'gameSpeed') { if (SPEEDS.indexOf(src[k]) >= 0) { O[k] = src[k]; any = true; } }
+      else if (VOLUME_KEYS.indexOf(k) >= 0) { if (VOLUME_LABEL[src[k]] !== undefined) { O[k] = src[k]; any = true; } }
       else if (typeof src[k] === 'boolean') { O[k] = src[k]; any = true; }
     }
     return any;
@@ -4278,12 +4304,14 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       // A speed with no catalog key throws in T(), as a missing string must.
       return T('settings.speed_' + Math.round(O.gameSpeed * 100));
     }
+    if (VOLUME_KEYS.indexOf(k) >= 0) return T(VOLUME_LABEL[O[k]]);
     return O[k] ? T('settings.on') : T('settings.off');
   }
 
   function refreshOptions() {
     if (!dom.optList) return;
     dom.optList.innerHTML = '';
+    dom.audioList.innerHTML = '';
     for (var i = 0; i < OPT_KEYS.length; i++) {
       var k = OPT_KEYS[i];
       var b = document.createElement('button');
@@ -4293,7 +4321,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       var a = document.createElement('span'); a.className = 'opt-label'; a.textContent = T(OPT_LABEL[k]);
       var v = document.createElement('span'); v.className = 'opt-value'; v.textContent = optionLabelValue(k);
       b.appendChild(a); b.appendChild(v);
-      dom.optList.appendChild(b);
+      (VOLUME_KEYS.indexOf(k) >= 0 ? dom.audioList : dom.optList).appendChild(b);
     }
     dom.optBack.textContent = T('menu.back');
     dom.optsTitle.textContent = T('menu.settings');
@@ -4305,6 +4333,9 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       var idx = SPEEDS.indexOf(O.gameSpeed);
       O.gameSpeed = SPEEDS[(idx + 1) % SPEEDS.length];
       if (audioState.el) { audioState.el.defaultPlaybackRate = O.gameSpeed; audioState.el.playbackRate = O.gameSpeed; }
+    } else if (VOLUME_KEYS.indexOf(k) >= 0) {
+      O[k] = (O[k] + 1) % VOLUME_LABEL.length;
+      applyVolumes();
     } else if (k === 'leftHanded') {
       O.leftHanded = !O.leftHanded;
       applyLeftHanded();
@@ -4521,6 +4552,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       dev.kb = recomputeKb();
     });
     window.addEventListener('blur', function () { kbDown = {}; dev.kb = 0; });
+    window.addEventListener('touchend', unlockAudio, true);   // iOS starts audio on the release, not the press
     window.addEventListener('pointerdown', function (e3) {
       if (!audioState.unlocked) unlockAudio();
       // A tap anywhere skips the opening (once it has been up skipAfterS; cardStep decides). The pause button does not count.
@@ -4536,7 +4568,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
 
   function unlockAudio() {
     audioState.unlocked = true;
-    if (audioState.el && audioState.track) { try { var p = audioState.el.play(); if (p && p.catch) p.catch(noop); } catch (e) { /* ignore */ } }
+    // Only while the element holds the current track (not under or after a buffered jingle), and never to replay a finished one.
+    if (audioState.el && audioState.track && audioState.elTrack === audioState.track && !audioState.el.ended) { try { var p = audioState.el.play(); if (p && p.catch) p.catch(noop); } catch (e) { /* ignore */ } }
   }
 
   // ---------- public API ----------
@@ -4654,7 +4687,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       if (obj) {
         for (var k in obj) {
           if (OPT_KEYS.indexOf(k) < 0) continue;
-          O[k] = (k === 'gameSpeed') ? obj[k] : !!obj[k];
+          if (VOLUME_KEYS.indexOf(k) >= 0) { if (VOLUME_LABEL[obj[k]] !== undefined) O[k] = obj[k]; }
+          else O[k] = (k === 'gameSpeed') ? obj[k] : !!obj[k];
         }
         applyOptionEffects();
         optsFromSave = false;   // the test owns these options now
@@ -4688,8 +4722,10 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     artReady: function () { return ART.ready; },
     live: function (on) { live = !!on; return live; },
     audio: function () {
-      return { music: audioState.track, playbackRate: audioState.el ? audioState.el.playbackRate : O.gameSpeed,
-        sfxCount: audioState.sfxCount };
+      var r = SND.info();
+      r.elementPaused = audioState.el ? audioState.el.paused : true;
+      r.music = audioState.track; r.playbackRate = audioState.el ? audioState.el.playbackRate : O.gameSpeed; r.sfxCount = audioState.sfxCount;
+      return r;
     },
     recordInputs: function (on) { rec = on ? [] : null; return !!on; },
     recordedLog: function () {
@@ -4766,6 +4802,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     dom.optsBtn = document.getElementById('btn-options');
     dom.optBack = document.getElementById('btn-options-back');
     dom.optList = document.getElementById('opt-list');
+    dom.audioList = document.getElementById('audio-list');
     dom.optsTitle = document.getElementById('opts-title');
     dom.assistTitle = document.getElementById('assist-title');
     dom.titlePanel = document.getElementById('title-panel');
@@ -4831,10 +4868,12 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     dom.btnRetry.addEventListener('click', function () { if (S) { tap(); beginRun(S.L.id); } });
     dom.optsBtn.addEventListener('click', openOptions);
     dom.optBack.addEventListener('click', closeOptions);
-    dom.optList.addEventListener('click', function (e) {
-      var t = e.target;
-      while (t && t !== dom.optList && !t.getAttribute('data-opt')) t = t.parentNode;
-      if (t && t.getAttribute && t.getAttribute('data-opt')) cycleOption(t.getAttribute('data-opt'));
+    [dom.audioList, dom.optList].forEach(function (list) {
+      list.addEventListener('click', function (e) {
+        var t = e.target;
+        while (t && t !== list && !t.getAttribute('data-opt')) t = t.parentNode;
+        if (t && t.getAttribute && t.getAttribute('data-opt')) cycleOption(t.getAttribute('data-opt'));
+      });
     });
 
     // The real save, and the URL parameters (SPEC, Save). ?reset=1 clears the save; ?unlock=all opens every built
@@ -4850,6 +4889,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     urlUnlockAll = qp.get('unlock') === 'all';
     unlockAll = urlUnlockAll;
     if (applySavedOptions(SV.data.options)) optsFromSave = true;
+    applyVolumes();
+    preloadAudio();
 
     resize();
     window.addEventListener('resize', function () { resize(); });

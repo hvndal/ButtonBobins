@@ -121,6 +121,8 @@
   "settings.sound_captions": "소리 자막",
   "settings.on": "켬",
   "settings.off": "끔",
+  "settings.volume_low": "작게",
+  "settings.volume_full": "최대",
   "caption.hush": "[고요가 쉬이익 소리를 낸다]",
   "caption.boss_warning": "[경고 팡파르]",
   "caption.clock": "[괘종이 울린다]",

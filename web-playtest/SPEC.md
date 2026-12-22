@@ -25,6 +25,7 @@ Scope: the multi-level shell and Level 1, played from the title through the main
 | `strings.js` | GENERATED from `localization/Localizable.xcstrings` by `tools/build_strings.py`. Exposes `BB_t(key)`. |
 | `levels-meta.js` | Hand-written level table, one row per level 1 to 15: id, act, title key, music track id, boss cue, bpm, length in KL once built, and the `built` flag. `bpm` is read from `tuning.json` `beat.bpmByLevel`, never typed here. No gameplay logic, no player-facing text. |
 | `save.js` | The save: schema, sanitising, the merge rule, the unlock rule, and a storage wrapper (`localStorage`, or memory). Mirrors the future Swift `SaveStore`. |
+| `audio.js` | The Web Audio layer (`window.BB_SND`): preload, unlock, gain nodes and the sfx and jingle sources. See Audio. |
 | `game.js` | Engine: fixed-step loop, input, physics, camera, render, HUD, options, audio, screens, test hook `window.BB`. |
 | `level1.js` | Level 1 data and gameplay pieces built on the engine API. It registers `BB_LEVELS[1]` and holds no name, music or tempo. |
 | `level2.js` | Level 2 "Sink or Swim" and the Ladle mid-boss (V3a): a Climb level with its own kinds (plates, burnt crusts, cracked tiles, bubbles, forks, drips, Usher snipers, rising suds, the Ladle, its flings, jet and bridge). Registers `BB_LEVELS[2]`. |
@@ -474,10 +475,21 @@ The four discs (Jump 110, Throw 90, Special 90, Swap 70 CSS px; my reading of th
 - Audio unlocks on the first tap or key press (browser rule). The title says "Tap to start" through `BB_t`.
 - Movement is manual, so there is no one-thumb or auto-run assist. It was removed (`oneThumb`, `settings.one_thumb` and its control are gone; an old save that holds `oneThumb` loads and drops it, test 57).
 
+## Audio
+
+Sound only: it reads nothing from the sim and the sim reads nothing from it; `noteSfx` and the event log are unchanged. Numbers: `tuning.json` `audio` (PLAYTEST).
+
+- One `AudioContext`, made at boot, resumed on `pointerdown`, `pointerup`, `touchend`, `keydown` and `click`, and on return to the page.
+- At boot the Level 1 sfx and the clear and retry jingles are fetched and decoded, then the act loop and the Hush loop are fetched. Counter: `BB_SND.load` `{total, done, failed, ready}` (also `BB.audio().preload`) covers the sfx and jingles only, and every item settles within `loadTimeoutS`. A loading gate may wait on `done === total`, but `failed` must never block: a failed sound still plays on an element. If `audio.js` is missing, `game.js` uses a silent stub and the game plays on.
+- Each sfx is a new `AudioBufferSource` through the sfx gain, with pitch jitter on jump, shot, land and cog. Jingles play from their buffers through the music gain (on the element under the speed assist, to keep the pitch). Loops stay on the music element, routed through the music gain once the context runs.
+- Fails open: with no `AudioContext`, a refused or failed fetch or decode, or a context that will not run, sounds play on pooled `Audio` elements, played and paused once inside a gesture.
+- **Deviation:** on `file://` fetch is not tried at all (one narrow protocol check), because the refusal is logged as a console error. Everywhere else the fallback follows the failure. There, and wherever the music is not routed, iOS ignores `element.volume`, so Low sounds like Full; Off still mutes.
+
 ## Options (accessibility, CLAUDE.md required)
 
 Reachable from the title, the main menu and the pause menu. Back returns to the screen that opened it. Each item is a toggle or cycle, labelled with a `settings.*` string. Every change is saved (see Save).
 
+- Music and Sound Effects: Off, Low, Full (default), saved as 0, 1, 2 (`music`, `sfx`). Gains in `tuning.json` `audio`. They sit in their own row above the assist options.
 - Game speed 100%, 75%, 50%. Implemented by stepping fewer fixed steps per real second (`BB.tickSeconds`). Music `playbackRate` scales with it, with `preservesPitch` on. dt never changes.
 - One extra hit before restart.
 - Auto-aim (carried throws, and gun shots within `aim.auto`).
@@ -546,7 +558,7 @@ Per-level lookups (nothing Level 1 specific stays in `game.js`):
 {
   "version": 1,
   "levels": { "1": { "cleared": true, "bestCogs": 19, "ribbons": ["r1", "r2"], "bestTimeS": 148.32, "hits": 0 } },
-  "options": { "gameSpeed": 1, "extraHit": false, "autoAim": false, "pauseHush": false, "outlines": false,
+  "options": { "music": 2, "sfx": 2, "gameSpeed": 1, "extraHit": false, "autoAim": false, "pauseHush": false, "outlines": false,
                "reduceFlashing": false, "reduceShake": false, "captions": false, "leftHanded": false, "touchPounce": true }
 }
 ```

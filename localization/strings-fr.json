@@ -121,6 +121,8 @@
   "settings.sound_captions": "Sous-titres des sons",
   "settings.on": "Activé",
   "settings.off": "Désactivé",
+  "settings.volume_low": "Faible",
+  "settings.volume_full": "Maximum",
   "caption.hush": "[la Sourdine chuinte]",
   "caption.boss_warning": "[fanfare d'alerte]",
   "caption.clock": "[l'horloge sonne]",
