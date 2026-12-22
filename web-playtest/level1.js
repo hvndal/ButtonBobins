@@ -389,6 +389,10 @@
     },
     draw: function (g, e, E) {
       var R = E.spriteRect(e.cracked ? 'bowl_cracked' : 'bowl', e);
+      if (R && e.y0 > 0) {   // a line-free painted post from the counter up under the bowl's foot (scenery), so it does not hang in the air
+        var cx = (e.x0 + e.x1) * 0.5, sw = (e.x1 - e.x0) * 0.17;
+        g.fillStyle = '#c28f74'; g.beginPath(); g.moveTo(cx - sw, R.y0 + 0.06); g.lineTo(cx + sw, R.y0 + 0.06); g.lineTo(cx + sw * 1.6, 0); g.lineTo(cx - sw * 1.6, 0); g.closePath(); g.fill();
+      }
       if (R && E.sprite(e.cracked ? 'bowl_cracked' : 'bowl', e)) {
         // The crust is the bowl's top lid (about the top third of the art: x 9 to 91 percent, y 2 to 31): the coral stitch rings it until it cracks.
         if (!e.cracked) {
@@ -864,15 +868,23 @@
     E.noteDraw(art === 'teapot' ? 'pot:body' : 'pot:' + art);
     return true;
   }
+  function paintSaucer(g, x0, x1, top) {   // the rim's outer edges at x0 and x1, its top stroke ending on top + half the ink
+    var rim = top - 0.14, low = top - 0.44;
+    g.fillStyle = '#f3e3c0'; g.beginPath(); g.moveTo(x0 + 0.04, rim);
+    g.bezierCurveTo(x0 + 0.2, low + 0.05, x0 + 0.55, low, x0 + 0.8, low); g.lineTo(x1 - 0.8, low);
+    g.bezierCurveTo(x1 - 0.55, low, x1 - 0.2, low + 0.05, x1 - 0.04, rim); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#5b7fae'; g.beginPath(); g.moveTo(x0 + 0.16, rim - 0.06); g.quadraticCurveTo((x0 + x1) / 2, rim - 0.2, x1 - 0.16, rim - 0.06);
+    g.lineTo(x1 - 0.26, rim - 0.13); g.quadraticCurveTo((x0 + x1) / 2, rim - 0.27, x0 + 0.26, rim - 0.13); g.closePath(); g.fill();
+    g.fillStyle = '#f3e3c0'; g.beginPath(); g.rect(x0, rim, x1 - x0, top - rim); g.fill(); g.stroke();   // the rim
+    g.fillStyle = '#fff2d8'; g.fillRect(x0 + 0.08, top - 0.08, x1 - x0 - 0.16, 0.05);
+  }
   function paintPotPart(g, E, art, w, y1) {
     var x0 = 0, x1 = w, x, i;
     g.save(); g.lineJoin = 'round';
-    if (art === 'saucer') {   // one painted saucer plate per rise, stacked to the floor, on a porcelain column so it reads solid
-      var rise = SAUC.riseKL, W = w * 191 / 163, H = W * 64 / 191;
-      ink(g, 0.07); g.fillStyle = '#ddc69c'; g.beginPath(); g.rect(x0 + 0.22, 0, w - 0.44, y1 - 0.06); g.fill(); g.stroke();
-      for (x = rise; x < y1 + 0.01; x += rise) E.spriteBox('saucer', x0 - W * 13 / 191, x + ART_D.plateTopKL - H, W, H);
-      ink(g, 0.06); g.beginPath(); g.moveTo(x0 + 0.06, y1); g.lineTo(x1 - 0.06, y1); g.stroke();
-      g.fillStyle = '#fff2d8'; g.fillRect(x0 + 0.12, y1 - 0.08, w - 0.24, 0.06);
+    if (art === 'saucer') {   // a saucer per rise, stacked to the floor on a porcelain column: a flat rim on the box top, a shallow bowl under it
+      var rise = SAUC.riseKL, lw = 0.06, hl = lw / 2;   // the ink's half width keeps every stroke inside x0..x1
+      ink(g, lw); g.fillStyle = '#ddc69c'; g.beginPath(); g.rect(x0 + 0.5, 0, w - 1, y1 - 0.2); g.fill(); g.stroke();
+      for (x = rise; x < y1 + 0.01; x += rise) paintSaucer(g, x0 + hl, x1 - hl, x - hl);
     } else if (art === 'teapot') {
       // the handle beyond the right end: not solid, so painted line-free and muted
       g.strokeStyle = '#a98a78'; g.lineWidth = 0.24; g.beginPath(); g.ellipse(x1, 0.72, 1.1, 0.48, 0, -Math.PI * 0.5, Math.PI * 0.5); g.stroke();
@@ -1777,7 +1789,7 @@
     paintFloor: paintDrawerFloor,
     paintLedge: paintFinaleLedge,
     backdropFade: { clearX: DR.drawerEndX, fullX: DR.windowFullX },
-    backdropPanel: { every: L1.backdrop.windowEvery, top: '#4d2c48', bottom: '#754450', board: 'rgba(150,82,86,0.16)', rail: '#8a5450' },
+    backdropPanel: { every: L1.backdrop.windowEvery, top: '#4d2c48', bottom: '#754450', board: 'rgba(150,82,86,0.16)', rail: '#8a5450', jamb: '#5e3534', jambLit: '#8a5450', jambW: L1.backdrop.jambW },
     entities: ents
   };
   void nap; void RUN;

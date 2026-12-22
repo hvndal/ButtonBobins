@@ -510,8 +510,9 @@ window.BB_TUNING = Object.freeze({
    ]
   },
   "backdrop": {
-   "note": "PLAYTEST, render only (Level 1). windowEvery: the moon window is drawn on every Nth backdrop tile, painted line-free wall panels between. parallax: how far the midground props and the far Old Sack move for each KL the camera moves (1 would be in the world). bayKL: world spacing of the prop groups. sections: which place each stretch is (world x0 to x1); the cutlery drawer keeps its own dressing. steam: the tea stretch's wisps (opacity, count, half width, length and rise).",
+   "note": "PLAYTEST, render only (Level 1). windowEvery: the moon window is drawn on every Nth backdrop tile, painted line-free wall panels between. jambW: the width of the wooden jamb down each side of a window, as a share of the view height. parallax: how far the midground props and the far Old Sack move for each KL the camera moves (1 would be in the world). bayKL: world spacing of the prop groups. sections: which place each stretch is (world x0 to x1); the cutlery drawer keeps its own dressing. steam: the tea stretch's wisps (opacity, count, half width, length and rise).",
    "windowEvery": 3,
+   "jambW": 0.055,
    "parallax": 0.6,
    "bayKL": 9,
    "steam": {
@@ -680,10 +681,9 @@ window.BB_TUNING = Object.freeze({
    "glintEveryS": 2.4
   },
   "teapot": {
-   "note": "PLAYTEST. Draw only, boxes unchanged. The teapot finale: pourTopKL is the height of the painted spout each pour falls from, cupDrawHKL the depth of the painted swinging cup, plateTopKL how far a saucer plate's far rim stands over its step, wallDropKL and wallDropS the drop-in of a lock-room's matchbox wall (off with Reduce shake).",
+   "note": "PLAYTEST. Draw only, boxes unchanged. The teapot finale: pourTopKL is the height of the painted spout each pour falls from, cupDrawHKL the depth of the painted swinging cup, wallDropKL and wallDropS the drop-in of a lock-room's matchbox wall (off with Reduce shake).",
    "pourTopKL": 3.5,
    "cupDrawHKL": 0.75,
-   "plateTopKL": 0.05,
    "wallDropKL": 0.8,
    "wallDropS": 0.18
   },

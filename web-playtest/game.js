@@ -2622,8 +2622,9 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
 
   // Contact shadows (draw only). shadowUnder is a twin of E.groundAt that the sim never calls: the highest solid top at or just under
   // the feet, with no floor at y 0 assumed (the tea bed lies below it). A shadow is painted right after the surface it lies on, so
-  // later things cover it and no surface does. The seesaw has its own (its plank tilts inside its box).
-  var SHADOWED = { dbun: 1, moth: 1, box: 1, shaker: 1, tin: 1, bowl: 1, target: 1 };
+  // later things cover it and no surface does. It is clipped to the span of that surface and any top of the same height that abuts it.
+  // The seesaw has its own (its plank tilts inside its box).
+  var SHADOWED = { dbun: 1, moth: 1, box: 1, shaker: 1, tin: 1, bowl: 1, target: 1, rollLid: 1 };
   function contactShadows() {
     var by = {}, D = TU.render.shadow;
     function cast(tag, cx, feet, w, self) {
@@ -2636,7 +2637,27 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       if (best < 0 || S.ents[best].k === 'seesaw') return;
       var k = 1 - Math.max(0, feet - top) / D.fadeKL;
       if (k <= 0) return;
-      (by[best] = by[best] || []).push({ tag: tag, x: cx, y: top, rx: w * 0.5 * (D.minScale + (1 - D.minScale) * k), a: D.alpha * k });
+      var h = { tag: tag, x: cx, y: top, rx: w * 0.5 * (D.minScale + (1 - D.minScale) * k), a: D.alpha * k };
+      var at = spanShadow(h, best);
+      (by[at] = by[at] || []).push(h);
+    }
+    // Gives h its clip span x0..x1 and returns the entity to paint it after: the last drawn one of the span that the ellipse reaches.
+    function spanShadow(h, best) {
+      var b = S.ents[best], x0 = b.x0, x1 = b.x1, at = best, grew = true, i, s;
+      function level(s) { return s.solid && !s.hidden && s.x0 !== undefined && Math.abs(s.y1 - h.y) < EPS; }
+      while (grew) {
+        grew = false;
+        for (i = 0; i < S.ents.length; i++) {
+          s = S.ents[i];
+          if (level(s) && s.x0 <= x1 + EPS && s.x1 >= x0 - EPS && (s.x0 < x0 - EPS || s.x1 > x1 + EPS)) { x0 = Math.min(x0, s.x0); x1 = Math.max(x1, s.x1); grew = true; }
+        }
+      }
+      for (i = best + 1; i < S.ents.length; i++) {
+        s = S.ents[i];
+        if (level(s) && s.k !== 'seesaw' && s.x0 >= x0 - EPS && s.x1 <= x1 + EPS && s.x0 < h.x + h.rx && s.x1 > h.x - h.rx) at = i;
+      }
+      h.x0 = x0; h.x1 = x1;
+      return at;
     }
     for (var j = 0; j < S.ents.length; j++) {
       var e = S.ents[j];
@@ -2653,7 +2674,10 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     for (var i = 0; i < list.length; i++) {
       var h = list[i];
       g.fillStyle = 'rgba(28,26,43,' + h.a.toFixed(3) + ')';
+      var cut = h.x - h.rx < h.x0 || h.x + h.rx > h.x1;
+      if (cut) { g.save(); g.beginPath(); g.rect(h.x0, h.y - h.rx, h.x1 - h.x0, h.rx * 2); g.clip(); }
       g.beginPath(); g.ellipse(h.x, h.y, h.rx, h.rx * D.squash, 0, 0, Math.PI * 2); g.fill();
+      if (cut) g.restore();
       LAY.draws.push('shadow:' + h.tag + ':' + h.y.toFixed(2) + ':' + h.rx.toFixed(3) + ':' + h.a.toFixed(3));
     }
     g.restore();
@@ -2673,7 +2697,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     var cx = view.camX + view.vw * 0.5;
     return Math.max(0, Math.min(1, (cx - bf.clearX) / (bf.fullX - bf.clearX)));
   }
-  // A painted wall panel tile between windows (a level with L.backdropPanel {every, top, bottom, board, rail}): warm and line-free, screen px.
+  // A painted wall panel tile between windows (a level with L.backdropPanel {every, top, bottom, board, rail, jamb, jambLit, jambW}): warm
+  // and line-free, screen px.
   function paintWallPanel(cg, c, tw, th) {
     var gr = cg.createLinearGradient(0, 0, 0, th);
     gr.addColorStop(0, c.top); gr.addColorStop(1, c.bottom);
@@ -2681,6 +2706,12 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     cg.fillStyle = c.board;
     for (var b = 0; b < 3; b++) cg.fillRect(tw * (0.06 + b * 0.33), 0, tw * 0.22, th * 0.66);
     cg.fillStyle = c.rail; cg.fillRect(0, th * 0.66, tw + 1, th * 0.035);
+  }
+  // A wooden jamb down each side of a window tile, so its curtain ends on wood and not on the panel's hard edge. Line-free, screen px.
+  function paintJambs(cg, c, tw, th) {
+    var jw = Math.round(th * c.jambW), lit = Math.max(1, Math.round(jw * 0.22)), r = Math.floor(tw) - jw;
+    cg.fillStyle = c.jamb; cg.fillRect(0, 0, jw, th); cg.fillRect(r, 0, jw + 2, th);
+    cg.fillStyle = c.jambLit; cg.fillRect(jw - lit, 0, lit, th); cg.fillRect(r, 0, lit, th);
   }
   // The backdrop tiles (the window, its mirror image, the panel) at screen size, rebuilt only when that size or the level's panel
   // changes, so a frame stamps them 1:1. One pixel wider than the tile, which covers the whole-pixel rounding.
@@ -2695,6 +2726,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     if (kind === 'panel') paintWallPanel(cg, pn, tw, th);
     else if (kind === 'mirror') { cg.translate(tw + 1, 0); cg.scale(-1, 1); cg.drawImage(a.img, 0, 0, tw + 1, th); }
     else cg.drawImage(a.img, 0, 0, tw + 1, th);
+    if (kind !== 'panel' && pn) { cg.setTransform(1, 0, 0, 1, 0, 0); paintJambs(cg, pn, tw, th); }
     return (TILES[kind] = c);
   }
   function drawWindowBackdrop() {
