@@ -1404,19 +1404,12 @@
   }
 
   // ---------- the midground: one painted place per stretch (level1.backdrop.sections), line-free warm silhouettes, drawn only ----------
-  var SHELF = '#784740', PROP = '#985f54', PROP_HI = '#b37b66', PROP_LO = '#7c4b48';
-  function shelf(g, x, y, w) {   // a plank with its top at y, on two brackets
+  var SHELF = '#6a3d42';
+  function shelf(g, x, y, w) {   // the far Sack's flat plank with its top at y, on two brackets
     g.fillStyle = SHELF; g.fillRect(x - w / 2, y - 0.18, w, 0.18);
     for (var k = -1; k <= 1; k += 2) { var bx = x + k * w * 0.36; g.beginPath(); g.moveTo(bx - 0.12, y - 0.18); g.lineTo(bx + 0.12, y - 0.18); g.lineTo(bx - k * 0.12, y - 0.62); g.fill(); }
-    g.fillStyle = PROP; g.fillRect(x - w / 2, y - 0.05, w, 0.05);
   }
   function oval(g, x, y, rx, ry, c) { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fill(); }
-  function block(g, x, y, w, h, c) {   // a rounded block standing on y, centred on x
-    var r = Math.min(w, h) * 0.22;
-    g.fillStyle = c; g.beginPath(); g.moveTo(x - w / 2 + r, y);
-    g.arcTo(x + w / 2, y, x + w / 2, y + h, r); g.arcTo(x + w / 2, y + h, x - w / 2, y + h, r);
-    g.arcTo(x - w / 2, y + h, x - w / 2, y, r); g.arcTo(x - w / 2, y, x + w / 2, y, r); g.fill();
-  }
   function wisp(g, x, y, len, hw, phase) {   // an S-shaped sliver, pointed at both ends
     var N = 10, k, v, side;
     g.beginPath();
@@ -1426,75 +1419,227 @@
     }
     g.fill();
   }
-  function prop(E, name, x, y, h, c) { E.spriteTint(name, { x0: x - 1, x1: x + 1, y0: y, y1: y + h }, c, 1, 1); }
-  function paintTin(g, x, y, w, h, c) {   // a round tin: body, lid with a knob, label
-    block(g, x, y, w, h, c); block(g, x, y + h * 0.9, w * 1.1, h * 0.2, PROP_HI); oval(g, x, y + h * 1.14, w * 0.11, h * 0.08, PROP_HI);
-    g.fillStyle = PROP_LO; g.fillRect(x - w / 2, y + h * 0.26, w, h * 0.42); oval(g, x, y + h * 0.47, w * 0.24, h * 0.15, PROP_HI);
+
+  // The props' one finish (no ink: never touched): a soft gradient from upper left to lower right, a thin moon rim down the left edge
+  // and a cast shadow on the wall. A stamp is painted twice, first all its shadows, then all its bodies, and then baked.
+  var WOOD = ['#8f5658', '#6a3d42', '#4d2c3c'], ROSE = ['#ad7268', '#8f5658', '#6a3d42'], PALE = ['#ad7268', '#ad7268', '#8f5658'];
+  var TEAL = ['#3f6f73', '#3f6f73', '#2a5a62'], BUTTER = ['#c99a5a', '#c99a5a', '#8f5658'];
+  var CAST = 'rgba(40,16,44,0.35)', MOON_RIM = '#9a8fd0', casting = false;
+  function solid(g, tone, x0, y0, x1, y1, path) {
+    if (casting) { g.save(); g.translate(0.14, -0.1); g.fillStyle = CAST; path(g); g.fill(); g.restore(); return; }
+    g.save(); path(g); g.clip();
+    g.fillStyle = MOON_RIM; g.fill();
+    g.translate(0.05, 0);
+    var gr = g.createLinearGradient(x0, y1, x1, y0);
+    gr.addColorStop(0, tone[0]); gr.addColorStop(0.45, tone[1]); gr.addColorStop(1, tone[2]);
+    g.fillStyle = gr; path(g); g.fill();
+    g.restore();
   }
-  function paintJar(g, x, y, w, h, fill) {
-    block(g, x, y, w, h, PROP);
-    block(g, x, y + h * 0.08, w * 0.78, h * 0.55, fill);
-    g.fillStyle = PROP_LO; g.fillRect(x - w * 0.3, y + h, w * 0.6, h * 0.08);
-    block(g, x, y + h * 1.08, w * 0.76, h * 0.16, PROP_HI);
+  function box(g, tone, x, y, w, h, r) {   // a rounded block standing on y, centred on x
+    r = r === undefined ? Math.min(w, h) * 0.22 : r;
+    solid(g, tone, x - w / 2, y, x + w / 2, y + h, function (c) {
+      c.beginPath(); c.moveTo(x - w / 2 + r, y);
+      c.arcTo(x + w / 2, y, x + w / 2, y + h, r); c.arcTo(x + w / 2, y + h, x - w / 2, y + h, r);
+      c.arcTo(x - w / 2, y + h, x - w / 2, y, r); c.arcTo(x - w / 2, y, x + w / 2, y, r); c.closePath();
+    });
   }
-  function paintFlourSack(g, x, y, w, h, c) {
-    g.fillStyle = c; g.beginPath(); g.moveTo(x - w * 0.46, y);
-    g.bezierCurveTo(x - w * 0.62, y + h * 0.6, x - w * 0.34, y + h * 0.82, x - w * 0.14, y + h * 0.86);
-    g.lineTo(x - w * 0.28, y + h * 1.1); g.lineTo(x + w * 0.28, y + h * 1.1); g.lineTo(x + w * 0.14, y + h * 0.86);
-    g.bezierCurveTo(x + w * 0.34, y + h * 0.82, x + w * 0.62, y + h * 0.6, x + w * 0.46, y); g.fill();
-    g.fillStyle = SHELF; g.fillRect(x - w * 0.18, y + h * 0.82, w * 0.36, h * 0.09);
-    oval(g, x, y + h * 0.38, w * 0.24, h * 0.22, PROP_HI);   // the label: a wheat ear
-    for (var k = 0; k < 3; k++) { oval(g, x - w * 0.06, y + h * (0.3 + k * 0.08), w * 0.05, h * 0.03, PROP_LO); oval(g, x + w * 0.06, y + h * (0.33 + k * 0.08), w * 0.05, h * 0.03, PROP_LO); }
+  function disc(g, tone, x, y, rx, ry, rot) {
+    solid(g, tone, x - rx, y - ry, x + rx, y + ry, function (c) { c.beginPath(); c.ellipse(x, y, rx, ry, rot || 0, 0, Math.PI * 2); });
   }
-  var BAYS = {
-    dresser: function (g, E, x, odd) {   // a plate rack over hung mugs
-      var i, n = odd ? 4 : 3;
-      shelf(g, x, 2.3, 4.4);
-      for (i = 0; i < n; i++) { var px = x + (i - (n - 1) / 2) * 1.05; oval(g, px, 2.9, 0.58, 0.6, PROP); oval(g, px, 2.9, 0.4, 0.42, PROP_HI); oval(g, px, 2.9, 0.2, 0.21, PROP); }
-      g.fillStyle = SHELF; g.fillRect(x - 2.2, 2.68, 4.4, 0.12);   // the rack's front bar, and its posts
-      g.fillRect(x - 2.2, 2.3, 0.14, 1.35); g.fillRect(x + 2.06, 2.3, 0.14, 1.35); g.fillRect(x - 2.2, 3.6, 4.4, 0.14);
-      for (i = 0; i < 3; i++) { var mx = x + (i - 1) * 1.3; g.fillStyle = SHELF; g.fillRect(mx + 0.2, 1.85, 0.08, 0.3); prop(E, 'cup', mx, 1.2, 0.75, i === 1 ? PROP_HI : PROP); }
-    },
-    cookies: function (g, E, x, odd) {   // shelves of tins and jars
-      shelf(g, x, 1.55, 4.6); shelf(g, x + (odd ? 0.5 : -0.5), 3.05, 3.8);
-      paintTin(g, x - 1.3, 1.55, odd ? 1.3 : 1.05, odd ? 0.75 : 1.0, PROP);
-      paintJar(g, x + 0.35, 1.55, 0.9, 0.85, PROP_HI);
-      paintJar(g, x + 1.55, 1.55, 0.75, 0.65, PROP_LO);
-      var u = x + (odd ? 0.5 : -0.5);
-      paintJar(g, u - 1.2, 3.05, 0.7, 0.6, PROP_LO);
-      paintTin(g, u + 0.05, 3.05, odd ? 0.8 : 1.15, odd ? 0.85 : 0.55, PROP);
-      paintJar(g, u + 1.35, 3.05, 0.65, 0.75, PROP_HI);
-    },
-    tea: function (g, E, x, odd) {   // a tea caddy and cups (the steam is teaSteam)
-      var s = odd ? -1 : 1;
-      shelf(g, x, 1.75, 4.6);
-      block(g, x - s, 1.75, 1.3, 1.45, PROP);
-      block(g, x - s, 3.2, 1.45, 0.24, PROP_HI); oval(g, x - s, 3.5, 0.18, 0.14, PROP_HI);
-      block(g, x - s, 2.1, 0.9, 0.7, PROP_HI); oval(g, x - s, 2.45, 0.22, 0.2, PROP_LO);
-      prop(E, 'saucer', x + s * 0.6, 1.75, 0.3, PROP_HI); prop(E, 'cup', x + s * 0.6, 1.9, 0.75, PROP_HI);
-      prop(E, 'cup', x + s * 1.75, 1.75, 0.65, PROP);
-    },
-    flour: function (g, E, x, odd) {   // stacked flour sacks
-      shelf(g, x, 0, 3.4);
-      paintFlourSack(g, x - 0.7, 0, 1.4, 1.0, PROP_LO); paintFlourSack(g, x + 0.7, 0, 1.3, 0.92, '#86514a');
-      paintFlourSack(g, x + (odd ? -0.4 : 0.35), 0.95, 1.2, 0.85, PROP);
+  function shape(g, tone, x0, y0, x1, y1, pts) {   // a closed outline: [x, y] to start, then [x, y] lines and [cx, cy, x, y] curves
+    solid(g, tone, x0, y0, x1, y1, function (c) {
+      c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
+      for (var i = 1; i < pts.length; i++) {
+        var q = pts[i];
+        if (q.length === 2) c.lineTo(q[0], q[1]); else c.quadraticCurveTo(q[0], q[1], q[2], q[3]);
+      }
+      c.closePath();
+    });
+  }
+  function dab(g, x, y, rx, ry, c) { if (!casting) oval(g, x, y, rx, ry, c); }   // a flat detail: no shadow, no rim
+  function bar(g, x, y, w, h, c) { if (!casting) { g.fillStyle = c; g.fillRect(x - w / 2, y, w, h); } }
+  function loop(g, x, y, r, a0, a1, lw, c) {   // a handle
+    g.save();
+    if (casting) g.translate(0.14, -0.1);
+    g.strokeStyle = casting ? CAST : c; g.lineWidth = lw; g.lineCap = 'round';
+    g.beginPath(); g.arc(x, y, r, a0, a1); g.stroke(); g.restore();
+  }
+  function seat(g, w) { dab(g, 0.04, 0.03, w * 0.56, 0.07, CAST); }   // the contact shade where a prop meets its shelf
+
+  // The stamps: each baked once per screen size. STAMPS[id].box is in KL around the stamp's origin (a standing prop's base, a hung
+  // one's hook), room for its shadow included.
+  var STAMPS = {};
+  function stamp(id, x0, y0, x1, y1, draw) {
+    STAMPS[id] = { key: 'prop:' + id, box: { x0: x0 - 0.05, y0: y0 - 0.15, w: x1 - x0 + 0.24, h: y1 - y0 + 0.2 },
+      paint: function (cg) { casting = true; draw(cg); casting = false; draw(cg); } };
+  }
+  function plank(g, w) {   // a shelf, its top at 0, on two brackets
+    for (var k = -1; k <= 1; k += 2) { var bx = k * w * 0.36; shape(g, WOOD, bx - 0.14, -0.6, bx + 0.14, -0.14, [[bx - 0.13, -0.16], [bx + 0.13, -0.16], [bx + 0.05, -0.3, bx - 0.04, -0.6], [bx - 0.13, -0.56]]); }
+    box(g, WOOD, 0, -0.18, w, 0.18, 0.04);
+  }
+  stamp('shelf', -2.1, -0.62, 2.1, 0, function (g) { plank(g, 4.2); });
+  stamp('shelfShort', -1.1, -0.62, 1.1, 0, function (g) { plank(g, 2.2); });
+  stamp('rackBar', -2.05, 0, 2.05, 0.34, function (g) {   // the plate rack's front bar on its end pegs
+    for (var k = -1; k <= 1; k += 2) box(g, WOOD, k * 1.98, 0, 0.12, 0.34, 0.04);
+    box(g, WOOD, 0, 0.2, 4.1, 0.11, 0.04);
+  });
+  function plate(g, x, y, rx, ry, rot) {
+    disc(g, ROSE, x, y, rx, ry, rot);
+    if (!casting) { g.save(); g.translate(x, y); g.rotate(rot); oval(g, 0, 0, rx * 0.72, ry * 0.72, '#ad7268'); oval(g, 0.03, -0.03, rx * 0.4, ry * 0.4, '#8f5658'); g.restore(); }
+  }
+  stamp('plate', -0.5, 0, 0.5, 1.0, function (g) { seat(g, 0.5); plate(g, 0, 0.5, 0.48, 0.5, 0); });
+  stamp('plateTilt', -0.55, 0, 0.55, 1.0, function (g) { seat(g, 0.7); plate(g, 0, 0.45, 0.32, 0.5, -0.6); });
+  function cup(g, tone) {
+    loop(g, 0.32, 0.32, 0.17, -1.6, 1.6, 0.09, tone[1]);
+    shape(g, tone, -0.34, 0, 0.34, 0.58, [[-0.34, 0.58], [0.34, 0.58], [0.34, 0.08, 0.16, 0], [-0.16, 0], [-0.34, 0.08, -0.34, 0.58]]);
+    bar(g, 0.02, 0.4, 0.66, 0.07, '#c99a5a');
+  }
+  stamp('cup', -0.36, 0, 0.56, 0.6, function (g) { cup(g, ROSE); });
+  stamp('cupTeal', -0.36, 0, 0.56, 0.6, function (g) { cup(g, TEAL); });
+  stamp('saucerCup', -0.55, 0, 0.56, 0.72, function (g) {
+    seat(g, 0.9); shape(g, PALE, -0.52, 0, 0.52, 0.14, [[-0.52, 0.14], [0.52, 0.14], [0.3, 0], [-0.3, 0]]);
+    g.save(); g.translate(0, 0.12); cup(g, PALE); g.restore();
+    dab(g, 0.01, 0.7, 0.3, 0.035, '#4d2c3c');
+  });
+  stamp('jug', -0.52, 0, 0.6, 1.14, function (g) {
+    seat(g, 0.8); loop(g, 0.26, 0.6, 0.27, -1.4, 1.4, 0.11, '#3f6f73');
+    shape(g, TEAL, -0.5, 0, 0.36, 1.12, [[-0.22, 0], [-0.46, 0.2, -0.38, 0.55], [-0.2, 0.75, -0.24, 0.96], [-0.5, 1.12], [0.26, 1.1], [0.18, 0.82, 0.34, 0.55], [0.44, 0.15, 0.22, 0]]);
+    bar(g, -0.01, 0.34, 0.74, 0.09, '#ad7268');
+  });
+  function jar(g, w, h, label) {
+    seat(g, w); box(g, ROSE, 0, 0, w, h);
+    box(g, WOOD, 0, h - 0.02, w * 0.7, 0.16, 0.05);
+    if (!casting) { g.fillStyle = label; g.fillRect(-w * 0.3, h * 0.22, w * 0.6, h * 0.38); oval(g, 0, h * 0.41, w * 0.13, h * 0.08, '#6a3d42'); }
+  }
+  stamp('jar', -0.4, 0, 0.4, 1.1, function (g) { jar(g, 0.78, 0.96, '#ad7268'); });
+  stamp('jarSmall', -0.34, 0, 0.34, 0.82, function (g) { jar(g, 0.66, 0.66, '#ad7268'); });
+  stamp('jarButter', -0.4, 0, 0.4, 1.1, function (g) { jar(g, 0.78, 0.96, '#c99a5a'); });
+  function tin(g, tone, w, h) {
+    seat(g, w); box(g, tone, 0, 0, w, h, 0.08); box(g, PALE, 0, h - 0.04, w * 1.07, 0.18, 0.05);
+    disc(g, PALE, 0, h + 0.18, 0.09, 0.07);
+    bar(g, 0.02, h * 0.24, w - 0.05, h * 0.44, '#4d2c3c'); dab(g, 0, h * 0.46, w * 0.22, h * 0.15, '#ad7268');
+  }
+  stamp('tin', -0.62, 0, 0.62, 1.0, function (g) { tin(g, TEAL, 1.14, 0.72); });
+  stamp('tinTall', -0.48, 0, 0.48, 1.45, function (g) { tin(g, ROSE, 0.86, 1.16); });
+  stamp('caddy', -0.62, 0, 0.62, 1.52, function (g) {
+    seat(g, 1.15); box(g, TEAL, 0, 0, 1.1, 1.14, 0.12); box(g, TEAL, 0, 1.1, 1.2, 0.2, 0.08); disc(g, BUTTER, 0, 1.4, 0.13, 0.11);
+    bar(g, 0, 0.14, 1.0, 0.06, '#c99a5a'); bar(g, 0, 0.9, 1.0, 0.06, '#c99a5a');
+    dab(g, 0, 0.53, 0.28, 0.28, '#ad7268'); dab(g, -0.07, 0.55, 0.07, 0.15, '#4d2c3c'); dab(g, 0.09, 0.5, 0.07, 0.13, '#4d2c3c');
+  });
+  stamp('teapot', -0.8, 0, 0.8, 1.2, function (g) {
+    seat(g, 1.1); loop(g, 0.45, 0.52, 0.27, -1.5, 1.5, 0.12, '#8f5658');
+    shape(g, ROSE, -0.8, 0.2, -0.3, 0.9, [[-0.4, 0.22], [-0.62, 0.4, -0.8, 0.88], [-0.64, 0.9], [-0.55, 0.6, -0.34, 0.6]]);
+    disc(g, ROSE, 0, 0.47, 0.54, 0.47); box(g, WOOD, 0, 0.86, 0.6, 0.14, 0.05); disc(g, BUTTER, 0, 1.08, 0.11, 0.1);
+    bar(g, 0, 0.44, 0.98, 0.09, '#c99a5a');
+  });
+  stamp('sack', -0.68, 0, 0.68, 1.34, function (g) {
+    seat(g, 1.15);
+    shape(g, PALE, -0.66, 0, 0.66, 1.32, [[-0.54, 0], [-0.74, 0.62, -0.38, 0.92], [-0.16, 1.02], [-0.34, 1.3], [0, 1.2, 0.34, 1.32], [0.16, 1.02], [0.38, 0.92], [0.74, 0.62, 0.54, 0]]);
+    bar(g, 0, 0.98, 0.42, 0.1, '#4d2c3c'); dab(g, 0, 0.46, 0.27, 0.27, '#8f5658');
+    for (var k = 0; k < 3; k++) { dab(g, -0.07, 0.36 + k * 0.1, 0.055, 0.038, '#c99a5a'); dab(g, 0.07, 0.4 + k * 0.1, 0.055, 0.038, '#c99a5a'); }
+  });
+  stamp('scoop', -0.62, 0, 0.62, 0.62, function (g) {
+    seat(g, 0.9); shape(g, WOOD, 0.1, 0.22, 0.62, 0.62, [[0.1, 0.24], [0.52, 0.6], [0.62, 0.5], [0.22, 0.14]]);
+    shape(g, TEAL, -0.55, 0, 0.26, 0.46, [[-0.56, 0.46], [0.26, 0.4], [0.26, 0.02, 0, 0], [-0.3, 0], [-0.54, 0.06, -0.56, 0.46]]);
+    dab(g, -0.15, 0.43, 0.38, 0.07, '#ad7268');
+  });
+  stamp('breadbin', -0.8, 0, 0.8, 1.02, function (g) {
+    seat(g, 1.5);
+    shape(g, ROSE, -0.76, 0, 0.76, 0.96, [[-0.76, 0], [-0.76, 0.5], [-0.72, 0.96, 0, 0.96], [0.72, 0.96, 0.76, 0.5], [0.76, 0]]);
+    box(g, WOOD, 0, 0, 1.56, 0.14, 0.04); bar(g, 0.02, 0.56, 1.4, 0.06, '#6a3d42'); dab(g, 0, 0.42, 0.14, 0.07, '#c99a5a');
+  });
+  stamp('hookRail', -0.8, -0.2, 0.8, 0.12, function (g) {
+    box(g, WOOD, 0, -0.04, 1.6, 0.16, 0.02);
+    for (var k = -1; k <= 1; k++) loop(g, k * 0.52, -0.1, 0.07, Math.PI, 2 * Math.PI + 0.3, 0.05, '#c99a5a');
+  });
+  stamp('ladle', -0.3, -1.3, 0.3, 0.02, function (g) {
+    loop(g, 0, -0.06, 0.07, 0, 2 * Math.PI, 0.05, '#ad7268');
+    box(g, PALE, 0, -0.95, 0.12, 0.86, 0.06);
+    shape(g, ROSE, -0.29, -1.26, 0.29, -0.88, [[-0.29, -0.9], [0.29, -0.9], [0.27, -1.28, 0, -1.28], [-0.27, -1.28, -0.29, -0.9]]);
+  });
+  stamp('sieve', -0.62, -1.42, 0.62, 0.02, function (g) {
+    loop(g, 0, -0.22, 0.2, 0, 2 * Math.PI, 0.07, '#8f5658');
+    disc(g, WOOD, 0, -0.9, 0.6, 0.52); dab(g, 0.02, -0.92, 0.46, 0.39, '#ad7268');
+    for (var k = -3; k <= 3; k++) { bar(g, k * 0.12, -0.92 - 0.37 * Math.cos(k * 0.42), 0.025, 0.74 * Math.cos(k * 0.42), '#8f5658'); }
+    for (var m = -2; m <= 2; m++) bar(g, 0.02, -0.92 + m * 0.13, 0.82 - Math.abs(m) * 0.1, 0.025, '#8f5658');
+  });
+  stamp('card', -0.62, 0, 0.62, 1.6, function (g) {   // a recipe card on a pin: shapes only, no lettering
+    box(g, PALE, 0, 0, 1.2, 1.5, 0.06); disc(g, BUTTER, 0, 1.46, 0.09, 0.09);
+    dab(g, -0.2, 1.05, 0.2, 0.18, '#8f5658'); bar(g, 0.24, 1.1, 0.4, 0.07, '#8f5658'); bar(g, 0.24, 0.93, 0.4, 0.07, '#8f5658');
+    for (var k = 0; k < 4; k++) bar(g, k === 3 ? -0.14 : 0, 0.62 - k * 0.15, k === 3 ? 0.6 : 0.88, 0.06, '#8f5658');
+  });
+  stamp('spices', -0.8, 0, 0.8, 1.5, function (g) {
+    var row, k;
+    for (k = -1; k <= 1; k += 2) box(g, WOOD, k * 0.74, 0, 0.12, 1.48, 0.03);
+    for (row = 0; row < 2; row++) {
+      var y = 0.04 + row * 0.72;
+      for (k = 0; k < 4; k++) { var x = -0.48 + k * 0.32, tone = [TEAL, ROSE, PALE, ROSE][(k + row * 2) % 4]; box(g, tone, x, y + 0.08, 0.27, 0.42, 0.07); box(g, WOOD, x, y + 0.49, 0.18, 0.09, 0.02); bar(g, x, y + 0.2, 0.19, 0.14, '#c99a5a'); }
+      box(g, WOOD, 0, y, 1.6, 0.1, 0.02); box(g, WOOD, 0, y + 0.22, 1.5, 0.07, 0.02);
     }
+  });
+  // The landmarks, one of each in the level: the giant cookie jar, the brass kettle, the plate dresser's cornice and posts.
+  stamp('cookieJar', -0.82, 0, 0.82, 1.7, function (g) {
+    seat(g, 1.6); box(g, ROSE, 0, 0, 1.56, 1.34, 0.5); box(g, WOOD, 0, 1.28, 1.06, 0.2, 0.07); disc(g, BUTTER, 0, 1.6, 0.17, 0.12);
+    dab(g, 0, 0.66, 0.52, 0.46, '#ad7268'); dab(g, 0.02, 0.66, 0.29, 0.29, '#c99a5a');
+    dab(g, -0.1, 0.76, 0.06, 0.06, '#4d2c3c'); dab(g, 0.12, 0.68, 0.06, 0.06, '#4d2c3c'); dab(g, -0.04, 0.53, 0.06, 0.06, '#4d2c3c');
+  });
+  stamp('kettle', -0.95, 0, 0.9, 1.6, function (g) {
+    seat(g, 1.35); loop(g, 0, 0.98, 0.5, 0.2, Math.PI - 0.2, 0.13, '#6a3d42');
+    shape(g, BUTTER, -0.95, 0.3, -0.4, 1.06, [[-0.5, 0.3], [-0.74, 0.5, -0.94, 1.0], [-0.76, 1.06], [-0.66, 0.74, -0.42, 0.76]]);
+    shape(g, BUTTER, -0.72, 0, 0.72, 1.08, [[-0.72, 0], [-0.74, 0.96, 0, 1.06], [0.74, 0.96, 0.72, 0]]);
+    box(g, WOOD, 0, 0, 1.5, 0.14, 0.04); box(g, ROSE, 0, 0.98, 0.62, 0.16, 0.06); disc(g, WOOD, 0, 1.22, 0.11, 0.1);
+    dab(g, -0.34, 0.66, 0.1, 0.2, '#ad7268');
+  });
+  stamp('cornice', -2.1, 0, 2.1, 0.28, function (g) { box(g, WOOD, 0, 0, 3.96, 0.16, 0.03); box(g, WOOD, 0, 0.12, 4.2, 0.16, 0.05); });
+  stamp('post', -0.1, 0, 0.1, 1.55, function (g) { box(g, WOOD, 0, 0, 0.18, 1.52, 0.03); });
+
+  // The arrangements: rows of [stamp, x from the tile's centre, y above the counter]. Every shelf top is 2.5 or more, above the jump;
+  // nothing hangs below 1.6; all stay 0.4 inside the tile (5.36 KL). A 'steam' row is the wisps off a cup's rim.
+  var ARR = {
+    dresser: [
+      [['shelf', 0, 2.5], ['plate', -1.53, 2.47], ['plate', -0.51, 2.47], ['plate', 0.51, 2.47], ['plate', 1.53, 2.47], ['rackBar', 0, 2.47]],
+      [['shelf', 0, 2.5], ['plate', -1.5, 2.47], ['plate', -0.48, 2.47], ['plateTilt', 1.1, 2.47], ['rackBar', 0, 2.47]],
+      [['hookRail', -0.8, 3.5], ['hookRail', 0.8, 3.5], ['ladle', -1.32, 3.4], ['cup', -0.52, 2.66], ['cupTeal', 0.52, 2.66], ['ladle', 1.32, 3.4]],
+      [['shelf', 0, 2.5], ['jug', -1.15, 2.47], ['breadbin', 0.8, 2.47]]],
+    cookies: [
+      [['shelf', 0, 2.5], ['tin', -1.35, 2.47], ['tin', -1.35, 3.35], ['tinTall', -0.05, 2.47], ['tin', 1.3, 2.47]],
+      [['shelf', 0, 2.5], ['jar', -1.5, 2.47], ['jarSmall', -0.6, 2.47], ['jar', 0.4, 2.47], ['jarSmall', 1.45, 2.47]],
+      [['shelf', 0, 2.5], ['tinTall', -1.4, 2.47], ['jarButter', -0.25, 2.47], ['tin', 1.05, 2.47]],
+      [['shelfShort', -0.95, 2.5], ['jar', -1.4, 2.47], ['jarSmall', -0.45, 2.47]]],
+    tea: [
+      [['shelf', 0, 2.5], ['caddy', -0.95, 2.47], ['saucerCup', 0.85, 2.47], ['steam', 0.85, 3.17]],
+      [['shelf', 0, 2.5], ['jarSmall', 1.2, 2.47], ['cup', -1.5, 1.66], ['cupTeal', -0.5, 1.66], ['cup', 0.5, 1.66], ['cupTeal', 1.45, 1.66]],
+      [['shelf', 0, 2.5], ['teapot', -0.8, 2.47], ['cupTeal', 0.55, 2.47], ['cup', 1.5, 2.47]],
+      [['card', 0.3, 2.6]]],
+    flour: [
+      [['shelf', 0, 2.5], ['sack', -0.85, 2.47], ['sack', 0.65, 2.47]],
+      [['shelf', 0, 2.5], ['sack', -1.4, 2.47], ['sack', 0, 2.47], ['sack', 1.4, 2.47]],
+      [['shelf', 0, 2.5], ['sack', -1.2, 2.47], ['sack', 0.15, 2.47], ['scoop', 1.4, 2.47]],
+      [['hookRail', 0, 3.55], ['sieve', 0, 3.47]]]
   };
-  // Steam off the tea bay's cup: tapered pale aqua wisps, slow. They grow and thin away by width, never by a faint alpha, which
-  // would turn grey over the plum wall. Live, over the stamped bay.
-  function teaSteam(g, E, x, odd) {
-    var s = odd ? -1 : 1, t = E.t(), ST = BD.steam, i;
-    g.save(); g.globalAlpha *= ST.alpha; g.fillStyle = '#8fe0e6';
+  var LANDMARKS = {   // one to a stretch, on the plain tile nearest x
+    dresser: { x: 120, rows: [['shelf', 0, 2.5], ['shelf', 0, 3.5], ['post', -1.99, 2.45], ['post', 1.99, 2.45], ['post', -1.99, 3.44], ['post', 1.99, 3.44],
+      ['plate', -1.35, 2.47], ['plate', -0.32, 2.47], ['jug', 0.85, 2.47], ['plate', -0.8, 3.47], ['plate', 0.25, 3.47], ['plate', 1.3, 3.47], ['cornice', 0, 4.46], ['rackBar', 0, 3.47]] },
+    cookies: { x: 265, rows: [['shelf', 0, 2.5], ['jarSmall', -1.45, 2.47], ['cookieJar', 0, 2.47], ['tin', 1.45, 2.47]] },
+    tea: { x: 350, rows: [['shelf', 0, 2.5], ['kettle', -1.1, 2.47], ['caddy', 0.4, 2.47], ['saucerCup', 1.5, 2.47], ['steam', 1.5, 3.17]] },   // the one plain tea tile on most screens, so it takes the caddy too
+    flour: { x: 505, rows: [['shelf', 0, 2.5], ['spices', -0.82, 2.47], ['spices', 0.82, 2.47], ['cornice', 0, 3.95]] }
+  };
+  // Steam off the caddy arrangement's cup: tapered pale aqua wisps, slow, from the rim at x, y. They grow and thin away by width, never
+  // by a faint alpha, which would turn grey over the plum wall. Live, over the stamps.
+  function teaSteam(g, E, x, y) {
+    var t = E.t(), ST = BD.steam, i;
+    g.save(); g.globalAlpha *= ST.alpha; g.fillStyle = '#a9dce3';
     for (i = 0; i < ST.wisps; i++) {
       var u = (t * 0.12 + i / ST.wisps) % 1;
-      wisp(g, x + s * 0.6 + (i - (ST.wisps - 1) / 2) * 0.28, 2.75 + u * ST.riseKL, ST.lenKL * (0.6 + 0.4 * u), ST.halfWidthKL * Math.sin(Math.PI * u), u * 6 + i * 2);
+      wisp(g, x + (i - (ST.wisps - 1) / 2) * 0.2, y + u * ST.riseKL, ST.lenKL * (0.6 + 0.4 * u), ST.halfWidthKL * Math.sin(Math.PI * u), u * 6 + i * 2);
     }
     g.restore();
   }
-  var BAY_BOX = { x0: -3, y0: -0.7, w: 6, h: 5.5 };
-  function paintBay(g, E, id, x, odd) {   // the bay's still art, stamped from one canvas per place and variant
-    E.baked('bay:' + id + ':' + odd, x, 0, BAY_BOX, function (cg) { BAYS[id](cg, E, 0, odd); });
-    if (id === 'tea') teaSteam(g, E, x, odd);
+  function paintRows(g, E, rows, cx) {
+    for (var k = 0; k < rows.length; k++) {
+      var r = rows[k], s = STAMPS[r[0]];
+      if (s) E.baked(s.key, cx + r[1], r[2], s.box, s.paint); else teaSteam(g, E, cx + r[1], r[2]);
+    }
   }
   // ---------- one wall (design: dusty rose and teal, one moon from the upper left) ----------
   // The window picture tiles the wall, which scrolls at BD.parallax: every BD.windowEvery-th tile keeps the window (always mirrored, so
@@ -1552,17 +1697,30 @@
       cg.fillStyle = '#8f574a'; cg.fillRect(0, top - 0.2 * k, W, 0.06 * k);
     }
   }
-  // One bay to a plain tile, chosen by the world x the tile is anchored to (never by the camera, so nothing pops). BAY_LIFT puts every
-  // shelf at 2.5 KL or more, above the jump, so none passes for a platform.
-  var BAY_LIFT = { dresser: 0.4, cookies: 0.95, tea: 0.75, flour: 2.5 };
+  // Which arrangement each plain tile wears, by the world x the tile is anchored to (never by the camera, so nothing pops): in each
+  // stretch the landmark takes the plain tile nearest its x and the others take the four arrangements in turn, so none returns within
+  // three. Window tiles, the far Sack's tiles and the calm stretches stay bare. Worked out once per view width.
+  var plan = null, planVw = 0;
+  function dressPlan(wKL, vw) {
+    if (vw === planVw) return plan;
+    planVw = vw; plan = {};
+    BD.sections.forEach(function (sec) {
+      var free = [], i = Math.ceil((sec.x0 + vw / 2) / wKL / 2 - 0.5), X, LM = LANDMARKS[sec.id], best = null, n = 0;
+      function calm(c) { return X >= c[0] && X <= c[1]; }
+      for (; (X = (2 * i + 1) * wKL - vw / 2) < sec.x1; i++) {
+        if (wallKind(i, wKL, vw).indexOf('panel') === 0 && !sackTile(X, wKL) && !BD.calm.some(calm)) free.push({ i: i, X: X });
+      }
+      free.forEach(function (t) { if (!best || Math.abs(t.X - LM.x) < Math.abs(best.X - LM.x)) best = t; });
+      free.forEach(function (t) { plan[t.i] = { sec: sec.id, rows: t === best ? LM.rows : ARR[sec.id][n++ % 4] }; });
+    });
+    return plan;
+  }
   var midSeen = {};
   function paintWallTile(g, E, t) {
-    var X = t.X, sec = BD.sections.filter(function (s) { return X >= s.x0 && X < s.x1; })[0];
-    if (!sec) return;
-    midSeen[sec.id] = true;
-    if (t.kind.indexOf('panel') !== 0 || sackTile(X, t.wKL) || BD.calm.some(function (c) { return X >= c[0] && X <= c[1]; })) return;
-    g.translate(0, BAY_LIFT[sec.id]);
-    paintBay(g, E, sec.id, t.wKL / 2, t.i & 1);
+    var p = dressPlan(t.wKL, Math.round(2000 * ((2 * t.i + 1) * t.wKL - t.X)) / 1000)[t.i];   // the view width, from the anchor
+    for (var k = 0; k < BD.sections.length; k++) { var sec = BD.sections[k]; if (t.X >= sec.x0 && t.X < sec.x1) midSeen[sec.id] = true; }   // the stretch in view, props or not
+    if (!p) return;
+    paintRows(g, E, p.rows, t.wKL / 2);
   }
   function noteMidground(E) {   // one tag per place in view, after the wall is drawn
     for (var id in midSeen) E.noteDraw('mid:' + id);

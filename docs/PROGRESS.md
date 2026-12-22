@@ -294,3 +294,7 @@
 ## 2026-12-22 · Level 1 has one wall (L1-ART-3, draw only)
 - Shelves are painted with the wall tiles, never over a window; teal splashback, mirrored window every 4th tile with blinds. Levels 2 and 3 unchanged; no route re-recorded.
 - Left: the props themselves are still the old flat bays (L1-ART-4).
+
+## 2026-12-22 · Level 1 background props repainted (L1-ART-4, draw only)
+- Small baked stamps with one moonlit finish; four arrangements per stretch and a landmark each (plate dresser, cookie jar, brass kettle, spice rack).
+- Left: far Sack and calm tiles leave tea one plain tile (kettle, caddy, steam), so its other arrangements and cookies' short shelf are not seen.
