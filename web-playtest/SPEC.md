@@ -472,6 +472,9 @@ The four discs (Jump 110, Throw 90, Special 90, Swap 70 CSS px; my reading of th
 - The Swap disc shows a double ring when the meter is full and a solid halo while the dash runs. No assist hides a disc.
 - Left-handed layout (touch and on-screen labels): mirror every touch zone left to right.
 - Touch targets at least 44 px CSS. All tap zones inside the safe area.
+- **Safe area.** `index.html` `:root` holds `env(safe-area-inset-*)` as `--sat/--sar/--sab/--sal`; `resize` reads them once into `view.safe`. Discs move in by the side inset of their hand and the bottom one, Pause by the other side and the top one, the stick zone widens by its side's inset, and the Cogs panel (with captions and hints under it) drops by the top one. At 844x390 with a 47 px inset the discs sit 47 px further left than the short-view tuning assumed (Old Sack phase 3 clearance not rechecked).
+- **Auto-pause (live play only).** A hidden page, `pagehide`, window `blur`, or portrait on a touch device pauses a running level, drops held input, pauses the music and suspends the Web Audio context. Nothing restarts until the run is resumed. Any pause (manual too) holds the music. Test mode skips it. Test 196.
+- **Short view (below `touch.short.belowViewHeightPx`).** Labels are `labelPx` 12, cream with an ink outline (a long word runs past its disc), with CSS-drawn icons on Throw and Special. Disc opacity stays `touch.opacity` 0.4 (tests 58 and 182 pin it); 0.65 was asked for and not done.
 - Audio unlocks on the first tap or key press (browser rule). The title says "Tap to start" through `BB_t`.
 - Movement is manual, so there is no one-thumb or auto-run assist. It was removed (`oneThumb`, `settings.one_thumb` and its control are gone; an old save that holds `oneThumb` loads and drops it, test 57).
 

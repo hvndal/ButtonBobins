@@ -368,11 +368,11 @@ window.BB_TUNING = Object.freeze({
    "nudgeMaxPx": 12
   },
   "short": {
-   "note": "PLAYTEST, not v3. In a view shorter than belowViewHeightPx CSS px (a phone in landscape) the v3 numbers in buttons would put Throw and Headbutt on top of Ol' Crackle in phase 3 (he fills x 428 to 695 of an 844x390 view), so the four discs are drawn at scale times their v3 size and pull in toward the corner by the same scale. No disc goes below minDiscPx, and the disc labels drop to labelPx so Headbutt still fits. The v3 numbers in buttons are unchanged and still apply to every taller view.",
+   "note": "PLAYTEST, not v3. In a view shorter than belowViewHeightPx CSS px (a phone in landscape) the v3 numbers in buttons would put Throw and Headbutt on top of Ol' Crackle in phase 3 (he fills x 428 to 695 of an 844x390 view), so the four discs are drawn at scale times their v3 size and pull in toward the corner by the same scale. No disc goes below minDiscPx, and the disc labels drop to labelPx (12, the smallest size that reads on a phone; a long word may run a little past its disc). The v3 numbers in buttons are unchanged and still apply to every taller view.",
    "belowViewHeightPx": 430,
    "scale": 0.6,
    "minDiscPx": 44,
-   "labelPx": 10
+   "labelPx": 12
   },
   "stick": {
    "ringRadiusPx": 64,

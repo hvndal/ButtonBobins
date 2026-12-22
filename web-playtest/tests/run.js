@@ -8234,6 +8234,64 @@ async function t195(browser) {
   ]);
 }
 
+// 196. Auto-pause (live play only): portrait on a touch screen, blur, pagehide and a hidden page pause the run and its music; a
+// tap or a return does not restart either. The safe-area insets (set here as the CSS variables) move Pause, the discs and the HUD.
+async function t196(browser) {
+  const { page, errors } = await newGame(browser, { start: false, query: '?touch=1', viewport: LANDSCAPE,
+    init: "(() => { const p = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { if (String(this.src).indexOf('assets/music/') >= 0) window.__music = this; return p.call(this); }; })();" });
+  await page.evaluate(() => BB.start(1, {}));
+  for (let i = 0; i < 20 && await page.evaluate(() => !!BB.state().card); i++) { await page.keyboard.press('Space', { delay: 60 }); await page.waitForTimeout(250); }
+  const look = () => page.evaluate(() => ({ t: BB.state().t, screen: BB.state().screen, music: window.__music ? window.__music.paused : null }));
+  const items = [];
+  const runs = async () => { const a = await look(); await page.waitForTimeout(400); const b = await look(); return { ok: b.screen === 'play' && b.t > a.t && b.music === false, b }; };
+  const held = async (ms) => { const a = await look(); await page.waitForTimeout(ms); const b = await look(); return { ok: b.screen === 'pause' && b.t === a.t && b.music === true, b }; };
+  let r = await runs();
+  items.push({ ok: r.ok, msg: `the run and its music are going (t ${r.b.t}, music paused ${r.b.music})` });
+  await page.setViewportSize(PORTRAIT);
+  await page.waitForTimeout(100);
+  r = await held(2000);
+  items.push({ ok: r.ok, msg: `portrait for 2 s: ${r.b.screen}, sim time does not advance, music paused ${r.b.music}` });
+  await page.setViewportSize(LANDSCAPE);
+  await page.mouse.click(422, 30);
+  r = await held(300);
+  items.push({ ok: r.ok, msg: `back in landscape and a tap: still ${r.b.screen}, music paused ${r.b.music}` });
+  for (const how of ['blur', 'pagehide', 'hidden']) {
+    await page.click('[data-testid="btn-resume"]');
+    r = await runs();
+    items.push({ ok: r.ok, msg: `before ${how}: Resume brings back the run and music` });
+    await page.evaluate((how) => {
+      if (how !== 'hidden') { window.dispatchEvent(new Event(how)); return; }
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+      document.dispatchEvent(new Event('visibilitychange'));
+      delete document.hidden;
+    }, how);
+    r = await held(300);
+    items.push({ ok: r.ok, msg: `${how}: ${r.b.screen}, held, music paused ${r.b.music}` });
+  }
+  await page.click('[data-testid="btn-restart"]');
+  for (let i = 0; i < 20 && await page.evaluate(() => !!BB.state().card); i++) { await page.keyboard.press('Space', { delay: 60 }); await page.waitForTimeout(250); }
+  r = await runs();
+  items.push({ ok: r.ok, msg: `Restart from the pause screen brings the music back (paused ${r.b.music})` });
+  const boxes = () => page.evaluate(() => {
+    const o = { hud: BB.state().layout.rects['hud-label'].y };
+    for (const id of ['jump', 'throw', 'special', 'swap', 'pause']) { const b = document.querySelector('[data-testid="btn-' + id + '"]').getBoundingClientRect(); o[id] = [b.left, b.top, b.right, b.bottom]; }
+    return o;
+  });
+  const before = await boxes();
+  await page.evaluate(() => {
+    for (const [k, v] of [['--sat', '10px'], ['--sar', '47px'], ['--sab', '21px'], ['--sal', '47px']]) document.documentElement.style.setProperty(k, v);
+    window.dispatchEvent(new Event('resize'));
+  });
+  await page.waitForTimeout(200);
+  const a = await boxes();
+  items.push({ ok: a.pause[0] >= 47 && a.pause[1] >= 10, msg: `Pause is clear of the notch (left ${a.pause[0]}, top ${a.pause[1]})` });
+  items.push({ ok: a.jump[3] <= LANDSCAPE.height - 21 && a.jump[2] <= LANDSCAPE.width - 47, msg: `Jump is clear of the home bar and the right inset (bottom ${a.jump[3]}, right ${a.jump[2]})` });
+  items.push({ ok: ['jump', 'throw', 'special', 'swap'].every((id) => Math.abs(before[id][0] - a[id][0] - 47) < 0.5 && Math.abs(before[id][1] - a[id][1] - 21) < 0.5) && Math.abs(a.hud - before.hud - 10) < 0.5,
+    msg: 'every disc moves in by the insets, and the HUD drops by the top one' });
+  items.push(noErrors(errors));
+  return checkAll(items);
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -8418,6 +8476,7 @@ const TESTS = [
   { n: 193, name: 'Cog and ribbon pop: one baked image per pickup', run: t193 },
   { n: 194, name: 'Audio layer: preload counter settles on file://; Music and Sound Effects cycle, save and reload', run: t194 },
   { n: 195, name: 'Loading gate: ?level=N waits behind the loading screen for a tap', run: t195 },
+  { n: 196, name: 'Auto-pause on portrait, blur, pagehide and hidden; safe-area insets on the touch controls and HUD', run: t196 },
   { n: 178, name: 'Opening: 8 new strings in 7 languages, strings.js matches, English captions fit at 844 px', run: t178 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.

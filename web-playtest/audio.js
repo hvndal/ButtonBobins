@@ -13,6 +13,7 @@
   var vol = { music: TA.music[2], sfx: TA.sfx[2] };
   var buffers = {}, pools = {}, waiting = [];   // waiting: elements still to be played once inside a gesture
   var musicEl = null, routed = false, fetched = false;
+  var held = false;   // an auto-paused run: the context stays suspended until the run resumes
   var jingleSrc = null, resumeAt = -1e9, jitterN = 0, started = 0;
   // The preload counter the loading screen reads. reachable: a fetch has worked, so a miss is worth a retry.
   var load = { total: 0, done: 0, failed: 0, reachable: false, ready: null };
@@ -87,7 +88,7 @@
   }
 
   function gesture(e) {
-    if (ctx && ctx.state !== 'running') {
+    if (ctx && !held && ctx.state !== 'running') {
       resumeAt = performance.now();
       try {
         quiet(ctx.resume().then(route));
@@ -101,9 +102,14 @@
   }
   ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click'].forEach(function (t) { window.addEventListener(t, gesture, true); });
 
-  function wake() { if (ctx && ctx.state !== 'running' && !document.hidden) { try { quiet(ctx.resume().then(route)); } catch (e) { /* ignore */ } } }
+  function wake() { if (ctx && !held && ctx.state !== 'running' && !document.hidden) { try { quiet(ctx.resume().then(route)); } catch (e) { /* ignore */ } } }
   document.addEventListener('visibilitychange', wake);
   window.addEventListener('pageshow', wake);
+
+  function hold(on) {
+    held = on;
+    if (!on) wake(); else if (ctx) { resumeAt = -1e9; try { quiet(ctx.suspend()); } catch (e) { /* ignore */ } }
+  }
 
   // Running, or asked to resume a moment ago inside a gesture (the source then starts as the context does).
   function usable() { return !!ctx && (ctx.state === 'running' || performance.now() - resumeAt < TA.resumeGraceMs); }
@@ -216,6 +222,7 @@
     init: init,
     retry: retry,
     play: play,
+    hold: hold,
     jingle: jingle,
     stopJingle: stopJingle,
     music: function (el) { musicEl = el; applyMusic(); route(); },

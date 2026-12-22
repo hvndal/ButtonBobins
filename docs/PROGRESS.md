@@ -273,3 +273,7 @@
 ## 2026-12-22 · Loading screen (L01)
 - Night-light loading screen gates the title: sprites and sounds, retries, 15 s cap, Retry then go on; reload panel if a script fails; `?level=N` needs a tap. Strings `load.failed`, `load.retry` (7 languages).
 - Test mode skips it; routes unchanged. Tried over http in headless Chromium (slow art, blocked files, sandbox), not on a phone. Native-speaker check of ja and ko still owed.
+
+## 2026-12-22 · Auto-pause, safe areas, disc labels (L03)
+- Hidden page, blur or touch portrait pauses the run and audio; discs, Pause, stick zone and HUD respect safe-area insets; small-view labels 12 px with Throw and Special icons.
+- Open (owner): disc opacity 0.65 not applied, tests 58 and 182 pin 0.4. Not tried on a real phone. Test 196; no route re-recorded.

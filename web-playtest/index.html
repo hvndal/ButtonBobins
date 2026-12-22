@@ -7,6 +7,9 @@
 <title>Button &amp; Bobbin</title>
 <meta name="claude:search" content="Browser playtest of Level 1, Shelf Life, from the kitten game Button &amp; Bobbin. Run, jump, throw, pounce and swap between two kittens through a kitchen and cupboard level, with keyboard, gamepad or touch. Ink-outlined cartoon look with a creeping grey Hush. A test build for playtesting, not the shipping app.">
 <style>
+  /* Safe-area insets, read by game.js (resize) for the touch controls and the canvas HUD. */
+  :root { --sat: env(safe-area-inset-top, 0px); --sar: env(safe-area-inset-right, 0px); --sab: env(safe-area-inset-bottom, 0px);
+    --sal: env(safe-area-inset-left, 0px); }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #1c1a2b; color: #fff6e0;
     font-family: "Trebuchet MS", Verdana, sans-serif; user-select: none; -webkit-user-select: none;
     touch-action: none; }
@@ -91,6 +94,16 @@
     font-weight: 800; padding: 0; box-shadow: 0 3px 0 #0b0914;
     /* Contrast at 40 percent: a darker ink edge and a solid label with a cream halo so it reads over any floor. */
     text-shadow: 0 0 2px #fff6e0, 0 0 2px #fff6e0, 0 1px 0 #fff6e0; }
+  /* Short view (tuning touch.short): cream labels with an ink halo, and drawn icons on Throw and Special. A long word may run past the disc. */
+  #touch-layer.small .vbtn { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05;
+    word-break: keep-all; color: #fff6e0;
+    text-shadow: 1px 0 0 #1c1a2b, -1px 0 0 #1c1a2b, 0 1px 0 #1c1a2b, 0 -1px 0 #1c1a2b, 0 0 3px #1c1a2b, 0 0 3px #1c1a2b; }
+  #touch-layer.small #btn-throw::before, #touch-layer.small #btn-special::before { content: ""; flex: none; width: 14px; height: 14px;
+    margin-bottom: 2px; }
+  #touch-layer.small #btn-throw::before { box-sizing: border-box; border: 2px solid #0b0914; border-radius: 50%; background: #fff6e0;
+    box-shadow: -7px 3px 0 -4px #0b0914, -11px 6px 0 -5px #0b0914; }
+  #touch-layer.small #btn-special::before { background: #0b0914;
+    clip-path: polygon(50% 0, 63% 33%, 100% 25%, 73% 52%, 93% 90%, 55% 70%, 28% 100%, 30% 65%, 0 48%, 35% 36%); }
   /* A disc whose move is not in this level (Special before the Headbutt is learnt) recedes; the tap area is unchanged. */
   #touch-layer #btn-special.off { opacity: var(--disc-inert, 0.2) !important; }
   #touch-layer .vbtn:active { transform: scale(0.94); }
