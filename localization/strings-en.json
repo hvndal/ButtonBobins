@@ -930,6 +930,12 @@
     "max_chars": 90
   },
   {
+    "key": "tutorial.touch_pounce_stick",
+    "en": "Jump, then push the stick down over the coral crust to pounce.",
+    "context": "Touch chalk hint at the first sugar bowl when the Options toggle 'Pounce on Jump (Touch)' is off: jump, then push the left stick down over the coral crust to pounce. Chalk hint on Level 1, shown for 2 s once per run on touch only. Warm, short, plain style.",
+    "max_chars": 90
+  },
+  {
     "key": "opening.tiptoe",
     "en": "Tiptoe, tiptoe. Mother is fast asleep.",
     "context": "Opening cutscene caption, beat 1 (about 40 s skippable story at the start of Level 1, shown over the picture): the kittens tiptoe past their sleeping mother cat. Calm, a little hushed, one short sentence; \"Mother\" is what the kittens call her (same word as cut.stripe). Max 56 characters.",

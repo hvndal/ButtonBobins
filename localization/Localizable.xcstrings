@@ -10800,6 +10800,54 @@
           }
         }
       }
+    },
+    "tutorial.touch_pounce_stick": {
+      "comment": "Touch chalk hint at the first sugar bowl when the Options toggle 'Pounce on Jump (Touch)' is off: jump, then push the left stick down over the coral crust to pounce. Chalk hint on Level 1, shown for 2 s once per run on touch only. Warm, short, plain style. Max 90 characters.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jump, then push the stick down over the coral crust to pounce."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ジャンプして、サンゴ色のふたの上でスティックを下に倒すと、とびかかれるよ。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "점프한 뒤 산호색 껍질 위에서 스틱을 아래로 밀면 덮쳐요."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spring und drück den Stick über der korallenroten Kruste nach unten, um zu plumpsen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saute, puis pousse le stick vers le bas au-dessus de la croûte corail pour piquer."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salta y empuja el stick hacia abajo sobre la corteza coral para pisarla."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pule e empurre o direcional para baixo sobre a crosta coral para quicar nela."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

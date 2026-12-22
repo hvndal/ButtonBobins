@@ -864,6 +864,7 @@
       var touch = hintSrc === 'touch' || (hintSrc === 'none' && touchPointer());
       if (touch && !TOUCH_HINT[key]) return false;   // no touch variant: show nothing rather than keyboard wording
       var k = touch ? TOUCH_HINT[key] : key;
+      if (touch && key === 'tutorial.keys_pounce' && !O.touchPounce) k = 'tutorial.touch_pounce_stick';   // option off: touch pushes the stick down
       S.hints[id] = 1; S.hintKey = k; S.hintUntil = S.frame + HINT_FRAMES; S.hintTouch = touch ? id : null; S.hintT = S.simT;
       ev('hint', { id: id, key: k });
       return true;
@@ -4240,7 +4241,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       if (Math.abs(ay) > DEADZONE && Math.abs(ay) > Math.abs(y)) y = ay;
     }
     dev.gp = m; dev.gpX = x; dev.gpY = y;
-    if (m || Math.abs(x) > DEADZONE || Math.abs(y) > DEADZONE) hintSrc = 'controller';
+    if (m || Math.abs(x) > DEADZONE || Math.abs(y) > DEADZONE) { inputSrc = 'controller'; hintSrc = 'controller'; }
   }
 
   function bindKeys() {

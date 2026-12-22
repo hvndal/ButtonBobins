@@ -237,3 +237,7 @@
 ## 2026-12-22 · Tan blob behind the cats
 - The blob with three bars (tea pit) is `sackFar` (level1.js), confirmed by switching layers off; left for the far-silhouette item.
 - The Purr aura also read as a large glow at 3 to 4 pips: now alpha 0.15 until full (`render.purrAura`, PLAYTEST). Meter and full glow unchanged. Test 186; no route re-recorded.
+
+## 2026-12-22 · Touch auto-pounce fixes
+- `pounce.touchAuto.minDropKL` 0.8 to 0.3 (PLAYTEST): plain jumps now fire on Level 1 bowls and tin from some start spots (partial fix). Pad jumps after a touch press are controller jumps again.
+- With the toggle off, the touch hint shows `tutorial.touch_pounce_stick` (7 languages). Test 187; routes unchanged.

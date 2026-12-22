@@ -7860,7 +7860,7 @@ async function t180(browser) {
     if (cfg.poke) BB.poke(cfg.poke.id, cfg.poke.patch);
     BB.setInput(NONE); BB.advance(40);
     const out = { opt: BB.options().touchPounce };
-    BB.setInput({ ...NONE, jump: true }); BB.advance(cfg.down ? 14 : 30);   // a held jump: a 3-step hop is too low to judge (minDropKL)
+    BB.setInput({ ...NONE, jump: true }); BB.advance(cfg.down ? 14 : 30);   // a held jump: held, so it clears the coral
     BB.setInput(cfg.down ? { ...NONE, jump: true, axisY: 1 } : { ...NONE });
     let minVy = 0;
     for (let i = 0; i < 400; i++) { BB.advance(1); minVy = Math.min(minVy, BB.state().player.vy); }
@@ -7888,6 +7888,43 @@ async function t180(browser) {
     { ok: crackedIds.length >= 1 && fresh.auto === 1, msg: `a fresh crackboard is a coral target on touch (${fresh.auto} auto-pounce, ids ${crackedIds.join(',')})` },
     { ok: crackedIds.length >= 1 && cracked.auto === 0, msg: `a cracked crackboard no longer answers, so no auto-pounce (${cracked.auto})` },
     noErrors(coral.errors),
+  ]);
+}
+
+// 187. Touch pounce fixes: a held jump from the floor auto-pounces on Level 1's bowl1 and tin (drop 0.43); a pad jump after a touch
+// press is a controller jump; with the option off the touch hint keeps the push-stick-down wording.
+async function t187(browser) {
+  const { page, errors } = await newGame(browser, { opts: { startX: 30 } });
+  const out = await page.evaluate(({ NONE }) => {
+    const out = { fires: {} };
+    for (const [id, x0] of [['bowl1', 190], ['tin', 323.5]]) {
+      let n = 0;
+      for (let k = 0; k <= 10; k++) {
+        BB.start(1, { testMode: true, startX: x0 - 0.3 - 0.3 * k }); BB.setInputSource('touch'); BB.setInput(NONE); BB.advance(40);
+        BB.setInput({ ...NONE, jump: true, right: true });
+        for (let i = 0; i < 200 && !BB.events.some((e) => e.type === 'auto-pounce'); i++) BB.advance(1);
+        if (BB.events.some((e) => e.type === 'auto-pounce')) n++;
+      }
+      out.fires[id] = n;
+    }
+    BB.start(99, { testMode: true, startX: 20 }); BB.setInputSource('touch'); BB.setInput(NONE); BB.advance(40);
+    let jump = false;
+    Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [{ buttons: [{ pressed: jump }], axes: [0, 0] }] });
+    jump = true; let top = 0; for (let i = 0; i < 30; i++) { BB.advance(1); top = Math.max(top, BB.state().player.y); }
+    jump = false; BB.advance(400);
+    out.pad = { top, auto: BB.events.filter((e) => e.type === 'auto-pounce').length };
+    Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [] });
+    BB.start(1, { testMode: true, startX: 183 }); BB.setInputSource('touch'); BB.options({ touchPounce: false }); BB.setInput(NONE); BB.advance(2);
+    out.hint = BB.events.filter((e) => e.type === 'hint').map((e) => e.data.key);
+    out.bad = Object.keys(window.BB_STRINGS).filter((l) => { const t = window.BB_STRINGS[l]['tutorial.touch_pounce_stick']; return !t || t === window.BB_STRINGS[l]['tutorial.touch_pounce']; });
+    BB.options({ touchPounce: true });
+    return out;
+  }, { NONE: NONE_IN });
+  return checkAll([
+    { ok: out.fires.bowl1 >= 1 && out.fires.tin >= 1, msg: `a held touch jump from the floor auto-pounces on bowl1 (${out.fires.bowl1}/11 starts) and the tin (${out.fires.tin}/11)` },
+    { ok: out.pad.top > 1 && out.pad.auto === 0, msg: `a pad jump after a touch press does not auto-pounce (rose ${out.pad.top.toFixed(2)} KL, auto ${out.pad.auto})` },
+    { ok: out.hint[out.hint.length - 1] === 'tutorial.touch_pounce_stick' && out.bad.length === 0, msg: `option off: the touch hint is the stick-down one (${out.hint.join(',')}), in all 7 languages (bad: ${out.bad.join(',') || 'none'})` },
+    noErrors(errors),
   ]);
 }
 
@@ -8066,6 +8103,7 @@ const TESTS = [
   { n: 181, name: "Held gun: an inked pepper mill in Bobbin's paws, ammo pips under it for 1.5 s after it changes then gone, no floating bar; screenshots of the shaker gag, a lock room and Old Sack at both sizes", run: t181 },
   { n: 186, name: 'Purr aura: faint while the meter is banked but not full, the brighter glow kept at a full meter, none when empty', run: t186 },
   { n: 185, name: 'Old Sack readability: burlap-brown body with a stitched patch, inked webs, curved rip, floor shadow, tan puffs, hurt flash a warm lighten not white; hit box unchanged; screenshots at both sizes', run: t185 },
+  { n: 187, name: 'Touch pounce fixes: Level 1 bowl and tin auto-pounce from a floor jump, pad jumps never auto-pounce, the hint follows the option', run: t187 },
   { n: 178, name: 'Opening: 8 new strings in 7 languages, strings.js matches, English captions fit at 844 px', run: t178 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
