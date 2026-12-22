@@ -2639,6 +2639,15 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     var cx = view.camX + view.vw * 0.5;
     return Math.max(0, Math.min(1, (cx - bf.clearX) / (bf.fullX - bf.clearX)));
   }
+  // A painted wall panel tile between windows (a level with L.backdropPanel {every, top, bottom, board, rail}): warm and line-free, screen px.
+  function drawWallPanel(c, x, tw, th) {
+    var gr = g.createLinearGradient(0, 0, 0, th);
+    gr.addColorStop(0, c.top); gr.addColorStop(1, c.bottom);
+    g.fillStyle = gr; g.fillRect(x, 0, tw + 1, th);
+    g.fillStyle = c.board;
+    for (var b = 0; b < 3; b++) g.fillRect(x + tw * (0.06 + b * 0.33), 0, tw * 0.22, th * 0.66);
+    g.fillStyle = c.rail; g.fillRect(x, th * 0.66, tw + 1, th * 0.035);
+  }
   function drawWindowBackdrop() {
     var a = ART.list.bg_window;
     var al = backdropAlpha();
@@ -2648,8 +2657,9 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     var th = view.h, tw = a.w * th / a.h;
     var off = -view.camX * view.sc * BG_PARALLAX;
     for (var i = Math.floor(-off / tw); off + i * tw < view.w; i++) {
-      var x = off + i * tw;
-      if (i & 1) {
+      var x = off + i * tw, pn = S && S.L && S.L.backdropPanel;
+      if (pn && ((i % pn.every) + pn.every) % pn.every) { drawWallPanel(pn, x, tw, th); LAY.draws.push('panel'); }
+      else if (i & 1) {
         g.save(); g.translate(x + tw, 0); g.scale(-1, 1); g.drawImage(a.img, 0, 0, tw, th); g.restore();
       } else {
         g.drawImage(a.img, x, 0, tw, th);

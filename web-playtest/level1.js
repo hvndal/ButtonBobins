@@ -1238,10 +1238,10 @@
   });
 
   // Far layer (design v3 L1: "Old Sack slumps in the background at 1:40"). A painted silhouette, draw only (no hit, no collision, no ahead):
-  // it fades in once the pair reaches SK.slump.fromX (the recorded route is there by 100 s), stands low in the far layer, and fades out
-  // before the arena where the real Old Sack takes his place. Warm tan, no outline, never grey (grey is the Hush). Placed first in the
+  // it fades in once the pair reaches SK.slump.fromX (the recorded route is there by 100 s), sits slumped on shelves at fixed world spots with
+  // parallax, and fades out before the arena where the real Old Sack takes his place. Muted tan, no outline, never grey (grey is the Hush). Placed first in the
   // entity list so everything else draws over it. Its fade is written to BB.state().expose.sackSlump from the step (the sim never reads it).
-  var SLP = SK.slump;
+  var SLP = SK.slump, BD = L1.backdrop;
   defineKind('sackFar', {
     step: function (e, E) {
       var P = E.player(), u = P.x - SLP.fromX, a = 0;
@@ -1254,28 +1254,141 @@
     },
     draw: function (g, e, E, view) {
       if (!(e.a > 0.001)) return;
-      var wKL = view.w / view.sc, bx = view.camX + wKL * 0.78 - e.u * SLP.driftPerKL;
-      g.save(); g.globalAlpha = e.a; g.fillStyle = '#b9966a';
-      var w = SLP.widthKL, h = SLP.heightKL, hw = w * 0.5, lift = 0.6;
-      // A floor-level shadow ellipse under him (the floor is y 0; drawn before the lift).
-      g.fillStyle = '#4a3420'; g.globalAlpha = e.a * 0.35;
-      g.beginPath(); g.ellipse(bx, 0.0, hw * 1.1, 0.12, 0, 0, Math.PI * 2); g.fill();
-      g.globalAlpha = e.a; g.translate(0, lift);   // lift the whole figure about 0.6 KL so it clears the disc cluster
-      g.beginPath();
-      g.moveTo(bx - hw * 0.8, 0.0);
-      g.bezierCurveTo(bx - hw * 1.2, h * 0.25, bx - hw * 0.9, h * 0.6, bx - hw * 0.3, h * 0.7);
-      g.quadraticCurveTo(bx - hw * 0.1, h * 0.95, bx + hw * 0.15, h * 0.72);
-      g.bezierCurveTo(bx + hw * 0.9, h * 0.6, bx + hw * 1.25, h * 0.25, bx + hw * 0.8, 0.0);
-      g.closePath();
-      g.fillStyle = '#c8945c'; g.fill();   // slightly warmer tan fill (never grey: grey is the Hush)
-      // Darker warm rim, about 4 px on screen (view.sc is px per KL).
-      g.strokeStyle = '#6e4f2e'; g.lineWidth = 4 / view.sc; g.lineJoin = 'round'; g.stroke();
-      g.fillStyle = '#5e4226';   // two shut eyes and a tie, darker than before so they read against the window
-      g.fillRect(bx - hw * 0.28, h * 0.4, hw * 0.22, h * 0.035); g.fillRect(bx + hw * 0.08, h * 0.4, hw * 0.22, h * 0.035);
-      g.fillRect(bx - hw * 0.14, h * 0.66, hw * 0.28, h * 0.055);
+      var wKL = view.w / view.sc, c = view.camX + wKL / 2;
+      g.save(); g.globalAlpha = Math.min(1, e.a / SLP.alpha);
+      for (var i = 0; i < SLP.spotsKL.length; i++) {
+        var x = c + (SLP.spotsKL[i] - c) * BD.parallax;
+        if (Math.abs(x - c) > wKL * 1.3) continue;
+        paintFarSack(g, x, SLP.shelfKL, SLP.widthKL, SLP.heightKL);
+        if (Math.abs(x - c) < wKL / 2) E.noteDraw('farSack:' + (x - view.camX).toFixed(2));
+      }
       g.restore();
     }
   });
+  // The far Old Sack on his shelf: flat muted fills only (no ink: he is never touched). Tied neck, patch, ears, closed eyes.
+  function paintFarSack(g, x, y, w, h) {
+    var hw = w / 2;
+    shelf(g, x, y, w + 1.2);
+    g.fillStyle = '#b07e58';
+    g.beginPath(); g.moveTo(x - hw * 0.85, y);
+    g.bezierCurveTo(x - hw * 1.12, y + h * 0.3, x - hw * 0.8, y + h * 0.66, x - hw * 0.28, y + h * 0.74);
+    g.lineTo(x + hw * 0.34, y + h * 0.74);
+    g.bezierCurveTo(x + hw * 0.9, y + h * 0.62, x + hw * 1.15, y + h * 0.25, x + hw * 0.88, y);
+    g.fill();
+    // the frilled top above the tie, flopped to one side, with two corner ears
+    g.beginPath(); g.moveTo(x - hw * 0.22, y + h * 0.76);
+    g.lineTo(x - hw * 0.62, y + h * 1.02); g.quadraticCurveTo(x - hw * 0.2, y + h * 0.9, x, y + h * 0.92);
+    g.quadraticCurveTo(x + hw * 0.28, y + h * 0.9, x + hw * 0.7, y + h * 0.96); g.lineTo(x + hw * 0.28, y + h * 0.76); g.fill();
+    g.fillStyle = '#945f45';   // the shaded side
+    g.beginPath(); g.moveTo(x + hw * 0.34, y + h * 0.74);
+    g.bezierCurveTo(x + hw * 0.9, y + h * 0.62, x + hw * 1.15, y + h * 0.25, x + hw * 0.88, y);
+    g.lineTo(x + hw * 0.45, y); g.quadraticCurveTo(x + hw * 0.85, y + h * 0.35, x + hw * 0.34, y + h * 0.74); g.fill();
+    g.fillStyle = '#6a3c30';   // the tie, with its two tails
+    g.beginPath(); g.ellipse(x + hw * 0.03, y + h * 0.75, hw * 0.36, h * 0.05, 0, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.moveTo(x + hw * 0.25, y + h * 0.75); g.lineTo(x + hw * 0.62, y + h * 0.58); g.lineTo(x + hw * 0.48, y + h * 0.56); g.fill();
+    g.fillStyle = '#8c5560';   // the patch, with pale stitch dots
+    g.save(); g.translate(x + hw * 0.38, y + h * 0.24); g.rotate(0.2); g.fillRect(-hw * 0.2, -h * 0.11, hw * 0.4, h * 0.22);
+    g.fillStyle = '#d3a37e';
+    for (var k = -1; k <= 1; k += 2) for (var m = -1; m <= 1; m++) { g.beginPath(); g.arc(k * hw * 0.15, m * h * 0.075, 0.035, 0, Math.PI * 2); g.fill(); }
+    g.restore();
+    g.fillStyle = '#4f2c24';   // two closed eyes (crescents) and a sagging mouth
+    for (var n = -1; n <= 1; n += 2) {
+      var ex = x - hw * 0.14 + n * hw * 0.27, ey = y + h * 0.52, r = hw * 0.17;
+      g.beginPath(); g.moveTo(ex - r, ey); g.quadraticCurveTo(ex, ey - h * 0.14, ex + r, ey); g.quadraticCurveTo(ex, ey - h * 0.07, ex - r, ey); g.fill();
+    }
+    g.beginPath(); g.ellipse(x - hw * 0.14, y + h * 0.33, hw * 0.12, h * 0.025, 0, 0, Math.PI * 2); g.fill();
+  }
+
+  // ---------- the midground: one painted place per stretch (level1.backdrop.sections), line-free warm silhouettes, drawn only ----------
+  var SHELF = '#784740', PROP = '#985f54', PROP_HI = '#b37b66', PROP_LO = '#7c4b48';
+  function shelf(g, x, y, w) {   // a plank with its top at y, on two brackets
+    g.fillStyle = SHELF; g.fillRect(x - w / 2, y - 0.18, w, 0.18);
+    for (var k = -1; k <= 1; k += 2) { var bx = x + k * w * 0.36; g.beginPath(); g.moveTo(bx - 0.12, y - 0.18); g.lineTo(bx + 0.12, y - 0.18); g.lineTo(bx - k * 0.12, y - 0.62); g.fill(); }
+    g.fillStyle = PROP; g.fillRect(x - w / 2, y - 0.05, w, 0.05);
+  }
+  function oval(g, x, y, rx, ry, c) { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fill(); }
+  function block(g, x, y, w, h, c) {   // a rounded block standing on y, centred on x
+    var r = Math.min(w, h) * 0.22;
+    g.fillStyle = c; g.beginPath(); g.moveTo(x - w / 2 + r, y);
+    g.arcTo(x + w / 2, y, x + w / 2, y + h, r); g.arcTo(x + w / 2, y + h, x - w / 2, y + h, r);
+    g.arcTo(x - w / 2, y + h, x - w / 2, y, r); g.arcTo(x - w / 2, y, x + w / 2, y, r); g.fill();
+  }
+  function prop(E, name, x, y, h, c) { E.spriteTint(name, { x0: x - 1, x1: x + 1, y0: y, y1: y + h }, c, 1, 1); }
+  function paintTin(g, x, y, w, h, c) {   // a round tin: body, lid with a knob, label
+    block(g, x, y, w, h, c); block(g, x, y + h * 0.9, w * 1.1, h * 0.2, PROP_HI); oval(g, x, y + h * 1.14, w * 0.11, h * 0.08, PROP_HI);
+    g.fillStyle = PROP_LO; g.fillRect(x - w / 2, y + h * 0.26, w, h * 0.42); oval(g, x, y + h * 0.47, w * 0.24, h * 0.15, PROP_HI);
+  }
+  function paintJar(g, x, y, w, h, fill) {
+    block(g, x, y, w, h, PROP);
+    block(g, x, y + h * 0.08, w * 0.78, h * 0.55, fill);
+    g.fillStyle = PROP_LO; g.fillRect(x - w * 0.3, y + h, w * 0.6, h * 0.08);
+    block(g, x, y + h * 1.08, w * 0.76, h * 0.16, PROP_HI);
+  }
+  function paintFlourSack(g, x, y, w, h, c) {
+    g.fillStyle = c; g.beginPath(); g.moveTo(x - w * 0.46, y);
+    g.bezierCurveTo(x - w * 0.62, y + h * 0.6, x - w * 0.34, y + h * 0.82, x - w * 0.14, y + h * 0.86);
+    g.lineTo(x - w * 0.28, y + h * 1.1); g.lineTo(x + w * 0.28, y + h * 1.1); g.lineTo(x + w * 0.14, y + h * 0.86);
+    g.bezierCurveTo(x + w * 0.34, y + h * 0.82, x + w * 0.62, y + h * 0.6, x + w * 0.46, y); g.fill();
+    g.fillStyle = SHELF; g.fillRect(x - w * 0.18, y + h * 0.82, w * 0.36, h * 0.09);
+    oval(g, x, y + h * 0.38, w * 0.24, h * 0.22, PROP_HI);   // the label: a wheat ear
+    for (var k = 0; k < 3; k++) { oval(g, x - w * 0.06, y + h * (0.3 + k * 0.08), w * 0.05, h * 0.03, PROP_LO); oval(g, x + w * 0.06, y + h * (0.33 + k * 0.08), w * 0.05, h * 0.03, PROP_LO); }
+  }
+  var BAYS = {
+    dresser: function (g, E, x, odd) {   // a plate rack over hung mugs
+      var i, n = odd ? 4 : 3;
+      shelf(g, x, 2.3, 4.4);
+      for (i = 0; i < n; i++) { var px = x + (i - (n - 1) / 2) * 1.05; oval(g, px, 2.9, 0.58, 0.6, PROP); oval(g, px, 2.9, 0.4, 0.42, PROP_HI); oval(g, px, 2.9, 0.2, 0.21, PROP); }
+      g.fillStyle = SHELF; g.fillRect(x - 2.2, 2.68, 4.4, 0.12);   // the rack's front bar, and its posts
+      g.fillRect(x - 2.2, 2.3, 0.14, 1.35); g.fillRect(x + 2.06, 2.3, 0.14, 1.35); g.fillRect(x - 2.2, 3.6, 4.4, 0.14);
+      for (i = 0; i < 3; i++) { var mx = x + (i - 1) * 1.3; g.fillStyle = SHELF; g.fillRect(mx + 0.2, 1.85, 0.08, 0.3); prop(E, 'cup', mx, 1.2, 0.75, i === 1 ? PROP_HI : PROP); }
+    },
+    cookies: function (g, E, x, odd) {   // shelves of tins and jars
+      shelf(g, x, 1.55, 4.6); shelf(g, x + (odd ? 0.5 : -0.5), 3.05, 3.8);
+      paintTin(g, x - 1.3, 1.55, odd ? 1.3 : 1.05, odd ? 0.75 : 1.0, PROP);
+      paintJar(g, x + 0.35, 1.55, 0.9, 0.85, PROP_HI);
+      paintJar(g, x + 1.55, 1.55, 0.75, 0.65, PROP_LO);
+      var u = x + (odd ? 0.5 : -0.5);
+      paintJar(g, u - 1.2, 3.05, 0.7, 0.6, PROP_LO);
+      paintTin(g, u + 0.05, 3.05, odd ? 0.8 : 1.15, odd ? 0.85 : 0.55, PROP);
+      paintJar(g, u + 1.35, 3.05, 0.65, 0.75, PROP_HI);
+    },
+    tea: function (g, E, x, odd) {   // a tea caddy, cups, and pale aqua steam
+      var s = odd ? -1 : 1, t = E.t(), i;
+      shelf(g, x, 1.75, 4.6);
+      block(g, x - s, 1.75, 1.3, 1.45, PROP);
+      block(g, x - s, 3.2, 1.45, 0.24, PROP_HI); oval(g, x - s, 3.5, 0.18, 0.14, PROP_HI);
+      block(g, x - s, 2.1, 0.9, 0.7, PROP_HI); oval(g, x - s, 2.45, 0.22, 0.2, PROP_LO);
+      prop(E, 'saucer', x + s * 0.6, 1.75, 0.3, PROP_HI); prop(E, 'cup', x + s * 0.6, 1.9, 0.75, PROP_HI);
+      prop(E, 'cup', x + s * 1.75, 1.75, 0.65, PROP);
+      for (i = 0; i < 4; i++) {   // steam off the cup: faint, slow, above the shelf
+        var u = (t * 0.12 + i / 4) % 1;
+        g.save(); g.globalAlpha *= 0.55 * Math.sin(Math.PI * u);
+        oval(g, x + s * 0.6 + Math.sin(u * 6 + i) * 0.22, 2.8 + u * 1.5, 0.16 + u * 0.22, 0.22 + u * 0.2, '#bfe3df');
+        g.restore();
+      }
+    },
+    flour: function (g, E, x, odd) {   // stacked flour sacks
+      paintFlourSack(g, x - 0.7, 0, 1.4, 1.0, PROP_LO); paintFlourSack(g, x + 0.7, 0, 1.3, 0.92, '#86514a');
+      paintFlourSack(g, x + (odd ? -0.4 : 0.35), 0.95, 1.2, 0.85, PROP);
+      if (odd) { shelf(g, x + 0.3, 2.9, 2.8); paintFlourSack(g, x - 0.2, 2.9, 0.8, 0.6, PROP_LO); paintFlourSack(g, x + 0.9, 2.9, 0.8, 0.65, PROP); }
+    }
+  };
+  // Each bay sits at a fixed world x and moves at BD.parallax of the camera. A bay at a far Sack spot is left out (his shelf is there), and so
+  // is one that would stand behind the real Old Sack.
+  function paintMidground(g, E, v) {
+    var c = (v.x0 + v.x1) / 2, half = (v.x1 - v.x0) / 2 + 3, seen = {};
+    for (var i = 0; i < BD.sections.length; i++) {
+      var sec = BD.sections[i];
+      for (var n = 0, X = sec.x0 + 3; X < sec.x1 - 1; n++, X = sec.x0 + 3 + n * BD.bayKL) {
+        var x = c + (X - c) * BD.parallax;
+        if (Math.abs(x - c) > half || SLP.spotsKL.some(function (s) { return Math.abs(X - s) < BD.bayKL * 0.75; })) continue;
+        if (sec.id === 'flour' && x > 521 && x < 531) continue;
+        BAYS[sec.id](g, E, x, n & 1);
+        if (Math.abs(x - c) < half - 3) seen[sec.id] = true;
+      }
+    }
+    for (var id in seen) E.noteDraw('mid:' + id);
+  }
 
   // The refill sleeper (owner decision a): a small curled-up sleeper on the Old Sack's night-light. Draw only; the refill itself is the
   // engine's (the level's refillAt): a pair that has ever held the Pepper Mill gets it full, once per run, when this light is lit.
@@ -1623,10 +1736,11 @@
     refillAt: { 4: 'pepper' },
     onGunWake: function (id, E) { if (id === 'pepper') E.setFlag('mill', true); },   // the pair has the Mill: the lock-rooms top it up (LR.refillMill)
     // Render only: the drawer's painted backdrop and floor, and the window held back until the view's middle passes its end.
-    paintBackdrop: function (g, E, v) { watchWalls(E); paintDrawerBack(g, E, v); },
+    paintBackdrop: function (g, E, v) { watchWalls(E); paintMidground(g, E, v); paintDrawerBack(g, E, v); },
     paintFloor: paintDrawerFloor,
     paintLedge: paintFinaleLedge,
     backdropFade: { clearX: DR.drawerEndX, fullX: DR.windowFullX },
+    backdropPanel: { every: L1.backdrop.windowEvery, top: '#4d2c48', bottom: '#754450', board: 'rgba(150,82,86,0.16)', rail: '#8a5450' },
     entities: ents
   };
   void nap; void RUN;

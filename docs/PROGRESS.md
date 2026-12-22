@@ -252,3 +252,7 @@
 ## 2026-12-22 · Teapot finale art (L08)
 - Painted pot, spouts and saucer stacks, pour spouts and splashes, porcelain lid, hung cups, sugar cubes, flour clouds, matchbox walls. Draw only, `render.teapot` (PLAYTEST).
 - Test 190, screenshots at both sizes; 179/179 pass; no route re-recorded. The pot is inked only to x 372 (where it is solid), not to 400.
+
+## 2026-12-22 · Per-section backdrops (L09)
+- Window every third tile with painted panels; plate rack, tins and jars, tea caddies and steam, flour sacks; Old Sack opaque on fixed shelves with parallax. Draw only, `level1.backdrop` (PLAYTEST).
+- Test 191, screenshots at both sizes; 180/180 pass; no route re-recorded. Frame time unchanged within noise in headless 4x throttle; not measured on a device.

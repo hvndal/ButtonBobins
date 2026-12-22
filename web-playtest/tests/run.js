@@ -8088,6 +8088,37 @@ async function t187(browser) {
   ]);
 }
 
+// 191. Level 1 backdrops (draw only): the drawer keeps its own dressing; each later stretch paints its own midground place with wall panels
+// between windows; the far Old Sack sits at fixed world spots and moves with parallax, not with the camera. Screenshots at both sizes.
+async function t191(browser) {
+  const BD = TUNING_JSON.level1.backdrop;
+  const out = [], errors = [], items = [];
+  for (const [w, h] of [[1280, 600], [844, 390]]) {
+    const g = await newGame(browser, { viewport: { width: w, height: h }, start: false });
+    const at = (x) => g.page.evaluate(async (x) => {
+      await BB.artReady();
+      BB.start(1, { testMode: true, startX: x }); BB.advance(4);
+      await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+      const d = BB.state().layout.draws, sack = d.find((q) => q.indexOf('farSack:') === 0);
+      return { mid: d.filter((q) => q.indexOf('mid:') === 0).map((q) => q.slice(4)).join(), panel: d.includes('panel'), sack: sack ? +sack.slice(8) : null, camX: BB.state().camera.x };
+    }, x);
+    const seen = [];
+    for (const [name, x] of [['drawer', 20], ['dresser', 130], ['cookies', 256], ['tea', 390], ['flour', 470]]) {
+      seen.push({ name, ...(await at(x)) });
+      if (name !== 'drawer') await shotTo(g.page, `backdrop-${name}-${w}x${h}`, out);
+    }
+    const a = await at(230), b = await at(233);
+    await shotTo(g.page, `backdrop-farsack-${w}x${h}`, out);
+    const moved = a.sack - b.sack, cam = b.camX - a.camX;
+    items.push({ ok: seen.every((s) => s.mid === (s.name === 'drawer' ? '' : s.name)), msg: `${w}x${h}: one place per stretch (${seen.map((s) => `${s.name}:${s.mid || '-'}`).join(' ')})` });
+    items.push({ ok: seen.slice(1).some((s) => s.panel), msg: `${w}x${h}: wall panels stand between the windows` });
+    items.push({ ok: a.sack !== null && b.sack !== null && Math.abs(moved - cam * BD.parallax) < 0.05, msg: `${w}x${h}: the far Sack slides ${moved.toFixed(2)} KL for ${cam.toFixed(2)} KL of camera (parallax ${BD.parallax})` });
+    errors.push(...g.errors);
+    await g.ctx.close();
+  }
+  return checkAll([...items, noErrors(errors), { ok: out.length === 10, msg: `${out.length} screenshots` }]);
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -8267,6 +8298,7 @@ const TESTS = [
   { n: 189, name: 'Solid surfaces: one plank on every ledge, seamless counter, tea pit basin, contact shadows; boxes unchanged; screenshots at both sizes', run: t189 },
   { n: 190, name: 'Teapot finale art: pot, spouts, saucer plates, porcelain lid, hung cups; boxes unchanged; screenshots at both sizes', run: t190 },
   { n: 187, name: 'Touch pounce fixes: Level 1 bowl and tin auto-pounce from a floor jump, pad jumps never auto-pounce, the hint follows the option', run: t187 },
+  { n: 191, name: 'Level 1 backdrops: a distinct painted place per stretch, wall panels between windows, the far Old Sack on fixed shelves with parallax; screenshots at both sizes', run: t191 },
   { n: 178, name: 'Opening: 8 new strings in 7 languages, strings.js matches, English captions fit at 844 px', run: t178 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
