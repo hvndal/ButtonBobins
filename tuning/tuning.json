@@ -500,11 +500,11 @@
       "offsetsS": [0, 1.5, 0.8]
     },
     "backdrop": {
-      "note": "PLAYTEST, render only (Level 1). windowEvery: the moon window is drawn on every Nth backdrop tile, painted line-free wall panels between. jambW: the width of the wooden jamb down each side of a window, as a share of the view height. parallax: how far the midground props and the far Old Sack move for each KL the camera moves (1 would be in the world). bayKL: world spacing of the prop groups. sections: which place each stretch is (world x0 to x1); the cutlery drawer keeps its own dressing. steam: the tea stretch's wisps (opacity, count, half width, length and rise).",
-      "windowEvery": 3,
+      "note": "PLAYTEST, render only (Level 1). windowEvery: the moon window is drawn on every Nth wall tile, painted line-free wall between. jambW: the width of the wooden jamb down each side of a window, as a share of the view height. parallax: how far the far Old Sack moves for each KL the camera moves (1 would be in the world); keep it at 0.5, the wall's own scroll, so his shelf stays on his tiles. calm: stretches of world x with bare wall (cup pit, pours, arena). sections: which place each stretch is (world x0 to x1); the cutlery drawer keeps its own dressing. steam: the tea stretch's wisps (opacity, count, half width, length and rise).",
+      "windowEvery": 4,
       "jambW": 0.055,
-      "parallax": 0.6,
-      "bayKL": 9,
+      "parallax": 0.5,
+      "calm": [[326, 346], [368, 414], [518, 534]],
       "steam": { "alpha": 0.85, "wisps": 3, "halfWidthKL": 0.11, "lenKL": 0.9, "riseKL": 1.0 },
       "sections": [
         { "id": "dresser", "x0": 50, "x1": 212 },

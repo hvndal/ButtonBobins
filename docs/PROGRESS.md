@@ -290,3 +290,7 @@
 
 ## 2026-12-22 · Level 1 seesaw is one bending spoon (L1-ART-2, draw only)
 - One rubber-hose spoon bends at the neck between the two drawn heights, on a cotton reel and two tea towels; coral dot and sugar cubes gone. Tags and test 136 unchanged.
+
+## 2026-12-22 · Level 1 has one wall (L1-ART-3, draw only)
+- Shelves are painted with the wall tiles, never over a window; teal splashback, mirrored window every 4th tile with blinds. Levels 2 and 3 unchanged; no route re-recorded.
+- Left: the props themselves are still the old flat bays (L1-ART-4).

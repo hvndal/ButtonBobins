@@ -2776,36 +2776,21 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     var bf = S && S.L && S.L.backdropFade;
     return !bf || viewR() > bf.clearX ? 1 : 0;
   }
-  // A painted wall panel tile between windows (a level with L.backdropPanel {every, top, bottom, board, rail, jamb, jambLit, jambW}): warm
-  // and line-free, screen px.
-  function paintWallPanel(cg, c, tw, th) {
-    var gr = cg.createLinearGradient(0, 0, 0, th);
-    gr.addColorStop(0, c.top); gr.addColorStop(1, c.bottom);
-    cg.fillStyle = gr; cg.fillRect(0, 0, tw + 1, th);
-    cg.fillStyle = c.board;
-    for (var b = 0; b < 3; b++) cg.fillRect(tw * (0.06 + b * 0.33), 0, tw * 0.22, th * 0.66);
-    cg.fillStyle = c.rail; cg.fillRect(0, th * 0.66, tw + 1, th * 0.035);
-  }
-  // A wooden jamb down each side of a window tile, so its curtain ends on wood and not on the panel's hard edge. Line-free, screen px.
-  function paintJambs(cg, c, tw, th) {
-    var jw = Math.round(th * c.jambW), lit = Math.max(1, Math.round(jw * 0.22)), r = Math.floor(tw) - jw;
-    cg.fillStyle = c.jamb; cg.fillRect(0, 0, jw, th); cg.fillRect(r, 0, jw + 2, th);
-    cg.fillStyle = c.jambLit; cg.fillRect(jw - lit, 0, lit, th); cg.fillRect(r, 0, lit, th);
-  }
-  // The backdrop tiles (the window, its mirror image, the panel) at screen size, rebuilt only when that size or the level's panel
-  // changes, so a frame stamps them 1:1. One pixel wider than the tile, which covers the whole-pixel rounding.
+  // The backdrop tiles (the window and its mirror image, or a level's own wall tiles) at screen size, rebuilt only when that size or
+  // the level changes, so a frame stamps them 1:1. One pixel wider than the tile, which covers the whole-pixel rounding.
   var TILES = { key: '' };
+  // A level with L.backdropPanel {kind(i, wKL), paint(cg, kind, img, tw, th, pxPerKL, floorY)} paints its own wall: kind names the
+  // tile (a name starting 'panel' is wall with no window) and paint draws it, screen px.
   function backdropTile(kind, a, pn, tw, th) {
-    var key = Math.ceil(tw) + '|' + th + '|' + (pn ? pn.top : '');
+    var key = Math.ceil(tw) + '|' + th + '|' + (pn ? S.L.id : '');
     if (TILES.key !== key) TILES = { key: key };
     if (TILES[kind]) return TILES[kind];
     var c = document.createElement('canvas');
     c.width = Math.ceil(tw) + 1; c.height = th;
     var cg = c.getContext('2d');
-    if (kind === 'panel') paintWallPanel(cg, pn, tw, th);
+    if (pn) pn.paint(cg, kind, a.img, tw, th, view.sc, th * (1 - GROUND_FRAC));
     else if (kind === 'mirror') { cg.translate(tw + 1, 0); cg.scale(-1, 1); cg.drawImage(a.img, 0, 0, tw + 1, th); }
     else cg.drawImage(a.img, 0, 0, tw + 1, th);
-    if (kind !== 'panel' && pn) { cg.setTransform(1, 0, 0, 1, 0, 0); paintJambs(cg, pn, tw, th); }
     return (TILES[kind] = c);
   }
   function drawWindowBackdrop() {
@@ -2813,12 +2798,20 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     var al = backdropAlpha();
     LAY.draws.push('window:' + al.toFixed(2));   // for the drawer test
     if (!a || !a.ok || al <= 0) return;
-    var th = view.h, tw = a.w * th / a.h;
+    var th = view.h, tw = a.w * th / a.h, wKL = tw / view.sc, L = S && S.L, pn = L && L.backdropPanel;
     var off = -view.camX * view.sc * BG_PARALLAX;
     for (var i = Math.floor(-off / tw); off + i * tw < view.w; i++) {
-      var x = off + i * tw, pn = S && S.L && S.L.backdropPanel, kind = i & 1 ? 'mirror' : 'window';
-      if (pn && ((i % pn.every) + pn.every) % pn.every) { kind = 'panel'; LAY.draws.push('panel'); }
-      g.drawImage(backdropTile(kind, a, pn, tw, th), Math.round(x), 0);
+      var x = Math.round(off + i * tw), kind = pn ? pn.kind(i, wKL, view.vw) : (i & 1 ? 'mirror' : 'window');
+      if (kind.indexOf('panel') === 0) LAY.draws.push('panel');
+      g.drawImage(backdropTile(kind, a, pn, tw, th), x, 0);
+      // What a level fixes to its wall (L.paintWallTile(g, E, {i, kind, wKL, X})): KL units, y up, the origin at the tile's left edge
+      // on the resting floor line, so it never slides against the wall. X is the world x the tile's centre is anchored to.
+      if (L && L.paintWallTile) {
+        g.save();
+        g.setTransform(view.sc, 0, 0, -view.sc, x, th * (1 - GROUND_FRAC));
+        L.paintWallTile(g, E, { i: i, kind: kind, wKL: wKL, X: (2 * i + 1) * wKL - view.vw / 2 });
+        g.restore();
+      }
     }
   }
 

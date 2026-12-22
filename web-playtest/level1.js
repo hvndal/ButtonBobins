@@ -1475,9 +1475,9 @@
       prop(E, 'cup', x + s * 1.75, 1.75, 0.65, PROP);
     },
     flour: function (g, E, x, odd) {   // stacked flour sacks
+      shelf(g, x, 0, 3.4);
       paintFlourSack(g, x - 0.7, 0, 1.4, 1.0, PROP_LO); paintFlourSack(g, x + 0.7, 0, 1.3, 0.92, '#86514a');
       paintFlourSack(g, x + (odd ? -0.4 : 0.35), 0.95, 1.2, 0.85, PROP);
-      if (odd) { shelf(g, x + 0.3, 2.9, 2.8); paintFlourSack(g, x - 0.2, 2.9, 0.8, 0.6, PROP_LO); paintFlourSack(g, x + 0.9, 2.9, 0.8, 0.65, PROP); }
     }
   };
   // Steam off the tea bay's cup: tapered pale aqua wisps, slow. They grow and thin away by width, never by a faint alpha, which
@@ -1491,26 +1491,82 @@
     }
     g.restore();
   }
-  var BAY_BOX = { x0: -3, y0: -0.2, w: 6, h: 5 };
+  var BAY_BOX = { x0: -3, y0: -0.7, w: 6, h: 5.5 };
   function paintBay(g, E, id, x, odd) {   // the bay's still art, stamped from one canvas per place and variant
     E.baked('bay:' + id + ':' + odd, x, 0, BAY_BOX, function (cg) { BAYS[id](cg, E, 0, odd); });
     if (id === 'tea') teaSteam(g, E, x, odd);
   }
-  // Each bay sits at a fixed world x and moves at BD.parallax of the camera. A bay at a far Sack spot is left out (his shelf is there), and so
-  // is one that would stand behind the real Old Sack.
-  function paintMidground(g, E, v) {
-    var c = (v.x0 + v.x1) / 2, half = (v.x1 - v.x0) / 2 + 3, seen = {};
-    for (var i = 0; i < BD.sections.length; i++) {
-      var sec = BD.sections[i];
-      for (var n = 0, X = sec.x0 + 3; X < sec.x1 - 1; n++, X = sec.x0 + 3 + n * BD.bayKL) {
-        var x = c + (X - c) * BD.parallax;
-        if (Math.abs(x - c) > half || SLP.spotsKL.some(function (s) { return Math.abs(X - s) < BD.bayKL * 0.75; })) continue;
-        if (sec.id === 'flour' && x > 521 && x < 531) continue;
-        paintBay(g, E, sec.id, x, n & 1);
-        if (Math.abs(x - c) < half - 3) seen[sec.id] = true;
+  // ---------- one wall (design: dusty rose and teal, one moon from the upper left) ----------
+  // The window picture tiles the wall, which scrolls at BD.parallax: every BD.windowEvery-th tile keeps the window (always mirrored, so
+  // the moon is on the left), every second one under a roller blind; the rest is striped plum, and the tile right of a moon window has
+  // its light on it. All stand on a teal splashback. The bays are screwed to the plain tiles, so they never cross a window.
+  function mod(n, m) { return ((n % m) + m) % m; }
+  // True when the far Sack's shelf overlaps the tile anchored at world x X (a tile wKL wide): wall there, and nothing else on it.
+  function sackTile(X, wKL) {
+    var reach = (wKL / 2 + (SLP.widthKL + 1.2) / 2) / BD.parallax;
+    return SLP.spotsKL.some(function (s) { return Math.abs(s - X) < reach; });
+  }
+  function windowTile(i, wKL, vw) {
+    if (mod(i, BD.windowEvery) || sackTile((2 * i + 1) * wKL - vw / 2, wKL)) return null;
+    return mod(i / BD.windowEvery, 2) ? 'blind' : 'window';
+  }
+  function wallKind(i, wKL, vw) { return windowTile(i, wKL, vw) || (windowTile(i - 1, wKL, vw) === 'window' ? 'panelLit' : 'panel'); }
+  function paintWall(cg, kind, img, tw, th, k, floorY) {
+    var W = tw + 1, top = floorY - 0.95 * k, i, row;
+    if (kind.indexOf('panel') === 0) {
+      var gr = cg.createLinearGradient(0, 0, 0, floorY);
+      gr.addColorStop(0, '#4a2a4a'); gr.addColorStop(1, '#6c3f50');
+      cg.fillStyle = gr; cg.fillRect(0, 0, W, top);
+      cg.fillStyle = 'rgba(150,82,86,0.12)';
+      for (i = 0; i < 8; i++) cg.fillRect(tw * (i + 0.3) / 8, 0, tw * 0.4 / 8, top);
+      if (kind === 'panelLit') {   // one slanted patch of moonlight, soft-edged by three nested fills
+        cg.fillStyle = 'rgba(150,160,230,0.034)';
+        for (i = 0; i < 3; i++) {
+          var d = i * 0.03 * tw;
+          cg.beginPath(); cg.moveTo(tw * 0.04 + d, 0); cg.lineTo(tw * 0.4 - d, 0); cg.lineTo(tw * 0.82 - d, top); cg.lineTo(tw * 0.46 + d, top); cg.fill();
+        }
+      }
+    } else {
+      cg.save(); cg.translate(W, 0); cg.scale(-1, 1); cg.drawImage(img, 0, 0, W, th); cg.restore();
+      var jw = Math.round(th * BD.jambW), lit = Math.max(1, Math.round(jw * 0.22)), r = Math.floor(tw) - jw;
+      cg.fillStyle = '#5e3534'; cg.fillRect(0, 0, jw, th); cg.fillRect(r, 0, jw + 2, th);   // the wooden jambs the curtain ends on
+      cg.fillStyle = '#8a5450'; cg.fillRect(jw - lit, 0, lit, th); cg.fillRect(r, 0, lit, th);
+      if (kind === 'blind') {   // a roller blind over the moon
+        var bh = th * 0.36;
+        cg.fillStyle = 'rgba(28,26,43,0.25)'; cg.fillRect(jw, bh, r - jw, 0.1 * k);
+        cg.fillStyle = '#8f5658'; cg.fillRect(jw, 0, r - jw, bh);
+        cg.fillStyle = '#c99a5a'; cg.fillRect(jw, bh - 0.14 * k, r - jw, 0.14 * k);
       }
     }
-    for (var id in seen) E.noteDraw('mid:' + id);
+    // The splashback, down to the bottom of the view: soft tiles (a whole number to a wall tile, so they join) under a top edge.
+    cg.fillStyle = '#234e57'; cg.fillRect(0, top, W, th - top);
+    cg.fillStyle = '#2a5a62';
+    var cw = tw / 12, ch = 0.4 * k, gap = 0.03 * k;
+    for (row = 0; top + 0.08 * k + row * ch < floorY; row++) {
+      for (i = -1; i < 12; i++) cg.fillRect((i + (row & 1) * 0.5) * cw + gap, top + 0.08 * k + row * ch + gap, cw - 2 * gap, ch - 2 * gap);
+    }
+    cg.fillStyle = '#2f6068'; cg.fillRect(0, top, W, 0.08 * k);
+    if (kind.indexOf('panel') !== 0) {   // the wooden sill, lit on top, with its shade on the tiles
+      cg.fillStyle = 'rgba(28,26,43,0.25)'; cg.fillRect(0, top, W, 0.09 * k);
+      cg.fillStyle = '#6a3d42'; cg.fillRect(0, top - 0.2 * k, W, 0.2 * k);
+      cg.fillStyle = '#8f574a'; cg.fillRect(0, top - 0.2 * k, W, 0.06 * k);
+    }
+  }
+  // One bay to a plain tile, chosen by the world x the tile is anchored to (never by the camera, so nothing pops). BAY_LIFT puts every
+  // shelf at 2.5 KL or more, above the jump, so none passes for a platform.
+  var BAY_LIFT = { dresser: 0.4, cookies: 0.95, tea: 0.75, flour: 2.5 };
+  var midSeen = {};
+  function paintWallTile(g, E, t) {
+    var X = t.X, sec = BD.sections.filter(function (s) { return X >= s.x0 && X < s.x1; })[0];
+    if (!sec) return;
+    midSeen[sec.id] = true;
+    if (t.kind.indexOf('panel') !== 0 || sackTile(X, t.wKL) || BD.calm.some(function (c) { return X >= c[0] && X <= c[1]; })) return;
+    g.translate(0, BAY_LIFT[sec.id]);
+    paintBay(g, E, sec.id, t.wKL / 2, t.i & 1);
+  }
+  function noteMidground(E) {   // one tag per place in view, after the wall is drawn
+    for (var id in midSeen) E.noteDraw('mid:' + id);
+    midSeen = {};
   }
 
   // The refill sleeper (owner decision a): a small curled-up sleeper on the Old Sack's night-light. Draw only; the refill itself is the
@@ -1948,11 +2004,12 @@
     refillAt: { 4: 'pepper' },
     onGunWake: function (id, E) { if (id === 'pepper') E.setFlag('mill', true); },   // the pair has the Mill: the lock-rooms top it up (LR.refillMill)
     // Render only: the drawer's painted backdrop and floor, and the window held back until the view's middle passes its end.
-    paintBackdrop: function (g, E, v) { watchWalls(E); paintMidground(g, E, v); paintDrawerBack(g, E, v); },
+    paintBackdrop: function (g, E, v) { watchWalls(E); noteMidground(E); paintDrawerBack(g, E, v); },
+    paintWallTile: paintWallTile,
     paintFloor: paintDrawerFloor,
     paintLedge: paintFinaleLedge,
     backdropFade: { clearX: DR.drawerEndX, fullX: DR.windowFullX },
-    backdropPanel: { every: L1.backdrop.windowEvery, top: '#4d2c48', bottom: '#754450', board: 'rgba(150,82,86,0.16)', rail: '#8a5450', jamb: '#5e3534', jambLit: '#8a5450', jambW: L1.backdrop.jambW },
+    backdropPanel: { kind: wallKind, paint: paintWall },
     entities: ents
   };
   void nap; void RUN;
