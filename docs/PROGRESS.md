@@ -287,3 +287,6 @@
 
 ## 2026-12-22 · Level 1 cutlery drawer rebuilt (L1-ART-1, draw only)
 - Painted spoons and forks in compartments, rim, front rail, end wall; window switches on at x 46, no fade. Test 137 window check changed; no route re-recorded.
+
+## 2026-12-22 · Level 1 seesaw is one bending spoon (L1-ART-2, draw only)
+- One rubber-hose spoon bends at the neck between the two drawn heights, on a cotton reel and two tea towels; coral dot and sugar cubes gone. Tags and test 136 unchanged.

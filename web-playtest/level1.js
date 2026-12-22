@@ -545,7 +545,8 @@
     }
   });
 
-  // Spoon seesaw: two solid halves of one spoon (the handle on the left, the bowl on the right). Standing on a half tips it down and
+  // Spoon seesaw: two solid halves of one spoon (the handle on the left, the bowl on the right), painted as one rubber-hose spoon that
+  // bends at the neck (paintSeesaw): each half draws the whole picture clipped to its side of the seam. Standing on a half tips it down and
   // lifts the other end. The hit box snaps at once (+-0.45 KL); the picture answers 0.1 s late (Rule 6), eases over seesawTweenS and
   // wobbles seesawWobbles times, damped, then rests exactly on the box. Drawn only; the sound is late with it.
   var TIP_KL = 0.45;
@@ -557,6 +558,95 @@
     var w = (age - DR.seesawTweenS) / DR.seesawWobbleS;
     if (w >= 1 || E.option('reduceShake')) return to;
     return to + (to - from) * DR.seesawWobbleFrac * Math.exp(-3 * w) * Math.sin(2 * Math.PI * DR.seesawWobbles * w);
+  }
+  // The painter. hL and hR are the drawn walking heights of the two halves, aL and aR their slopes (the rock). Each segment is level about
+  // its half's middle (x 32 and x 36) and an S curve joins them between x 33.4 and 34.6. No underside goes below the floor, so a pressed
+  // half squashes (the bowl is 0.55 deep at rest and tipped up, shallower when down).
+  var hL = 0.8, aL = 0, hR = 0.8, aR = 0;
+  function yl(x) { return hL + aL * (x - 32); }
+  function yr(x) { return hR + aR * (x - 36); }
+  function under(y, d) { return Math.max(0.03, y - d); }
+  function spoonShape(g) {
+    var l = yl(33.4), r = yr(34.6);
+    g.beginPath();
+    g.moveTo(30.3, yl(30.3)); g.lineTo(33.4, l);
+    g.bezierCurveTo(33.9, l + aL * 0.5, 34.1, r - aR * 0.5, 34.6, r);
+    g.lineTo(37.7, yr(37.7)); g.quadraticCurveTo(38.04, yr(38), 37.96, yr(38) - 0.14);   // the bowl's lip
+    g.bezierCurveTo(37.84, under(yr(37.84), 0.42), 37.15, under(yr(37.15), 0.55), 36.3, under(yr(36.3), 0.55));
+    g.bezierCurveTo(35.45, under(yr(35.45), 0.55), 35, under(yr(35), 0.19), 34.5, under(yr(34.5), 0.17));
+    g.bezierCurveTo(34.15, under(hR, 0.17), 33.85, under(hL, 0.19), 33.4, under(l, 0.2));   // the narrow neck
+    g.lineTo(31.25, under(yl(31.25), 0.24));
+    g.bezierCurveTo(30.9, under(yl(30.9), 0.24), 30.8, under(yl(30.8), 0.44), 30.42, under(yl(30.42), 0.44));   // the flared handle end
+    g.bezierCurveTo(29.94, under(yl(30), 0.44), 29.94, yl(30), 30.3, yl(30.3));
+    g.closePath();
+  }
+  // A folded tea towel from the floor up to the spoon's underside, x0 to x1, its top following the curve through (xm, ym). It bulges as it
+  // is squashed.
+  function paintTowel(g, x0, x1, y0, xm, ym, y1) {
+    var top = Math.max(y0, ym, y1), bulge = 0.06 + Math.max(0, 0.7 - top) * 0.16, c = Math.min(0.14, Math.min(y0, y1) * 0.4);
+    g.beginPath(); g.moveTo(x0 + c, 0); g.quadraticCurveTo(x0 - bulge, 0, x0 - bulge * 0.5, y0 * 0.55); g.lineTo(x0, y0); g.quadraticCurveTo(xm, ym, x1, y1);
+    g.quadraticCurveTo(x1 + bulge * 2, y1 * 0.5, x1 - c, 0); g.closePath();
+    g.fillStyle = '#f3e3c0'; g.fill();
+    g.save(); g.clip();
+    g.fillStyle = '#ddc69c'; g.fillRect(x0 - 0.3, 0, x1 - x0 + 0.6, top * 0.2); g.fillRect(x1 - 0.3, 0, 0.6, top);
+    g.fillStyle = '#ad7268'; g.fillRect(x0 - 0.3, top * 0.28, x1 - x0 + 0.6, top * 0.13); g.fillRect(x0 + 0.3, 0, 0.12, top); g.fillRect(x0 + 0.5, 0, 0.05, top);
+    ink(g, 0.04); g.beginPath(); g.moveTo(x0 - 0.2, top * 0.55); g.quadraticCurveTo((x0 + x1) * 0.5, top * 0.48, x1 - 0.2, top * 0.55);
+    g.quadraticCurveTo(x1 - 0.04, top * 0.57, x1 - 0.1, top * 0.42); g.stroke();   // the fold, curling at its end
+    g.restore();
+    ink(g, 0.08); g.stroke();
+  }
+  // The cotton reel under the neck: cream ends, dusty teal thread.
+  // It reaches up to the higher side of the neck and is cut along the neck's underside, so it never stands above a walking line.
+  function paintReel(g) {
+    var u0 = under(yl(33.5), 0.19), u1 = under(yr(34.5), 0.17), top = Math.max(u1, u0, under((yl(34) + yr(34)) * 0.5, 0.16));
+    var end = Math.min(0.13, top * 0.25), i;
+    g.save();
+    g.beginPath(); g.moveTo(34.6, -0.2); g.lineTo(34.6, u1 + 0.03); g.lineTo(34.5, u1 + 0.03);
+    g.bezierCurveTo(34.15, under(hR, 0.17) + 0.03, 33.85, under(hL, 0.19) + 0.03, 33.4, under(yl(33.4), 0.2) + 0.03);
+    g.lineTo(33.4, -0.2); g.closePath(); g.clip();
+    ink(g, 0.08);
+    g.fillStyle = '#3f6f73'; g.beginPath(); g.rect(33.66, end, 0.68, top - end * 2); g.fill();
+    g.fillStyle = '#6fb3c0'; g.fillRect(33.76, end, 0.09, top - end * 2);
+    g.stroke();
+    ink(g, 0.025);
+    g.beginPath();
+    for (i = 1; i < 4; i++) { var y = end + (top - end * 2) * i / 4; g.moveTo(33.66, y - 0.03); g.lineTo(34.34, y + 0.03); }
+    g.stroke();
+    ink(g, 0.08);
+    for (i = 0; i < 2; i++) {
+      var y0 = i ? top - end : 0;
+      g.fillStyle = '#f3e3c0'; g.beginPath(); g.rect(33.5, y0, 1, end); g.fill();
+      g.fillStyle = '#ddc69c'; g.fillRect(34.2, y0, 0.3, end);
+      g.stroke();
+    }
+    g.restore();
+  }
+  // The rock is capped so a low half's far end stays about 0.3 up and its outline never dips through the floor.
+  function capSlope(a, h) { var c = Math.max(0, h - 0.3) * 0.5; return a > c ? c : (a < -c ? -c : a); }
+  function paintSeesaw(g, h0, a0, h1, a1) {
+    hL = h0; aL = capSlope(a0, h0); hR = h1; aR = capSlope(a1, h1);
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    paintTowel(g, 30.3, 33.55, under(yl(30.3), 0.3), 31.6, under(yl(31.6), 0.08), under(yl(33.55), 0.14));
+    paintTowel(g, 34.4, 37.6, under(yr(34.4), 0.1), 36, under(yr(36), 0.65), under(yr(37.6), 0.12));
+    paintReel(g);
+    spoonShape(g);
+    g.fillStyle = '#a8742a'; g.fill();   // the shade: what the base colour, moved up and left, does not cover
+    g.save(); g.clip(); g.translate(-0.03, 0.09); spoonShape(g); g.fillStyle = '#e0a93f'; g.fill(); g.restore();
+    spoonShape(g); ink(g, 0.09); g.stroke();
+    // the bowl's inner rim line, then the long highlights (both flatten with a pressed bowl, so they stay inside it)
+    var q = Math.min(1, under(yr(36.3), 0.03) / 0.55);
+    g.strokeStyle = '#a8742a'; g.lineWidth = 0.05;
+    g.beginPath(); g.moveTo(34.95, yr(34.95) - 0.08); g.quadraticCurveTo(36.3, yr(36.3) - 0.27 * q, 37.72, yr(37.72) - 0.1); g.stroke();
+    g.strokeStyle = '#ffd98a'; g.lineWidth = 0.08;
+    g.beginPath(); g.moveTo(35.2, yr(35.2) - 0.24 * q); g.quadraticCurveTo(35.9, yr(35.9) - 0.47 * q, 37, yr(37) - 0.36 * q); g.stroke();
+    g.lineWidth = 0.055;
+    g.beginPath(); g.moveTo(31.2, yl(31.2) - 0.09); g.lineTo(33.25, yl(33.25) - 0.09); g.stroke();
+    // one engraved scroll on the handle end
+    var sx = 30.5, sy = yl(sx) - 0.21, k = Math.min(1, Math.max(0.4, sy / 0.5));
+    g.strokeStyle = '#a8742a'; g.lineWidth = 0.045;
+    g.beginPath(); g.arc(sx, sy, 0.14 * k, Math.PI * 0.1, Math.PI * 1.5); g.arc(sx + 0.02, sy, 0.085 * k, Math.PI * 1.5, Math.PI * 0.5);
+    g.arc(sx + 0.03, sy, 0.035 * k, Math.PI * 0.5, Math.PI * 1.6); g.stroke();
+    g.beginPath(); g.moveTo(sx + 0.18 * k, sy + 0.02); g.quadraticCurveTo(30.95, sy + 0.08, 31.15, yl(31.15) - 0.11); g.stroke();
   }
   defineKind('seesaw', {
     solid: true,
@@ -580,33 +670,17 @@
       if (e.sfxF !== undefined && E.frame() >= e.sfxF) { e.sfxF = undefined; E.sfx('pounce-land'); }
     },
     draw: function (g, e, E) {
-      var s = seesawS(e, E), r = s - e.tip, left = e.id === 'spoonL', w = e.x1 - e.x0;
-      var yTop = e.y1 + r * TIP_KL, cx = (e.x0 + e.x1) * 0.5, rock = E.option('reduceShake') ? 0 : DR.seesawRockRad * r * (left ? -1 : 1);
-      var seam = left ? e.x1 : e.x0;
+      var s = seesawS(e, E), r = s - e.tip, left = e.id === 'spoonL', m = E.byId(e.mate), ms = seesawS(m, E);
       E.noteDraw('seesaw:' + (left ? 'L' : 'R'));
       E.noteDraw('seesawOff:' + e.id + ':' + (r * TIP_KL).toFixed(3));   // how far the picture is from the hit box, for the tween test
-      if (left) {   // the fulcrum under the seam: two warm sugar-tan cubes on a contact shadow, drawn once
-        g.fillStyle = 'rgba(28,26,43,0.35)';
-        g.beginPath(); g.ellipse(seam, 0, 0.6, 0.06, 0, 0, Math.PI * 2); g.fill();
-        ink(g, 0.09); g.fillStyle = '#d9b98a';
-        g.beginPath(); g.rect(seam - 0.5, 0, 0.5, 0.56); g.fill(); g.stroke();
-        g.beginPath(); g.rect(seam, 0, 0.5, 0.56); g.fill(); g.stroke();
-      }
+      var rock = E.option('reduceShake') ? 0 : DR.seesawRockRad, seam = left ? e.x1 : e.x0;
+      var h = e.top0 + s * TIP_KL, a = Math.tan(rock * r), mh = m.top0 + ms * TIP_KL, ma = Math.tan(rock * (ms - m.tip));
+      g.fillStyle = 'rgba(28,26,43,0.3)';   // the contact shadow, each half its own side
+      g.beginPath(); g.ellipse(seam, 0, 4.1, 0.08, 0, left ? Math.PI * 0.5 : -Math.PI * 0.5, left ? Math.PI * 1.5 : Math.PI * 0.5); g.fill();
       g.save();
-      g.translate(cx, yTop); g.rotate(rock); g.translate(-cx, -yTop);
-      ink(g, 0.09); g.fillStyle = '#b88a3c';   // brass: a dark enough half to read against the cream wall
-      g.beginPath();
-      if (left) {   // the handle: a flat bar, rounded at its far end, with the little ball of a spoon handle
-        g.moveTo(seam, yTop); g.lineTo(e.x0 + 0.12, yTop); g.arc(e.x0 + 0.12, yTop - 0.12, 0.12, Math.PI / 2, Math.PI * 1.5, false); g.lineTo(seam, yTop - 0.24);
-      } else {      // the bowl: flat on top (the walking surface), a deep curve underneath
-        g.moveTo(seam, yTop); g.lineTo(e.x1 - 0.5, yTop); g.quadraticCurveTo(e.x1 + 0.05, yTop - 0.03, e.x1 - 0.1, yTop - 0.2);
-        g.quadraticCurveTo(e.x1 - 0.7, yTop - 0.34, seam + w * 0.5, yTop - 0.34); g.quadraticCurveTo(seam + 0.1, yTop - 0.33, seam, yTop - 0.2);
-      }
-      g.closePath(); g.fill(); g.stroke();
-      g.fillStyle = '#ffd27a';   // a lighter brass highlight stripe along the top
-      g.fillRect(left ? e.x0 + 0.45 : seam + 0.3, yTop - 0.1, left ? w - 0.75 : w - 1.0, 0.04);
-      ink(g, 0.09); g.fillStyle = '#e8735a';   // a small coral cap dot at the pivot seam
-      g.beginPath(); g.arc(seam, yTop - 0.1, 0.07, 0, Math.PI * 2); g.fill(); g.stroke();
+      var tm = g.getTransform(), cut = (Math.round(tm.a * seam + tm.e) - tm.e) / tm.a;   // on a whole device pixel, so no seam line shows
+      g.beginPath(); g.rect(left ? cut - 6 : cut, -1, 6, 5); g.clip();
+      if (left) paintSeesaw(g, h, -a, mh, ma); else paintSeesaw(g, mh, -ma, h, a);
       g.restore();
     }
   });
