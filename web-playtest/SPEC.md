@@ -485,6 +485,16 @@ Sound only: it reads nothing from the sim and the sim reads nothing from it; `no
 - Fails open: with no `AudioContext`, a refused or failed fetch or decode, or a context that will not run, sounds play on pooled `Audio` elements, played and paused once inside a gesture.
 - **Deviation:** on `file://` fetch is not tried at all (one narrow protocol check), because the refusal is logged as a console error. Everywhere else the fallback follows the failure. There, and wherever the music is not routed, iOS ignores `element.volume`, so Low sounds like Full; Off still mutes.
 
+## Loading
+
+`#screen-loading` is the only screen in the static HTML (title ships `hidden`): the game name, a CSS night-light and a progress bar over sprites and sounds. Numbers: `tuning.json` `loading` and `audio.loadTimeoutS` (PLAYTEST). The gate is a DOM overlay: `ui` and `BB.state().screen` do not change.
+
+- It opens when every sprite in `art.js` and every counted sound has settled. A sprite or sound is retried twice with `?retry=`, then given up on (15 s cap), and there is a backstop timer, so it cannot hang.
+- A missing sprite, or a sound that failed while other fetches worked, shows `load.failed` with a `load.retry` button. One retry, then the game goes on regardless. A refused fetch (sandboxed page) shows no panel.
+- An inline script, ahead of all others, shows a reload panel if `tuning.js`, `strings.js`, `levels-meta.js`, `save.js`, `game.js` or `level1.js` fails to load, or boot never finishes (English fallback text without `strings.js`).
+- `?level=N` builds the run at once but holds the live loop until the `title.press_to_start` button is tapped. `BB.start` in test mode opens the gate at once; `BB.advance` and replays ignore it.
+- `img.decode()` is started as a warm-up but never waited for (deviation: waiting would show the title after `load` on `file://`).
+
 ## Options (accessibility, CLAUDE.md required)
 
 Reachable from the title, the main menu and the pause menu. Back returns to the screen that opened it. Each item is a toggle or cycle, labelled with a `settings.*` string. Every change is saved (see Save).
@@ -575,7 +585,7 @@ Per-level lookups (nothing Level 1 specific stays in `game.js`):
 
 | Parameter | Behaviour |
 | --- | --- |
-| `?level=N` | Starts level N directly. N must be a plain whole number, the level built, registered and open (or `unlock=all` on). Anything else falls back to the title, quietly, with no console error. |
+| `?level=N` | Starts level N directly, after the loading screen and one tap. N must be a plain whole number, the level built, registered and open (or `unlock=all` on). Anything else falls back to the title, quietly, with no console error. |
 | `?unlock=all` | Every built level is open for this session. Never written to the save. Unbuilt levels stay "coming soon". |
 | `?reset=1` | Clears the stored save and its options, then removes the parameter from the address bar (`history.replaceState`) so a reload keeps what is saved after. |
 

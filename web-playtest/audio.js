@@ -14,7 +14,9 @@
   var buffers = {}, pools = {}, waiting = [];   // waiting: elements still to be played once inside a gesture
   var musicEl = null, routed = false, fetched = false;
   var jingleSrc = null, resumeAt = -1e9, jitterN = 0, started = 0;
-  var load = { total: 0, done: 0, failed: 0, ready: null };   // the preload counter the loading screen reads
+  // The preload counter the loading screen reads. reachable: a fetch has worked, so a miss is worth a retry.
+  var load = { total: 0, done: 0, failed: 0, reachable: false, ready: null };
+  var missed = [], RETRIES = window.BB_TUNING.loading.retries;
 
   function noop() {}
   function url(name) { return 'assets/' + name + '.mp3'; }
@@ -146,30 +148,43 @@
     if (s) { try { s.stop(); } catch (e) { /* ignore */ } }
   }
 
-  // Fetches one file, and decodes it unless it is a streamed loop. Always settles within loadTimeoutS; a late buffer is still kept.
-  // rapid null: a music cue, which has no element pool.
-  function fetchOne(name, decode, rapid) {
+  // Fetches one file, and decodes it unless it is a streamed loop, retrying with a cache-busting query. Always settles
+  // within loadTimeoutS; a late buffer is still kept. rapid null: a music cue, which has no element pool.
+  // again: a second round from retry(), already counted in done.
+  function fetchOne(name, decode, rapid, again) {
     return new Promise(function (resolve) {
-      var done = false;
+      var done = false, tries = 0;
       function finish(ok) {
         if (done) return;
         done = true; clearTimeout(timer);
-        if (decode) { load.done++; if (!ok) load.failed++; }
+        if (decode) {
+          if (!again) { load.done++; if (!ok) load.failed++; } else if (ok) load.failed--;
+          if (!ok) missed.push({ name: name, rapid: rapid });
+        }
         resolve();
       }
       function fail() { if (rapid !== null) pool(name, rapid ? TA.rapidVoices : 1); finish(false); }
+      function miss() { if (!done && tries < RETRIES) { tries++; attempt(); } else fail(); }
+      function attempt() {
+        try {
+          fetch(url(name) + (tries || again ? '?retry=' + (again ? 'again' + tries : tries) : '')).then(function (r) {
+            if (!r.ok) throw new Error('status ' + r.status);
+            return r.arrayBuffer();
+          }).then(function (bytes) {
+            fetched = true; load.reachable = true;
+            if (!decode) return finish(true);
+            quiet(ctx.decodeAudioData(bytes, function (b) { buffers[name] = b; finish(true); }, miss));
+          }).catch(miss);
+        } catch (e) { fail(); }
+      }
       var timer = setTimeout(fail, TA.loadTimeoutS * 1000);
-      try {
-        fetch(url(name)).then(function (r) {
-          if (!r.ok) throw new Error('status ' + r.status);
-          return r.arrayBuffer();
-        }).then(function (bytes) {
-          fetched = true;
-          if (!decode) return finish(true);
-          quiet(ctx.decodeAudioData(bytes, function (b) { buffers[name] = b; finish(true); }, fail));
-        }).catch(fail);
-      } catch (e) { fail(); }
+      attempt();
     });
+  }
+  // One more round for the sfx and jingles that failed. Resolves when they have settled.
+  function retry() {
+    var list = missed; missed = [];
+    return Promise.all(list.map(function (m) { return fetchOne(m.name, true, m.rapid, true); }));
   }
 
   // sfx: [{name, rapid}], jingles and loops: names. All names are under assets/ without the extension.
@@ -193,6 +208,7 @@
   window.BB_SND = {
     load: load,
     init: init,
+    retry: retry,
     play: play,
     jingle: jingle,
     stopJingle: stopJingle,

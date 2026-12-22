@@ -994,5 +994,17 @@
     "en": "Button & Bobbin in Up the Shelves",
     "context": "Level 1 title card in the style of a 1930s cartoon short: \"[Characters] in [Short title]\" (same format as card.crackle). Keep the format; make the short title a pun or a catchy phrase about climbing the shelves that works in your language. Max 44 characters.",
     "max_chars": 44
+  },
+  {
+    "key": "load.failed",
+    "en": "Something didn't load.",
+    "context": "Loading screen panel: a picture, sound or script of the game did not download. One short friendly sentence, a little old-fashioned; 'load' means download, not a saved game.",
+    "max_chars": 40
+  },
+  {
+    "key": "load.retry",
+    "en": "Try again",
+    "context": "Button under load.failed: download again. Verb, imperative.",
+    "max_chars": 20
   }
 ]

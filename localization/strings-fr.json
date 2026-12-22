@@ -185,5 +185,7 @@
   "opening.hush": "La Sourdine glisse sous la porte, vers Maman.",
   "opening.steam": "Mamie Théière fait une clé de vapeur. En haut !",
   "opening.skip_hint": "Touche pour passer",
-  "card.shelf": "Button & Bobbin dans Haut les étagères"
+  "card.shelf": "Button & Bobbin dans Haut les étagères",
+  "load.failed": "Le chargement a échoué.",
+  "load.retry": "Réessayer"
 }

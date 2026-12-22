@@ -185,5 +185,7 @@
   "opening.hush": "Die Stille kriecht unter der Tür zu Mutter.",
   "opening.steam": "Frau Brühmann dampft einen Schlüssel. Hinauf!",
   "opening.skip_hint": "Zum Überspringen tippen",
-  "card.shelf": "Button & Bobbin in Regal-Rallye"
+  "card.shelf": "Button & Bobbin in Regal-Rallye",
+  "load.failed": "Etwas wurde nicht geladen.",
+  "load.retry": "Erneut versuchen"
 }

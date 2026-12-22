@@ -185,5 +185,7 @@
   "opening.hush": "고요가 문 밑으로 엄마 쪽을 향해 스르르 번져요.",
   "opening.steam": "보글 할머니가 김으로 열쇠를 후~ 위로!",
   "opening.skip_hint": "탭하여 건너뛰기",
-  "card.shelf": "버튼과 보빈의 선반 오르기 대모험"
+  "card.shelf": "버튼과 보빈의 선반 오르기 대모험",
+  "load.failed": "불러오지 못했어요.",
+  "load.retry": "다시 시도"
 }

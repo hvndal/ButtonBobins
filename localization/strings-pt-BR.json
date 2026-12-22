@@ -185,5 +185,7 @@
   "opening.hush": "O Psiu se arrasta sob a porta, rumo à Mamãe.",
   "opening.steam": "Dona Bulinha sopra uma chave de vapor. Para cima!",
   "opening.skip_hint": "Toque para pular",
-  "card.shelf": "Button & Bobbin em Prateleira Acima"
+  "card.shelf": "Button & Bobbin em Prateleira Acima",
+  "load.failed": "Algo não carregou.",
+  "load.retry": "Tentar de novo"
 }

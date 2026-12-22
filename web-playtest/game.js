@@ -2435,6 +2435,9 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   // assets/art/ fails Test 1 (zero console errors). Its kind keeps the placeholder shape.
   // Object rows of the images that have a slab of counter tiles baked under them: only these top rows are drawn (checked by eye).
   var SPRITE_CROP = { cup: 106, saucer: 64, shaker: 124, spoon: 76, fork: 120, rolling_pin: 76 };
+  var LOAD = TU.loading;
+  // The loading gate (SPEC, Loading): up until every sprite and sound has settled. The sim never waits for it in test mode.
+  var gate = { up: true, booted: false, settled: false, retrying: false, retried: false, waitTap: false, poll: 0, cap: 0 };
   var ART = { list: {}, total: 0, done: 0, resolve: null, ready: null };
   ART.ready = new Promise(function (res) { ART.resolve = res; });
   (function loadArt() {
@@ -2442,16 +2445,30 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     var names = Object.keys(man);
     ART.total = names.length;
     if (!names.length) { ART.resolve(); return; }
-    function settle() { ART.done++; if (ART.done >= ART.total) ART.resolve(); }
+    function settle() { ART.done++; if (ART.done >= ART.total) ART.resolve(); gateCheck(); }
     names.forEach(function (name) {
       var m = man[name];
-      var a = { img: new Image(), w: m.w, h: SPRITE_CROP[name] || m.h, ok: false };   // h is the drawn source height
+      var a = { img: new Image(), src: m.src, w: m.w, h: SPRITE_CROP[name] || m.h, ok: false };   // h is the drawn source height
       ART.list[name] = a;
-      a.img.onload = function () { a.ok = a.img.naturalWidth > 0; settle(); };
-      a.img.onerror = function () { settle(); };
-      a.img.src = m.src;
+      loadImage(a, settle);
     });
   })();
+  // One sprite: retried with a cache-busting query, and given up on after the timeout. done() is called exactly once.
+  // A picture that arrives later still draws.
+  function loadImage(a, done) {
+    var tries = 0, ended = false, timer = setTimeout(end, LOAD.timeoutS * 1000);
+    function end() { if (ended) return; ended = true; clearTimeout(timer); done(); }
+    a.img.onload = function () {
+      a.ok = a.img.naturalWidth > 0;
+      if (a.img.decode) a.img.decode().catch(function () {});   // warm-up only: never waited for
+      if (ended || (gate && gate.retrying)) { BAKED = {}; if (dom.ready) applyTouchArt(); }
+      end();
+    };
+    a.img.onerror = function () {
+      if (!ended && tries < LOAD.retries) a.img.src = a.src + '?retry=' + (++tries); else end();
+    };
+    a.img.src = a.img.getAttribute('src') ? a.src + '?retry=again' : a.src;
+  }
   function artOk(name) { var a = ART.list[name]; return !!(a && a.ok); }
 
   // Draws sprite a with its left edge at x, its bottom at y0 and its height H (KL). The world transform
@@ -4135,6 +4152,10 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
 
   function showScreen() {
     if (!dom.ready) return;
+    if (gate.up) {   // the loading screen is all there is
+      [dom.title, dom.menu, dom.levels, dom.help, dom.options, dom.pause, dom.clear, dom.touch].forEach(function (e) { e.hidden = true; });
+      return;
+    }
     var cur = currentScreen();
     var under = cur === 'options' ? optReturn : cur;
     dom.title.hidden = cur !== 'title';
@@ -4528,7 +4549,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
 
   function bindKeys() {
     window.addEventListener('keydown', function (e) {
-      if (!cv) return;
+      if (!cv || gate.up) return;
       inputSrc = 'controller'; hintSrc = 'controller';
       if (!audioState.unlocked) unlockAudio();
       if (e.code === 'Escape' && escapeBack()) { e.preventDefault(); return; }
@@ -4572,6 +4593,60 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     if (audioState.el && audioState.track && audioState.elTrack === audioState.track && !audioState.el.ended) { try { var p = audioState.el.play(); if (p && p.catch) p.catch(noop); } catch (e) { /* ignore */ } }
   }
 
+  // ---------- loading gate ----------
+  function el(id) { return document.getElementById(id); }
+  function gateCheck() {
+    if (!gate || !gate.up || !gate.booted || gate.settled || gate.retrying) return;
+    var al = SND.load || { total: 0, done: 0, failed: 0 };
+    var total = ART.total + al.total, done = ART.done + al.done;
+    el('load-bar').style.width = (total ? 100 * done / total : 100) + '%';
+    if (done < total) return;
+    // A refused fetch (sandboxed page) is not a failure to report: those sounds play on elements. Only one miss among hits is.
+    if (!gate.retried && (missingArt().length || (al.failed && al.reachable))) gateFailed();
+    else gateSettled();
+  }
+  function missingArt() { return Object.keys(ART.list).filter(function (n) { return !ART.list[n].ok; }); }
+  // Offers one retry. After it the game goes on whatever is still missing: placeholders and silence, never a locked door.
+  function gateFailed() {
+    gate.settled = true;
+    if (window.BB_LOADFAIL) return;
+    clearTimeout(gate.cap);
+    setLabel(el('load-msg'), 'load.failed');
+    var b = el('btn-load-retry');
+    setLabel(b, 'load.retry');
+    b.onclick = function () {
+      el('load-panel').hidden = true;
+      gate.retried = true; gate.retrying = true; gate.settled = false;
+      var left = missingArt(), waiting = left.length + 1;
+      function one() { if (--waiting === 0) { gate.retrying = false; gateSettled(); } }
+      left.forEach(function (n) { loadImage(ART.list[n], one); });
+      if (SND.retry) SND.retry().then(one); else one();
+    };
+    el('load-panel').hidden = false;
+    focusEl(b);
+  }
+  function gateSettled() {
+    if (!gate.up || window.BB_LOADFAIL) return;
+    gate.settled = true;
+    if (!gate.waitTap) { gateOpen(); return; }
+    // A ?level=N link: one tap before the level runs.
+    var b = el('btn-load-start');
+    setLabel(b, 'title.press_to_start');
+    b.onclick = function () { unlockAudio(); gateOpen(); };
+    el('load-track').hidden = true; el('load-panel').hidden = true;
+    b.hidden = false;
+    focusEl(b);
+  }
+  function gateOpen() {
+    if (!gate.up) return;
+    gate.up = false;
+    clearInterval(gate.poll); clearTimeout(gate.cap);
+    var box = el('screen-loading');
+    if (box) box.hidden = true;
+    shownScreen = null;   // so the screen under it takes focus now
+    showScreen();
+  }
+
   // ---------- public API ----------
   function start(levelId, opts) {
     testMode = !!(opts && opts.testMode);
@@ -4598,6 +4673,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     dom.captionUntil = 0;
     dom.captionText = null;
     applyStaticText();
+    if (testMode) gateOpen();
     showScreen();
     return stateObj();
   }
@@ -4897,13 +4973,21 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     dom.touch.classList.toggle('lefty', !!O.leftHanded);
     var rawLevel = qp.get('level');
     var wantLevel = /^\d{1,2}$/.test(rawLevel || '') ? parseInt(rawLevel, 10) : 0;
-    if (wantLevel >= 1 && isPlayable(wantLevel)) beginRun(wantLevel);
+    if (wantLevel >= 1 && isPlayable(wantLevel)) { gate.waitTap = true; beginRun(wantLevel); }
     else showScreen();
+    gate.booted = true;
+    window.BB_BOOTED = true;
+    if (!window.BB_LOADFAIL) el('load-panel').hidden = true;
+    // The sounds have no per-file event, so the gate looks. The cap is the backstop: nothing may hold it shut.
+    gate.poll = setInterval(gateCheck, 100);
+    gate.cap = setTimeout(gateSettled, (LOAD.timeoutS + 1) * 1000);
+    gateCheck();
     lastNow = performance.now();
     function frame(now) {
       var dtReal = Math.min(MAX_FRAME_S, Math.max(0, (now - lastNow) / 1000));
       lastNow = now;
-      if (live && S && S.screen === 'play') { acc += dtReal * FPS * O.gameSpeed; runAccumulator(); }
+      if (gate.up) { /* held until the loading screen is gone */ }
+      else if (live && S && S.screen === 'play') { acc += dtReal * FPS * O.gameSpeed; runAccumulator(); }
       // A paused run still steps once per frame, so P or Esc (read in mergeInputs) can end the pause.
       else if (live && S && S.screen === 'pause') step();
       try { renderFrame(); } catch (e) { console.error(e); }

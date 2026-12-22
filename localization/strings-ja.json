@@ -185,5 +185,7 @@
   "opening.hush": "シジマがドアの下から、おかあさんのほうへ忍び寄る。",
   "opening.steam": "ポットおばさんが湯気の鍵をぷかり。上へ！",
   "opening.skip_hint": "タップでスキップ",
-  "card.shelf": "ボタンとボビンの棚のぼり大冒険"
+  "card.shelf": "ボタンとボビンの棚のぼり大冒険",
+  "load.failed": "読み込めなかったよ。",
+  "load.retry": "もう一度"
 }

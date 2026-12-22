@@ -16,8 +16,13 @@
     "pitchJitter": 0.05,
     "rapidVoices": 2,
     "resumeGraceMs": 300,
-    "loadTimeoutS": 30,
+    "loadTimeoutS": 15,
     "note": "PLAYTEST (all). music and sfx: gain for Options off, low, full. pitchJitter: playback rate 1 +/- this on jump, shot, land and cog. rapidVoices: elements per such sound when Web Audio is not available. resumeGraceMs: how long after asking the context to resume a sound still goes to it. loadTimeoutS: a preload item that has not arrived counts as failed."
+  },
+  "loading": {
+    "timeoutS": 15,
+    "retries": 2,
+    "note": "PLAYTEST. The loading screen: a sprite that has not arrived after timeoutS is given up on; a failed sprite or sound is asked for retries more times before the Retry button."
   },
   "hitstop": {
     "ms": {

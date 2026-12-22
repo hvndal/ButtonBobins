@@ -269,3 +269,7 @@
 - `web-playtest/audio.js`: preload (counter `BB_SND.load`), gesture unlock, buffer sfx with jitter, buffered jingles, Music and Sound Effects (Off, Low, Full). Falls back to elements.
 - `file://` skips fetch (console error). Sim, events and routes unchanged. Test 194.
 - Not tried on a real iPhone or on slow 3G: owner's check.
+
+## 2026-12-22 · Loading screen (L01)
+- Night-light loading screen gates the title: sprites and sounds, retries, 15 s cap, Retry then go on; reload panel if a script fails; `?level=N` needs a tap. Strings `load.failed`, `load.retry` (7 languages).
+- Test mode skips it; routes unchanged. Tried over http in headless Chromium (slow art, blocked files, sandbox), not on a phone. Native-speaker check of ja and ko still owed.

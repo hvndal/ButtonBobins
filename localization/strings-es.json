@@ -185,5 +185,7 @@
   "opening.hush": "El Silencio se cuela bajo la puerta, hacia Mamá.",
   "opening.steam": "Doña Tetera sopla una llave de vapor. ¡Arriba!",
   "opening.skip_hint": "Toca para saltar",
-  "card.shelf": "Button y Bobbin en De repisa en repisa"
+  "card.shelf": "Button y Bobbin en De repisa en repisa",
+  "load.failed": "Algo no se ha cargado.",
+  "load.retry": "Reintentar"
 }
