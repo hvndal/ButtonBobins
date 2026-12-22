@@ -759,20 +759,35 @@
     solid: true,
     floorLike: true,
     draw: function (g, e, E) {
-      ink(g, 0.07); g.fillStyle = '#bfe8ee';
-      g.fillRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0);
-      // The tea: a paler body from the bed up to the surface, with a wavy ink line on top.
-      var lvl = RF.teaLevelKL, w = e.x1 - e.x0;
-      g.fillStyle = 'rgba(191,232,238,0.55)';
-      g.fillRect(e.x0, e.y1, w, lvl - e.y1);
-      g.beginPath(); g.moveTo(e.x0, e.y1); g.lineTo(e.x1, e.y1); g.stroke();
-      g.strokeStyle = '#4a8fa3'; g.lineWidth = 0.05;
-      g.beginPath();
-      for (var i = 0; i <= 18; i++) {
-        var xx = e.x0 + w * i / 18, yy = lvl + Math.sin(i * 1.7 + E.t() * 2) * 0.04;
-        if (i === 0) g.moveTo(xx, yy); else g.lineTo(xx, yy);
+      var lvl = RF.teaLevelKL, w = e.x1 - e.x0, t = E.t(), i, k;
+      function wave(x) { return lvl + Math.sin((x - e.x0) * 4 + t * 2) * 0.04; }
+      function surface(dy) { for (k = 0; k <= 36; k++) { var xx = e.x0 + w * k / 36; if (k) g.lineTo(xx, wave(xx) + dy); else g.moveTo(xx, wave(xx) + dy); } }
+      // the basin's dark back, up to the floor line
+      g.fillStyle = '#2b4a57'; g.fillRect(e.x0, e.y0, w, -e.y0);
+      // tea in two tones: a deeper body and a paler top band, with the ink line on the surface and short highlights under it
+      g.fillStyle = '#6fb3c0'; g.beginPath(); surface(0); g.lineTo(e.x1, e.y1); g.lineTo(e.x0, e.y1); g.closePath(); g.fill();
+      g.fillStyle = '#a9dce3'; g.beginPath(); surface(0); g.lineTo(e.x1, lvl - 0.28); g.lineTo(e.x0, lvl - 0.28); g.closePath(); g.fill();
+      ink(g, 0.05); g.beginPath(); surface(0); g.stroke();
+      g.strokeStyle = '#cdf6f8'; g.lineWidth = 0.06;
+      for (i = 0; i < 8; i++) { var hx = e.x0 + 0.45 + i * 0.93; g.beginPath(); g.moveTo(hx, wave(hx) - 0.13 - (i % 3) * 0.04); g.lineTo(hx + 0.32, wave(hx + 0.32) - 0.13 - (i % 3) * 0.04); g.stroke(); }
+      // porcelain: the basin floor (the walking surface is its top, y1) and a wall with a rounded rim at each side, all inside the pit
+      ink(g, 0.07); g.fillStyle = '#ead9b8';
+      g.fillRect(e.x0, e.y0, w, e.y1 - e.y0); g.beginPath(); g.moveTo(e.x0, e.y1); g.lineTo(e.x1, e.y1); g.stroke();
+      for (i = 0; i < 2; i++) {
+        var wx = i ? e.x1 - 0.2 : e.x0;
+        g.fillStyle = '#f3e3c0'; g.fillRect(wx, e.y1, 0.2, -e.y1 - 0.08); g.strokeRect(wx, e.y1, 0.2, -e.y1 - 0.08);
+        g.beginPath(); g.ellipse(i ? e.x1 - 0.17 : e.x0 + 0.17, -0.11, 0.2, 0.11, 0, 0, Math.PI * 2); g.fill(); g.stroke();
       }
-      g.stroke();
+      // pale aqua steam: slow wisps that rise off the tea and fade (from the clock and the index only)
+      g.strokeStyle = '#bfe8ee'; g.lineCap = 'round';
+      for (i = 0; i < 5; i++) {
+        var u = (t * 0.22 + i * 0.37) % 1, sx = e.x0 + 0.8 + i * 1.5, sy = lvl + 0.1 + u * 1.1;
+        g.globalAlpha = 0.75 * Math.sin(u * Math.PI); g.lineWidth = 0.1 + 0.06 * u;
+        g.beginPath(); g.moveTo(sx, sy);
+        g.bezierCurveTo(sx + 0.25, sy + 0.2, sx - 0.25, sy + 0.4, sx + 0.05, sy + 0.65); g.stroke();
+      }
+      g.globalAlpha = 1; g.lineCap = 'butt';
+      E.noteDraw('teapit');
     }
   });
 

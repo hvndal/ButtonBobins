@@ -244,3 +244,7 @@
 
 ## 2026-12-22 · Baked tiles cropped, teacup and end gate
 - No floating counter tiles under sprites; painted 3.4 KL teacup on a saucer and post; end gate is a dresser door. Draw only, no route re-recorded.
+
+## 2026-12-22 · Solid surfaces (L07)
+- Ledges are one inked plank over a solid panel and posts; counter seams gone; tea pit is a porcelain basin with tea and steam; contact shadows. Draw only, `render.ledge` and `render.shadow` (PLAYTEST).
+- Test 189, screenshots at 1280x600 and 844x390; no route re-recorded. 60 fps under 6x throttle not measured on a device.

@@ -2489,22 +2489,6 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     return true;
   }
 
-  // Tiles a sprite along a ledge at the box height, clipped to the box. Deliberate deviation from the
-  // one bottom-centre fit (review R2): one fit of shelf_long (5.2:1) on a 27 KL shelf would leave most of
-  // the walking surface bare, so the shelf repeats instead. Render only; the box is unchanged.
-  function drawSpriteRow(name, box) {
-    var a = ART.list[name];
-    if (!a || !a.ok) return false;
-    var H = box.y1 - box.y0;
-    if (!(H > 0)) return false;
-    var tw = a.w * H / a.h;
-    g.save();
-    g.beginPath(); g.rect(box.x0, box.y0, box.x1 - box.x0, H); g.clip();
-    for (var x = box.x0; x < box.x1; x += tw) blit(a, x, box.y0, H);
-    g.restore();
-    return true;
-  }
-
   // Floor: counter_strip is tiled with its top edge on the walking surface (y1), at a fixed height on screen.
   // Tiles are world-aligned so they do not slide with the camera, and clipped to the floor's own span.
   // Deliberate deviation from the box fit (review R2): the floor box runs from y -20 to 0, so a fit to
@@ -2516,22 +2500,90 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   function drawFloorArt(e) {
     var a = ART.list.counter_strip;
     if (!a || !a.ok) return false;
-    var H = FLOOR_ART_KL, tw = a.w * H / a.h, y0 = e.y1 - H;
+    // The strip's rounded end columns are cut off and tiles overlap by a pixel, so no seam shows between them.
+    var H = FLOOR_ART_KL, sx = 5, sw = a.w - 10, tw = sw * H / a.h, y0 = e.y1 - H, lap = inkW(1);
     var xs = Math.max(e.x0, viewL() - tw), xe = Math.min(e.x1, viewR() + tw);
     g.save();
     g.beginPath(); g.rect(e.x0, y0, e.x1 - e.x0, H); g.clip();
-    for (var x = Math.floor(xs / tw) * tw; x < xe; x += tw) blit(a, x, y0, H);
+    for (var x = Math.floor(xs / tw) * tw; x < xe; x += tw) {
+      g.save(); g.translate(x, y0 + H); g.scale(1, -1);
+      g.drawImage(a.img, sx, 0, sw, a.h, 0, 0, tw + lap, H);
+      g.restore();
+    }
     g.restore();
     return true;
   }
 
-  // Shelf choice: whichever of shelf_long and shelf_short has the aspect nearer the box's.
-  function shelfName(e) {
-    var ratio = (e.x1 - e.x0) / Math.max(EPS, e.y1 - e.y0);
-    var long = ART.list.shelf_long, short = ART.list.shelf_short;
-    if (!long || !short) return null;
-    var dl = Math.abs(ratio - long.w / long.h), ds = Math.abs(ratio - short.w / short.h);
-    return dl < ds ? 'shelf_long' : 'shelf_short';
+  // A ledge is one wooden plank (shelf_short's plank band as a 3-slice, one thickness and one art scale everywhere, top on y1) over a
+  // flat inked panel with end posts that fills the rest of its solid box, with a shade strip under the plank. Nothing overhangs x0 or x1.
+  var PLANK = { y: 1, h: 42, l: 1, cap: 19, mid: 20, midW: 295, r: 315 };   // source px of shelf_short.png
+  function drawLedge(e) {
+    var D = TU.render.ledge, w = e.x1 - e.x0, ph = Math.min(D.plankKL, e.y1 - e.y0), top = e.y1 - ph, h = top - e.y0;
+    g.save();
+    g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.05);
+    if (h > 0) {
+      var pw = Math.min(D.postKL, w * 0.3), inset = pw * 0.35;
+      g.fillStyle = '#7a4a3a'; g.fillRect(e.x0 + inset, e.y0, w - inset * 2, h); g.strokeRect(e.x0 + inset, e.y0, w - inset * 2, h);
+      g.fillStyle = '#4f2e2c'; g.fillRect(e.x0 + inset, top - Math.min(0.12, h), w - inset * 2, Math.min(0.12, h));   // the plank's shade
+      g.fillStyle = '#b97e52';
+      for (var i = 0; i < 2; i++) {
+        var px = i ? e.x1 - pw - 0.03 : e.x0 + 0.03;
+        g.fillRect(px, e.y0, pw, h); g.strokeRect(px, e.y0, pw, h);
+      }
+    }
+    var a = ART.list.shelf_short;
+    if (a && a.ok) {
+      var k = D.plankKL / PLANK.h, cw = Math.min(PLANK.cap * k, w * 0.5), mw = PLANK.midW * k;
+      g.translate(e.x0, e.y1); g.scale(1, -1);   // image rows run down from the top of the plank
+      g.drawImage(a.img, PLANK.l, PLANK.y, PLANK.cap, PLANK.h, 0, 0, cw, ph);
+      for (var x = cw; x < w - cw - EPS; x += mw) {
+        var dw = Math.min(mw, w - cw - x);
+        g.drawImage(a.img, PLANK.mid, PLANK.y, dw / k, PLANK.h, x, 0, dw + Math.min(inkW(1), w - cw - x - dw), ph);
+      }
+      g.drawImage(a.img, PLANK.r, PLANK.y, PLANK.cap, PLANK.h, w - cw, 0, cw, ph);
+    } else {
+      g.fillStyle = '#c28f54'; g.fillRect(e.x0, top, w, ph); g.strokeRect(e.x0, top, w, ph);
+    }
+    g.restore();
+  }
+
+  // Contact shadows (draw only). shadowUnder is a twin of E.groundAt that the sim never calls: the highest solid top at or just under
+  // the feet, with no floor at y 0 assumed (the tea bed lies below it). A shadow is painted right after the surface it lies on, so
+  // later things cover it and no surface does. The seesaw has its own (its plank tilts inside its box).
+  var SHADOWED = { dbun: 1, moth: 1, box: 1, shaker: 1, tin: 1, bowl: 1, target: 1 };
+  function contactShadows() {
+    var by = {}, D = TU.render.shadow;
+    function cast(tag, cx, feet, w, self) {
+      var best = -1, top = -1e9;
+      for (var i = 0; i < S.ents.length; i++) {
+        var s = S.ents[i];
+        if (!s.solid || s.hidden || i === self || s.x0 === undefined || cx < s.x0 || cx > s.x1) continue;
+        if (s.y1 <= feet + 0.05 && s.y1 > top) { top = s.y1; best = i; }
+      }
+      if (best < 0 || S.ents[best].k === 'seesaw') return;
+      var k = 1 - Math.max(0, feet - top) / D.fadeKL;
+      if (k <= 0) return;
+      (by[best] = by[best] || []).push({ tag: tag, x: cx, y: top, rx: w * 0.5 * (D.minScale + (1 - D.minScale) * k), a: D.alpha * k });
+    }
+    for (var j = 0; j < S.ents.length; j++) {
+      var e = S.ents[j];
+      if (!SHADOWED[e.k] || e.hidden || e.dead || e.x0 === undefined || j === P.carry) continue;
+      if (e.x1 < viewL() - 2 || e.x0 > viewR() + 2) continue;
+      cast(e.id, (e.x0 + e.x1) * 0.5, e.y0, e.k === 'dbun' ? D.bunnyKL : (e.x1 - e.x0) * D.propScale, j);
+    }
+    if (!(sneezeU() > 0)) cast('pair', P.x, P.y, D.pairKL, -1);   // the sneeze carries only the picture off, so the shadow goes
+    return by;
+  }
+  function paintShadows(list) {
+    var D = TU.render.shadow;
+    g.save();
+    for (var i = 0; i < list.length; i++) {
+      var h = list[i];
+      g.fillStyle = 'rgba(28,26,43,' + h.a.toFixed(3) + ')';
+      g.beginPath(); g.ellipse(h.x, h.y, h.rx, h.rx * D.squash, 0, 0, Math.PI * 2); g.fill();
+      LAY.draws.push('shadow:' + h.tag + ':' + h.y.toFixed(2) + ':' + h.rx.toFixed(3) + ':' + h.a.toFixed(3));
+    }
+    g.restore();
   }
 
   // Cogs spin on screen: cog and cog_edge alternate four times a second (a render-only frame choice).
@@ -2875,6 +2927,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     LAY.order.push('world');
     g.save();
     beginWorld();
+    var shadows = contactShadows();
     for (var i = 0; i < S.ents.length; i++) {
       var e = S.ents[i];
       if (e.hidden || e.x0 === undefined) continue;
@@ -2884,6 +2937,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       if (vs) { g.save(); g.translate(vs.x, vs.y); }
       if (def && def.draw) def.draw(g, e, E, view); else drawKindDefault(e);
       if (vs) g.restore();
+      if (shadows[i]) paintShadows(shadows[i]);
     }
     if (P.carry >= 0) drawKindDefault(S.ents[P.carry]);
     drawCrumbs();
@@ -3076,16 +3130,15 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   function drawKindDefault(e) {
     if (e.k === 'floor') {
       // Drawn from its collision box: the walking surface is the top edge at y1, with an ink line.
-      g.fillStyle = '#2f8f8a'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.07);
+      // Dark cabinet teal under the counter strip, with a darker kickboard band along its foot.
+      g.fillStyle = '#21494f'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.07);
       g.fillRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0);
+      g.fillStyle = '#142c33'; g.fillRect(e.x0, e.y1 - FLOOR_ART_KL - 0.3, e.x1 - e.x0, 0.3);
       drawFloorArt(e);
       if (S.L.paintFloor) S.L.paintFloor(g, e, E, { x0: viewL(), x1: viewR() });   // Level 1's drawer front, under the ink line
       g.beginPath(); g.moveTo(e.x0, e.y1); g.lineTo(e.x1, e.y1); g.stroke();
     } else if (e.k === 'ledge') {
-      var shelf = shelfName(e);
-      if (shelf && drawSpriteRow(shelf, e)) return;
-      g.fillStyle = '#5fb8b2'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.07);
-      g.fillRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0); g.strokeRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0);
+      drawLedge(e);
     } else if (e.k === 'wall') {
       drawDresserDoor(e);
       LAY.draws.push('door');

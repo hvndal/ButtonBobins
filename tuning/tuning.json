@@ -577,6 +577,21 @@
     }
   },
   "render": {
+    "ledge": {
+      "note": "PLAYTEST. Draw only. Every ledge is one wooden plank (the plank band of shelf_short.png as left cap, repeated middle and right cap) this thick with its top on the box top, over a flat inked panel with end posts postKL wide that fills the rest of the solid box down to y0, so nothing solid looks like open air.",
+      "plankKL": 0.34,
+      "postKL": 0.2
+    },
+    "shadow": {
+      "note": "PLAYTEST. Draw only. Contact shadow ellipse on the surface under the pair, the enemies and the props. alpha and width scale down as the feet rise, to nothing at fadeKL above the surface (the width stops at minScale of its full size). pairKL is the pair's full shadow width, bunnyKL a dust bunny's (its art is wider than its box), propScale a prop's width against its box, squash its height against its width.",
+      "alpha": 0.45,
+      "fadeKL": 5,
+      "minScale": 0.5,
+      "pairKL": 1.7,
+      "propScale": 0.95,
+      "bunnyKL": 1.5,
+      "squash": 0.24
+    },
     "purrAura": {
       "note": "PLAYTEST. Draw only. Centre alpha of the gold glow behind the pair while the Purr meter is banked but not full, so it does not read as a solid blob. The full meter and the dash keep their brighter glow; the meter itself is unchanged.",
       "notFullAlpha": 0.15

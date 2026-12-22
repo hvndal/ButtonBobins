@@ -7938,6 +7938,54 @@ async function t188(browser) {
   ]);
 }
 
+// 189. Solid surfaces (draw only): one plank thickness on every ledge, counter tiles with the rounded end columns cut off, the tea pit basin,
+// and contact shadows that lie on the surface under the feet (the tea bed below y 0 included) and shrink and fade with height.
+async function t189(browser) {
+  const out = [], errors = [], seen = [];
+  for (const [w, h] of [[1280, 600], [844, 390]]) {
+    for (const [name, x, y] of [['dresser', 159, 0.6], ['pour', 384, 0.8], ['spout', 341, 0.8], ['pit', 333.5, -1.2]]) {
+      const g = await newGame(browser, { viewport: { width: w, height: h }, start: false });
+      const o = await g.page.evaluate(async ({ x, y }) => {
+        await BB.artReady();
+        const planks = new Set(), counter = new Set(), orig = CanvasRenderingContext2D.prototype.drawImage;
+        CanvasRenderingContext2D.prototype.drawImage = function (img, ...a) {
+          if (a.length === 8 && /shelf_short\.png$/.test(img.src || '')) planks.add(a[3] + 'x' + a[7].toFixed(3));
+          if (a.length === 8 && /counter_strip\.png$/.test(img.src || '')) counter.add(a[0] + '+' + a[2]);
+          return orig.call(this, img, ...a);
+        };
+        const frame = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+        const shadow = () => (BB.state().layout.draws.find((d) => d.indexOf('shadow:pair:') === 0) || '').split(':').slice(2).map(Number);
+        BB.start(1, { testMode: true, startX: x, startY: y }); BB.advance(2); await frame();
+        const low = shadow(), pit = BB.state().layout.draws.includes('teapit');
+        const bed = BB.ent('teaBed'), dr = BB.ent('dresser');
+        return { low, pit, planks: [...planks], counter: [...counter], boxes: [bed.y1, dr.x0, dr.x1, dr.y0, dr.y1].join() };
+      }, { x, y });
+      await shotTo(g.page, `solid-${name}-${w}x${h}`, out);
+      if (name === 'dresser') {
+        o.high = await g.page.evaluate(async () => {
+          BB.placePlayer(160, 3, 0); BB.advance(1);
+          await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+          return (BB.state().layout.draws.find((d) => d.indexOf('shadow:pair:') === 0) || '').split(':').slice(2).map(Number);
+        });
+      }
+      seen.push({ name, ...o });
+      errors.push(...g.errors);
+      await g.ctx.close();
+    }
+  }
+  const of = (n) => seen.filter((s) => s.name === n);
+  const planks = [...new Set(seen.flatMap((s) => s.planks))], counter = [...new Set(seen.flatMap((s) => s.counter))];
+  return checkAll([
+    { ok: planks.length === 1 && planks[0].startsWith('42x'), msg: `every ledge plank has one source band and one thickness (${planks.join()})` },
+    { ok: counter.join() === '5+470', msg: `counter tiles are drawn without the rounded end columns (${counter.join()})` },
+    { ok: of('dresser').every((s) => s.low[0] === 0.6 && s.high[0] === 0.6 && s.high[1] < s.low[1] && s.high[2] < s.low[2]), msg: `the pair's shadow stays on the dresser top and shrinks and fades as it rises (${JSON.stringify([of('dresser')[0].low, of('dresser')[0].high])})` },
+    { ok: of('pit').every((s) => s.pit && s.low[0] === -1.2), msg: `in the tea the basin is drawn and the shadow lies on the bed (${JSON.stringify(of('pit')[0].low)})` },
+    { ok: seen.every((s) => s.boxes === '-1.2,158,166,0,0.6'), msg: `boxes unchanged: ${seen[0].boxes}` },
+    noErrors(errors),
+    { ok: out.length === 8, msg: `${out.length} screenshots` },
+  ]);
+}
+
 // 187. Touch pounce fixes: a held jump from the floor auto-pounces on Level 1's bowl1 and tin (drop 0.43); a pad jump after a touch
 // press is a controller jump; with the option off the touch hint keeps the push-stick-down wording.
 async function t187(browser) {
@@ -8151,6 +8199,7 @@ const TESTS = [
   { n: 186, name: 'Purr aura: faint while the meter is banked but not full, the brighter glow kept at a full meter, none when empty', run: t186 },
   { n: 185, name: 'Old Sack readability: burlap-brown body with a stitched patch, inked webs, curved rip, floor shadow, tan puffs, hurt flash a warm lighten not white; hit box unchanged; screenshots at both sizes', run: t185 },
   { n: 188, name: 'Baked counter tiles cropped off the sprites, painted teacup under the feet, dresser-door gate; boxes unchanged; screenshots at both sizes', run: t188 },
+  { n: 189, name: 'Solid surfaces: one plank on every ledge, seamless counter, tea pit basin, contact shadows; boxes unchanged; screenshots at both sizes', run: t189 },
   { n: 187, name: 'Touch pounce fixes: Level 1 bowl and tin auto-pounce from a floor jump, pad jumps never auto-pounce, the hint follows the option', run: t187 },
   { n: 178, name: 'Opening: 8 new strings in 7 languages, strings.js matches, English captions fit at 844 px', run: t178 },
 ];
