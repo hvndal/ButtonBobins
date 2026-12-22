@@ -3230,25 +3230,48 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   // flashing also drops the glint. Sizes come from the box, so the two cog frames keep one halo.
   var PP = TU.render.pickupPop;
   var PP_RING = [[1, 0], [0.71, 0.71], [0, 1], [-0.71, 0.71], [-1, 0], [-0.71, -0.71], [0, -1], [0.71, -0.71]];
+  function popHalo(c, x, y, r) {
+    for (var h = 0; h < 2; h++) {
+      c.fillStyle = 'rgba(255,214,120,' + PP.haloAlpha * (h + 1) / 2 + ')';
+      c.beginPath(); c.arc(x, y, r + PP.haloKL * (1 - h * 0.5), 0, Math.PI * 2); c.fill();
+    }
+  }
+  // Halo, both rims and the sprite never change, so they are baked once per sprite into one padded canvas and drawn as one image a
+  // frame. Baked at the screen's pixels per KL, rounded up to 8; a resize that changes that drops the whole cache.
+  var POPS = {}, popPx = 0;
+  function popBake(name, H) {
+    var a = ART.list[name];
+    if (!a || !a.ok || !(H > 0)) return null;
+    var px = Math.ceil(view.sc / 8) * 8;
+    if (px !== popPx) { popPx = px; POPS = {}; }
+    var key = name + '|' + H.toFixed(3), b = POPS[key];
+    if (b) return b;
+    var W = a.w * H / a.h, rim = PP.rimKL + PP.inkKL, halo = H * 0.5 + PP.haloKL;
+    var hw = Math.max(W * 0.5 + rim, halo), hh = Math.max(H * 0.5 + rim, halo);
+    var c = document.createElement('canvas');
+    c.width = Math.ceil(2 * hw * px); c.height = Math.ceil(2 * hh * px);
+    var cg = c.getContext('2d');
+    cg.scale(c.width / (2 * hw), c.height / (2 * hh)); cg.translate(hw, hh);
+    popHalo(cg, 0, 0, H * 0.5);
+    [['#1c1a2b', rim], ['#ffe6a8', PP.rimKL]].forEach(function (ring) {
+      var t = tintedArt(name, ring[0], 1);
+      for (var k = 0; k < PP_RING.length; k++) cg.drawImage(t.img, PP_RING[k][0] * ring[1] - W * 0.5, PP_RING[k][1] * ring[1] - H * 0.5, W, H);
+    });
+    cg.drawImage(a.img, -W * 0.5, -H * 0.5, W, H);
+    return (POPS[key] = { img: c, hw: hw, hh: hh });
+  }
   function drawPickupPop(e, name, fallback) {
     var cx = (e.x0 + e.x1) * 0.5, cy = (e.y0 + e.y1) * 0.5, H = e.y1 - e.y0, r = H * 0.5;
     var still = O.reduceShake || O.reduceFlashing;
     var bob = still ? 0 : PP.bobKL * Math.sin(2 * Math.PI * S.frame / (PP.bobS * FPS) + e.x);
     g.save();
     g.translate(0, bob);
-    for (var h = 0; h < 2; h++) {
-      g.fillStyle = 'rgba(255,214,120,' + PP.haloAlpha * (h + 1) / 2 + ')';
-      g.beginPath(); g.arc(cx, cy, r + PP.haloKL * (1 - h * 0.5), 0, Math.PI * 2); g.fill();
-    }
-    var a = ART.list[name];
-    if (a && a.ok && H > 0) {
-      var x = cx - a.w * H / a.h * 0.5;
-      [['#1c1a2b', PP.rimKL + PP.inkKL], ['#ffe6a8', PP.rimKL]].forEach(function (ring) {
-        var t = tintedArt(name, ring[0], 1);
-        for (var k = 0; k < PP_RING.length; k++) blit(t, x + PP_RING[k][0] * ring[1], e.y0 + PP_RING[k][1] * ring[1], H);
-      });
-      blit(a, x, e.y0, H);
-    } else fallback();
+    var b = popBake(name, H);
+    if (b) {
+      g.save(); g.translate(cx, cy); g.scale(1, -1);   // the world is y up
+      g.drawImage(b.img, -b.hw, -b.hh, 2 * b.hw, 2 * b.hh);
+      g.restore();
+    } else { popHalo(g, cx, cy, r); fallback(); }
     var every = Math.round(PP.glintEveryS * FPS), len = Math.round(PP.glintS * FPS);
     var age = (S.frame + Math.round(Math.abs(e.x) * 7)) % every;
     if (!O.reduceFlashing && age < len) {

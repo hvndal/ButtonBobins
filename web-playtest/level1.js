@@ -1313,6 +1313,15 @@
     g.arcTo(x + w / 2, y, x + w / 2, y + h, r); g.arcTo(x + w / 2, y + h, x - w / 2, y + h, r);
     g.arcTo(x - w / 2, y + h, x - w / 2, y, r); g.arcTo(x - w / 2, y, x + w / 2, y, r); g.fill();
   }
+  function wisp(g, x, y, len, hw, phase) {   // an S-shaped sliver, pointed at both ends
+    var N = 10, k, v, side;
+    g.beginPath();
+    for (k = 0; k <= 2 * N; k++) {
+      side = k <= N ? -1 : 1; v = (k <= N ? k : 2 * N - k) / N;
+      g.lineTo(x + Math.sin(v * 5 + phase) * 0.16 + side * hw * Math.sin(Math.PI * v), y + v * len);
+    }
+    g.fill();
+  }
   function prop(E, name, x, y, h, c) { E.spriteTint(name, { x0: x - 1, x1: x + 1, y0: y, y1: y + h }, c, 1, 1); }
   function paintTin(g, x, y, w, h, c) {   // a round tin: body, lid with a knob, label
     block(g, x, y, w, h, c); block(g, x, y + h * 0.9, w * 1.1, h * 0.2, PROP_HI); oval(g, x, y + h * 1.14, w * 0.11, h * 0.08, PROP_HI);
@@ -1360,12 +1369,15 @@
       block(g, x - s, 2.1, 0.9, 0.7, PROP_HI); oval(g, x - s, 2.45, 0.22, 0.2, PROP_LO);
       prop(E, 'saucer', x + s * 0.6, 1.75, 0.3, PROP_HI); prop(E, 'cup', x + s * 0.6, 1.9, 0.75, PROP_HI);
       prop(E, 'cup', x + s * 1.75, 1.75, 0.65, PROP);
-      for (i = 0; i < 4; i++) {   // steam off the cup: faint, slow, above the shelf
-        var u = (t * 0.12 + i / 4) % 1;
-        g.save(); g.globalAlpha *= 0.55 * Math.sin(Math.PI * u);
-        oval(g, x + s * 0.6 + Math.sin(u * 6 + i) * 0.22, 2.8 + u * 1.5, 0.16 + u * 0.22, 0.22 + u * 0.2, '#bfe3df');
-        g.restore();
+      // steam off the cup: tapered pale aqua wisps, slow. They grow and thin away by width, never by a faint alpha, which would turn
+      // grey over the plum wall
+      var ST = BD.steam;
+      g.save(); g.globalAlpha *= ST.alpha; g.fillStyle = '#8fe0e6';
+      for (i = 0; i < ST.wisps; i++) {
+        var u = (t * 0.12 + i / ST.wisps) % 1;
+        wisp(g, x + s * 0.6 + (i - (ST.wisps - 1) / 2) * 0.28, 2.75 + u * ST.riseKL, ST.lenKL * (0.6 + 0.4 * u), ST.halfWidthKL * Math.sin(Math.PI * u), u * 6 + i * 2);
       }
+      g.restore();
     },
     flour: function (g, E, x, odd) {   // stacked flour sacks
       paintFlourSack(g, x - 0.7, 0, 1.4, 1.0, PROP_LO); paintFlourSack(g, x + 0.7, 0, 1.3, 0.92, '#86514a');

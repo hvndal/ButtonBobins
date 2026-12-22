@@ -260,3 +260,7 @@
 ## 2026-12-22 · Cog and ribbon pop
 - Gold halo, ink and cream rims, slow bob and glint on the sprite path (still under Reduce shake and flashing). Draw only, `render.pickupPop` (PLAYTEST).
 - Test 192, screenshots at both sizes; no route re-recorded.
+
+## 2026-12-22 · Review fixes: tea steam, pickup cost
+- Tea steam is tapered pale aqua wisps (not grey discs). Cog and ribbon pop is baked per sprite: 1 drawImage a pickup, was 17. Draw only.
+- Test 193; no route re-recorded. Frame time not measured on a device.

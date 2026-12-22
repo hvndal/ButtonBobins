@@ -8162,6 +8162,37 @@ async function t192(browser) {
   return checkAll([...items, noErrors(errors), { ok: out.length === 2, msg: `${out.length} screenshots` }]);
 }
 
+// 193. Cog and ribbon pop cost (draw only): halo, rims and sprite are baked once per sprite, so each pickup is one drawImage a frame.
+async function t193(browser) {
+  const FLOOR = { k: 'floor', x0: -5, x1: 90, y0: -20, y1: 0 };
+  const PICK = [0, 1, 2, 3, 4, 5].map((i) => ({ k: 'cog', x: 22 + i, y: 2.2, id: 'c' + i })).concat([0, 1].map((i) => ({ k: 'ribbon', x: 23 + i * 3, y: 3.4, id: 'r' + i })));
+  const INIT = `document.addEventListener('DOMContentLoaded', function () { window.BB_LEVELS[2] = { id: 2, lengthKL: 60, hush: { off: true }, entities: [] }; window.BB_LEVEL_META.levels[1].built = true; });`;
+  const items = [], errors = [];
+  for (const [w, h] of [[1280, 600], [844, 390]]) {
+    const g = await newGame(browser, { viewport: { width: w, height: h }, start: false, init: INIT });
+    const count = (ents) => g.page.evaluate(async (ents) => {
+      await BB.artReady();
+      window.BB_LEVELS[2].entities = ents;
+      BB.start(2, { testMode: true, startX: 21 });
+      BB.advance(4);
+      const frame = () => new Promise((res) => requestAnimationFrame(res));
+      await frame(); await frame(); await frame();
+      const proto = CanvasRenderingContext2D.prototype, real = proto.drawImage;
+      let n = 0;
+      proto.drawImage = function () { n++; return real.apply(this, arguments); };
+      await frame(); n = 0; await frame(); await frame(); await frame();
+      proto.drawImage = real;
+      return { n: n / 3, pops: BB.state().layout.draws.filter((q) => q.indexOf('pop:') === 0).length };
+    }, ents);
+    const none = await count([FLOOR]), eight = await count([FLOOR].concat(PICK));
+    const per = (eight.n - none.n) / PICK.length;
+    items.push({ ok: eight.pops === PICK.length && per === 1, msg: `${w}x${h}: ${eight.pops} pickups on screen cost ${per} drawImage each (${none.n} -> ${eight.n} a frame)` });
+    errors.push(...g.errors);
+    await g.ctx.close();
+  }
+  return checkAll([...items, noErrors(errors)]);
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -8343,6 +8374,7 @@ const TESTS = [
   { n: 187, name: 'Touch pounce fixes: Level 1 bowl and tin auto-pounce from a floor jump, pad jumps never auto-pounce, the hint follows the option', run: t187 },
   { n: 191, name: 'Level 1 backdrops: a distinct painted place per stretch, wall panels between windows, the far Old Sack on fixed shelves with parallax; screenshots at both sizes', run: t191 },
   { n: 192, name: 'Cog and ribbon pop: halo, rims and a render-only bob at both sizes, still under Reduce shake and flashing', run: t192 },
+  { n: 193, name: 'Cog and ribbon pop: one baked image per pickup', run: t193 },
   { n: 178, name: 'Opening: 8 new strings in 7 languages, strings.js matches, English captions fit at 844 px', run: t178 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.

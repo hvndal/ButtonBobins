@@ -510,10 +510,17 @@ window.BB_TUNING = Object.freeze({
    ]
   },
   "backdrop": {
-   "note": "PLAYTEST, render only (Level 1). windowEvery: the moon window is drawn on every Nth backdrop tile, painted line-free wall panels between. parallax: how far the midground props and the far Old Sack move for each KL the camera moves (1 would be in the world). bayKL: world spacing of the prop groups. sections: which place each stretch is (world x0 to x1); the cutlery drawer keeps its own dressing.",
+   "note": "PLAYTEST, render only (Level 1). windowEvery: the moon window is drawn on every Nth backdrop tile, painted line-free wall panels between. parallax: how far the midground props and the far Old Sack move for each KL the camera moves (1 would be in the world). bayKL: world spacing of the prop groups. sections: which place each stretch is (world x0 to x1); the cutlery drawer keeps its own dressing. steam: the tea stretch's wisps (opacity, count, half width, length and rise).",
    "windowEvery": 3,
    "parallax": 0.6,
    "bayKL": 9,
+   "steam": {
+    "alpha": 0.85,
+    "wisps": 3,
+    "halfWidthKL": 0.11,
+    "lenKL": 0.9,
+    "riseKL": 1.0
+   },
    "sections": [
     {
      "id": "dresser",
