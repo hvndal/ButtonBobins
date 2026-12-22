@@ -589,6 +589,18 @@
     }
   },
   "render": {
+    "pickupPop": {
+      "note": "PLAYTEST. Draw only, boxes unchanged. Cogs and ribbons: haloKL is how far the soft gold halo reaches past the sprite, rimKL the warm cream rim, inkKL the ink line outside it, bobKL and bobS the bob, glintKL, glintS and glintEveryS the glint.",
+      "haloKL": 0.22,
+      "haloAlpha": 0.42,
+      "rimKL": 0.045,
+      "inkKL": 0.04,
+      "bobKL": 0.07,
+      "bobS": 1.6,
+      "glintKL": 0.2,
+      "glintS": 0.4,
+      "glintEveryS": 2.4
+    },
     "teapot": {
       "note": "PLAYTEST. Draw only, boxes unchanged. The teapot finale: pourTopKL is the height of the painted spout each pour falls from, cupDrawHKL the depth of the painted swinging cup, plateTopKL how far a saucer plate's far rim stands over its step, wallDropKL and wallDropS the drop-in of a lock-room's matchbox wall (off with Reduce shake).",
       "pourTopKL": 3.5,

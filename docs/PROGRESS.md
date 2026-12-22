@@ -256,3 +256,7 @@
 ## 2026-12-22 · Per-section backdrops (L09)
 - Window every third tile with painted panels; plate rack, tins and jars, tea caddies and steam, flour sacks; Old Sack opaque on fixed shelves with parallax. Draw only, `level1.backdrop` (PLAYTEST).
 - Test 191, screenshots at both sizes; 180/180 pass; no route re-recorded. Frame time unchanged within noise in headless 4x throttle; not measured on a device.
+
+## 2026-12-22 · Cog and ribbon pop
+- Gold halo, ink and cream rims, slow bob and glint on the sprite path (still under Reduce shake and flashing). Draw only, `render.pickupPop` (PLAYTEST).
+- Test 192, screenshots at both sizes; no route re-recorded.

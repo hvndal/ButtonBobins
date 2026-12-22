@@ -8119,6 +8119,49 @@ async function t191(browser) {
   return checkAll([...items, noErrors(errors), { ok: out.length === 10, msg: `${out.length} screenshots` }]);
 }
 
+// 192. Cog and ribbon pop (draw only): the sprite path draws them with the halo, rims and a render-only bob at both sizes; Reduce shake and
+// Reduce flashing hold them still; the boxes never move.
+async function t192(browser) {
+  const SPEC = [
+    { k: 'floor', x0: -5, x1: 90, y0: -20, y1: 0 },
+    { k: 'cog', x: 24, y: 0.6, id: 'ground' },
+    { k: 'cog', x: 26, y: 2.6, id: 'air' },
+    { k: 'ribbon', x: 28, y: 1.6, id: 'bow' },
+  ];
+  const INIT = `document.addEventListener('DOMContentLoaded', function () { window.BB_LEVELS[2] = { id: 2, lengthKL: 60, hush: { off: true }, entities: ${JSON.stringify(SPEC)} }; window.BB_LEVEL_META.levels[1].built = true; });`;
+  const amp = TUNING_JSON.render.pickupPop.bobKL;
+  const out = [], errors = [], items = [];
+  for (const [w, h] of [[1280, 600], [844, 390]]) {
+    const g = await newGame(browser, { viewport: { width: w, height: h }, start: false, init: INIT });
+    const look = (opts) => g.page.evaluate(async (opts) => {
+      await BB.artReady();
+      BB.options(Object.assign({ reduceShake: false, reduceFlashing: false }, opts));
+      BB.start(2, { testMode: true, startX: 21 });
+      const seen = [];
+      for (let i = 0; i < 6; i++) {
+        BB.advance(12);
+        await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+        const pops = {};
+        BB.state().layout.draws.filter((q) => q.indexOf('pop:') === 0).forEach((q) => { const p = q.split(':'); pops[p[1]] = +p[2]; });
+        seen.push({ pops, y: ['ground', 'air', 'bow'].map((id) => { const e = BB.ent(id); return e.y0 + ':' + e.y1; }).join() });
+      }
+      return seen;
+    }, opts);
+    const on = await look({});
+    await shotTo(g.page, `pickup-pop-${w}x${h}`, out);
+    const vals = on.flatMap((q) => Object.values(q.pops));
+    items.push({ ok: on.every((q) => ['ground', 'air', 'bow'].every((id) => id in q.pops)), msg: `${w}x${h}: ground cog, air cog and ribbon all draw with the pop` });
+    items.push({ ok: vals.some((v) => Math.abs(v) > 0.01) && vals.every((v) => Math.abs(v) <= amp + 0.001) && new Set(on.map((q) => q.y)).size === 1, msg: `${w}x${h}: they bob within ${amp} KL and the boxes stay put` });
+    for (const opt of ['reduceShake', 'reduceFlashing']) {
+      const still = await look({ [opt]: true });
+      items.push({ ok: still.every((q) => Object.values(q.pops).length === 3 && Object.values(q.pops).every((v) => v === 0)), msg: `${w}x${h}: ${opt} holds them still` });
+    }
+    errors.push(...g.errors);
+    await g.ctx.close();
+  }
+  return checkAll([...items, noErrors(errors), { ok: out.length === 2, msg: `${out.length} screenshots` }]);
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -8299,6 +8342,7 @@ const TESTS = [
   { n: 190, name: 'Teapot finale art: pot, spouts, saucer plates, porcelain lid, hung cups; boxes unchanged; screenshots at both sizes', run: t190 },
   { n: 187, name: 'Touch pounce fixes: Level 1 bowl and tin auto-pounce from a floor jump, pad jumps never auto-pounce, the hint follows the option', run: t187 },
   { n: 191, name: 'Level 1 backdrops: a distinct painted place per stretch, wall panels between windows, the far Old Sack on fixed shelves with parallax; screenshots at both sizes', run: t191 },
+  { n: 192, name: 'Cog and ribbon pop: halo, rims and a render-only bob at both sizes, still under Reduce shake and flashing', run: t192 },
   { n: 178, name: 'Opening: 8 new strings in 7 languages, strings.js matches, English captions fit at 844 px', run: t178 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.

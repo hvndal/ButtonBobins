@@ -3195,16 +3195,16 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       drawHazard(e);
     } else if (e.k === 'cog') {
       if (e.done) return;
-      if (drawSprite(Math.floor(S.frame / COG_SPIN_FRAMES) % 2 ? 'cog_edge' : 'cog', e)) return;
-      drawCog(e.x, e.y);
+      drawPickupPop(e, Math.floor(S.frame / COG_SPIN_FRAMES) % 2 ? 'cog_edge' : 'cog', function () { drawCog(e.x, e.y); });
     } else if (e.k === 'ribbon') {
       if (e.done) return;
       if (e.gate && !S.flags[e.gate]) return;
-      if (drawSprite('ribbon', e)) return;
-      g.fillStyle = '#ff7a6b'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.07);
-      g.beginPath(); g.moveTo(e.x - 0.35, e.y - 0.25); g.lineTo(e.x + 0.35, e.y - 0.25);
-      g.lineTo(e.x + 0.2, e.y + 0.1); g.lineTo(e.x + 0.35, e.y + 0.4); g.lineTo(e.x - 0.35, e.y + 0.4); g.lineTo(e.x - 0.2, e.y + 0.1);
-      g.closePath(); g.fill(); g.stroke();
+      drawPickupPop(e, 'ribbon', function () {
+        g.fillStyle = '#ff7a6b'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.07);
+        g.beginPath(); g.moveTo(e.x - 0.35, e.y - 0.25); g.lineTo(e.x + 0.35, e.y - 0.25);
+        g.lineTo(e.x + 0.2, e.y + 0.1); g.lineTo(e.x + 0.35, e.y + 0.4); g.lineTo(e.x - 0.35, e.y + 0.4); g.lineTo(e.x - 0.2, e.y + 0.1);
+        g.closePath(); g.fill(); g.stroke();
+      });
     } else if (e.k === 'nl') {
       if (drawSprite(e.lit ? 'nightlight_lit' : 'nightlight_off', e)) return;
       g.fillStyle = e.lit ? '#ffd27a' : '#c9a98a'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.07);
@@ -3223,6 +3223,43 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       g.fillStyle = '#f3d27a'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.07);
       g.fillRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0); g.strokeRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0);
     }
+  }
+
+  // Cogs and ribbons pop off the painted wall (render.pickupPop): a soft gold halo, an ink rim and a warm cream rim round the sprite's
+  // own shape, a slow bob and a now-and-then glint. Draw only: the box never moves. Reduce shake and Reduce flashing hold it still; Reduce
+  // flashing also drops the glint. Sizes come from the box, so the two cog frames keep one halo.
+  var PP = TU.render.pickupPop;
+  var PP_RING = [[1, 0], [0.71, 0.71], [0, 1], [-0.71, 0.71], [-1, 0], [-0.71, -0.71], [0, -1], [0.71, -0.71]];
+  function drawPickupPop(e, name, fallback) {
+    var cx = (e.x0 + e.x1) * 0.5, cy = (e.y0 + e.y1) * 0.5, H = e.y1 - e.y0, r = H * 0.5;
+    var still = O.reduceShake || O.reduceFlashing;
+    var bob = still ? 0 : PP.bobKL * Math.sin(2 * Math.PI * S.frame / (PP.bobS * FPS) + e.x);
+    g.save();
+    g.translate(0, bob);
+    for (var h = 0; h < 2; h++) {
+      g.fillStyle = 'rgba(255,214,120,' + PP.haloAlpha * (h + 1) / 2 + ')';
+      g.beginPath(); g.arc(cx, cy, r + PP.haloKL * (1 - h * 0.5), 0, Math.PI * 2); g.fill();
+    }
+    var a = ART.list[name];
+    if (a && a.ok && H > 0) {
+      var x = cx - a.w * H / a.h * 0.5;
+      [['#1c1a2b', PP.rimKL + PP.inkKL], ['#ffe6a8', PP.rimKL]].forEach(function (ring) {
+        var t = tintedArt(name, ring[0], 1);
+        for (var k = 0; k < PP_RING.length; k++) blit(t, x + PP_RING[k][0] * ring[1], e.y0 + PP_RING[k][1] * ring[1], H);
+      });
+      blit(a, x, e.y0, H);
+    } else fallback();
+    var every = Math.round(PP.glintEveryS * FPS), len = Math.round(PP.glintS * FPS);
+    var age = (S.frame + Math.round(Math.abs(e.x) * 7)) % every;
+    if (!O.reduceFlashing && age < len) {
+      var gr = PP.glintKL * Math.sin(Math.PI * (age + 0.5) / len), gx = cx + r * 0.6, gy = cy + r * 0.6, w = gr * 0.25;
+      g.fillStyle = '#fff1c4'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.025);
+      g.beginPath(); g.moveTo(gx + gr, gy); g.lineTo(gx + w, gy + w); g.lineTo(gx, gy + gr); g.lineTo(gx - w, gy + w);
+      g.lineTo(gx - gr, gy); g.lineTo(gx - w, gy - w); g.lineTo(gx, gy - gr); g.lineTo(gx + w, gy - w);
+      g.closePath(); g.stroke(); g.fill();
+    }
+    g.restore();
+    LAY.draws.push('pop:' + e.id + ':' + bob.toFixed(3));
   }
 
   function drawCog(x, y) {

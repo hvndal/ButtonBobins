@@ -639,6 +639,8 @@ Draw tags in `BB.state().layout.draws`: `pose:<sprite>`, `anim:<sx>:<sy>:<turnX>
 | Win cheer at the night-light | pair | a night-light, the clear card |
 | Button's tail as its own layer (to sway) | Button | every pose; the tail is baked into the sprite, so only Bobbin's scarf tail could be animated |
 
+**Cog and ribbon pop (draw only, `render.pickupPop`, PLAYTEST).** The sprite path draws each with a soft gold halo, an ink rim over a warm cream rim round the sprite's own shape, a bob (0.07 KL, 1.6 s) and a short glint every 2.4 s. Reduce shake and Reduce flashing hold the bob still; Reduce flashing also drops the glint. Boxes unchanged. Test 192.
+
 ## Localization (CLAUDE.md)
 
 - Every player-facing string comes from `BB_t(key)`, generated from `localization/Localizable.xcstrings`.
