@@ -1542,7 +1542,7 @@
     cg.fillStyle = '#234e57'; cg.fillRect(0, top, W, th - top);
     cg.fillStyle = '#2a5a62';
     var cw = tw / 12, ch = 0.4 * k, gap = 0.03 * k;
-    for (row = 0; top + 0.08 * k + row * ch < floorY; row++) {
+    for (row = 0; top + 0.08 * k + row * ch < th; row++) {
       for (i = -1; i < 12; i++) cg.fillRect((i + (row & 1) * 0.5) * cw + gap, top + 0.08 * k + row * ch + gap, cw - 2 * gap, ch - 2 * gap);
     }
     cg.fillStyle = '#2f6068'; cg.fillRect(0, top, W, 0.08 * k);
