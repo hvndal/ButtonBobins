@@ -939,6 +939,8 @@
     // A sprite stretched to x0, y0, w, H (tinted when a color is given), and the shared sugar cube. Draw only.
     spriteBox: function (name, x0, y0, w, H, color, tintA) { return drawSpriteBox(name, x0, y0, w, H, color, tintA); },
     cube: function (x0, y0, w, h, melt) { paintCube(x0, y0, w, h, melt); },
+    // Static art painted once into an offscreen canvas and stamped at x, y. Draw only; see drawBaked.
+    baked: function (key, x, y, box, paint) { drawBaked(key, x, y, box, paint); },
     // A tag for BB.state().layout.draws: what this frame painted that a test wants to see (reset every frame).
     noteDraw: function (tag) { LAY.draws.push(String(tag)); },
     // Render only: 'ok' when the pounce now aimed at this entity is inside the cone, 'off' when it is outside, null when it is not the target.
@@ -2492,6 +2494,34 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     return true;
   }
 
+  // Static art is painted once per screen size into an offscreen canvas. paint(cg) draws in KL (Y up) around 0, 0, inside box
+  // {x0, y0, w, h}; the engine's own context is cg meanwhile, so E.spriteBox and E.spriteTint paint into it too. Painted straight
+  // to the screen until every sprite has settled.
+  var BAKED = {}, bakedPx = 0;
+  function bake(key, box, paint) {
+    var px = view.sc, b = BAKED[key];
+    if (px !== bakedPx) { bakedPx = px; BAKED = {}; b = null; }
+    if (b) return b;
+    var c = document.createElement('canvas');
+    c.width = Math.max(1, Math.ceil(box.w * px)); c.height = Math.max(1, Math.ceil(box.h * px));
+    var screen = g;
+    g = c.getContext('2d');
+    g.setTransform(px, 0, 0, -px, -box.x0 * px, c.height + box.y0 * px);
+    paint(g);
+    g = screen;
+    return (BAKED[key] = c);
+  }
+  function drawBaked(key, x, y, box, paint) {
+    if (ART.done < ART.total) { g.save(); g.translate(x, y); paint(g); g.restore(); return; }
+    var c = bake(key, box, paint), m = g.getTransform(), left = x + box.x0, top = y + box.y0 + c.height / bakedPx;
+    g.save();
+    if (!m.b && !m.c && Math.abs(m.a - bakedPx) < 1e-6) {   // no zoom or tilt: a 1:1 stamp on whole pixels
+      g.setTransform(1, 0, 0, 1, Math.round(m.a * left + m.e), Math.round(m.d * top + m.f));
+    } else { g.translate(left, top); g.scale(1 / bakedPx, -1 / bakedPx); }
+    g.drawImage(c, 0, 0);
+    g.restore();
+  }
+
   // A sprite stretched to the box x0, y0, w, H (KL), tinted by tintA of color when a color is given. Draw only.
   function drawSpriteBox(name, x0, y0, w, H, color, tintA) {
     var a = color ? tintedArt(name, color, tintA) : ART.list[name];
@@ -2506,7 +2536,11 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   // and a side face, and a few speckles. melt 0 to 1 turns it pale aqua as it dissolves.
   var CUBE_FACES = [['#f6e7c4', 246, 231, 196], ['#fcf2d8', 252, 242, 216], ['#ddc69c', 221, 198, 156]];
   function paintCube(x0, y0, w, h, melt) {
-    var d = Math.min(w, h) * 0.18, fw = w - d, fh = h - d, r = Math.min(w, h) * 0.14, u = melt || 0;
+    if (melt) { paintCubeFaces(x0, y0, w, h, melt); return; }
+    drawBaked('cube:' + w.toFixed(3) + ':' + h.toFixed(3), x0, y0, { x0: -0.1, y0: -0.1, w: w + 0.2, h: h + 0.2 }, function () { paintCubeFaces(0, 0, w, h, 0); });
+  }
+  function paintCubeFaces(x0, y0, w, h, u) {
+    var d = Math.min(w, h) * 0.18, fw = w - d, fh = h - d, r = Math.min(w, h) * 0.14;
     function col(i) { var c = CUBE_FACES[i]; return u > 0 ? 'rgb(' + [c[1] + (191 - c[1]) * u, c[2] + (232 - c[2]) * u, c[3] + (238 - c[3]) * u].map(Math.round).join(',') + ')' : c[0]; }
     function face(i, pts) {
       g.fillStyle = col(i); g.beginPath(); g.moveTo(pts[0], pts[1]);
@@ -2640,13 +2674,28 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     return Math.max(0, Math.min(1, (cx - bf.clearX) / (bf.fullX - bf.clearX)));
   }
   // A painted wall panel tile between windows (a level with L.backdropPanel {every, top, bottom, board, rail}): warm and line-free, screen px.
-  function drawWallPanel(c, x, tw, th) {
-    var gr = g.createLinearGradient(0, 0, 0, th);
+  function paintWallPanel(cg, c, tw, th) {
+    var gr = cg.createLinearGradient(0, 0, 0, th);
     gr.addColorStop(0, c.top); gr.addColorStop(1, c.bottom);
-    g.fillStyle = gr; g.fillRect(x, 0, tw + 1, th);
-    g.fillStyle = c.board;
-    for (var b = 0; b < 3; b++) g.fillRect(x + tw * (0.06 + b * 0.33), 0, tw * 0.22, th * 0.66);
-    g.fillStyle = c.rail; g.fillRect(x, th * 0.66, tw + 1, th * 0.035);
+    cg.fillStyle = gr; cg.fillRect(0, 0, tw + 1, th);
+    cg.fillStyle = c.board;
+    for (var b = 0; b < 3; b++) cg.fillRect(tw * (0.06 + b * 0.33), 0, tw * 0.22, th * 0.66);
+    cg.fillStyle = c.rail; cg.fillRect(0, th * 0.66, tw + 1, th * 0.035);
+  }
+  // The backdrop tiles (the window, its mirror image, the panel) at screen size, rebuilt only when that size or the level's panel
+  // changes, so a frame stamps them 1:1. One pixel wider than the tile, which covers the whole-pixel rounding.
+  var TILES = { key: '' };
+  function backdropTile(kind, a, pn, tw, th) {
+    var key = Math.ceil(tw) + '|' + th + '|' + (pn ? pn.top : '');
+    if (TILES.key !== key) TILES = { key: key };
+    if (TILES[kind]) return TILES[kind];
+    var c = document.createElement('canvas');
+    c.width = Math.ceil(tw) + 1; c.height = th;
+    var cg = c.getContext('2d');
+    if (kind === 'panel') paintWallPanel(cg, pn, tw, th);
+    else if (kind === 'mirror') { cg.translate(tw + 1, 0); cg.scale(-1, 1); cg.drawImage(a.img, 0, 0, tw + 1, th); }
+    else cg.drawImage(a.img, 0, 0, tw + 1, th);
+    return (TILES[kind] = c);
   }
   function drawWindowBackdrop() {
     var a = ART.list.bg_window;
@@ -2657,13 +2706,9 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     var th = view.h, tw = a.w * th / a.h;
     var off = -view.camX * view.sc * BG_PARALLAX;
     for (var i = Math.floor(-off / tw); off + i * tw < view.w; i++) {
-      var x = off + i * tw, pn = S && S.L && S.L.backdropPanel;
-      if (pn && ((i % pn.every) + pn.every) % pn.every) { drawWallPanel(pn, x, tw, th); LAY.draws.push('panel'); }
-      else if (i & 1) {
-        g.save(); g.translate(x + tw, 0); g.scale(-1, 1); g.drawImage(a.img, 0, 0, tw, th); g.restore();
-      } else {
-        g.drawImage(a.img, x, 0, tw, th);
-      }
+      var x = off + i * tw, pn = S && S.L && S.L.backdropPanel, kind = i & 1 ? 'mirror' : 'window';
+      if (pn && ((i % pn.every) + pn.every) % pn.every) { kind = 'panel'; LAY.draws.push('panel'); }
+      g.drawImage(backdropTile(kind, a, pn, tw, th), Math.round(x), 0);
     }
     if (al < 1) g.restore();
   }
