@@ -284,3 +284,6 @@
 
 ## 2026-12-22 · Resume no longer skips the opening
 - Taps on the pause or options screen, or just before an auto-pause, no longer skip the opening on resume. Test 198; no route re-recorded.
+
+## 2026-12-22 · Level 1 cutlery drawer rebuilt (L1-ART-1, draw only)
+- Painted spoons and forks in compartments, rim, front rail, end wall; window switches on at x 46, no fade. Test 137 window check changed; no route re-recorded.

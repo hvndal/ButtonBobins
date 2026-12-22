@@ -6115,7 +6115,7 @@ async function t136(browser) {
 }
 
 // 137. The cutlery drawer is painted scenery for x -5 to 46 (a back layer: no ink, no grey), the moon window is held back for it and
-// is full by x 60; and level1.js, like Levels 2 and 3 (test 73), has no grey colour (grey is the Hush).
+// is opaque once the view passes it; and level1.js, like Levels 2 and 3 (test 73), has no grey colour (grey is the Hush).
 async function t137(browser) {
   const DR = TUNING_JSON.level1.dress;
   const { page, errors } = await newGame(browser, { start: false, init: SPY_INIT });
@@ -6136,7 +6136,7 @@ async function t137(browser) {
   return checkAll([
     { ok: at(0).drawer && at(20).drawer && at(40).drawer && at(0).floor && at(40).floor, msg: `the drawer back and its floor strip are painted at x 0, 20 and 40 (${rows.map((q) => `${q.x}:${q.drawer ? 'drawer' : '-'}`).join(' ')})` },
     { ok: !at(66).drawer && !at(66).floor, msg: `gone by x 66, past the window fade (end ${DR.drawerEndX}, window full at ${DR.windowFullX})` },
-    { ok: at(0).win === 0 && at(20).win === 0 && at(40).win === 0 && at(66).win === 1 && at(52).win > 0 && at(52).win < 1, msg: `the moon window is held back inside the drawer and full by x 60 (alpha ${rows.map((q) => `${q.x}:${q.win}`).join(' ')})` },
+    { ok: at(0).win === 0 && at(20).win === 0 && (at(40).win === 0 || at(40).win === 1) && at(52).win === 1 && at(66).win === 1, msg: `the moon window is absent inside the drawer and fully opaque once the view passes its end, never part-faded (alpha ${rows.map((q) => `${q.x}:${q.win}`).join(' ')})` },
     { ok: DR.drawerEndX === 46 && DR.windowFullX === 60, msg: `the drawer ends at x ${DR.drawerEndX} and the window is full by x ${DR.windowFullX}` },
     { ok: out.length === 0, msg: out.length ? `grey colours in level1.js: ${out.join(', ')}` : `no grey literal in level1.js (#e9e6f0 and #d7dde6 are now warm)` },
     { ok: !/#e9e6f0|#d7dde6/i.test(src), msg: `the two old greys are not in level1.js` },
@@ -8498,7 +8498,7 @@ const TESTS = [
   { n: 134, name: "Wake gag: 1.5 s (180 steps, 90 frames at 60 fps); the Mill is granted when it ends, not at the pounce step", run: t134 },
   { n: 135, name: "Gun pickup moment: 100 ms flash and a brief glow where the toss lands, 100 ms hit-stop at the landing, no flash under Reduce flashing", run: t135 },
   { n: 136, name: "Seesaw: the box snaps at once, the picture is 0.1 s late, eases 0.15 s, wobbles twice and ends on the snapped position", run: t136 },
-  { n: 137, name: "Cutlery drawer is painted scenery to x 46 with the window held back to x 60; level1.js has no grey literal", run: t137 },
+  { n: 137, name: "Cutlery drawer is painted scenery to x 46 with the window held back to the drawer's end; level1.js has no grey literal", run: t137 },
   { n: 138, name: "Old Sack fight on the recorded route (Mill, then flick and EX volleys): wake to kill takes 34 to 52 s", run: t138 },
   { n: 139, name: "Old Sack burp cadence: 4.0 s between burps, 2.8 s after the turn (measured on burpT)", run: t139 },
   { n: 140, name: "Home bonus: homeMult 2 reaches every Dust Bunny and the moths", run: t140 },

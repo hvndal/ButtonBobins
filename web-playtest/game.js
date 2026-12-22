@@ -2770,13 +2770,11 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   // Backdrop: bg_window fills the view, mirrored on alternate tiles and scrolled at half the camera speed.
   // The gradient stays as the fallback until the window art has loaded.
   var BG_PARALLAX = 0.5;
-  // A level file can hold the window back (L.backdropFade {clearX, fullX}: none before the view's middle reaches clearX, full at fullX) so
-  // its own painted backdrop (Level 1's cutlery drawer) shows instead. Every other level draws the window at full.
+  // A level file can hold the window back (L.backdropFade {clearX}: none while the view's right edge is at or left of clearX, full after
+  // that, never part-faded) so its own opaque backdrop (Level 1's cutlery drawer) covers the rest. Other levels always draw it.
   function backdropAlpha() {
     var bf = S && S.L && S.L.backdropFade;
-    if (!bf) return 1;
-    var cx = view.camX + view.vw * 0.5;
-    return Math.max(0, Math.min(1, (cx - bf.clearX) / (bf.fullX - bf.clearX)));
+    return !bf || viewR() > bf.clearX ? 1 : 0;
   }
   // A painted wall panel tile between windows (a level with L.backdropPanel {every, top, bottom, board, rail, jamb, jambLit, jambW}): warm
   // and line-free, screen px.
@@ -2813,9 +2811,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   function drawWindowBackdrop() {
     var a = ART.list.bg_window;
     var al = backdropAlpha();
-    LAY.draws.push('window:' + al.toFixed(2));   // for the drawer-fade test
+    LAY.draws.push('window:' + al.toFixed(2));   // for the drawer test
     if (!a || !a.ok || al <= 0) return;
-    if (al < 1) { g.save(); g.globalAlpha = al; }
     var th = view.h, tw = a.w * th / a.h;
     var off = -view.camX * view.sc * BG_PARALLAX;
     for (var i = Math.floor(-off / tw); off + i * tw < view.w; i++) {
@@ -2823,7 +2820,6 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       if (pn && ((i % pn.every) + pn.every) % pn.every) { kind = 'panel'; LAY.draws.push('panel'); }
       g.drawImage(backdropTile(kind, a, pn, tw, th), Math.round(x), 0);
     }
-    if (al < 1) g.restore();
   }
 
   // A level file's own painted backdrop (L.paintBackdrop(g, E, v), v the visible x range and the frame's bottom and top), in world

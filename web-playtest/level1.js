@@ -1716,57 +1716,146 @@
   add({ k: 'fx', id: 'fx', x0: -10, x1: LEVEL_KL + 10, y0: 0, y1: 0.1 });
 
   // ---------- the cutlery drawer (x -5 to drawerEndX): painted dressing, drawn only ----------
-  // Design v3 Level 1 Introduce: "in the cutlery drawer a spoon seesaws under you". The back panel, a divider, standing forks and spoons
-  // (fork.png and spoon.png as flat warm silhouettes: no ink, no silver-grey, so they are painted scenery and never read as touchable) and
-  // a drawer-front floor strip. Warm tones only (grey is the Hush). The window backdrop is held back for it and fades in by windowFullX.
-  var DRAWER_X0 = -9, DRAWER_X1 = DR.drawerEndX;
-  var CUTLERY = [   // [sprite, x (middle), height KL, silhouette colour]: far ones larger and paler, near ones smaller and warmer
-    ['fork', 3.5, 3.4, '#d9a98a'], ['spoon', 8.5, 2.5, '#d9a98a'], ['fork', 13.5, 2.7, '#cf9b80'], ['spoon', 19.8, 3.2, '#d9a98a'],
-    ['fork', 26, 3.6, '#d9a98a'], ['spoon', 27.4, 1.9, '#cf9b80'], ['fork', 39.5, 3.0, '#cf9b80'], ['spoon', 42.5, 3.4, '#d9a98a'], ['fork', 45, 2.2, '#cf9b80']
+  // Design v3 Level 1 Introduce: "in the cutlery drawer a spoon seesaws under you". An open cutlery tray at night: a dark warm wood back
+  // with a top rim and the plum kitchen above it, low dividers making compartments of matching spoons and forks (line-free vectors, so
+  // they are scenery and never read as touchable), a front rail that hides every handle foot, and a thick end wall. The compartment
+  // round the seesaw is empty. The window backdrop is held back until the view's right edge passes drawerEndX.
+  var DRAWER_X0 = -9, DRAWER_X1 = DR.drawerEndX, WALL_W = 1.4;
+  var RIM_Y = 3.6, RIM_TOP = 3.85, RAIL_H = 0.5, TILE_W = 4, TILE_BOX = { x0: 0, y0: -1.5, w: TILE_W + 0.03, h: 9 };
+  var LEAN = -8 * Math.PI / 180, FOOT_Y = 0.15;
+  var DIVIDERS = [5, 14, 24, 40];
+  var CUTLERY = [   // [kind, x of the foot, height KL]: one size and one lean in each compartment
+    ['spoon', -2.2, 3], ['spoon', 0, 3], ['spoon', 2.2, 3], ['fork', 7.2, 3], ['fork', 9.4, 3], ['fork', 11.6, 3],
+    ['spoon', 16.7, 2.5], ['spoon', 18.9, 2.5], ['spoon', 21.1, 2.5], ['fork', 41.8, 3], ['fork', 44, 3]
   ];
-  var CUT_FRAC = { fork: 120 / 184, spoon: 76 / 139 };   // the object's share of the image above its baked tiles (game.js SPRITE_CROP)
+  var CUT_BODY = '#a8694f', CUT_LIGHT = '#d39a70', CUT_SHADE = '#7d4740';
+  function handleLeft(g, h) { g.moveTo(-0.17, 0.12); g.bezierCurveTo(-0.17, 0.9, -0.06, 1.1, -0.06, h - 1.38); }
+  function handleRight(g, h) { g.bezierCurveTo(0.06, 1.1, 0.17, 0.9, 0.17, 0.12); g.quadraticCurveTo(0, -0.08, -0.17, 0.12); g.closePath(); }
+  function handleShine(g, h) {
+    g.fillStyle = CUT_LIGHT; g.beginPath(); g.moveTo(-0.11, 0.3); g.quadraticCurveTo(-0.09, 0.9, -0.035, h - 1.4);
+    g.quadraticCurveTo(-0.04, 0.9, -0.05, 0.3); g.closePath(); g.fill();
+  }
+  function spoonPath(g, h) {   // oval bowl 0.84 x 1.2, neck 0.12, handle widening to 0.34
+    g.beginPath(); handleLeft(g, h);
+    g.bezierCurveTo(-0.07, h - 1.16, -0.42, h - 1.1, -0.42, h - 0.6); g.bezierCurveTo(-0.42, h - 0.24, -0.23, h, 0, h);
+    g.bezierCurveTo(0.23, h, 0.42, h - 0.24, 0.42, h - 0.6); g.bezierCurveTo(0.42, h - 1.1, 0.07, h - 1.16, 0.06, h - 1.38);
+    handleRight(g, h);
+  }
+  function forkPath(g, h) {   // head 0.8 wide with four tines
+    var gap = h - 0.68;
+    g.beginPath(); handleLeft(g, h);
+    g.bezierCurveTo(-0.07, h - 1.15, -0.4, h - 1.1, -0.4, gap);
+    for (var i = 0; i < 4; i++) {
+      var l = -0.4 + i * 0.225;
+      g.lineTo(l, h - 0.1); g.quadraticCurveTo(l + 0.062, h + 0.08, l + 0.125, h - 0.1); g.lineTo(l + 0.125, gap);
+      if (i < 3) g.quadraticCurveTo(l + 0.175, gap - 0.12, l + 0.225, gap);
+    }
+    g.bezierCurveTo(0.4, h - 1.1, 0.07, h - 1.15, 0.06, h - 1.38);
+    handleRight(g, h);
+  }
+  function paintSpoon(g, h) {
+    g.fillStyle = CUT_BODY; spoonPath(g, h); g.fill();
+    oval(g, 0.05, h - 0.66, 0.27, 0.41, CUT_SHADE);
+    g.fillStyle = CUT_LIGHT; g.beginPath(); g.moveTo(-0.36, h - 0.6); g.bezierCurveTo(-0.37, h - 0.24, -0.2, h - 0.05, 0.04, h - 0.05);
+    g.bezierCurveTo(-0.17, h - 0.16, -0.29, h - 0.34, -0.36, h - 0.6); g.closePath(); g.fill();
+    handleShine(g, h);
+  }
+  function paintFork(g, h) {
+    g.fillStyle = CUT_BODY; forkPath(g, h); g.fill();
+    for (var i = 0; i < 3; i++) oval(g, -0.225 + i * 0.225, h - 0.84, 0.035, 0.12, CUT_SHADE);
+    g.fillStyle = CUT_LIGHT; g.fillRect(-0.375, h - 0.66, 0.05, 0.56);
+    handleShine(g, h);
+  }
+  // One piece with its lean and its one soft shadow on the panel, stamped from one canvas per kind and height (origin at the foot).
+  function paintPiece(g, E, kind, x, h) {
+    E.baked('cut:' + kind + ':' + h, x, FOOT_Y, { x0: -0.8, y0: -0.2, w: 2.3, h: h + 0.5 }, function (cg) {
+      var shape = kind === 'spoon' ? spoonPath : forkPath;
+      cg.fillStyle = 'rgba(28,26,43,0.14)';
+      for (var i = 0; i < 2; i++) { cg.save(); cg.translate(0.16 + i * 0.09, -0.05); cg.rotate(LEAN); shape(cg, h); cg.fill(); cg.restore(); }
+      cg.save(); cg.rotate(LEAN); (kind === 'spoon' ? paintSpoon : paintFork)(cg, h); cg.restore();
+    });
+  }
+  // A 4 KL slice of the back: wood with a soft plank band, the rim with its lit edge, and the plum wall above.
+  function paintDrawerTile(g) {
+    var w = TILE_BOX.w, gr = g.createLinearGradient(0, RIM_Y, 0, 0);
+    gr.addColorStop(0, '#6b3d3c'); gr.addColorStop(1, '#4f2b33');
+    g.fillStyle = gr; g.fillRect(0, TILE_BOX.y0, w, RIM_Y - TILE_BOX.y0);
+    gr = g.createLinearGradient(0, 0, TILE_W, 0);
+    gr.addColorStop(0, 'rgba(77,44,60,0)'); gr.addColorStop(0.5, 'rgba(77,44,60,0.3)'); gr.addColorStop(1, 'rgba(77,44,60,0)');
+    g.fillStyle = gr; g.fillRect(0, TILE_BOX.y0, w, RIM_Y - TILE_BOX.y0);
+    gr = g.createLinearGradient(0, TILE_BOX.y0 + TILE_BOX.h, 0, RIM_TOP);
+    gr.addColorStop(0, '#4a2a4a'); gr.addColorStop(1, '#6c3f50');
+    g.fillStyle = gr; g.fillRect(0, RIM_TOP, w, TILE_BOX.y0 + TILE_BOX.h - RIM_TOP);
+    g.fillStyle = '#8f574a'; g.fillRect(0, RIM_Y, w, RIM_TOP - RIM_Y);
+    g.fillStyle = '#c98f6c'; g.fillRect(0, RIM_TOP - 0.06, w, 0.06);
+    g.fillStyle = 'rgba(28,26,43,0.22)'; g.fillRect(0, RIM_Y - 0.14, w, 0.14);
+  }
+  function paintMoonPatch(g) {   // one slanted shaft from the upper left, soft-edged by three nested fills
+    g.fillStyle = 'rgba(150,160,230,0.034)';
+    for (var i = 0; i < 3; i++) {
+      var d = i * 0.28;
+      g.beginPath(); g.moveTo(4 + d, 6.5); g.lineTo(7.4 - d, 6.5); g.lineTo(13.6 - d, 0); g.lineTo(9 + d, 0); g.closePath(); g.fill();
+    }
+  }
+  function paintDivider(g, x) {   // low, rounded top, lit left face, shade on the right
+    var x0 = x - 0.225, top = 2.3, r = 0.225;
+    g.fillStyle = 'rgba(28,26,43,0.2)'; g.fillRect(x0 + 0.45, 0, 0.22, top - 0.35);
+    g.fillStyle = '#8f574a'; g.beginPath(); g.moveTo(x0, 0); g.lineTo(x0, top - r); g.arc(x, top - r, r, Math.PI, 0, true); g.lineTo(x0 + 0.45, 0); g.closePath(); g.fill();
+    g.fillStyle = '#c98f6c'; g.fillRect(x0, 0, 0.09, top - r);
+    g.beginPath(); g.ellipse(x - 0.05, top - 0.12, 0.13, 0.07, 0.3, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#4d2c3c'; g.fillRect(x0 + 0.33, 0, 0.12, top - r);
+  }
+  function paintEndShade(g) {   // the soft shade the end wall throws on the wall beyond it
+    var gr = g.createLinearGradient(0, 0, 1, 0);
+    gr.addColorStop(0, 'rgba(28,26,43,0.42)'); gr.addColorStop(1, 'rgba(28,26,43,0)');
+    g.fillStyle = gr; g.fillRect(0, -1.5, 1, 12);
+  }
+  function paintEndWall(g, E, v) {   // an upright to the top of the view, and the drawer's thick end board with a rounded lit lip
+    var x = DRAWER_X1, y0 = v.y0 - 1, h = v.y1 + 1 - y0;
+    g.fillStyle = '#4f2b33'; g.fillRect(x, y0, WALL_W, h);
+    g.fillStyle = '#8f574a'; g.fillRect(x, y0, 0.18, h);
+    g.beginPath(); g.moveTo(x - 0.1, y0); g.lineTo(x - 0.1, RIM_TOP); g.quadraticCurveTo(x - 0.1, RIM_TOP + 0.35, x + 0.3, RIM_TOP + 0.35);
+    g.lineTo(x + WALL_W - 0.4, RIM_TOP + 0.35); g.quadraticCurveTo(x + WALL_W, RIM_TOP + 0.35, x + WALL_W, RIM_TOP); g.lineTo(x + WALL_W, y0); g.closePath(); g.fill();
+    g.fillStyle = '#c98f6c'; g.fillRect(x - 0.1, y0, 0.14, RIM_TOP - y0);
+    g.beginPath(); g.moveTo(x - 0.1, RIM_TOP); g.quadraticCurveTo(x - 0.1, RIM_TOP + 0.35, x + 0.3, RIM_TOP + 0.35);
+    g.lineTo(x + WALL_W - 0.4, RIM_TOP + 0.35); g.quadraticCurveTo(x + WALL_W, RIM_TOP + 0.35, x + WALL_W, RIM_TOP);
+    g.quadraticCurveTo(x + WALL_W - 0.1, RIM_TOP + 0.22, x + WALL_W - 0.4, RIM_TOP + 0.22); g.lineTo(x + 0.35, RIM_TOP + 0.22);
+    g.quadraticCurveTo(x + 0.06, RIM_TOP + 0.22, x + 0.04, RIM_TOP); g.closePath(); g.fill();
+    g.fillStyle = '#4d2c3c'; g.fillRect(x + WALL_W - 0.3, y0, 0.3, RIM_TOP - y0);
+    E.baked('drawer:shade', x + WALL_W, 0, { x0: 0, y0: -1.5, w: 1, h: 12 }, paintEndShade);
+  }
   function paintDrawerBack(g, E, v) {
-    if (v.x1 < DRAWER_X0 || v.x0 > DRAWER_X1 + 2) return;
-    var xa = Math.max(DRAWER_X0, v.x0 - 1), xb = Math.min(DRAWER_X1, v.x1 + 1), y0 = v.y0 - 1, y1 = v.y1 + 1;
+    if (v.x1 < DRAWER_X0 || v.x0 > DRAWER_X1 + WALL_W + 1) return;
+    var xa = Math.max(DRAWER_X0, v.x0 - 1), xb = Math.min(DRAWER_X1, v.x1 + 1), i;
     g.save();
-    var gr = g.createLinearGradient(0, y1, 0, y0);   // the back panel: warm wood, lighter at the top where the moon comes in
-    gr.addColorStop(0, '#d0987e'); gr.addColorStop(1, '#a8695c');
-    g.fillStyle = gr; g.fillRect(xa, y0, xb - xa, y1 - y0);
-    g.fillStyle = 'rgba(120,64,58,0.12)';   // plank tones: wide soft bands, no lines
-    for (var px = Math.floor(xa / 2) * 2; px < xb; px += 2) if ((px / 2) & 1) g.fillRect(Math.max(px, xa), y0, Math.min(2, xb - px), y1 - y0);
-    // the divider between two compartments: a tall board with its lit face and a shaded edge
-    var dx = 22;
-    if (dx + 1.6 > xa && dx < xb) {
-      g.fillStyle = '#dfae8e'; g.fillRect(dx, y0, 1.2, y1 - y0);
-      g.fillStyle = '#9a5f55'; g.fillRect(dx + 1.2, y0, 0.4, y1 - y0);
-      g.fillStyle = 'rgba(96,52,58,0.22)'; g.fillRect(dx - 0.9, y0, 0.9, y1 - y0);   // the shade it throws
+    if (xb > xa) {
+      var yTop = TILE_BOX.y0 + TILE_BOX.h;
+      g.fillStyle = '#4f2b33'; g.fillRect(xa, v.y0 - 1, xb - xa, TILE_BOX.y0 - v.y0 + 1.1);
+      if (v.y1 + 1 > yTop) { g.fillStyle = '#4a2a4a'; g.fillRect(xa, yTop - 0.05, xb - xa, v.y1 + 1.05 - yTop); }
+      for (var tx = Math.floor(xa / TILE_W) * TILE_W; tx < xb; tx += TILE_W) E.baked('drawer:tile', tx, 0, TILE_BOX, paintDrawerTile);
+      paintMoonPatch(g);
+      for (i = 0; i < CUTLERY.length; i++) {
+        var c = CUTLERY[i];
+        if (c[1] + 2 > v.x0 && c[1] - 1 < v.x1) paintPiece(g, E, c[0], c[1], c[2]);
+      }
+      g.fillStyle = '#8f574a'; g.fillRect(xa, 0, xb - xa, RAIL_H);
+      g.fillStyle = '#c98f6c'; g.fillRect(xa, RAIL_H - 0.06, xb - xa, 0.06);
+      for (i = 0; i < DIVIDERS.length; i++) if (DIVIDERS[i] + 1 > v.x0 && DIVIDERS[i] - 1 < v.x1) paintDivider(g, DIVIDERS[i]);
     }
-    // the drawer's end wall, where the window takes over
-    if (xb >= DRAWER_X1 - 0.01) { g.fillStyle = '#8d5a4e'; g.fillRect(DRAWER_X1, y0, 1.4, y1 - y0); g.fillStyle = '#c28f74'; g.fillRect(DRAWER_X1 - 0.18, y0, 0.18, y1 - y0); }
+    if (v.x1 + 1 >= DRAWER_X1) paintEndWall(g, E, v);
     g.restore();
-    for (var i = 0; i < CUTLERY.length; i++) {
-      var c = CUTLERY[i], h = c[2];
-      if (c[1] + h < v.x0 || c[1] - h > v.x1) continue;
-      E.spriteTint(c[0], { x0: c[1] - 1, x1: c[1] + 1, y0: -0.05, y1: h * CUT_FRAC[c[0]] - 0.05 }, c[3], 1, 0.9);
-    }
     E.noteDraw('drawer');
   }
-  // The drawer front under the walking surface (the floor's own ink line is drawn after this, on top): a board with a lit lip and brass pulls.
+  // The drawer's base under the walking surface (the floor's own ink line is drawn after this, on top): lining, then its wooden edge.
   function paintDrawerFloor(g, e, E, v) {
-    var xa = Math.max(e.x0, DRAWER_X0, v.x0 - 1), xb = Math.min(e.x1, DRAWER_X1, v.x1 + 1);
+    var xa = Math.max(e.x0, DRAWER_X0, v.x0 - 1), xb = Math.min(e.x1, DRAWER_X1 + WALL_W, v.x1 + 1);
     if (xb <= xa) return;
     var top = e.y1;
     g.save();
-    g.fillStyle = '#a9714f'; g.fillRect(xa, top - 4, xb - xa, 4);
-    g.fillStyle = '#c4895f'; g.fillRect(xa, top - 1.0, xb - xa, 1.0);
-    g.fillStyle = '#dcaa80'; g.fillRect(xa, top - 0.16, xb - xa, 0.16);
-    g.fillStyle = '#8d5a4e'; g.fillRect(xa, top - 1.0, xb - xa, 0.05);
-    for (var kx = 6; kx < DRAWER_X1; kx += 12) {   // a brass pull on the front
-      if (kx < xa - 1 || kx > xb + 1) continue;
-      g.fillStyle = '#8a5f2c'; g.beginPath(); g.ellipse(kx, top - 0.55, 0.3, 0.26, 0, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#c99a4a'; g.beginPath(); g.ellipse(kx - 0.04, top - 0.52, 0.22, 0.2, 0, 0, Math.PI * 2); g.fill();
-    }
-    if (xb >= DRAWER_X1 - 0.01) { g.fillStyle = '#8d5a4e'; g.fillRect(DRAWER_X1 - 0.05, top - 1.0, 0.45, 1.0); }
+    g.fillStyle = '#7d4740'; g.fillRect(xa, top - 4, xb - xa, 4);
+    g.fillStyle = '#8f574a'; g.fillRect(xa, top - 4, xb - xa, 3.4);
+    g.fillStyle = '#c98f6c'; g.fillRect(xa, top - 0.66, xb - xa, 0.06);
+    if (xb > DRAWER_X1) { g.fillStyle = '#8f574a'; g.fillRect(DRAWER_X1 - 0.1, top - 4, xb - DRAWER_X1 + 0.1, 4); g.fillStyle = '#c98f6c'; g.fillRect(DRAWER_X1 - 0.1, top - 4, 0.14, 4); }
     g.restore();
     E.noteDraw('drawer:floor');
   }
