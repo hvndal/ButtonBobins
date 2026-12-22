@@ -712,9 +712,9 @@
     r.x = e.x; r.x0 = e.x - ITEM; r.x1 = e.x + ITEM;
     r.y = e.y1 + CUPR.aboveRimKL; r.y0 = r.y - ITEM; r.y1 = r.y + ITEM;
   }
-  function paintChain(g, E, n, len) {   // n links up from 0, 0, narrow and wide in turn
+  function paintChain(g, E, n, len) {   // narrow and wide links in turn, from the hook (at len) down to 0, 0
     ink(g, 0.04); g.fillStyle = '#d9d2c4';
-    for (var i = 0; i <= n; i++) { g.beginPath(); g.ellipse(0, len * i / n, i % 2 ? 0.045 : 0.085, 0.14, 0, 0, Math.PI * 2); g.fill(); g.stroke(); }
+    for (var i = 0; i <= n; i++) { g.beginPath(); g.ellipse(0, len * (1 - i / n), i % 2 ? 0.045 : 0.085, 0.14, 0, 0, Math.PI * 2); g.fill(); g.stroke(); }
   }
   // The cup: the painted teacup, tinted, its rim (source px 28 to 160 of 197) spanning the platform (w wide, centred on 0) and its
   // far lip just over y 0, the walking surface.
