@@ -509,6 +509,42 @@ window.BB_TUNING = Object.freeze({
     0.8
    ]
   },
+  "backdrop": {
+   "note": "PLAYTEST, render only (Level 1). windowEvery: the moon window is drawn on every Nth backdrop tile, painted line-free wall panels between. jambW: the width of the wooden jamb down each side of a window, as a share of the view height. parallax: how far the midground props and the far Old Sack move for each KL the camera moves (1 would be in the world). bayKL: world spacing of the prop groups. sections: which place each stretch is (world x0 to x1); the cutlery drawer keeps its own dressing. steam: the tea stretch's wisps (opacity, count, half width, length and rise).",
+   "windowEvery": 3,
+   "jambW": 0.055,
+   "parallax": 0.6,
+   "bayKL": 9,
+   "steam": {
+    "alpha": 0.85,
+    "wisps": 3,
+    "halfWidthKL": 0.11,
+    "lenKL": 0.9,
+    "riseKL": 1.0
+   },
+   "sections": [
+    {
+     "id": "dresser",
+     "x0": 50,
+     "x1": 212
+    },
+    {
+     "id": "cookies",
+     "x0": 212,
+     "x1": 330
+    },
+    {
+     "id": "tea",
+     "x0": 330,
+     "x1": 432
+    },
+    {
+     "id": "flour",
+     "x0": 432,
+     "x1": 540
+    }
+   ]
+  },
   "lockRoom": {
    "note": "PLAYTEST (design v3 Stages: 'Three lock-rooms of 20 to 30 s, three waves each, the third mixed'; Level 1: 'About 50 kills, two lock-rooms'; every number below is a guess, v3 gives only those words). A lock-room is a stretch of the dresser the pair is held in until its three waves are dead. The pair walking in past x0 + enterKL (inside the band enterBandKL, so a test that starts further in or beyond never locks it) raises two inked walls (wallWKL thick, wallHKL tall) at x0 and x1 and holds the camera's left edge at x0 (the flag camLockX; the room is wider than the view, so the flag camLockX1 lets the frame follow the pair between the two ends, never past x1). Wave 1 comes at once; each next wave starts when the one before has nextWaveLeft or fewer left alive or nextWaveS after it began, whichever is first. Walkers spawn off screen on a side: spawnOffKL (fodder) or heavyOffKL from the pair, kept inside the room, and a side that would put them under minSpawnKL of the pair is swapped for the other. A moth swoops in from the right (mothOffKL) and, if it flies off unhurt, comes round again, so a room never ends with one alive. When the last wave is dead the walls drop and the camera is freed. refillMill: the Pepper Mill is topped up when a room locks, if the pair has found it. Room spawns drop no cog (cogs stay 52 of 76). heavy: the big Dust Bunny (design v3: heavies about 300 health; the rest PLAYTEST): drawn scale times a Dust Bunny, hops slowly (walkPtS against 150), and takes the Pepper Mill at combat.pepper.homeMult (2x), so about 4 s of Mill against about 11 s of flick; a room holds 2 at most, in its third wave only. mix: what the recorded route has to show (design v3 Stages: 60 percent fodder, 30 percent specialists, 10 percent heavies, a group every 6 to 10 s, never 12 s without a threat outside planned lulls; the windows and the 46 to 56 kills are the owner brief, the Old Sack does not count). openingS is the quiet opening that teaches the flick (no kill gap is checked up to it), hazardZoneKL the teapot lid and pour stretch (time the pair spends inside it does not count toward a gap, the hazard is the threat there), lullS the 15 s lull before the arena (design v3) with slack, measured from the last kill before it to the first kill in the arena. timeWindowS is design v3's about 4 minutes less and plus 15 percent (3:24 to 4:36); routeBudgetS is what the recorded route has to stay under.",
    "enterKL": 5,
@@ -632,6 +668,40 @@ window.BB_TUNING = Object.freeze({
   }
  },
  "render": {
+  "pickupPop": {
+   "note": "PLAYTEST. Draw only, boxes unchanged. Cogs and ribbons: haloKL is how far the soft gold halo reaches past the sprite, rimKL the warm cream rim, inkKL the ink line outside it, bobKL and bobS the bob, glintKL, glintS and glintEveryS the glint.",
+   "haloKL": 0.22,
+   "haloAlpha": 0.42,
+   "rimKL": 0.045,
+   "inkKL": 0.04,
+   "bobKL": 0.07,
+   "bobS": 1.6,
+   "glintKL": 0.2,
+   "glintS": 0.4,
+   "glintEveryS": 2.4
+  },
+  "teapot": {
+   "note": "PLAYTEST. Draw only, boxes unchanged. The teapot finale: pourTopKL is the height of the painted spout each pour falls from, cupDrawHKL the depth of the painted swinging cup, wallDropKL and wallDropS the drop-in of a lock-room's matchbox wall (off with Reduce shake).",
+   "pourTopKL": 3.5,
+   "cupDrawHKL": 0.75,
+   "wallDropKL": 0.8,
+   "wallDropS": 0.18
+  },
+  "ledge": {
+   "note": "PLAYTEST. Draw only. Every ledge is one wooden plank (the plank band of shelf_short.png as left cap, repeated middle and right cap) this thick with its top on the box top, over a flat inked panel with end posts postKL wide that fills the rest of the solid box down to y0, so nothing solid looks like open air.",
+   "plankKL": 0.34,
+   "postKL": 0.2
+  },
+  "shadow": {
+   "note": "PLAYTEST. Draw only. Contact shadow ellipse on the surface under the pair, the enemies and the props. alpha and width scale down as the feet rise, to nothing at fadeKL above the surface (the width stops at minScale of its full size). pairKL is the pair's full shadow width, bunnyKL a dust bunny's (its art is wider than its box), propScale a prop's width against its box, squash its height against its width.",
+   "alpha": 0.45,
+   "fadeKL": 5,
+   "minScale": 0.5,
+   "pairKL": 1.7,
+   "propScale": 0.95,
+   "bunnyKL": 1.5,
+   "squash": 0.24
+  },
   "purrAura": {
    "note": "PLAYTEST. Draw only. Centre alpha of the gold glow behind the pair while the Purr meter is banked but not full, so it does not read as a solid blob. The full meter and the dash keep their brighter glow; the meter itself is unchanged.",
    "notFullAlpha": 0.15
@@ -822,9 +892,16 @@ window.BB_TUNING = Object.freeze({
     "fadeOutToX": 500,
     "alpha": 0.5,
     "driftPerKL": 0.03,
-    "widthKL": 5.2,
-    "heightKL": 3.6,
-    "note": "Design v3 L1: 'Old Sack slumps in the background at 1:40.' PLAYTEST: a painted silhouette (no outline, no hit, no collision) in the far layer. The recorded route is at x 243.5 at 100 s, so he shows from fromX 240, fades in over fadeInKL, stays, and fades out between fadeOutFromX and fadeOutToX so he is gone before the real one in the arena. driftPerKL 0.03 is how far he slides left across the screen for each KL the pair walks (a far layer; a thing in the world slides 1.0), standing at 0.78 of the view's width when he first shows."
+    "widthKL": 3.2,
+    "heightKL": 2.3,
+    "spotsKL": [
+     234,
+     284,
+     366,
+     424
+    ],
+    "shelfKL": 1.6,
+    "note": "Design v3 L1: 'Old Sack slumps in the background at 1:40.' PLAYTEST, draw only: an opaque muted sack silhouette (no outline, no hit, no collision) slumped on a shelf in the far layer, at the fixed world spots spotsKL (shelf top shelfKL, sack widthKL x heightKL), moving with level1.backdrop.parallax. It fades in from fromX over fadeInKL (the recorded route is there by 100 s) and out between fadeOutFromX and fadeOutToX, before the real one in the arena. alpha is the full value BB.state().expose.sackSlump reports; the figure is drawn at that value over alpha, so opaque at full. driftPerKL belonged to the old camera-anchored figure and is no longer read."
    },
    "sneeze": {
     "s": 1.0,

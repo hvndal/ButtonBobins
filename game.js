@@ -936,6 +936,11 @@
     // The same sprite as a flat colour: its shape filled with `color` over `tintA` of its own paint (1 is a flat silhouette, no ink
     // or shading), drawn at alpha `drawA`. Cached offscreen, so nothing reads the screen. False when the sprite has not loaded.
     spriteTint: function (name, box, color, tintA, drawA) { return drawSpriteTint(name, box, color, tintA, drawA); },
+    // A sprite stretched to x0, y0, w, H (tinted when a color is given), and the shared sugar cube. Draw only.
+    spriteBox: function (name, x0, y0, w, H, color, tintA) { return drawSpriteBox(name, x0, y0, w, H, color, tintA); },
+    cube: function (x0, y0, w, h, melt) { paintCube(x0, y0, w, h, melt); },
+    // Static art painted once into an offscreen canvas and stamped at x, y. Draw only; see drawBaked.
+    baked: function (key, x, y, box, paint) { drawBaked(key, x, y, box, paint); },
     // A tag for BB.state().layout.draws: what this frame painted that a test wants to see (reset every frame).
     noteDraw: function (tag) { LAY.draws.push(String(tag)); },
     // Render only: 'ok' when the pounce now aimed at this entity is inside the cone, 'off' when it is outside, null when it is not the target.
@@ -2402,6 +2407,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   // counted and skipped. The onerror handler adds no message of its own, but Chromium logs every failed
   // image load as a console error (net::ERR_FILE_NOT_FOUND), so a build that ships art.js without
   // assets/art/ fails Test 1 (zero console errors). Its kind keeps the placeholder shape.
+  // Object rows of the images that have a slab of counter tiles baked under them: only these top rows are drawn (checked by eye).
+  var SPRITE_CROP = { cup: 106, saucer: 64, shaker: 124, spoon: 76, fork: 120, rolling_pin: 76 };
   var ART = { list: {}, total: 0, done: 0, resolve: null, ready: null };
   ART.ready = new Promise(function (res) { ART.resolve = res; });
   (function loadArt() {
@@ -2412,7 +2419,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     function settle() { ART.done++; if (ART.done >= ART.total) ART.resolve(); }
     names.forEach(function (name) {
       var m = man[name];
-      var a = { img: new Image(), w: m.w, h: m.h, ok: false };
+      var a = { img: new Image(), w: m.w, h: SPRITE_CROP[name] || m.h, ok: false };   // h is the drawn source height
       ART.list[name] = a;
       a.img.onload = function () { a.ok = a.img.naturalWidth > 0; settle(); };
       a.img.onerror = function () { settle(); };
@@ -2428,7 +2435,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     g.save();
     g.translate(x, y0);
     g.scale(k, -k);
-    g.drawImage(a.img, 0, -a.h, a.w, a.h);
+    g.drawImage(a.img, 0, 0, a.w, a.h, 0, -a.h, a.w, a.h);
     g.restore();
     return a.w * k;
   }
@@ -2487,20 +2494,72 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     return true;
   }
 
-  // Tiles a sprite along a ledge at the box height, clipped to the box. Deliberate deviation from the
-  // one bottom-centre fit (review R2): one fit of shelf_long (5.2:1) on a 27 KL shelf would leave most of
-  // the walking surface bare, so the shelf repeats instead. Render only; the box is unchanged.
-  function drawSpriteRow(name, box) {
-    var a = ART.list[name];
-    if (!a || !a.ok) return false;
-    var H = box.y1 - box.y0;
-    if (!(H > 0)) return false;
-    var tw = a.w * H / a.h;
+  // Static art is painted once per screen size into an offscreen canvas. paint(cg) draws in KL (Y up) around 0, 0, inside box
+  // {x0, y0, w, h}; the engine's own context is cg meanwhile, so E.spriteBox and E.spriteTint paint into it too. Painted straight
+  // to the screen until every sprite has settled.
+  var BAKED = {}, bakedPx = 0;
+  function bake(key, box, paint) {
+    var px = view.sc, b = BAKED[key];
+    if (px !== bakedPx) { bakedPx = px; BAKED = {}; b = null; }
+    if (b) return b;
+    var c = document.createElement('canvas');
+    c.width = Math.max(1, Math.ceil(box.w * px)); c.height = Math.max(1, Math.ceil(box.h * px));
+    var screen = g;
+    g = c.getContext('2d');
+    g.setTransform(px, 0, 0, -px, -box.x0 * px, c.height + box.y0 * px);
+    paint(g);
+    g = screen;
+    return (BAKED[key] = c);
+  }
+  function drawBaked(key, x, y, box, paint) {
+    if (ART.done < ART.total) { g.save(); g.translate(x, y); paint(g); g.restore(); return; }
+    var c = bake(key, box, paint), m = g.getTransform(), left = x + box.x0, top = y + box.y0 + c.height / bakedPx;
     g.save();
-    g.beginPath(); g.rect(box.x0, box.y0, box.x1 - box.x0, H); g.clip();
-    for (var x = box.x0; x < box.x1; x += tw) blit(a, x, box.y0, H);
+    if (!m.b && !m.c && Math.abs(m.a - bakedPx) < 1e-6) {   // no zoom or tilt: a 1:1 stamp on whole pixels
+      g.setTransform(1, 0, 0, 1, Math.round(m.a * left + m.e), Math.round(m.d * top + m.f));
+    } else { g.translate(left, top); g.scale(1 / bakedPx, -1 / bakedPx); }
+    g.drawImage(c, 0, 0);
+    g.restore();
+  }
+
+  // A sprite stretched to the box x0, y0, w, H (KL), tinted by tintA of color when a color is given. Draw only.
+  function drawSpriteBox(name, x0, y0, w, H, color, tintA) {
+    var a = color ? tintedArt(name, color, tintA) : ART.list[name];
+    if (!a || !a.ok) return false;
+    g.save(); g.translate(x0, y0 + H); g.scale(1, -1);
+    g.drawImage(a.img, 0, 0, a.w, a.h, 0, 0, w, H);
     g.restore();
     return true;
+  }
+
+  // One sugar cube for the raft and the cube that is carried: warm cream (never pure white), a front face with rounded corners, a top
+  // and a side face, and a few speckles. melt 0 to 1 turns it pale aqua as it dissolves.
+  var CUBE_FACES = [['#f6e7c4', 246, 231, 196], ['#fcf2d8', 252, 242, 216], ['#ddc69c', 221, 198, 156]];
+  function paintCube(x0, y0, w, h, melt) {
+    if (melt) { paintCubeFaces(x0, y0, w, h, melt); return; }
+    drawBaked('cube:' + w.toFixed(3) + ':' + h.toFixed(3), x0, y0, { x0: -0.1, y0: -0.1, w: w + 0.2, h: h + 0.2 }, function () { paintCubeFaces(0, 0, w, h, 0); });
+  }
+  function paintCubeFaces(x0, y0, w, h, u) {
+    var d = Math.min(w, h) * 0.18, fw = w - d, fh = h - d, r = Math.min(w, h) * 0.14;
+    function col(i) { var c = CUBE_FACES[i]; return u > 0 ? 'rgb(' + [c[1] + (191 - c[1]) * u, c[2] + (232 - c[2]) * u, c[3] + (238 - c[3]) * u].map(Math.round).join(',') + ')' : c[0]; }
+    function face(i, pts) {
+      g.fillStyle = col(i); g.beginPath(); g.moveTo(pts[0], pts[1]);
+      for (var k = 2; k < pts.length; k += 2) g.lineTo(pts[k], pts[k + 1]);
+      g.closePath(); g.fill(); g.stroke();
+    }
+    g.save();
+    g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.05); g.lineJoin = 'round';
+    face(1, [x0, y0 + fh, x0 + d, y0 + h, x0 + w, y0 + h, x0 + fw, y0 + fh]);
+    face(2, [x0 + fw, y0, x0 + w, y0 + d, x0 + w, y0 + h, x0 + fw, y0 + fh]);
+    g.fillStyle = col(0); g.beginPath();
+    g.moveTo(x0 + r, y0); g.lineTo(x0 + fw - r, y0); g.quadraticCurveTo(x0 + fw, y0, x0 + fw, y0 + r);
+    g.lineTo(x0 + fw, y0 + fh - r); g.quadraticCurveTo(x0 + fw, y0 + fh, x0 + fw - r, y0 + fh);
+    g.lineTo(x0 + r, y0 + fh); g.quadraticCurveTo(x0, y0 + fh, x0, y0 + fh - r);
+    g.lineTo(x0, y0 + r); g.quadraticCurveTo(x0, y0, x0 + r, y0); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#c9a86f';
+    var sp = [0.22, 0.7, 0.6, 0.8, 0.45, 0.45, 0.75, 0.3, 0.3, 0.22];
+    for (var i = 0; i < sp.length; i += 2) { g.beginPath(); g.arc(x0 + fw * sp[i], y0 + fh * sp[i + 1], Math.min(w, h) * 0.035, 0, Math.PI * 2); g.fill(); }
+    g.restore();
   }
 
   // Floor: counter_strip is tiled with its top edge on the walking surface (y1), at a fixed height on screen.
@@ -2514,22 +2573,114 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   function drawFloorArt(e) {
     var a = ART.list.counter_strip;
     if (!a || !a.ok) return false;
-    var H = FLOOR_ART_KL, tw = a.w * H / a.h, y0 = e.y1 - H;
+    // The strip's rounded end columns are cut off and tiles overlap by a pixel, so no seam shows between them.
+    var H = FLOOR_ART_KL, sx = 5, sw = a.w - 10, tw = sw * H / a.h, y0 = e.y1 - H, lap = inkW(1);
     var xs = Math.max(e.x0, viewL() - tw), xe = Math.min(e.x1, viewR() + tw);
     g.save();
     g.beginPath(); g.rect(e.x0, y0, e.x1 - e.x0, H); g.clip();
-    for (var x = Math.floor(xs / tw) * tw; x < xe; x += tw) blit(a, x, y0, H);
+    for (var x = Math.floor(xs / tw) * tw; x < xe; x += tw) {
+      g.save(); g.translate(x, y0 + H); g.scale(1, -1);
+      g.drawImage(a.img, sx, 0, sw, a.h, 0, 0, tw + lap, H);
+      g.restore();
+    }
     g.restore();
     return true;
   }
 
-  // Shelf choice: whichever of shelf_long and shelf_short has the aspect nearer the box's.
-  function shelfName(e) {
-    var ratio = (e.x1 - e.x0) / Math.max(EPS, e.y1 - e.y0);
-    var long = ART.list.shelf_long, short = ART.list.shelf_short;
-    if (!long || !short) return null;
-    var dl = Math.abs(ratio - long.w / long.h), ds = Math.abs(ratio - short.w / short.h);
-    return dl < ds ? 'shelf_long' : 'shelf_short';
+  // A ledge is one wooden plank (shelf_short's plank band as a 3-slice, one thickness and one art scale everywhere, top on y1) over a
+  // flat inked panel with end posts that fills the rest of its solid box, with a shade strip under the plank. Nothing overhangs x0 or x1.
+  var PLANK = { y: 1, h: 42, l: 1, cap: 19, mid: 20, midW: 295, r: 315 };   // source px of shelf_short.png
+  function drawLedge(e) {
+    var D = TU.render.ledge, w = e.x1 - e.x0, ph = Math.min(D.plankKL, e.y1 - e.y0), top = e.y1 - ph, h = top - e.y0;
+    g.save();
+    g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.05);
+    if (h > 0) {
+      var pw = Math.min(D.postKL, w * 0.3), inset = pw * 0.35;
+      g.fillStyle = '#7a4a3a'; g.fillRect(e.x0 + inset, e.y0, w - inset * 2, h); g.strokeRect(e.x0 + inset, e.y0, w - inset * 2, h);
+      g.fillStyle = '#4f2e2c'; g.fillRect(e.x0 + inset, top - Math.min(0.12, h), w - inset * 2, Math.min(0.12, h));   // the plank's shade
+      g.fillStyle = '#b97e52';
+      for (var i = 0; i < 2; i++) {
+        var px = i ? e.x1 - pw - 0.03 : e.x0 + 0.03;
+        g.fillRect(px, e.y0, pw, h); g.strokeRect(px, e.y0, pw, h);
+      }
+    }
+    var a = ART.list.shelf_short;
+    if (a && a.ok) {
+      var k = D.plankKL / PLANK.h, cw = Math.min(PLANK.cap * k, w * 0.5), mw = PLANK.midW * k;
+      g.translate(e.x0, e.y1); g.scale(1, -1);   // image rows run down from the top of the plank
+      g.drawImage(a.img, PLANK.l, PLANK.y, PLANK.cap, PLANK.h, 0, 0, cw, ph);
+      for (var x = cw; x < w - cw - EPS; x += mw) {
+        var dw = Math.min(mw, w - cw - x);
+        g.drawImage(a.img, PLANK.mid, PLANK.y, dw / k, PLANK.h, x, 0, dw + Math.min(inkW(1), w - cw - x - dw), ph);
+      }
+      g.drawImage(a.img, PLANK.r, PLANK.y, PLANK.cap, PLANK.h, w - cw, 0, cw, ph);
+    } else {
+      g.fillStyle = '#c28f54'; g.fillRect(e.x0, top, w, ph); g.strokeRect(e.x0, top, w, ph);
+    }
+    g.restore();
+  }
+
+  // Contact shadows (draw only). shadowUnder is a twin of E.groundAt that the sim never calls: the highest solid top at or just under
+  // the feet, with no floor at y 0 assumed (the tea bed lies below it). A shadow is painted right after the surface it lies on, so
+  // later things cover it and no surface does. It is clipped to the span of that surface and any top of the same height that abuts it.
+  // The seesaw has its own (its plank tilts inside its box).
+  var SHADOWED = { dbun: 1, moth: 1, box: 1, shaker: 1, tin: 1, bowl: 1, target: 1, rollLid: 1 };
+  function contactShadows() {
+    var by = {}, D = TU.render.shadow;
+    function cast(tag, cx, feet, w, self) {
+      var best = -1, top = -1e9;
+      for (var i = 0; i < S.ents.length; i++) {
+        var s = S.ents[i];
+        if (!s.solid || s.hidden || i === self || s.x0 === undefined || cx < s.x0 || cx > s.x1) continue;
+        if (s.y1 <= feet + 0.05 && s.y1 > top) { top = s.y1; best = i; }
+      }
+      if (best < 0 || S.ents[best].k === 'seesaw') return;
+      var k = 1 - Math.max(0, feet - top) / D.fadeKL;
+      if (k <= 0) return;
+      var h = { tag: tag, x: cx, y: top, rx: w * 0.5 * (D.minScale + (1 - D.minScale) * k), a: D.alpha * k };
+      var at = spanShadow(h, best);
+      (by[at] = by[at] || []).push(h);
+    }
+    // Gives h its clip span x0..x1 and returns the entity to paint it after: the last drawn one of the span that the ellipse reaches.
+    function spanShadow(h, best) {
+      var b = S.ents[best], x0 = b.x0, x1 = b.x1, at = best, grew = true, i, s;
+      function level(s) { return s.solid && !s.hidden && s.x0 !== undefined && Math.abs(s.y1 - h.y) < EPS; }
+      while (grew) {
+        grew = false;
+        for (i = 0; i < S.ents.length; i++) {
+          s = S.ents[i];
+          if (level(s) && s.x0 <= x1 + EPS && s.x1 >= x0 - EPS && (s.x0 < x0 - EPS || s.x1 > x1 + EPS)) { x0 = Math.min(x0, s.x0); x1 = Math.max(x1, s.x1); grew = true; }
+        }
+      }
+      for (i = best + 1; i < S.ents.length; i++) {
+        s = S.ents[i];
+        if (level(s) && s.k !== 'seesaw' && s.x0 >= x0 - EPS && s.x1 <= x1 + EPS && s.x0 < h.x + h.rx && s.x1 > h.x - h.rx) at = i;
+      }
+      h.x0 = x0; h.x1 = x1;
+      return at;
+    }
+    for (var j = 0; j < S.ents.length; j++) {
+      var e = S.ents[j];
+      if (!SHADOWED[e.k] || e.hidden || e.dead || e.x0 === undefined || j === P.carry) continue;
+      if (e.x1 < viewL() - 2 || e.x0 > viewR() + 2) continue;
+      cast(e.id, (e.x0 + e.x1) * 0.5, e.y0, e.k === 'dbun' ? D.bunnyKL : (e.x1 - e.x0) * D.propScale, j);
+    }
+    if (!(sneezeU() > 0)) cast('pair', P.x, P.y, D.pairKL, -1);   // the sneeze carries only the picture off, so the shadow goes
+    return by;
+  }
+  function paintShadows(list) {
+    var D = TU.render.shadow;
+    g.save();
+    for (var i = 0; i < list.length; i++) {
+      var h = list[i];
+      g.fillStyle = 'rgba(28,26,43,' + h.a.toFixed(3) + ')';
+      var cut = h.x - h.rx < h.x0 || h.x + h.rx > h.x1;
+      if (cut) { g.save(); g.beginPath(); g.rect(h.x0, h.y - h.rx, h.x1 - h.x0, h.rx * 2); g.clip(); }
+      g.beginPath(); g.ellipse(h.x, h.y, h.rx, h.rx * D.squash, 0, 0, Math.PI * 2); g.fill();
+      if (cut) g.restore();
+      LAY.draws.push('shadow:' + h.tag + ':' + h.y.toFixed(2) + ':' + h.rx.toFixed(3) + ':' + h.a.toFixed(3));
+    }
+    g.restore();
   }
 
   // Cogs spin on screen: cog and cog_edge alternate four times a second (a render-only frame choice).
@@ -2546,6 +2697,38 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     var cx = view.camX + view.vw * 0.5;
     return Math.max(0, Math.min(1, (cx - bf.clearX) / (bf.fullX - bf.clearX)));
   }
+  // A painted wall panel tile between windows (a level with L.backdropPanel {every, top, bottom, board, rail, jamb, jambLit, jambW}): warm
+  // and line-free, screen px.
+  function paintWallPanel(cg, c, tw, th) {
+    var gr = cg.createLinearGradient(0, 0, 0, th);
+    gr.addColorStop(0, c.top); gr.addColorStop(1, c.bottom);
+    cg.fillStyle = gr; cg.fillRect(0, 0, tw + 1, th);
+    cg.fillStyle = c.board;
+    for (var b = 0; b < 3; b++) cg.fillRect(tw * (0.06 + b * 0.33), 0, tw * 0.22, th * 0.66);
+    cg.fillStyle = c.rail; cg.fillRect(0, th * 0.66, tw + 1, th * 0.035);
+  }
+  // A wooden jamb down each side of a window tile, so its curtain ends on wood and not on the panel's hard edge. Line-free, screen px.
+  function paintJambs(cg, c, tw, th) {
+    var jw = Math.round(th * c.jambW), lit = Math.max(1, Math.round(jw * 0.22)), r = Math.floor(tw) - jw;
+    cg.fillStyle = c.jamb; cg.fillRect(0, 0, jw, th); cg.fillRect(r, 0, jw + 2, th);
+    cg.fillStyle = c.jambLit; cg.fillRect(jw - lit, 0, lit, th); cg.fillRect(r, 0, lit, th);
+  }
+  // The backdrop tiles (the window, its mirror image, the panel) at screen size, rebuilt only when that size or the level's panel
+  // changes, so a frame stamps them 1:1. One pixel wider than the tile, which covers the whole-pixel rounding.
+  var TILES = { key: '' };
+  function backdropTile(kind, a, pn, tw, th) {
+    var key = Math.ceil(tw) + '|' + th + '|' + (pn ? pn.top : '');
+    if (TILES.key !== key) TILES = { key: key };
+    if (TILES[kind]) return TILES[kind];
+    var c = document.createElement('canvas');
+    c.width = Math.ceil(tw) + 1; c.height = th;
+    var cg = c.getContext('2d');
+    if (kind === 'panel') paintWallPanel(cg, pn, tw, th);
+    else if (kind === 'mirror') { cg.translate(tw + 1, 0); cg.scale(-1, 1); cg.drawImage(a.img, 0, 0, tw + 1, th); }
+    else cg.drawImage(a.img, 0, 0, tw + 1, th);
+    if (kind !== 'panel' && pn) { cg.setTransform(1, 0, 0, 1, 0, 0); paintJambs(cg, pn, tw, th); }
+    return (TILES[kind] = c);
+  }
   function drawWindowBackdrop() {
     var a = ART.list.bg_window;
     var al = backdropAlpha();
@@ -2555,12 +2738,9 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     var th = view.h, tw = a.w * th / a.h;
     var off = -view.camX * view.sc * BG_PARALLAX;
     for (var i = Math.floor(-off / tw); off + i * tw < view.w; i++) {
-      var x = off + i * tw;
-      if (i & 1) {
-        g.save(); g.translate(x + tw, 0); g.scale(-1, 1); g.drawImage(a.img, 0, 0, tw, th); g.restore();
-      } else {
-        g.drawImage(a.img, x, 0, tw, th);
-      }
+      var x = off + i * tw, pn = S && S.L && S.L.backdropPanel, kind = i & 1 ? 'mirror' : 'window';
+      if (pn && ((i % pn.every) + pn.every) % pn.every) { kind = 'panel'; LAY.draws.push('panel'); }
+      g.drawImage(backdropTile(kind, a, pn, tw, th), Math.round(x), 0);
     }
     if (al < 1) g.restore();
   }
@@ -2873,6 +3053,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     LAY.order.push('world');
     g.save();
     beginWorld();
+    var shadows = contactShadows();
     for (var i = 0; i < S.ents.length; i++) {
       var e = S.ents[i];
       if (e.hidden || e.x0 === undefined) continue;
@@ -2882,6 +3063,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       if (vs) { g.save(); g.translate(vs.x, vs.y); }
       if (def && def.draw) def.draw(g, e, E, view); else drawKindDefault(e);
       if (vs) g.restore();
+      if (shadows[i]) paintShadows(shadows[i]);
     }
     if (P.carry >= 0) drawKindDefault(S.ents[P.carry]);
     drawCrumbs();
@@ -3058,37 +3240,48 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     g.closePath(); g.fill(); g.stroke();
   }
 
+  // A plain wall (Level 1's end gate) is a tall dresser door, inked and flat: a frame, a column of inset panels and brass knobs.
+  function drawDresserDoor(e) {
+    var w = e.x1 - e.x0, h = e.y1 - e.y0, n = Math.max(1, Math.round(h / 1.6)), ph = h / n;
+    g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.09);
+    g.fillStyle = '#a9714f'; g.fillRect(e.x0, e.y0, w, h); g.strokeRect(e.x0, e.y0, w, h);
+    g.lineWidth = inkW(view.sc * 0.05);
+    for (var i = 0; i < n; i++) {
+      var y = e.y0 + ph * i;
+      g.fillStyle = '#c4895f'; g.fillRect(e.x0 + w * 0.14, y + ph * 0.1, w * 0.72, ph * 0.8); g.strokeRect(e.x0 + w * 0.14, y + ph * 0.1, w * 0.72, ph * 0.8);
+      g.fillStyle = '#e8b95a'; g.beginPath(); g.arc(e.x0 + w * 0.3, y + ph * 0.5, Math.min(0.11, w * 0.14), 0, Math.PI * 2); g.fill(); g.stroke();
+    }
+  }
+
   function drawKindDefault(e) {
     if (e.k === 'floor') {
       // Drawn from its collision box: the walking surface is the top edge at y1, with an ink line.
-      g.fillStyle = '#2f8f8a'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.07);
+      // Dark cabinet teal under the counter strip, with a darker kickboard band along its foot.
+      g.fillStyle = '#21494f'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.07);
       g.fillRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0);
+      g.fillStyle = '#142c33'; g.fillRect(e.x0, e.y1 - FLOOR_ART_KL - 0.3, e.x1 - e.x0, 0.3);
       drawFloorArt(e);
       if (S.L.paintFloor) S.L.paintFloor(g, e, E, { x0: viewL(), x1: viewR() });   // Level 1's drawer front, under the ink line
       g.beginPath(); g.moveTo(e.x0, e.y1); g.lineTo(e.x1, e.y1); g.stroke();
     } else if (e.k === 'ledge') {
-      var shelf = shelfName(e);
-      if (shelf && drawSpriteRow(shelf, e)) return;
-      g.fillStyle = '#5fb8b2'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.07);
-      g.fillRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0); g.strokeRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0);
+      if (!(e.art && S.L.paintLedge && S.L.paintLedge(g, e, E))) drawLedge(e);
     } else if (e.k === 'wall') {
-      if (drawSprite('shaker', e)) return;
-      g.fillStyle = '#9fd0e4'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.09);
-      g.fillRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0); g.strokeRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0);
+      drawDresserDoor(e);
+      LAY.draws.push('door');
     } else if (e.k === 'hazard') {
       drawHazard(e);
     } else if (e.k === 'cog') {
       if (e.done) return;
-      if (drawSprite(Math.floor(S.frame / COG_SPIN_FRAMES) % 2 ? 'cog_edge' : 'cog', e)) return;
-      drawCog(e.x, e.y);
+      drawPickupPop(e, Math.floor(S.frame / COG_SPIN_FRAMES) % 2 ? 'cog_edge' : 'cog', function () { drawCog(e.x, e.y); });
     } else if (e.k === 'ribbon') {
       if (e.done) return;
       if (e.gate && !S.flags[e.gate]) return;
-      if (drawSprite('ribbon', e)) return;
-      g.fillStyle = '#ff7a6b'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.07);
-      g.beginPath(); g.moveTo(e.x - 0.35, e.y - 0.25); g.lineTo(e.x + 0.35, e.y - 0.25);
-      g.lineTo(e.x + 0.2, e.y + 0.1); g.lineTo(e.x + 0.35, e.y + 0.4); g.lineTo(e.x - 0.35, e.y + 0.4); g.lineTo(e.x - 0.2, e.y + 0.1);
-      g.closePath(); g.fill(); g.stroke();
+      drawPickupPop(e, 'ribbon', function () {
+        g.fillStyle = '#ff7a6b'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.07);
+        g.beginPath(); g.moveTo(e.x - 0.35, e.y - 0.25); g.lineTo(e.x + 0.35, e.y - 0.25);
+        g.lineTo(e.x + 0.2, e.y + 0.1); g.lineTo(e.x + 0.35, e.y + 0.4); g.lineTo(e.x - 0.35, e.y + 0.4); g.lineTo(e.x - 0.2, e.y + 0.1);
+        g.closePath(); g.fill(); g.stroke();
+      });
     } else if (e.k === 'nl') {
       if (drawSprite(e.lit ? 'nightlight_lit' : 'nightlight_off', e)) return;
       g.fillStyle = e.lit ? '#ffd27a' : '#c9a98a'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.07);
@@ -3096,10 +3289,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       g.fillRect(e.x - 0.18, nly, 0.36, 0.7); g.strokeRect(e.x - 0.18, nly, 0.36, 0.7);
       g.beginPath(); g.arc(e.x, nly + 0.9, 0.2, 0, Math.PI * 2); g.fill(); g.stroke();
     } else if (e.k === 'box' && e.cube) {
-      var cw = e.x1 - e.x0, ch = e.y1 - e.y0;
-      g.fillStyle = '#fffaf0'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.07);
-      g.fillRect(e.x0, e.y0, cw, ch); g.strokeRect(e.x0, e.y0, cw, ch);
-      g.fillStyle = '#e8dcc0'; g.fillRect(e.x0 + cw * 0.15, e.y0 + ch * 0.15, cw * 0.2, ch * 0.2); g.fillRect(e.x0 + cw * 0.55, e.y0 + ch * 0.5, cw * 0.25, ch * 0.2);
+      paintCube(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0, 0);
+      LAY.draws.push('cube:painted');
     } else if (e.k === 'box') {
       if (drawSprite('matchbox', e)) return;
       g.fillStyle = '#c8443a'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.07);
@@ -3109,6 +3300,66 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       g.fillStyle = '#f3d27a'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.07);
       g.fillRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0); g.strokeRect(e.x0, e.y0, e.x1 - e.x0, e.y1 - e.y0);
     }
+  }
+
+  // Cogs and ribbons pop off the painted wall (render.pickupPop): a soft gold halo, an ink rim and a warm cream rim round the sprite's
+  // own shape, a slow bob and a now-and-then glint. Draw only: the box never moves. Reduce shake and Reduce flashing hold it still; Reduce
+  // flashing also drops the glint. Sizes come from the box, so the two cog frames keep one halo.
+  var PP = TU.render.pickupPop;
+  var PP_RING = [[1, 0], [0.71, 0.71], [0, 1], [-0.71, 0.71], [-1, 0], [-0.71, -0.71], [0, -1], [0.71, -0.71]];
+  function popHalo(c, x, y, r) {
+    for (var h = 0; h < 2; h++) {
+      c.fillStyle = 'rgba(255,214,120,' + PP.haloAlpha * (h + 1) / 2 + ')';
+      c.beginPath(); c.arc(x, y, r + PP.haloKL * (1 - h * 0.5), 0, Math.PI * 2); c.fill();
+    }
+  }
+  // Halo, both rims and the sprite never change, so they are baked once per sprite into one padded canvas and drawn as one image a
+  // frame. Baked at the screen's pixels per KL, rounded up to 8; a resize that changes that drops the whole cache.
+  var POPS = {}, popPx = 0;
+  function popBake(name, H) {
+    var a = ART.list[name];
+    if (!a || !a.ok || !(H > 0)) return null;
+    var px = Math.ceil(view.sc / 8) * 8;
+    if (px !== popPx) { popPx = px; POPS = {}; }
+    var key = name + '|' + H.toFixed(3), b = POPS[key];
+    if (b) return b;
+    var W = a.w * H / a.h, rim = PP.rimKL + PP.inkKL, halo = H * 0.5 + PP.haloKL;
+    var hw = Math.max(W * 0.5 + rim, halo), hh = Math.max(H * 0.5 + rim, halo);
+    var c = document.createElement('canvas');
+    c.width = Math.ceil(2 * hw * px); c.height = Math.ceil(2 * hh * px);
+    var cg = c.getContext('2d');
+    cg.scale(c.width / (2 * hw), c.height / (2 * hh)); cg.translate(hw, hh);
+    popHalo(cg, 0, 0, H * 0.5);
+    [['#1c1a2b', rim], ['#ffe6a8', PP.rimKL]].forEach(function (ring) {
+      var t = tintedArt(name, ring[0], 1);
+      for (var k = 0; k < PP_RING.length; k++) cg.drawImage(t.img, PP_RING[k][0] * ring[1] - W * 0.5, PP_RING[k][1] * ring[1] - H * 0.5, W, H);
+    });
+    cg.drawImage(a.img, -W * 0.5, -H * 0.5, W, H);
+    return (POPS[key] = { img: c, hw: hw, hh: hh });
+  }
+  function drawPickupPop(e, name, fallback) {
+    var cx = (e.x0 + e.x1) * 0.5, cy = (e.y0 + e.y1) * 0.5, H = e.y1 - e.y0, r = H * 0.5;
+    var still = O.reduceShake || O.reduceFlashing;
+    var bob = still ? 0 : PP.bobKL * Math.sin(2 * Math.PI * S.frame / (PP.bobS * FPS) + e.x);
+    g.save();
+    g.translate(0, bob);
+    var b = popBake(name, H);
+    if (b) {
+      g.save(); g.translate(cx, cy); g.scale(1, -1);   // the world is y up
+      g.drawImage(b.img, -b.hw, -b.hh, 2 * b.hw, 2 * b.hh);
+      g.restore();
+    } else { popHalo(g, cx, cy, r); fallback(); }
+    var every = Math.round(PP.glintEveryS * FPS), len = Math.round(PP.glintS * FPS);
+    var age = (S.frame + Math.round(Math.abs(e.x) * 7)) % every;
+    if (!O.reduceFlashing && age < len) {
+      var gr = PP.glintKL * Math.sin(Math.PI * (age + 0.5) / len), gx = cx + r * 0.6, gy = cy + r * 0.6, w = gr * 0.25;
+      g.fillStyle = '#fff1c4'; g.strokeStyle = '#1c1a2b'; g.lineWidth = inkW(view.sc * 0.025);
+      g.beginPath(); g.moveTo(gx + gr, gy); g.lineTo(gx + w, gy + w); g.lineTo(gx, gy + gr); g.lineTo(gx - w, gy + w);
+      g.lineTo(gx - gr, gy); g.lineTo(gx - w, gy - w); g.lineTo(gx, gy - gr); g.lineTo(gx + w, gy - w);
+      g.closePath(); g.stroke(); g.fill();
+    }
+    g.restore();
+    LAY.draws.push('pop:' + e.id + ':' + bob.toFixed(3));
   }
 
   function drawCog(x, y) {
@@ -3754,7 +4005,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     var a = ART.list[name];
     if (!a || !a.ok) return false;
     var w = a.w * h / a.h;
-    g.save(); g.translate(cx, bottom); g.scale(sx || 1, sy || 1); g.drawImage(a.img, -w / 2, -h, w, h); g.restore();
+    g.save(); g.translate(cx, bottom); g.scale(sx || 1, sy || 1); g.drawImage(a.img, 0, 0, a.w, a.h, -w / 2, -h, w, h); g.restore();
     return true;
   }
 
