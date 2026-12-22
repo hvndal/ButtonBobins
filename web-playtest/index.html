@@ -37,6 +37,8 @@
   .slot.on { background: #ff7a6b; }
   #gold-reel { font-size: 22px; color: #ffd27a; }
   button:focus-visible { outline: 3px solid #fff6e0; outline-offset: 2px; }
+  /* Gamepad on the menus: focus set by script does not always match :focus-visible, so the ring has its own rule. */
+  body.padnav button:focus { outline: 4px solid #fff6e0; outline-offset: 3px; }
   button:disabled { cursor: default; }
   .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
   .colon { display: inline-block; width: 6px; height: 20px; margin: 0 4px; vertical-align: middle;

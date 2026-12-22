@@ -540,7 +540,8 @@ title -> main menu -> Play | Levels | How to play | Options
 - **How to play** (`screen-help`, back `btn-help-back`): one screen, three columns, keyboard, touch and gamepad, plus a goal line. Each body is one catalog value (`help.keyboard.body`, `help.touch.body`, `help.gamepad.body`).
 - Back and Escape: Escape closes options, or goes from the levels or help screen back to the main menu. During a run it is still the pause key.
 - `btn-options` and `btn-levels` are each one DOM element that moves between screens, so a test finds exactly one visible at a time.
-- Keyboard: Enter activates the focused button; the first button of each screen takes focus when the screen changes. Gamepad cannot drive the menus yet (Known gaps).
+- Keyboard: Enter activates the focused button; the first button of each screen takes focus when the screen changes.
+- Gamepad on the menus (`menuPadTick` in `game.js`, once per drawn frame, also while no run exists and on the loading screen; apart from the in-level poll): d-pad or left stick moves focus by position among the visible screen's enabled buttons, repeating when held (`ui.padNav`, PLAYTEST). The ring is `body.padnav button:focus`, dropped on a key or pointer press. A clicks the focused button, B steps back (in pause it resumes), Start takes the first button on the title, loading and results screens; Start on pause stays the run's own pause key. A, B and Start act on release, only if pressed on that same screen, so nothing held carries into or out of a run. The opening and Pocket cards are in-level cards and take A as before; Start there pauses. Test 197.
 
 Per-level lookups (nothing Level 1 specific stays in `game.js`):
 
@@ -872,7 +873,6 @@ Recorded from the first full run. Each one is open; none is hidden by a test.
 - **No menu music.** The title, menu and level select play nothing. M1 and M14 exist in `Audio/Music/` and are unused. Only 4 mp3s are converted in `assets/music/`; the other levels' loops and boss cues are named in `levels-meta.js` but have no file, and `tools/convert_audio.sh` is not extended.
 - **Act V loop is a stand-in.** Levels 13 and 14 use `act-v-count-cobwebs-tango`. The design names no Act V level loop.
 - **Tempo changes.** Levels 8, 12 and 15 hold their starting tempo. The design changes it mid-level.
-- **Gamepad cannot drive the menus.** Touch, mouse and keyboard do. In-game gamepad is unchanged.
 - **Only Level 1 is real.** `btn-next`, `?level=2` and the unlock chain run in tests against synthetic levels. They have not been played with real level 2 and 3 content.
 - **Quirk, test hook only.** A level cleared with `BB.start` while its predecessor is uncleared shows as "locked" on the select. A player cannot reach this.
 - **`?level=N` in a live page** starts running at once; its music waits for the first tap or key press (browser rule).

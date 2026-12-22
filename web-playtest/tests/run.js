@@ -8292,6 +8292,64 @@ async function t196(browser) {
   return checkAll(items);
 }
 
+// 197. Gamepad on the menus (a mocked pad, no keyboard): title, menu, level list, a run, pause, options, back, results.
+async function t197(browser) {
+  const { page, errors } = await newGame(browser, { start: false, init: PAD_INIT });
+  const bad = [];
+  const frames = (n) => page.evaluate((n) => new Promise((r) => { let i = 0; (function f() { if (i++ >= n) r(); else requestAnimationFrame(f); })(); }), n);
+  const press = async (b) => { await setPad(page, { btn: [b] }); await frames(3); await setPad(page, {}); await frames(3); };
+  const [A, B, START, UP, DOWN, LEFT, RIGHT] = [0, 1, 9, 12, 13, 14, 15];
+  const at = () => page.evaluate(() => {
+    const s = document.querySelector('.screen:not([hidden])'), f = document.activeElement;
+    return { screen: s ? s.id.slice(7) : 'play', focus: (f && f.getAttribute('data-testid')) || '', ring: f ? getComputedStyle(f).outlineStyle + ' ' + getComputedStyle(f).outlineWidth : '' };
+  });
+  const want = async (label, screen, focus) => {
+    const s = await at();
+    if (s.screen !== screen || (focus && (s.focus !== focus || s.ring !== 'solid 4px'))) bad.push(`${label}: ${s.screen} ${s.focus} ring ${s.ring}, want ${screen} ${focus || ''}`);
+  };
+  await page.waitForSelector('#screen-title:not([hidden])');
+  await frames(3);
+  await press(START); await want('Start on the title', 'menu');
+  await press(DOWN); await want('d-pad down', 'menu', 'btn-levels-menu');
+  await setPad(page, { y: -0.9 }); await frames(3); await setPad(page, {}); await frames(3);
+  await want('stick up', 'menu', 'btn-play');
+  await press(DOWN); await press(A); await want('A on Level Select', 'levels');
+  await press(B); await want('B on the level list', 'menu', 'btn-play');
+  await press(A); await want('A on Play', 'play');
+  await press(START); await want('Start in the run', 'pause');
+  await press(DOWN); await press(DOWN); await want('down twice in pause', 'pause', 'btn-options');
+  await press(A); await want('A on Options', 'options', 'opt-music');
+  await press(A); await want('a toggled option keeps focus', 'options', 'opt-music');
+  await press(B); await want('B in options', 'pause');
+  await press(B); await want('B in pause resumes', 'play');
+  await press(START);
+  await press(UP); await press(UP); await press(UP); await press(A); await want('A on Resume', 'play');
+  // A held while the screen comes up does nothing there.
+  await setPad(page, { btn: [A] }); await frames(3); await setPad(page, { btn: [A, START] }); await frames(3);
+  await setPad(page, {}); await frames(3); await want('A held into pause', 'pause');
+  await setPad(page, { x: 0.9 }); await press(START);   // leave the pause by Start, stick idle again after
+  await want('Start resumes', 'play');
+  const jumped = await page.evaluate(() => BB.events.filter((e) => e.type === 'jump' || e.type === 'headbutt').length);
+  const got = loadRoute();
+  if (!got.ok) return fail(got.error);
+  const route = { log: got.log, len: got.len };
+  const r = await replayUntil(page, route, { kind: 'clear' }, { testMode: true, save: true });
+  if (!r.ok) return fail('the route did not clear Level 1');
+  await frames(3);
+  await press(RIGHT); await press(LEFT); await want('left and right on the results', 'clear');
+  for (let i = 0; i < 4 && (await at()).focus !== 'btn-levels'; i++) await press(RIGHT);
+  await want('right to Level Select', 'clear', 'btn-levels');
+  await press(A); await want('A on the results', 'levels');
+  await press(B); await want('B on the level list again', 'menu');
+  await replayUntil(page, route, { kind: 'clear' }, { testMode: true, save: true });
+  await frames(3); await press(START); await frames(3);
+  const left = await at();
+  if (left.screen === 'clear') bad.push('Start did not leave the results');
+  if (jumped) bad.push(`${jumped} jump or headbutt events leaked from menu presses`);
+  if (errors.length) bad.push(errors.join('; '));
+  return bad.length ? fail(bad.join(' | ')) : pass('a pad alone went title, menu, level list, run, pause, options, back and results, with a visible ring');
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -8477,10 +8535,11 @@ const TESTS = [
   { n: 194, name: 'Audio layer: preload counter settles on file://; Music and Sound Effects cycle, save and reload', run: t194 },
   { n: 195, name: 'Loading gate: ?level=N waits behind the loading screen for a tap', run: t195 },
   { n: 196, name: 'Auto-pause on portrait, blur, pagehide and hidden; safe-area insets on the touch controls and HUD', run: t196 },
+  { n: 197, name: 'Gamepad alone drives the menus, pause, options and results', run: t197 },
   { n: 178, name: 'Opening: 8 new strings in 7 languages, strings.js matches, English captions fit at 844 px', run: t178 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
-for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83, 122, 123, 129].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;
+for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83, 122, 123, 129, 197].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;
 
 function printTable(results) {
   const rows = results.map((r) => [String(r.n), r.name, r.pass ? 'PASS' : 'FAIL', oneLine(r.detail, 200)]);

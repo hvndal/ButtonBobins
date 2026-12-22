@@ -336,7 +336,14 @@ window.BB_TUNING = Object.freeze({
  "ui": {
   "captionS": 1.5,
   "hintS": 2.0,
-  "hintTouchMaxWFrac": 0.62
+  "hintTouchMaxWFrac": 0.62,
+  "padNav": {
+   "note": "PLAYTEST. Gamepad menu navigation: a held direction repeats after repeatDelayS, then every repeatEveryS. The left stick counts from stickOn and lets go under stickOff.",
+   "repeatDelayS": 0.4,
+   "repeatEveryS": 0.13,
+   "stickOn": 0.5,
+   "stickOff": 0.3
+  }
  },
  "hud": {
   "note": "PLAYTEST values (design v3 has no HUD spec). The Cogs panel is laid out in CSS px. In a view shorter than shortViewBelowPx the panel takes the short layout: wider, two text rows plus one row that holds the ribbon slots and count on the left and the Purr pips on the right, so its bottom stays at or above maxBottomPx (clear of the Level 1 lid band and the bells). clearGapPx is the gap a screen-space label (the Ol' Crackle hit-point bar) keeps below the panel. Taller views keep the original tall layout (panel y 2 to 94 with the Purr row, 2 to 70 without).",

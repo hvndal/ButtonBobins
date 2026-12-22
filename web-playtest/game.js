@@ -4564,8 +4564,13 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   };
   KEYMAP[AIM.lock.key] = M_AIMLOCK;   // the aim-lock key (tuning aim.lock.key; KeyV)
 
+  // A sandboxed frame may refuse the Gamepad API: no pads then, never a dead loop.
+  function readPads() {
+    try { return (navigator.getGamepads && navigator.getGamepads()) || []; } catch (e) { return []; }
+  }
+
   function pollGamepad() {
-    var pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    var pads = readPads();
     var m = 0, x = 0, y = 0;
     for (var i = 0; i < pads.length; i++) {
       var p = pads[i];
@@ -4590,8 +4595,96 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     if (m || Math.abs(x) > DEADZONE || Math.abs(y) > DEADZONE) { inputSrc = 'controller'; hintSrc = 'controller'; }
   }
 
+  // ---------- gamepad on the menus ----------
+  // Runs once per drawn frame, apart from the in-level poll: it reads the pad itself and only focuses and clicks the buttons of the
+  // screen on show. A, B and Start act on release, and only if the press began on that screen, so a button held as a screen
+  // comes up does nothing there, and the press that starts or resumes a run is let go before the run reads it.
+  var PN = TU.ui.padNav;
+  var padUi = { el: null, held: {}, on: {}, dir: '', stick: '', next: 0, i: 0, opt: null };
+  function setPadNav(on) { document.body.classList.toggle('padnav', on); }
+  function padFocus(b) {
+    focusEl(b);
+    try { b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { /* ignore */ }
+  }
+  // The nearest button that way. Left and right stay on the row; up and down favour the same column.
+  function padNeighbour(list, from, dir) {
+    var a = from.getBoundingClientRect(), best = null, bestD = Infinity;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] === from) continue;
+      var r = list[i].getBoundingClientRect();
+      var dx = (r.left + r.right - a.left - a.right) / 2, dy = (r.top + r.bottom - a.top - a.bottom) / 2;
+      var d;
+      if (dir === 'left' || dir === 'right') {
+        if (r.top >= a.bottom || r.bottom <= a.top || (dir === 'left' ? dx >= 0 : dx <= 0)) continue;
+        d = Math.abs(dx);
+      } else {
+        if (dir === 'up' ? r.bottom > a.top + 2 : r.top < a.bottom - 2) continue;
+        d = Math.abs(dy) * 4 + Math.abs(dx);
+      }
+      if (d < bestD) { bestD = d; best = list[i]; }
+    }
+    return best;
+  }
+  function menuPadTick(now) {
+    var pads = readPads(), down = {}, dpad = '', ax = 0, ay = 0, any = false, i, p;
+    for (i = 0; i < pads.length; i++) {
+      p = pads[i];
+      if (!p) continue;
+      any = true;
+      var b = p.buttons || [], on = function (n) { return !!(b[n] && b[n].pressed); };
+      if (on(0)) down[0] = true;
+      if (on(1)) down[1] = true;
+      if (on(9)) down[9] = true;
+      if (on(12)) dpad = 'up'; else if (on(13)) dpad = 'down'; else if (on(14)) dpad = 'left'; else if (on(15)) dpad = 'right';
+      var x = (p.axes && p.axes[0]) || 0, y = (p.axes && p.axes[1]) || 0;
+      if (Math.abs(x) > Math.abs(ax)) ax = x;
+      if (Math.abs(y) > Math.abs(ay)) ay = y;
+    }
+    var mag = Math.max(Math.abs(ax), Math.abs(ay));
+    if (mag < PN.stickOff) padUi.stick = '';
+    else if (mag >= PN.stickOn) padUi.stick = Math.abs(ax) > Math.abs(ay) ? (ax < 0 ? 'left' : 'right') : (ay < 0 ? 'up' : 'down');
+    var dir = dpad || padUi.stick;
+
+    var scr = document.querySelector('.screen:not([hidden])');
+    var settled = scr === padUi.el;
+    var move = '', released = {};
+    if (dir !== padUi.dir) { padUi.dir = dir; move = dir; padUi.next = now + PN.repeatDelayS * 1000; }
+    else if (dir && now >= padUi.next) { move = dir; padUi.next = now + PN.repeatEveryS * 1000; }
+    [0, 1, 9].forEach(function (n) {
+      if (down[n] && !padUi.held[n]) { padUi.on[n] = settled ? scr : null; if (scr) setPadNav(true); }
+      else if (!down[n] && padUi.held[n] && any && scr && padUi.on[n] === scr) released[n] = true;
+      padUi.held[n] = !!down[n];
+    });
+    // A direction already held as a screen comes up (a run to the right into the results) does not repeat there.
+    if (!settled) { padUi.el = scr; padUi.i = 0; padUi.opt = null; padUi.next = Infinity; return; }
+    if (!scr) return;
+    if (move) { setPadNav(true); inputSrc = 'controller'; hintSrc = 'controller'; }
+    if (!document.body.classList.contains('padnav')) return;   // mouse and keyboard users keep their focus
+    var list = Array.prototype.filter.call(scr.querySelectorAll('button'), function (n) { return !n.disabled && n.getClientRects().length > 0; });
+    if (!list.length) return;
+    var cur = document.activeElement;
+    if (list.indexOf(cur) < 0) {
+      // The options rows are rebuilt on every change, so the row is found again by its name.
+      cur = (padUi.opt && scr.querySelector('[data-opt="' + padUi.opt + '"]')) || list[Math.min(padUi.i, list.length - 1)];
+      padFocus(cur);
+      move = '';
+    }
+    if (move) {
+      var to = padNeighbour(list, cur, move);
+      if (to) { cur = to; padFocus(to); }
+    }
+    padUi.i = list.indexOf(cur);
+    padUi.opt = cur.getAttribute('data-opt');
+    if (released[0]) cur.click();
+    else if (released[1]) {
+      if (!escapeBack() && S && S.screen === 'pause') dom.btnResume.click();
+    } else if (released[9] && (scr === dom.title || scr === dom.clear || scr.id === 'screen-loading')) list[0].click();
+    // Start on the pause screen is the run's own pause button (stepTick), so it is left alone here.
+  }
+
   function bindKeys() {
     window.addEventListener('keydown', function (e) {
+      setPadNav(false);
       if (!cv || gate.up) return;
       inputSrc = 'controller'; hintSrc = 'controller';
       if (!audioState.unlocked) unlockAudio();
@@ -4620,6 +4713,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     document.addEventListener('visibilitychange', function () { if (document.hidden) autoPause(); });
     window.addEventListener('touchend', unlockAudio, true);   // iOS starts audio on the release, not the press
     window.addEventListener('pointerdown', function (e3) {
+      setPadNav(false);
       if (!audioState.unlocked) unlockAudio();
       // A tap anywhere skips the opening (once it has been up skipAfterS; cardStep decides). The pause button does not count.
       if (S && S.card && S.card.kind === 'opening' && !(dom.btnPause && dom.btnPause.contains && dom.btnPause.contains(e3.target))) S.card.tap = true;
@@ -5038,6 +5132,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       else if (live && S && S.screen === 'play') { acc += dtReal * FPS * O.gameSpeed; runAccumulator(); }
       // A paused run still steps once per frame, so P or Esc (read in mergeInputs) can end the pause.
       else if (live && S && S.screen === 'pause') step();
+      try { menuPadTick(now); } catch (e) { console.error(e); }
       try { renderFrame(); } catch (e) { console.error(e); }
       requestAnimationFrame(frame);
     }

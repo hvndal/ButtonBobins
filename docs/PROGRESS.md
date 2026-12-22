@@ -277,3 +277,7 @@
 ## 2026-12-22 · Auto-pause, safe areas, disc labels (L03)
 - Hidden page, blur or touch portrait pauses the run and audio; discs, Pause, stick zone and HUD respect safe-area insets; small-view labels 12 px with Throw and Special icons.
 - Open (owner): disc opacity 0.65 not applied, tests 58 and 182 pin 0.4. Not tried on a real phone. Test 196; no route re-recorded.
+
+## 2026-12-22 · Controller menu navigation (L04)
+- A pad alone drives title, menu, level list, pause, options and results, with a focus ring; numbers `ui.padNav` (PLAYTEST). Test 197.
+- Start on the opening and Pocket cards still pauses; A passes them. Not tried with a real controller.
