@@ -3137,8 +3137,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     }
   }
 
-  // Purr glow on the pair: it grows in the meter's steps and is a warm gold disc with a ring; a dash adds speed
-  // streaks. The pulse is held still under Reduce flashing.
+  // Purr glow on the pair: a soft warm gold radial gradient that grows in the meter's steps. It stays faint (render.purrAura)
+  // until the meter is full or a dash runs; a dash adds speed streaks. The pulse is held still under Reduce flashing.
   function drawPurrAura() {
     var p = S.purr, dashing = p.dashLeft > 0;
     if (!S.moves.purr || (!dashing && p.banked <= 0)) return;
@@ -3146,7 +3146,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     var pulse = O.reduceFlashing ? 0.5 : 0.5 + 0.5 * Math.sin(S.frame * Math.PI * 2 / PU_AURA);
     var cx = P.x - 0.1, cy = P.y + BODY_H * 0.5;
     var r = 0.8 + 0.3 * lvl + (dashing ? 0.3 : 0.1 * pulse);
-    var a = 0.16 + 0.1 * lvl + (dashing ? 0.1 : 0.06 * pulse);
+    var a = lvl < PU_STEPS ? TU.render.purrAura.notFullAlpha : 0.16 + 0.1 * lvl + (dashing ? 0.1 : 0.06 * pulse);
+    LAY.draws.push('purrAura:' + a.toFixed(2));
     var gr = g.createRadialGradient(cx, cy, 0.1, cx, cy, r);
     gr.addColorStop(0, 'rgba(255,210,122,' + a + ')'); gr.addColorStop(1, 'rgba(255,210,122,0)');
     g.fillStyle = gr;

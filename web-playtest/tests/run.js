@@ -5511,6 +5511,25 @@ async function t125(browser) {
   return checkAll(items);
 }
 
+// 186. The Purr aura (draw only): faint while the meter is not full, so it does not read as a blob behind the pair.
+async function t186(browser) {
+  const { page, errors } = await newGame(browser, { opts: { startX: 175 } });
+  const FULL = TUNING_JSON.purr.pips, FAINT = TUNING_JSON.render.purrAura.notFullAlpha;
+  const alpha = [];
+  for (let k = 0; k <= FULL; k++) {
+    await page.evaluate(({ NONE, k }) => { BB.setInput(NONE); BB.givePips(k); BB.advance(2); }, { NONE: NONE_IN, k });
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    alpha.push(await page.evaluate(() => { const d = BB.state().layout.draws.find((t) => t.startsWith('purrAura:')); return d ? Number(d.slice(9)) : null; }));
+  }
+  const mid = alpha.slice(1, FULL);
+  return checkAll([
+    { ok: alpha[0] === null, msg: `empty meter draws no aura (${alpha[0]})` },
+    { ok: mid.length > 0 && mid.every((a) => Math.abs(a - FAINT) < 0.001), msg: `banked 1 to ${FULL - 1}: alpha ${mid.join(', ')} (want ${FAINT})` },
+    { ok: alpha[FULL] > 0.6, msg: `full meter keeps the bright glow (alpha ${alpha[FULL]})` },
+    noErrors(errors),
+  ]);
+}
+
 // 185. Old Sack readability: a burlap-brown body (not cream or white) with a darker stitched patch, inked webs, a curved rip after the turn, a floor
 // shadow, tan inked flour puffs, and a hurt flash that is a warm lighten and never pure white. Screenshots at 1280x600 and 844x390 at the
 // start of the fight, mid-fight (rip, puffs) and on a hit. Render only: his hp and boxes are read before and after drawing.
@@ -8045,6 +8064,7 @@ const TESTS = [
   { n: 183, name: 'Standing after a Swap: settled rider_land pose, no run frame or mid-air legs, chip and leader-coloured scarf for a moment then gone, before and after screenshots differ at both sizes', run: t183 },
   { n: 184, name: 'Enemy bars and dust-bunny readability: a hurt bunny shows its 0.12 KL amber bar with a cream cap in a 0.2 KL frame, the bunny has an always-on 2 px ink halo, at 1280x600 and 844x390; Pepper Mill section still draws', run: t184 },
   { n: 181, name: "Held gun: an inked pepper mill in Bobbin's paws, ammo pips under it for 1.5 s after it changes then gone, no floating bar; screenshots of the shaker gag, a lock room and Old Sack at both sizes", run: t181 },
+  { n: 186, name: 'Purr aura: faint while the meter is banked but not full, the brighter glow kept at a full meter, none when empty', run: t186 },
   { n: 185, name: 'Old Sack readability: burlap-brown body with a stitched patch, inked webs, curved rip, floor shadow, tan puffs, hurt flash a warm lighten not white; hit box unchanged; screenshots at both sizes', run: t185 },
   { n: 178, name: 'Opening: 8 new strings in 7 languages, strings.js matches, English captions fit at 844 px', run: t178 },
 ];

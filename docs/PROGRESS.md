@@ -233,3 +233,7 @@
 - Old Sack is a burlap-brown body (thicker ink) with a darker stitched patch, a lighter face oval, inked darker-cream web strands, a curved rip after the turn and a floor shadow. Draw only; hp, phases, timings and boxes unchanged.
 - The hurt flash is a 30 percent warm lighten of the fill, never pure white. Flour puffs and the sneeze are inked tan dust circles with a dark edge.
 - Test 185 (pixel sample of body and flash, hit box unchanged) with screenshots at 1280x600 and 844x390. Test 143 now spies the lightened fill. Suite 174/174, no route re-recorded.
+
+## 2026-12-22 · Tan blob behind the cats
+- The blob with three bars (tea pit) is `sackFar` (level1.js), confirmed by switching layers off; left for the far-silhouette item.
+- The Purr aura also read as a large glow at 3 to 4 pips: now alpha 0.15 until full (`render.purrAura`, PLAYTEST). Meter and full glow unchanged. Test 186; no route re-recorded.

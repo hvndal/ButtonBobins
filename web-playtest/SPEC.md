@@ -147,7 +147,7 @@ Added so Level 2 can be built without touching the engine. Every number is a key
 - A Swap that was part of the long press or the chord is taken back when the dash starts, so the leader is the one it was before (the swap sound has already played). If the leader changes back to Bobbin in that revert, a Headbutt Button started during the hold is cancelled on the same step (see Headbutt, test 48).
 - The dash holds `dashSpeedMult` (1.6, the audit's momentum cap) times the run speed for `dashDurationS` (3.0 s = 180 steps), then eases back to the normal speed over `dashEaseOutS` (0.4 s = 24 steps, audit "Momentum conservation"). PROPOSAL: dashDurationS (design.md says "a few seconds").
 - At the start the Hush front is blown back `hushPushKL` (10 KL). PROPOSAL.
-- The meter drains as the dash runs. Aura: a golden glow behind the pair with a pulse of `auraFrames` steps (render-only; static under Reduce flashing), 3 pips for the banked steps and a drain bar during the dash.
+- The meter drains as the dash runs. Aura: a golden glow behind the pair with a pulse of `auraFrames` steps (render-only; static under Reduce flashing), a soft radial gradient with no ring, held at `render.purrAura.notFullAlpha` (PLAYTEST) until the meter is full or a dash runs (test 186), 3 pips for the banked steps and a drain bar during the dash.
 - A level can leave the Purr Dash out: `moves.purr` false in the level file. Nothing counts toward the meter there, no dash can start, the pips, the aura and the touch `btn-purr` are not drawn (the HUD panel loses its meter row), and `purr-*` events never fire.
 - Events: `purr` `{why, chain, banked, value, step}`, `purr-chain-end`, `purr-full`, `purr-dash` `{x, pushKL, hushFrom, hushX, durationS}`, `purr-dash-end`.
 

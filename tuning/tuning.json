@@ -577,6 +577,10 @@
     }
   },
   "render": {
+    "purrAura": {
+      "note": "PLAYTEST. Draw only. Centre alpha of the gold glow behind the pair while the Purr meter is banked but not full, so it does not read as a solid blob. The full meter and the dash keep their brighter glow; the meter itself is unchanged.",
+      "notFullAlpha": 0.15
+    },
     "dresser": {
       "note": "PLAYTEST, not v3 (design v3 says 'the whole dresser' and nothing about its look). Draw-only: the scale moment's pulled-back silhouettes of the dresser's uprights, top cornice and a shelf rail (drawDresserEdges in game.js). Geometry is unchanged; these set the colours and bands so they read against the night window. woodRGB is the warm fill, litRGB the top-lit edge, shadowRGB the inner shadow band, plumRGB the painted edge (a deep plum, not the touchable ink). fillAlpha, edgeAlpha, litAlpha and shadowAlpha scale those. outlinePx is the edge band as a fraction of view.sc (times the pull-back zoom), with a floor of minPx and a cap of a quarter of an upright's width. railFactor softens the shelf rail against the uprights. Static: no pulse, so Reduce flashing and Reduce shake change nothing here.",
       "woodRGB": [176, 112, 78],
