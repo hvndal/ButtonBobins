@@ -1607,10 +1607,10 @@
       [['shelf', 0, 2.5], ['tinTall', -1.4, 2.47], ['jarButter', -0.25, 2.47], ['tin', 1.05, 2.47]],
       [['shelfShort', -0.95, 2.5], ['jar', -1.4, 2.47], ['jarSmall', -0.45, 2.47]]],
     tea: [
-      [['shelf', 0, 2.5], ['caddy', -0.95, 2.47], ['saucerCup', 0.85, 2.47], ['steam', 0.85, 3.17]],
-      [['shelf', 0, 2.5], ['jarSmall', 1.2, 2.47], ['cup', -1.5, 1.66], ['cupTeal', -0.5, 1.66], ['cup', 0.5, 1.66], ['cupTeal', 1.45, 1.66]],
+      [['card', 0.3, 2.6]],
       [['shelf', 0, 2.5], ['teapot', -0.8, 2.47], ['cupTeal', 0.55, 2.47], ['cup', 1.5, 2.47]],
-      [['card', 0.3, 2.6]]],
+      [['shelf', 0, 2.5], ['jarSmall', 1.2, 2.47], ['hookRail', 0, 2.3], ['cup', -0.52, 1.62], ['cupTeal', 0.52, 1.62]],
+      [['shelf', 0, 2.5], ['caddy', -0.95, 2.47], ['saucerCup', 0.85, 2.47], ['steam', 0.85, 3.17]]],
     flour: [
       [['shelf', 0, 2.5], ['sack', -0.85, 2.47], ['sack', 0.65, 2.47]],
       [['shelf', 0, 2.5], ['sack', -1.4, 2.47], ['sack', 0, 2.47], ['sack', 1.4, 2.47]],
@@ -1621,7 +1621,7 @@
     dresser: { x: 120, rows: [['shelf', 0, 2.5], ['shelf', 0, 3.5], ['post', -1.99, 2.45], ['post', 1.99, 2.45], ['post', -1.99, 3.44], ['post', 1.99, 3.44],
       ['plate', -1.35, 2.47], ['plate', -0.32, 2.47], ['jug', 0.85, 2.47], ['plate', -0.8, 3.47], ['plate', 0.25, 3.47], ['plate', 1.3, 3.47], ['cornice', 0, 4.46], ['rackBar', 0, 3.47]] },
     cookies: { x: 265, rows: [['shelf', 0, 2.5], ['jarSmall', -1.45, 2.47], ['cookieJar', 0, 2.47], ['tin', 1.45, 2.47]] },
-    tea: { x: 350, rows: [['shelf', 0, 2.5], ['kettle', -1.1, 2.47], ['caddy', 0.4, 2.47], ['saucerCup', 1.5, 2.47], ['steam', 1.5, 3.17]] },   // the one plain tea tile on most screens, so it takes the caddy too
+    tea: { x: 350, rows: [['shelf', 0, 2.5], ['kettle', -1.1, 2.47], ['caddy', 0.4, 2.47], ['saucerCup', 1.5, 2.47], ['steam', 1.5, 3.17]] },
     flour: { x: 505, rows: [['shelf', 0, 2.5], ['spices', -0.82, 2.47], ['spices', 0.82, 2.47], ['cornice', 0, 3.95]] }
   };
   // Steam off the caddy arrangement's cup: tapered pale aqua wisps, slow, from the rim at x, y. They grow and thin away by width, never
@@ -1647,8 +1647,10 @@
   // its light on it. All stand on a teal splashback. The bays are screwed to the plain tiles, so they never cross a window.
   function mod(n, m) { return ((n % m) + m) % m; }
   // True when the far Sack's shelf overlaps the tile anchored at world x X (a tile wKL wide): wall there, and nothing else on it.
-  function sackTile(X, wKL) {
-    var reach = (wKL / 2 + (SLP.widthKL + 1.2) / 2) / BD.parallax;
+  // pad is the margin at the tile's edge that nothing uses (the props keep TILE_PAD_KL clear; a window keeps nothing).
+  var TILE_PAD_KL = 0.4;
+  function sackTile(X, wKL, pad) {
+    var reach = (wKL / 2 - (pad || 0) + (SLP.widthKL + 1.2) / 2) / BD.parallax;
     return SLP.spotsKL.some(function (s) { return Math.abs(s - X) < reach; });
   }
   function windowTile(i, wKL, vw) {
@@ -1708,7 +1710,7 @@
       var free = [], i = Math.ceil((sec.x0 + vw / 2) / wKL / 2 - 0.5), X, LM = LANDMARKS[sec.id], best = null, n = 0;
       function calm(c) { return X >= c[0] && X <= c[1]; }
       for (; (X = (2 * i + 1) * wKL - vw / 2) < sec.x1; i++) {
-        if (wallKind(i, wKL, vw).indexOf('panel') === 0 && !sackTile(X, wKL) && !BD.calm.some(calm)) free.push({ i: i, X: X });
+        if (wallKind(i, wKL, vw).indexOf('panel') === 0 && !sackTile(X, wKL, TILE_PAD_KL) && !BD.calm.some(calm)) free.push({ i: i, X: X });
       }
       free.forEach(function (t) { if (!best || Math.abs(t.X - LM.x) < Math.abs(best.X - LM.x)) best = t; });
       free.forEach(function (t) { plan[t.i] = { sec: sec.id, rows: t === best ? LM.rows : ARR[sec.id][n++ % 4] }; });

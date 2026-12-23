@@ -539,18 +539,18 @@ window.BB_TUNING = Object.freeze({
    ]
   },
   "backdrop": {
-   "note": "PLAYTEST, render only (Level 1). windowEvery: the moon window is drawn on every Nth wall tile, painted line-free wall between. jambW: the width of the wooden jamb down each side of a window, as a share of the view height. parallax: how far the far Old Sack moves for each KL the camera moves (1 would be in the world); keep it at 0.5, the wall's own scroll, so his shelf stays on his tiles. calm: stretches of world x with bare wall (cup pit, pours, arena). sections: which place each stretch is (world x0 to x1); the cutlery drawer keeps its own dressing. steam: the tea stretch's wisps (opacity, count, half width, length and rise).",
+   "note": "PLAYTEST, render only (Level 1). windowEvery: the moon window is drawn on every Nth wall tile, painted line-free wall between. jambW: the width of the wooden jamb down each side of a window, as a share of the view height. parallax: how far the far Old Sack moves for each KL the camera moves (1 would be in the world); keep it at 0.5, the wall's own scroll, so his shelf stays on his tiles. calm: stretches of world x with bare wall (cup pit, pours, arena); a tile is calm when the x its centre is anchored to lies inside. sections: which place each stretch is (world x0 to x1); the cutlery drawer keeps its own dressing. steam: the tea stretch's wisps (opacity, count, half width, length and rise).",
    "windowEvery": 4,
    "jambW": 0.055,
    "parallax": 0.5,
    "calm": [
     [
-     326,
+     332,
      346
     ],
     [
      368,
-     414
+     390
     ],
     [
      518,
