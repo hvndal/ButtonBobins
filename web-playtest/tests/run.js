@@ -8621,6 +8621,57 @@ async function t204(browser) {
   return checkAll(items);
 }
 
+// 205. Boss fights have real phases: actboss splits at 66/33% hp, spawns telegraphed attacks per skin
+// (shears snip / mangle drop / gramophone ring / spider strand), tells turn live, and a kill frees it.
+async function t205(browser) {
+  const { page, errors } = await newGame(browser, { start: false });
+  const r = await page.evaluate(async () => {
+    const raf = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+    const NONE = { left: false, right: false, down: false, up: false, jump: false, special: false, throwBtn: false, swap: false, pause: false, purr: false, axisX: 0 };
+    const out = {};
+    for (const [id, skin, wantAtk] of [[6, 'shears', 'snip'], [9, 'mangle', 'drop'], [12, 'gramophone', 'ring'], [15, 'spider', 'snip']]) {
+      BB.start(id, { testMode: true });
+      BB.advance(5);
+      const boss = BB.world().ents.find((e) => e.k === 'actboss');
+      BB.options({ pauseHush: true });   // the creeping Hush must not restart the run mid-test
+      BB.placePlayer((boss.x0 + boss.x1) / 2 - 5, 0, 0);   // wake it
+      BB.advance(30);
+      const n0 = BB.events.length;
+      const park = () => { const b = BB.world().ents.find((e) => e.k === 'actboss'); BB.placePlayer((b.x0 + b.x1) / 2 - 5, 0, 0); };
+      let spawns = [];
+      const watch = (frames) => { park(); BB.advance(frames); spawns = spawns.concat(BB.events.slice(n0).filter((e) => e.type === 'boss-atk-spawn').map((e) => e.data)); };
+      watch(300);                                   // phase 0
+      BB.poke('boss', { hp: 1000 }); watch(300);    // phase 1 (frac 1000/2600)
+      BB.poke('boss', { hp: 100 }); watch(300);     // phase 2
+      const phasesSeen = [...new Set(spawns.map((s) => s.phase))].sort();
+      const atks = BB.world().ents.filter((e) => e.k === 'bossatk');
+      out[id] = { skin, phasesSeen, atkKinds: [...new Set(spawns.map((s) => s.atk))], wantAtk, atkCount: atks.length, liveSeen: BB.events.slice(n0).some((e) => e.type === 'boss-atk') };
+    }
+    // kill level 6's boss: freed event
+    BB.start(6, { testMode: true });
+    BB.advance(5);
+    const b6 = BB.world().ents.find((e) => e.k === 'actboss');
+    BB.placePlayer((b6.x0 + b6.x1) / 2 - 5, 0, 0);
+    BB.advance(10);
+    BB.poke('boss', { hp: 4 });
+    const n1 = BB.events.length;
+    BB.setInput({ ...NONE, throwBtn: true });
+    for (let i = 0; i < 300 && !BB.events.slice(n1).some((e) => e.type === 'freed'); i++) { BB.advance(1); await raf(); }
+    BB.setInput({ ...NONE });
+    out.freed = BB.events.slice(n1).some((e) => e.type === 'freed');
+    return out;
+  });
+  const items = [];
+  for (const id of [6, 9, 12, 15]) {
+    const o = r[id];
+    items.push({ ok: o.phasesSeen.join() === '0,1,2', msg: `level ${id} (${o.skin}): attacks seen in phases 0,1,2 (${o.phasesSeen.join(',')})` });
+    items.push({ ok: o.atkKinds.includes(o.wantAtk) && o.liveSeen, msg: `level ${id}: ${o.wantAtk} attacks spawned, telegraphed, went live (kinds ${o.atkKinds.join(',')})` });
+  }
+  items.push({ ok: r.freed, msg: 'killing the boss fires freed' });
+  items.push(noErrors(errors));
+  return checkAll(items);
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -8815,6 +8866,7 @@ const TESTS = [
   { n: 202, name: 'Level 4 Pins and Needles: registers, meta matches, jar grants a gun, end clears', run: t202 },
   { n: 203, name: 'Level 5 Spool Run: registers, climb meta matches, jar grants a gun, end at height clears', run: t203 },
   { n: 204, name: 'Levels 6-15 all register, match meta, carry bosses where designed, and clear at their exits', run: t204 },
+  { n: 205, name: 'Boss fights: 3 phases per boss, telegraphed attacks per skin, freed on kill', run: t205 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83, 122, 123, 129, 197].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;
