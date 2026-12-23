@@ -203,15 +203,24 @@
     'toast-mortar': 'throw', 'caramel-jam': 'scissor-crunch', 'cord-whip': 'headbutt-dash', 'burner-on': 'gun-wake', 'egg-cup-spring': 'cup-ring',
     'crumb-tray': 'scissor-crunch', 'toaster-ding': 'old-tock-chime',
     'flour-drop': 'pounce-land', 'dune-rise': 'sneeze-cloud', 'pour-drip': 'cup-ring' };
-  var OPT_KEYS = ['gameSpeed', 'extraHit', 'autoAim', 'pauseHush', 'outlines', 'reduceFlashing', 'reduceShake',
+  // The files Level 1 plays (after SFX_FILE), fetched and decoded at boot; a sound not listed is fetched on first use.
+  var PRELOAD_SFX = ['kitten-jump', 'flick-shot', 'pounce-land', 'cog-pickup', 'pepper-shot', 'ui-tap', 'menu-back', 'throw',
+    'swap-brothers', 'flutter-hover', 'rider-hit', 'colour-returns', 'lost-ribbon-found', 'night-light-checkpoint',
+    'respawn-night-light', 'enemy-pop', 'sneeze-cloud', 'headbutt-dash', 'bobbin-bark', 'scissor-crunch', 'purr-meter-full',
+    'purr-dash', 'hush-wave-loop', 'bobbin-happy-chirp', 'old-tock-chime', 'button-triumph', 'dust-bunny-wheeze',
+    'moth-whirr-loop', 'gun-wake', 'cup-ring', 'boss-telegraph', 'unlock-door'];
+  var RAPID_SFX = { 'kitten-jump': true, 'flick-shot': true, 'pepper-shot': true, 'pounce-land': true, 'cog-pickup': true };
+  var VOLUME_KEYS = ['music', 'sfx'];   // options with three states: 0 off, 1 low, 2 full (gains in tuning audio)
+  var VOLUME_LABEL = ['settings.off', 'settings.volume_low', 'settings.volume_full'];
+  var OPT_KEYS = ['music', 'sfx', 'gameSpeed', 'extraHit', 'autoAim', 'pauseHush', 'outlines', 'reduceFlashing', 'reduceShake',
     'captions', 'leftHanded', 'touchPounce'];
-  var OPT_LABEL = { gameSpeed: 'settings.speed', extraHit: 'settings.extra_hit', autoAim: 'settings.auto_aim',
+  var OPT_LABEL = { music: 'settings.music', sfx: 'settings.sfx', gameSpeed: 'settings.speed', extraHit: 'settings.extra_hit', autoAim: 'settings.auto_aim',
     pauseHush: 'settings.pause_hush', outlines: 'settings.outlines', reduceFlashing: 'settings.reduce_flash',
     reduceShake: 'settings.reduce_shake', captions: 'settings.sound_captions', leftHanded: 'settings.left_handed',
     touchPounce: 'settings.touch_pounce' };
 
   function defaultOptions() {
-    return { gameSpeed: SPEEDS[0], extraHit: false, autoAim: false, pauseHush: false, outlines: false,
+    return { music: 2, sfx: 2, gameSpeed: SPEEDS[0], extraHit: false, autoAim: false, pauseHush: false, outlines: false,
       reduceFlashing: false, reduceShake: false, captions: false, leftHanded: false,
       touchPounce: TU.pounce.touchAuto.onByDefault };
   }
@@ -231,7 +240,10 @@
   var optsFromSave = false;  // O holds options read from the real save; a plain test-mode start puts the defaults back
   var shownScreen = null;    // the screen last shown, so focus moves only when the screen changes
   var lastOpts = {};
-  var audioState = { track: null, el: null, unlocked: false, sfxCount: 0, pool: {}, resume: null };
+  // Fail open: if audio.js is missing or did not run, the game plays on without sound effects.
+  var SND = window.BB_SND || { init: function () {}, play: function () {}, hold: function () {}, jingle: function () { return false; }, stopJingle: function () {},
+    music: function () {}, levels: function () {}, info: function () { return {}; } };
+  var audioState = { elTrack: null, track: null, el: null, unlocked: false, sfxCount: 0, pool: {}, resume: null, held: false };
   var K = {};          // kind definitions
   var S = null;        // run state
   var P = null;        // player
@@ -302,33 +314,60 @@
 
   function playSfx(id) {
     noteSfx(id);
-    var a = audioState.pool[id];
-    if (!a) {
-      try { a = new Audio('assets/sfx/' + (SFX_FILE[id] || id) + '.mp3'); } catch (e) { return; }
-      audioState.pool[id] = a;
-    }
-    try { a.currentTime = 0; var p = a.play(); if (p && p.catch) p.catch(noop); } catch (e) { /* cannot play: event still recorded */ }
+    var file = SFX_FILE[id] || id;
+    SND.play('sfx/' + file, !!RAPID_SFX[file]);
   }
 
+  function applyVolumes() { SND.levels(TU.audio.music[O.music], TU.audio.sfx[O.sfx]); }
+
+  function preloadAudio() {
+    var first = metaRow(1).music, sh = META.shared;
+    SND.init(PRELOAD_SFX.map(function (n) { return { name: 'sfx/' + n, rapid: !!RAPID_SFX[n] }; }),
+      ['music/' + sh.clear, 'music/' + sh.retry], ['music/' + first, 'music/' + sh.hush]);
+  }
+
+  // A one-shot cue has ended: the loop that was waiting for it comes back.
+  function trackEnded() {
+    if (audioState.resume) { var r = audioState.resume; audioState.resume = null; playTrack(r, true); }
+  }
   function ensureMusic() {
     if (audioState.el) return;
     audioState.el = new Audio();
     audioState.el.preservesPitch = true;
     if ('webkitPreservesPitch' in audioState.el) audioState.el.webkitPreservesPitch = true;
-    audioState.el.addEventListener('ended', function () {
-      if (audioState.resume) { var r = audioState.resume; audioState.resume = null; playTrack(r, true); }
-    });
+    audioState.el.addEventListener('ended', trackEnded);
+    SND.music(audioState.el);
   }
   function playTrack(id, loop) {
     ensureMusic();
     var el = audioState.el;
     audioState.track = id;
+    SND.stopJingle();
+    // A jingle starts at once from its buffer. Under the speed assist it stays on the element, which keeps the pitch.
+    if (!loop && !audioState.held && O.gameSpeed === SPEEDS[0] && SND.jingle('music/' + id, trackEnded)) { audioState.elTrack = null; el.pause(); return; }
+    audioState.elTrack = id;   // the track the element holds
     el.loop = !!loop;
     el.src = 'assets/music/' + id + '.mp3';
     el.defaultPlaybackRate = O.gameSpeed;
     el.playbackRate = O.gameSpeed;
     el.preservesPitch = true;
-    try { var p = el.play(); if (p && p.catch) p.catch(noop); } catch (e) { /* ignore */ }
+    if (!audioState.held) playElement();
+  }
+  function playElement() {
+    try { var p = audioState.el.play(); if (p && p.catch) p.catch(noop); } catch (e) { /* ignore */ }
+  }
+  // Only while the element holds the current track (not under or after a buffered jingle), and never to replay a finished one.
+  function resumeElement() {
+    if (audioState.el && audioState.track && audioState.elTrack === audioState.track && !audioState.el.ended) playElement();
+  }
+  // A paused run holds the music. Every way into and out of the pause ends in showScreen, which calls this.
+  function holdAudio() {
+    var held = !!S && (S.screen === 'pause' || S.screen === 'options');
+    if (held === !!audioState.held) return;
+    audioState.held = held;
+    if (held) { if (audioState.el) audioState.el.pause(); return; }
+    SND.hold(false);
+    resumeElement();
   }
 
   // ---------- entity kinds ----------
@@ -766,6 +805,7 @@
   function stopMusic() {
     audioState.resume = null;
     audioState.track = null;
+    SND.stopJingle();
     if (audioState.el) { try { audioState.el.pause(); } catch (e) { /* ignore */ } }
   }
 
@@ -818,6 +858,7 @@
   // ---------- options and the save ----------
   function applyOptionEffects() {
     if (audioState.el) { audioState.el.defaultPlaybackRate = O.gameSpeed; audioState.el.playbackRate = O.gameSpeed; }
+    applyVolumes();
     if (dom.ready) applyLeftHanded();
   }
 
@@ -828,6 +869,7 @@
       var k = OPT_KEYS[i];
       if (!src || !(k in src)) continue;
       if (k === 'gameSpeed') { if (SPEEDS.indexOf(src[k]) >= 0) { O[k] = src[k]; any = true; } }
+      else if (VOLUME_KEYS.indexOf(k) >= 0) { if (VOLUME_LABEL[src[k]] !== undefined) { O[k] = src[k]; any = true; } }
       else if (typeof src[k] === 'boolean') { O[k] = src[k]; any = true; }
     }
     return any;
@@ -2019,6 +2061,21 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     else if (S.screen === 'pause') { S.screen = 'play'; ev('pause', { on: false }); showScreen(); }
   }
 
+  // The page is hidden or loses focus, or a touch device turns to portrait: a running level pauses itself and lets go of
+  // every held control. Never in test mode, so tests and route replays are untouched.
+  function autoPause() {
+    if (testMode || gate.up || !S || S.screen !== 'play') return;
+    for (var id in touchPtr) delete touchPtr[id];
+    kbDown = {};
+    dev.kb = 0; dev.touch = 0; dev.touchAxis = 0; dev.touchAxisY = 0; dev.gp = 0; dev.gpX = 0; dev.gpY = 0;
+    pendingMask = 0; pendingDir = -1;
+    if (dom.stickRing) dom.stickRing.hidden = true;
+    if (S.card) S.card.tap = false;   // a tap made just before the pause does not skip the opening on resume
+    SND.hold(true);
+    screenPauseToggle();
+  }
+  function isTouchDevice() { return navigator.maxTouchPoints > 0 || /[?&]touch=1/.test(location.search); }
+
   // ---------- cards (Level 3) ----------
   // A card is a full-screen overlay on the sim clock: it freezes the run (the step only counts the card's frames and reads
   // its input from the normal input mask, so a test or a recorded route drives it with ordinary presses). Kinds: 'title'
@@ -2396,7 +2453,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   var LAY = { cardLabels: [], rects: {}, order: [], dresserEdges: false, draws: [] };   // order: what the last frame drew, in order ('world', 'hud', 'overlay:<kind>', 'hud-text', 'card')
   // lead: where the player stands across the view, as a fraction of its width from the LEFT edge. camFacing is the
   // facing the camera is framed for (it follows the player's facing after turnHoldS); leadS is the time the current ease takes.
-  var view = { sc: 1, camX: 0, camBottom: 0, w: 1, h: 1, dpr: 1, lead: 1 - CAM.leadAheadFrac, vh: VIEW_H, vw: VIEW_H * 16 / 9,
+  var view = { safe: { t: 0, r: 0, b: 0, l: 0 }, sc: 1, camX: 0, camBottom: 0, w: 1, h: 1, dpr: 1, lead: 1 - CAM.leadAheadFrac, vh: VIEW_H, vw: VIEW_H * 16 / 9,
     camFacing: 1, faceHold: 0, leadS: CAM.leadEaseS, chaseWas: false, zoom: 1,
     airWas: false, landF: -999,     // render-only memo: the last landing frame, for the rider_land pose
     airF: 0, landAmp: 1, takeF: -999, faceSign: 0, faceF: -999, lastF: 0,   // sprite life memo (SPEC "Sprite life"): the air start, landing squash weight, takeoff, facing change, last frame seen
@@ -2409,6 +2466,9 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   // assets/art/ fails Test 1 (zero console errors). Its kind keeps the placeholder shape.
   // Object rows of the images that have a slab of counter tiles baked under them: only these top rows are drawn (checked by eye).
   var SPRITE_CROP = { cup: 106, saucer: 64, shaker: 124, spoon: 76, fork: 120, rolling_pin: 76 };
+  var LOAD = TU.loading;
+  // The loading gate (SPEC, Loading): up until every sprite and sound has settled. The sim never waits for it in test mode.
+  var gate = { up: true, booted: false, settled: false, retrying: false, retried: false, waitTap: false, poll: 0, since: 0 };
   var ART = { list: {}, total: 0, done: 0, resolve: null, ready: null };
   ART.ready = new Promise(function (res) { ART.resolve = res; });
   (function loadArt() {
@@ -2416,16 +2476,37 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     var names = Object.keys(man);
     ART.total = names.length;
     if (!names.length) { ART.resolve(); return; }
-    function settle() { ART.done++; if (ART.done >= ART.total) ART.resolve(); }
+    function settle() { ART.done++; if (ART.done >= ART.total) ART.resolve(); gateCheck(); }
     names.forEach(function (name) {
       var m = man[name];
-      var a = { img: new Image(), w: m.w, h: SPRITE_CROP[name] || m.h, ok: false };   // h is the drawn source height
+      var a = { img: new Image(), src: m.src, w: m.w, h: SPRITE_CROP[name] || m.h, ok: false };   // h is the drawn source height
       ART.list[name] = a;
-      a.img.onload = function () { a.ok = a.img.naturalWidth > 0; settle(); };
-      a.img.onerror = function () { settle(); };
-      a.img.src = m.src;
+      loadImage(a, settle);
     });
   })();
+  // One sprite: retried with a cache-busting query, and given up on after the timeout. done() is called exactly once.
+  // A picture that arrives later still draws.
+  // The timeout runs from the last file (picture or sound) to arrive, so a slow link is not mistaken for a dead one.
+  function stalledMs() { return performance.now() - (window.BB_PROGRESS_AT || 0); }
+  function loadImage(a, done) {
+    var asked = performance.now(), tries = 0, ended = false, timer = setTimeout(late, LOAD.timeoutS * 1000);
+    function late() {
+      var left = LOAD.timeoutS * 1000 - Math.min(stalledMs(), performance.now() - asked);
+      if (left > 0) timer = setTimeout(late, left); else end();
+    }
+    function end() { if (ended) return; ended = true; clearTimeout(timer); done(); }
+    a.img.onload = function () {
+      a.ok = a.img.naturalWidth > 0;
+      window.BB_PROGRESS_AT = performance.now();
+      if (a.img.decode) a.img.decode().catch(function () {});   // warm-up only: never waited for
+      if (ended || (gate && gate.retrying)) { BAKED = {}; if (dom.ready) applyTouchArt(); }
+      end();
+    };
+    a.img.onerror = function () {
+      if (!ended && tries < LOAD.retries) a.img.src = a.src + '?retry=' + (++tries); else end();
+    };
+    a.img.src = a.img.getAttribute('src') ? a.src + '?retry=again' : a.src;
+  }
   function artOk(name) { var a = ART.list[name]; return !!(a && a.ok); }
 
   // Draws sprite a with its left edge at x, its bottom at y0 and its height H (KL). The world transform
@@ -2689,60 +2770,49 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   // Backdrop: bg_window fills the view, mirrored on alternate tiles and scrolled at half the camera speed.
   // The gradient stays as the fallback until the window art has loaded.
   var BG_PARALLAX = 0.5;
-  // A level file can hold the window back (L.backdropFade {clearX, fullX}: none before the view's middle reaches clearX, full at fullX) so
-  // its own painted backdrop (Level 1's cutlery drawer) shows instead. Every other level draws the window at full.
+  // A level file can hold the window back (L.backdropFade {clearX}: none while the view's right edge is at or left of clearX, full after
+  // that, never part-faded) so its own opaque backdrop (Level 1's cutlery drawer) covers the rest. Other levels always draw it.
   function backdropAlpha() {
     var bf = S && S.L && S.L.backdropFade;
-    if (!bf) return 1;
-    var cx = view.camX + view.vw * 0.5;
-    return Math.max(0, Math.min(1, (cx - bf.clearX) / (bf.fullX - bf.clearX)));
+    return !bf || viewR() > bf.clearX ? 1 : 0;
   }
-  // A painted wall panel tile between windows (a level with L.backdropPanel {every, top, bottom, board, rail, jamb, jambLit, jambW}): warm
-  // and line-free, screen px.
-  function paintWallPanel(cg, c, tw, th) {
-    var gr = cg.createLinearGradient(0, 0, 0, th);
-    gr.addColorStop(0, c.top); gr.addColorStop(1, c.bottom);
-    cg.fillStyle = gr; cg.fillRect(0, 0, tw + 1, th);
-    cg.fillStyle = c.board;
-    for (var b = 0; b < 3; b++) cg.fillRect(tw * (0.06 + b * 0.33), 0, tw * 0.22, th * 0.66);
-    cg.fillStyle = c.rail; cg.fillRect(0, th * 0.66, tw + 1, th * 0.035);
-  }
-  // A wooden jamb down each side of a window tile, so its curtain ends on wood and not on the panel's hard edge. Line-free, screen px.
-  function paintJambs(cg, c, tw, th) {
-    var jw = Math.round(th * c.jambW), lit = Math.max(1, Math.round(jw * 0.22)), r = Math.floor(tw) - jw;
-    cg.fillStyle = c.jamb; cg.fillRect(0, 0, jw, th); cg.fillRect(r, 0, jw + 2, th);
-    cg.fillStyle = c.jambLit; cg.fillRect(jw - lit, 0, lit, th); cg.fillRect(r, 0, lit, th);
-  }
-  // The backdrop tiles (the window, its mirror image, the panel) at screen size, rebuilt only when that size or the level's panel
-  // changes, so a frame stamps them 1:1. One pixel wider than the tile, which covers the whole-pixel rounding.
+  // The backdrop tiles (the window and its mirror image, or a level's own wall tiles) at screen size, rebuilt only when that size or
+  // the level changes, so a frame stamps them 1:1. One pixel wider than the tile, which covers the whole-pixel rounding.
   var TILES = { key: '' };
+  // A level with L.backdropPanel {kind(i, wKL), paint(cg, kind, img, tw, th, pxPerKL, floorY)} paints its own wall: kind names the
+  // tile (a name starting 'panel' is wall with no window) and paint draws it, screen px.
   function backdropTile(kind, a, pn, tw, th) {
-    var key = Math.ceil(tw) + '|' + th + '|' + (pn ? pn.top : '');
+    var key = Math.ceil(tw) + '|' + th + '|' + (pn ? S.L.id : '');
     if (TILES.key !== key) TILES = { key: key };
     if (TILES[kind]) return TILES[kind];
     var c = document.createElement('canvas');
     c.width = Math.ceil(tw) + 1; c.height = th;
     var cg = c.getContext('2d');
-    if (kind === 'panel') paintWallPanel(cg, pn, tw, th);
+    if (pn) pn.paint(cg, kind, a.img, tw, th, view.sc, th * (1 - GROUND_FRAC));
     else if (kind === 'mirror') { cg.translate(tw + 1, 0); cg.scale(-1, 1); cg.drawImage(a.img, 0, 0, tw + 1, th); }
     else cg.drawImage(a.img, 0, 0, tw + 1, th);
-    if (kind !== 'panel' && pn) { cg.setTransform(1, 0, 0, 1, 0, 0); paintJambs(cg, pn, tw, th); }
     return (TILES[kind] = c);
   }
   function drawWindowBackdrop() {
     var a = ART.list.bg_window;
     var al = backdropAlpha();
-    LAY.draws.push('window:' + al.toFixed(2));   // for the drawer-fade test
+    LAY.draws.push('window:' + al.toFixed(2));   // for the drawer test
     if (!a || !a.ok || al <= 0) return;
-    if (al < 1) { g.save(); g.globalAlpha = al; }
-    var th = view.h, tw = a.w * th / a.h;
+    var th = view.h, tw = a.w * th / a.h, wKL = tw / view.sc, L = S && S.L, pn = L && L.backdropPanel;
     var off = -view.camX * view.sc * BG_PARALLAX;
     for (var i = Math.floor(-off / tw); off + i * tw < view.w; i++) {
-      var x = off + i * tw, pn = S && S.L && S.L.backdropPanel, kind = i & 1 ? 'mirror' : 'window';
-      if (pn && ((i % pn.every) + pn.every) % pn.every) { kind = 'panel'; LAY.draws.push('panel'); }
-      g.drawImage(backdropTile(kind, a, pn, tw, th), Math.round(x), 0);
+      var x = Math.round(off + i * tw), kind = pn ? pn.kind(i, wKL, view.vw) : (i & 1 ? 'mirror' : 'window');
+      if (kind.indexOf('panel') === 0) LAY.draws.push('panel');
+      g.drawImage(backdropTile(kind, a, pn, tw, th), x, 0);
+      // What a level fixes to its wall (L.paintWallTile(g, E, {i, kind, wKL, X})): KL units, y up, the origin at the tile's left edge
+      // on the resting floor line, so it never slides against the wall. X is the world x the tile's centre is anchored to.
+      if (L && L.paintWallTile) {
+        g.save();
+        g.setTransform(view.sc, 0, 0, -view.sc, x, th * (1 - GROUND_FRAC));
+        L.paintWallTile(g, E, { i: i, kind: kind, wKL: wKL, X: (2 * i + 1) * wKL - view.vw / 2 });
+        g.restore();
+      }
     }
-    if (al < 1) g.restore();
   }
 
   // A level file's own painted backdrop (L.paintBackdrop(g, E, v), v the visible x range and the frame's bottom and top), in world
@@ -2879,7 +2949,10 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     view.dpr = dpr;
     view.vh = VIEW_H;
     view.vw = cv.width / view.sc;
+    var css = window.getComputedStyle(document.documentElement);   // the safe-area insets (index.html :root), CSS px
+    ['t', 'r', 'b', 'l'].forEach(function (k) { view.safe[k] = parseFloat(css.getPropertyValue('--sa' + k)) || 0; });
     applyTouchLayout();   // the short-view rule depends on the window height
+    if (h >= w && isTouchDevice()) autoPause();   // portrait: the rotate prompt covers the run
   }
 
   // The camera leads in the facing direction: leadAheadFrac of the view lies ahead of the player (SPEC, Camera). Facing
@@ -3722,6 +3795,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     } else {
       lay.bw = Math.min(200, W * 0.3); lay.by = 8; lay.top = 2; lay.h = purr ? 92 : 68;   // the Purr meter row is left out where the level has no Purr Dash
     }
+    lay.by += view.safe.t; lay.top += view.safe.t;
     lay.bx = Math.round((W - lay.bw) / 2);
     lay.x = lay.bx - 8; lay.w = lay.bw + 16; lay.bottom = lay.top + lay.h;
     return lay;
@@ -4109,6 +4183,11 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
 
   function showScreen() {
     if (!dom.ready) return;
+    holdAudio();
+    if (gate.up) {   // the loading screen is all there is
+      [dom.title, dom.menu, dom.levels, dom.help, dom.options, dom.pause, dom.clear, dom.touch].forEach(function (e) { e.hidden = true; });
+      return;
+    }
     var cur = currentScreen();
     var under = cur === 'options' ? optReturn : cur;
     dom.title.hidden = cur !== 'title';
@@ -4118,8 +4197,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     dom.options.hidden = cur !== 'options';
     dom.pause.hidden = cur !== 'pause';
     dom.clear.hidden = cur !== 'clear';
-    var touchOn = navigator.maxTouchPoints > 0 || /[?&]touch=1/.test(location.search);
-    dom.touch.hidden = !(touchOn && (cur === 'play' || cur === 'pause'));
+    dom.touch.hidden = !(isTouchDevice() && (cur === 'play' || cur === 'pause'));
     placeShared(under);
     if (cur === 'clear') refreshClear();
     if (cur === 'options') refreshOptions();
@@ -4278,12 +4356,14 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       // A speed with no catalog key throws in T(), as a missing string must.
       return T('settings.speed_' + Math.round(O.gameSpeed * 100));
     }
+    if (VOLUME_KEYS.indexOf(k) >= 0) return T(VOLUME_LABEL[O[k]]);
     return O[k] ? T('settings.on') : T('settings.off');
   }
 
   function refreshOptions() {
     if (!dom.optList) return;
     dom.optList.innerHTML = '';
+    dom.audioList.innerHTML = '';
     for (var i = 0; i < OPT_KEYS.length; i++) {
       var k = OPT_KEYS[i];
       var b = document.createElement('button');
@@ -4293,7 +4373,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       var a = document.createElement('span'); a.className = 'opt-label'; a.textContent = T(OPT_LABEL[k]);
       var v = document.createElement('span'); v.className = 'opt-value'; v.textContent = optionLabelValue(k);
       b.appendChild(a); b.appendChild(v);
-      dom.optList.appendChild(b);
+      (VOLUME_KEYS.indexOf(k) >= 0 ? dom.audioList : dom.optList).appendChild(b);
     }
     dom.optBack.textContent = T('menu.back');
     dom.optsTitle.textContent = T('menu.settings');
@@ -4305,6 +4385,9 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       var idx = SPEEDS.indexOf(O.gameSpeed);
       O.gameSpeed = SPEEDS[(idx + 1) % SPEEDS.length];
       if (audioState.el) { audioState.el.defaultPlaybackRate = O.gameSpeed; audioState.el.playbackRate = O.gameSpeed; }
+    } else if (VOLUME_KEYS.indexOf(k) >= 0) {
+      O[k] = (O[k] + 1) % VOLUME_LABEL.length;
+      applyVolumes();
     } else if (k === 'leftHanded') {
       O.leftHanded = !O.leftHanded;
       applyLeftHanded();
@@ -4326,6 +4409,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     var TB = TU.touch.buttons, left = !!O.leftHanded, side = left ? 'left' : 'right', other = left ? 'right' : 'left';
     // A short landscape view (tuning touch.short) pulls the discs in: size and offsets times the scale, no disc under minDiscPx.
     var TS = TU.touch.short, short = window.innerHeight < TS.belowViewHeightPx, sc = short ? TS.scale : 1;
+    var inSide = left ? view.safe.l : view.safe.r, inOther = left ? view.safe.r : view.safe.l;   // the disc edge, and the stick's
+    dom.touch.classList.toggle('small', short);
     var DC = TU.touch.declutter, discs = [['jump', dom.btnJump], ['throw', dom.btnThrow], ['special', dom.btnSpecial], ['swap', dom.btnSwap]].map(function (p) {
       var b = TB[p[0]], size = short ? Math.max(TS.minDiscPx, b.sizePx * sc) : b.sizePx;
       return { el: p[1], cx: b.centerRight * sc, cy: b.centerBottom * sc, size: size };   // centre distances from the corner edges
@@ -4334,17 +4419,17 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     discs.forEach(function (d) {
       var el = d.el, half = d.size / 2;
       el.style.width = el.style.height = d.size + 'px';
-      el.style[side] = (d.cx - half) + 'px'; el.style[other] = 'auto';
-      el.style.bottom = (d.cy - half) + 'px';
+      el.style[side] = (d.cx - half + inSide) + 'px'; el.style[other] = 'auto';
+      el.style.bottom = (d.cy - half + view.safe.b) + 'px';
       el.style.opacity = String(TU.touch.opacity);
       el.style.fontSize = short ? TS.labelPx + 'px' : '';
     });
     dom.touch.style.setProperty('--disc-inert', String(DC.inertOpacity));
     var pz = TU.touch.pause;
     dom.btnPause.style.width = dom.btnPause.style.height = pz.sizePx + 'px';
-    dom.btnPause.style[left ? 'right' : 'left'] = pz.inset + 'px'; dom.btnPause.style[left ? 'left' : 'right'] = 'auto';
-    dom.btnPause.style.top = pz.inset + 'px';
-    dom.touchLeft.style.width = (TU.touch.stick.zoneWidthFrac * 100) + '%';
+    dom.btnPause.style[left ? 'right' : 'left'] = (pz.inset + inOther) + 'px'; dom.btnPause.style[left ? 'left' : 'right'] = 'auto';
+    dom.btnPause.style.top = (pz.inset + view.safe.t) + 'px';
+    dom.touchLeft.style.width = 'calc(' + (TU.touch.stick.zoneWidthFrac * 100) + '% + ' + inOther + 'px)';   // the notch side adds no stick room
   }
 
   // Layout only: if any two discs overlap, first pull one of the pair toward the corner (along the bottom edge, the side edge or the
@@ -4469,8 +4554,13 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   };
   KEYMAP[AIM.lock.key] = M_AIMLOCK;   // the aim-lock key (tuning aim.lock.key; KeyV)
 
+  // A sandboxed frame may refuse the Gamepad API: no pads then, never a dead loop.
+  function readPads() {
+    try { return (navigator.getGamepads && navigator.getGamepads()) || []; } catch (e) { return []; }
+  }
+
   function pollGamepad() {
-    var pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    var pads = readPads();
     var m = 0, x = 0, y = 0;
     for (var i = 0; i < pads.length; i++) {
       var p = pads[i];
@@ -4495,9 +4585,97 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     if (m || Math.abs(x) > DEADZONE || Math.abs(y) > DEADZONE) { inputSrc = 'controller'; hintSrc = 'controller'; }
   }
 
+  // ---------- gamepad on the menus ----------
+  // Runs once per drawn frame, apart from the in-level poll: it reads the pad itself and only focuses and clicks the buttons of the
+  // screen on show. A, B and Start act on release, and only if the press began on that screen, so a button held as a screen
+  // comes up does nothing there, and the press that starts or resumes a run is let go before the run reads it.
+  var PN = TU.ui.padNav;
+  var padUi = { el: null, held: {}, on: {}, dir: '', stick: '', next: 0, i: 0, opt: null };
+  function setPadNav(on) { document.body.classList.toggle('padnav', on); }
+  function padFocus(b) {
+    focusEl(b);
+    try { b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { /* ignore */ }
+  }
+  // The nearest button that way. Left and right stay on the row; up and down favour the same column.
+  function padNeighbour(list, from, dir) {
+    var a = from.getBoundingClientRect(), best = null, bestD = Infinity;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] === from) continue;
+      var r = list[i].getBoundingClientRect();
+      var dx = (r.left + r.right - a.left - a.right) / 2, dy = (r.top + r.bottom - a.top - a.bottom) / 2;
+      var d;
+      if (dir === 'left' || dir === 'right') {
+        if (r.top >= a.bottom || r.bottom <= a.top || (dir === 'left' ? dx >= 0 : dx <= 0)) continue;
+        d = Math.abs(dx);
+      } else {
+        if (dir === 'up' ? r.bottom > a.top + 2 : r.top < a.bottom - 2) continue;
+        d = Math.abs(dy) * 4 + Math.abs(dx);
+      }
+      if (d < bestD) { bestD = d; best = list[i]; }
+    }
+    return best;
+  }
+  function menuPadTick(now) {
+    var pads = readPads(), down = {}, dpad = '', ax = 0, ay = 0, any = false, i, p;
+    for (i = 0; i < pads.length; i++) {
+      p = pads[i];
+      if (!p) continue;
+      any = true;
+      var b = p.buttons || [], on = function (n) { return !!(b[n] && b[n].pressed); };
+      if (on(0)) down[0] = true;
+      if (on(1)) down[1] = true;
+      if (on(9)) down[9] = true;
+      if (on(12)) dpad = 'up'; else if (on(13)) dpad = 'down'; else if (on(14)) dpad = 'left'; else if (on(15)) dpad = 'right';
+      var x = (p.axes && p.axes[0]) || 0, y = (p.axes && p.axes[1]) || 0;
+      if (Math.abs(x) > Math.abs(ax)) ax = x;
+      if (Math.abs(y) > Math.abs(ay)) ay = y;
+    }
+    var mag = Math.max(Math.abs(ax), Math.abs(ay));
+    if (mag < PN.stickOff) padUi.stick = '';
+    else if (mag >= PN.stickOn) padUi.stick = Math.abs(ax) > Math.abs(ay) ? (ax < 0 ? 'left' : 'right') : (ay < 0 ? 'up' : 'down');
+    var dir = dpad || padUi.stick;
+
+    var scr = document.querySelector('.screen:not([hidden])');
+    var settled = scr === padUi.el;
+    var move = '', released = {};
+    if (dir !== padUi.dir) { padUi.dir = dir; move = dir; padUi.next = now + PN.repeatDelayS * 1000; }
+    else if (dir && now >= padUi.next) { move = dir; padUi.next = now + PN.repeatEveryS * 1000; }
+    [0, 1, 9].forEach(function (n) {
+      if (down[n] && !padUi.held[n]) { padUi.on[n] = settled ? scr : null; if (scr) setPadNav(true); }
+      else if (!down[n] && padUi.held[n] && any && scr && padUi.on[n] === scr) released[n] = true;
+      padUi.held[n] = !!down[n];
+    });
+    // A direction already held as a screen comes up (a run to the right into the results) does not repeat there.
+    if (!settled) { padUi.el = scr; padUi.i = 0; padUi.opt = null; padUi.next = Infinity; return; }
+    if (!scr) return;
+    if (move) { setPadNav(true); inputSrc = 'controller'; hintSrc = 'controller'; }
+    if (!document.body.classList.contains('padnav')) return;   // mouse and keyboard users keep their focus
+    var list = Array.prototype.filter.call(scr.querySelectorAll('button'), function (n) { return !n.disabled && n.getClientRects().length > 0; });
+    if (!list.length) return;
+    var cur = document.activeElement;
+    if (list.indexOf(cur) < 0) {
+      // The options rows are rebuilt on every change, so the row is found again by its name.
+      cur = (padUi.opt && scr.querySelector('[data-opt="' + padUi.opt + '"]')) || list[Math.min(padUi.i, list.length - 1)];
+      padFocus(cur);
+      move = '';
+    }
+    if (move) {
+      var to = padNeighbour(list, cur, move);
+      if (to) { cur = to; padFocus(to); }
+    }
+    padUi.i = list.indexOf(cur);
+    padUi.opt = cur.getAttribute('data-opt');
+    if (released[0]) cur.click();
+    else if (released[1]) {
+      if (!escapeBack() && S && S.screen === 'pause') dom.btnResume.click();
+    } else if (released[9] && (scr === dom.title || scr === dom.clear || scr.id === 'screen-loading')) list[0].click();
+    // Start on the pause screen is the run's own pause button (stepTick), so it is left alone here.
+  }
+
   function bindKeys() {
     window.addEventListener('keydown', function (e) {
-      if (!cv) return;
+      setPadNav(false);
+      if (!cv || gate.up) return;
       inputSrc = 'controller'; hintSrc = 'controller';
       if (!audioState.unlocked) unlockAudio();
       if (e.code === 'Escape' && escapeBack()) { e.preventDefault(); return; }
@@ -4520,11 +4698,16 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       kbDown[e.code] = false;
       dev.kb = recomputeKb();
     });
-    window.addEventListener('blur', function () { kbDown = {}; dev.kb = 0; });
+    window.addEventListener('blur', function () { kbDown = {}; dev.kb = 0; autoPause(); });
+    window.addEventListener('pagehide', autoPause);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) autoPause(); });
+    window.addEventListener('touchend', unlockAudio, true);   // iOS starts audio on the release, not the press
     window.addEventListener('pointerdown', function (e3) {
+      setPadNav(false);
       if (!audioState.unlocked) unlockAudio();
-      // A tap anywhere skips the opening (once it has been up skipAfterS; cardStep decides). The pause button does not count.
-      if (S && S.card && S.card.kind === 'opening' && !(dom.btnPause && dom.btnPause.contains && dom.btnPause.contains(e3.target))) S.card.tap = true;
+      // A tap anywhere skips the opening (once it has been up skipAfterS; cardStep decides). The pause button does not count,
+      // nor does a tap on the pause or options screen (Resume).
+      if (S && S.screen === 'play' && S.card && S.card.kind === 'opening' && !(dom.btnPause && dom.btnPause.contains && dom.btnPause.contains(e3.target))) S.card.tap = true;
     }, true);   // capture: the touch layer stops its own events from bubbling
   }
 
@@ -4536,7 +4719,64 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
 
   function unlockAudio() {
     audioState.unlocked = true;
-    if (audioState.el && audioState.track) { try { var p = audioState.el.play(); if (p && p.catch) p.catch(noop); } catch (e) { /* ignore */ } }
+    if (!audioState.held) resumeElement();
+  }
+
+  // ---------- loading gate ----------
+  function el(id) { return document.getElementById(id); }
+  function gateCheck() {
+    if (!gate || !gate.up || !gate.booted || gate.settled || gate.retrying) return;
+    var al = SND.load || { total: 0, done: 0, failed: 0 };
+    var total = ART.total + al.total, done = ART.done + al.done;
+    el('load-bar').style.width = (total ? 100 * done / total : 100) + '%';
+    if (done < total) {
+      // The backstop: nothing has arrived for longer than any one file is given.
+      if (Math.min(stalledMs(), performance.now() - gate.since) > (LOAD.timeoutS + 1) * 1000) gateSettled();
+      return;
+    }
+    // A refused fetch (sandboxed page) is not a failure to report: those sounds play on elements. Only one miss among hits is.
+    if (!gate.retried && (missingArt().length || (al.failed && al.reachable))) gateFailed();
+    else gateSettled();
+  }
+  function missingArt() { return Object.keys(ART.list).filter(function (n) { return !ART.list[n].ok; }); }
+  // Offers one retry. After it the game goes on whatever is still missing: placeholders and silence, never a locked door.
+  function gateFailed() {
+    gate.settled = true;
+    if (window.BB_LOADFAIL) return;
+    setLabel(el('load-msg'), 'load.failed');
+    var b = el('btn-load-retry');
+    setLabel(b, 'load.retry');
+    b.onclick = function () {
+      el('load-panel').hidden = true;
+      gate.retried = true; gate.retrying = true; gate.settled = false;
+      var left = missingArt(), waiting = left.length + 1;
+      function one() { if (--waiting === 0) { gate.retrying = false; gateSettled(); } }
+      left.forEach(function (n) { loadImage(ART.list[n], one); });
+      if (SND.retry) SND.retry().then(one); else one();
+    };
+    el('load-panel').hidden = false;
+    focusEl(b);
+  }
+  function gateSettled() {
+    if (!gate.up || window.BB_LOADFAIL) return;
+    gate.settled = true;
+    if (!gate.waitTap) { gateOpen(); return; }
+    // A ?level=N link: one tap before the level runs.
+    var b = el('btn-load-start');
+    setLabel(b, 'title.press_to_start');
+    b.onclick = function () { unlockAudio(); gateOpen(); };
+    el('load-track').hidden = true; el('load-panel').hidden = true;
+    b.hidden = false;
+    focusEl(b);
+  }
+  function gateOpen() {
+    if (!gate.up) return;
+    gate.up = false;
+    clearInterval(gate.poll);
+    var box = el('screen-loading');
+    if (box) box.hidden = true;
+    shownScreen = null;   // so the screen under it takes focus now
+    showScreen();
   }
 
   // ---------- public API ----------
@@ -4565,6 +4805,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     dom.captionUntil = 0;
     dom.captionText = null;
     applyStaticText();
+    if (testMode) gateOpen();
     showScreen();
     return stateObj();
   }
@@ -4654,7 +4895,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       if (obj) {
         for (var k in obj) {
           if (OPT_KEYS.indexOf(k) < 0) continue;
-          O[k] = (k === 'gameSpeed') ? obj[k] : !!obj[k];
+          if (VOLUME_KEYS.indexOf(k) >= 0) { if (VOLUME_LABEL[obj[k]] !== undefined) O[k] = obj[k]; }
+          else O[k] = (k === 'gameSpeed') ? obj[k] : !!obj[k];
         }
         applyOptionEffects();
         optsFromSave = false;   // the test owns these options now
@@ -4688,8 +4930,10 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     artReady: function () { return ART.ready; },
     live: function (on) { live = !!on; return live; },
     audio: function () {
-      return { music: audioState.track, playbackRate: audioState.el ? audioState.el.playbackRate : O.gameSpeed,
-        sfxCount: audioState.sfxCount };
+      var r = SND.info();
+      r.elementPaused = audioState.el ? audioState.el.paused : true;
+      r.music = audioState.track; r.playbackRate = audioState.el ? audioState.el.playbackRate : O.gameSpeed; r.sfxCount = audioState.sfxCount;
+      return r;
     },
     recordInputs: function (on) { rec = on ? [] : null; return !!on; },
     recordedLog: function () {
@@ -4766,6 +5010,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     dom.optsBtn = document.getElementById('btn-options');
     dom.optBack = document.getElementById('btn-options-back');
     dom.optList = document.getElementById('opt-list');
+    dom.audioList = document.getElementById('audio-list');
     dom.optsTitle = document.getElementById('opts-title');
     dom.assistTitle = document.getElementById('assist-title');
     dom.titlePanel = document.getElementById('title-panel');
@@ -4831,10 +5076,12 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     dom.btnRetry.addEventListener('click', function () { if (S) { tap(); beginRun(S.L.id); } });
     dom.optsBtn.addEventListener('click', openOptions);
     dom.optBack.addEventListener('click', closeOptions);
-    dom.optList.addEventListener('click', function (e) {
-      var t = e.target;
-      while (t && t !== dom.optList && !t.getAttribute('data-opt')) t = t.parentNode;
-      if (t && t.getAttribute && t.getAttribute('data-opt')) cycleOption(t.getAttribute('data-opt'));
+    [dom.audioList, dom.optList].forEach(function (list) {
+      list.addEventListener('click', function (e) {
+        var t = e.target;
+        while (t && t !== list && !t.getAttribute('data-opt')) t = t.parentNode;
+        if (t && t.getAttribute && t.getAttribute('data-opt')) cycleOption(t.getAttribute('data-opt'));
+      });
     });
 
     // The real save, and the URL parameters (SPEC, Save). ?reset=1 clears the save; ?unlock=all opens every built
@@ -4850,21 +5097,33 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     urlUnlockAll = qp.get('unlock') === 'all';
     unlockAll = urlUnlockAll;
     if (applySavedOptions(SV.data.options)) optsFromSave = true;
+    applyVolumes();
+    preloadAudio();
 
     resize();
     window.addEventListener('resize', function () { resize(); });
     dom.touch.classList.toggle('lefty', !!O.leftHanded);
     var rawLevel = qp.get('level');
     var wantLevel = /^\d{1,2}$/.test(rawLevel || '') ? parseInt(rawLevel, 10) : 0;
-    if (wantLevel >= 1 && isPlayable(wantLevel)) beginRun(wantLevel);
+    if (wantLevel >= 1 && isPlayable(wantLevel)) { gate.waitTap = true; beginRun(wantLevel); }
     else showScreen();
+    gate.booted = true;
+    window.BB_BOOTED = true;
+    if (!window.BB_LOADFAIL) el('load-panel').hidden = true;
+    // The sounds have no per-file event, so the gate looks.
+    gate.since = performance.now();
+    gate.poll = setInterval(gateCheck, 100);
+    el('load-track').hidden = false;
+    gateCheck();
     lastNow = performance.now();
     function frame(now) {
       var dtReal = Math.min(MAX_FRAME_S, Math.max(0, (now - lastNow) / 1000));
       lastNow = now;
-      if (live && S && S.screen === 'play') { acc += dtReal * FPS * O.gameSpeed; runAccumulator(); }
+      if (gate.up) { /* held until the loading screen is gone */ }
+      else if (live && S && S.screen === 'play') { acc += dtReal * FPS * O.gameSpeed; runAccumulator(); }
       // A paused run still steps once per frame, so P or Esc (read in mergeInputs) can end the pause.
       else if (live && S && S.screen === 'pause') step();
+      try { menuPadTick(now); } catch (e) { console.error(e); }
       try { renderFrame(); } catch (e) { console.error(e); }
       requestAnimationFrame(frame);
     }

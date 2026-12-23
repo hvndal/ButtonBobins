@@ -10,6 +10,28 @@ window.BB_TUNING = Object.freeze({
   "pitRestartKL": -6.0,
   "maxFrameS": 0.1
  },
+ "audio": {
+  "music": [
+   0,
+   0.3,
+   0.6
+  ],
+  "sfx": [
+   0,
+   0.5,
+   1
+  ],
+  "pitchJitter": 0.05,
+  "rapidVoices": 2,
+  "resumeGraceMs": 300,
+  "loadTimeoutS": 15,
+  "note": "PLAYTEST (all). music and sfx: gain for Options off, low, full. pitchJitter: playback rate 1 +/- this on jump, shot, land and cog. rapidVoices: elements per such sound when Web Audio is not available. resumeGraceMs: how long after asking the context to resume a sound still goes to it. loadTimeoutS: a preload item that has not arrived counts as failed."
+ },
+ "loading": {
+  "timeoutS": 15,
+  "retries": 2,
+  "note": "PLAYTEST. The loading screen: a sprite that has not arrived after timeoutS is given up on; a failed sprite or sound is asked for retries more times before the Retry button."
+ },
  "hitstop": {
   "ms": {
    "lightHit": 0,
@@ -314,7 +336,14 @@ window.BB_TUNING = Object.freeze({
  "ui": {
   "captionS": 1.5,
   "hintS": 2.0,
-  "hintTouchMaxWFrac": 0.62
+  "hintTouchMaxWFrac": 0.62,
+  "padNav": {
+   "note": "PLAYTEST. Gamepad menu navigation: a held direction repeats after repeatDelayS, then every repeatEveryS. The left stick counts from stickOn and lets go under stickOff.",
+   "repeatDelayS": 0.4,
+   "repeatEveryS": 0.13,
+   "stickOn": 0.5,
+   "stickOff": 0.3
+  }
  },
  "hud": {
   "note": "PLAYTEST values (design v3 has no HUD spec). The Cogs panel is laid out in CSS px. In a view shorter than shortViewBelowPx the panel takes the short layout: wider, two text rows plus one row that holds the ribbon slots and count on the left and the Purr pips on the right, so its bottom stays at or above maxBottomPx (clear of the Level 1 lid band and the bells). clearGapPx is the gap a screen-space label (the Ol' Crackle hit-point bar) keeps below the panel. Taller views keep the original tall layout (panel y 2 to 94 with the Purr row, 2 to 70 without).",
@@ -346,11 +375,11 @@ window.BB_TUNING = Object.freeze({
    "nudgeMaxPx": 12
   },
   "short": {
-   "note": "PLAYTEST, not v3. In a view shorter than belowViewHeightPx CSS px (a phone in landscape) the v3 numbers in buttons would put Throw and Headbutt on top of Ol' Crackle in phase 3 (he fills x 428 to 695 of an 844x390 view), so the four discs are drawn at scale times their v3 size and pull in toward the corner by the same scale. No disc goes below minDiscPx, and the disc labels drop to labelPx so Headbutt still fits. The v3 numbers in buttons are unchanged and still apply to every taller view.",
+   "note": "PLAYTEST, not v3. In a view shorter than belowViewHeightPx CSS px (a phone in landscape) the v3 numbers in buttons would put Throw and Headbutt on top of Ol' Crackle in phase 3 (he fills x 428 to 695 of an 844x390 view), so the four discs are drawn at scale times their v3 size and pull in toward the corner by the same scale. No disc goes below minDiscPx, and the disc labels drop to labelPx (12, the smallest size that reads on a phone; a long word may run a little past its disc). The v3 numbers in buttons are unchanged and still apply to every taller view.",
    "belowViewHeightPx": 430,
    "scale": 0.6,
    "minDiscPx": 44,
-   "labelPx": 10
+   "labelPx": 12
   },
   "stick": {
    "ringRadiusPx": 64,
@@ -510,11 +539,24 @@ window.BB_TUNING = Object.freeze({
    ]
   },
   "backdrop": {
-   "note": "PLAYTEST, render only (Level 1). windowEvery: the moon window is drawn on every Nth backdrop tile, painted line-free wall panels between. jambW: the width of the wooden jamb down each side of a window, as a share of the view height. parallax: how far the midground props and the far Old Sack move for each KL the camera moves (1 would be in the world). bayKL: world spacing of the prop groups. sections: which place each stretch is (world x0 to x1); the cutlery drawer keeps its own dressing. steam: the tea stretch's wisps (opacity, count, half width, length and rise).",
-   "windowEvery": 3,
+   "note": "PLAYTEST, render only (Level 1). windowEvery: the moon window is drawn on every Nth wall tile, painted line-free wall between. jambW: the width of the wooden jamb down each side of a window, as a share of the view height. parallax: how far the far Old Sack moves for each KL the camera moves (1 would be in the world); keep it at 0.5, the wall's own scroll, so his shelf stays on his tiles. calm: stretches of world x with bare wall (cup pit, pours, arena). sections: which place each stretch is (world x0 to x1); the cutlery drawer keeps its own dressing. steam: the tea stretch's wisps (opacity, count, half width, length and rise).",
+   "windowEvery": 4,
    "jambW": 0.055,
-   "parallax": 0.6,
-   "bayKL": 9,
+   "parallax": 0.5,
+   "calm": [
+    [
+     326,
+     346
+    ],
+    [
+     368,
+     414
+    ],
+    [
+     518,
+     534
+    ]
+   ],
    "steam": {
     "alpha": 0.85,
     "wisps": 3,

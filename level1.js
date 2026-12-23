@@ -545,7 +545,8 @@
     }
   });
 
-  // Spoon seesaw: two solid halves of one spoon (the handle on the left, the bowl on the right). Standing on a half tips it down and
+  // Spoon seesaw: two solid halves of one spoon (the handle on the left, the bowl on the right), painted as one rubber-hose spoon that
+  // bends at the neck (paintSeesaw): each half draws the whole picture clipped to its side of the seam. Standing on a half tips it down and
   // lifts the other end. The hit box snaps at once (+-0.45 KL); the picture answers 0.1 s late (Rule 6), eases over seesawTweenS and
   // wobbles seesawWobbles times, damped, then rests exactly on the box. Drawn only; the sound is late with it.
   var TIP_KL = 0.45;
@@ -557,6 +558,95 @@
     var w = (age - DR.seesawTweenS) / DR.seesawWobbleS;
     if (w >= 1 || E.option('reduceShake')) return to;
     return to + (to - from) * DR.seesawWobbleFrac * Math.exp(-3 * w) * Math.sin(2 * Math.PI * DR.seesawWobbles * w);
+  }
+  // The painter. hL and hR are the drawn walking heights of the two halves, aL and aR their slopes (the rock). Each segment is level about
+  // its half's middle (x 32 and x 36) and an S curve joins them between x 33.4 and 34.6. No underside goes below the floor, so a pressed
+  // half squashes (the bowl is 0.55 deep at rest and tipped up, shallower when down).
+  var hL = 0.8, aL = 0, hR = 0.8, aR = 0;
+  function yl(x) { return hL + aL * (x - 32); }
+  function yr(x) { return hR + aR * (x - 36); }
+  function under(y, d) { return Math.max(0.03, y - d); }
+  function spoonShape(g) {
+    var l = yl(33.4), r = yr(34.6);
+    g.beginPath();
+    g.moveTo(30.3, yl(30.3)); g.lineTo(33.4, l);
+    g.bezierCurveTo(33.9, l + aL * 0.5, 34.1, r - aR * 0.5, 34.6, r);
+    g.lineTo(37.7, yr(37.7)); g.quadraticCurveTo(38.04, yr(38), 37.96, yr(38) - 0.14);   // the bowl's lip
+    g.bezierCurveTo(37.84, under(yr(37.84), 0.42), 37.15, under(yr(37.15), 0.55), 36.3, under(yr(36.3), 0.55));
+    g.bezierCurveTo(35.45, under(yr(35.45), 0.55), 35, under(yr(35), 0.19), 34.5, under(yr(34.5), 0.17));
+    g.bezierCurveTo(34.15, under(hR, 0.17), 33.85, under(hL, 0.19), 33.4, under(l, 0.2));   // the narrow neck
+    g.lineTo(31.25, under(yl(31.25), 0.24));
+    g.bezierCurveTo(30.9, under(yl(30.9), 0.24), 30.8, under(yl(30.8), 0.44), 30.42, under(yl(30.42), 0.44));   // the flared handle end
+    g.bezierCurveTo(29.94, under(yl(30), 0.44), 29.94, yl(30), 30.3, yl(30.3));
+    g.closePath();
+  }
+  // A folded tea towel from the floor up to the spoon's underside, x0 to x1, its top following the curve through (xm, ym). It bulges as it
+  // is squashed.
+  function paintTowel(g, x0, x1, y0, xm, ym, y1) {
+    var top = Math.max(y0, ym, y1), bulge = 0.06 + Math.max(0, 0.7 - top) * 0.16, c = Math.min(0.14, Math.min(y0, y1) * 0.4);
+    g.beginPath(); g.moveTo(x0 + c, 0); g.quadraticCurveTo(x0 - bulge, 0, x0 - bulge * 0.5, y0 * 0.55); g.lineTo(x0, y0); g.quadraticCurveTo(xm, ym, x1, y1);
+    g.quadraticCurveTo(x1 + bulge * 2, y1 * 0.5, x1 - c, 0); g.closePath();
+    g.fillStyle = '#f3e3c0'; g.fill();
+    g.save(); g.clip();
+    g.fillStyle = '#ddc69c'; g.fillRect(x0 - 0.3, 0, x1 - x0 + 0.6, top * 0.2); g.fillRect(x1 - 0.3, 0, 0.6, top);
+    g.fillStyle = '#ad7268'; g.fillRect(x0 - 0.3, top * 0.28, x1 - x0 + 0.6, top * 0.13); g.fillRect(x0 + 0.3, 0, 0.12, top); g.fillRect(x0 + 0.5, 0, 0.05, top);
+    ink(g, 0.04); g.beginPath(); g.moveTo(x0 - 0.2, top * 0.55); g.quadraticCurveTo((x0 + x1) * 0.5, top * 0.48, x1 - 0.2, top * 0.55);
+    g.quadraticCurveTo(x1 - 0.04, top * 0.57, x1 - 0.1, top * 0.42); g.stroke();   // the fold, curling at its end
+    g.restore();
+    ink(g, 0.08); g.stroke();
+  }
+  // The cotton reel under the neck: cream ends, dusty teal thread.
+  // It reaches up to the higher side of the neck and is cut along the neck's underside, so it never stands above a walking line.
+  function paintReel(g) {
+    var u0 = under(yl(33.5), 0.19), u1 = under(yr(34.5), 0.17), top = Math.max(u1, u0, under((yl(34) + yr(34)) * 0.5, 0.16));
+    var end = Math.min(0.13, top * 0.25), i;
+    g.save();
+    g.beginPath(); g.moveTo(34.6, -0.2); g.lineTo(34.6, u1 + 0.03); g.lineTo(34.5, u1 + 0.03);
+    g.bezierCurveTo(34.15, under(hR, 0.17) + 0.03, 33.85, under(hL, 0.19) + 0.03, 33.4, under(yl(33.4), 0.2) + 0.03);
+    g.lineTo(33.4, -0.2); g.closePath(); g.clip();
+    ink(g, 0.08);
+    g.fillStyle = '#3f6f73'; g.beginPath(); g.rect(33.66, end, 0.68, top - end * 2); g.fill();
+    g.fillStyle = '#6fb3c0'; g.fillRect(33.76, end, 0.09, top - end * 2);
+    g.stroke();
+    ink(g, 0.025);
+    g.beginPath();
+    for (i = 1; i < 4; i++) { var y = end + (top - end * 2) * i / 4; g.moveTo(33.66, y - 0.03); g.lineTo(34.34, y + 0.03); }
+    g.stroke();
+    ink(g, 0.08);
+    for (i = 0; i < 2; i++) {
+      var y0 = i ? top - end : 0;
+      g.fillStyle = '#f3e3c0'; g.beginPath(); g.rect(33.5, y0, 1, end); g.fill();
+      g.fillStyle = '#ddc69c'; g.fillRect(34.2, y0, 0.3, end);
+      g.stroke();
+    }
+    g.restore();
+  }
+  // The rock is capped so a low half's far end stays about 0.3 up and its outline never dips through the floor.
+  function capSlope(a, h) { var c = Math.max(0, h - 0.3) * 0.5; return a > c ? c : (a < -c ? -c : a); }
+  function paintSeesaw(g, h0, a0, h1, a1) {
+    hL = h0; aL = capSlope(a0, h0); hR = h1; aR = capSlope(a1, h1);
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    paintTowel(g, 30.3, 33.55, under(yl(30.3), 0.3), 31.6, under(yl(31.6), 0.08), under(yl(33.55), 0.14));
+    paintTowel(g, 34.4, 37.6, under(yr(34.4), 0.1), 36, under(yr(36), 0.65), under(yr(37.6), 0.12));
+    paintReel(g);
+    spoonShape(g);
+    g.fillStyle = '#a8742a'; g.fill();   // the shade: what the base colour, moved up and left, does not cover
+    g.save(); g.clip(); g.translate(-0.03, 0.09); spoonShape(g); g.fillStyle = '#e0a93f'; g.fill(); g.restore();
+    spoonShape(g); ink(g, 0.09); g.stroke();
+    // the bowl's inner rim line, then the long highlights (both flatten with a pressed bowl, so they stay inside it)
+    var q = Math.min(1, under(yr(36.3), 0.03) / 0.55);
+    g.strokeStyle = '#a8742a'; g.lineWidth = 0.05;
+    g.beginPath(); g.moveTo(34.95, yr(34.95) - 0.08); g.quadraticCurveTo(36.3, yr(36.3) - 0.27 * q, 37.72, yr(37.72) - 0.1); g.stroke();
+    g.strokeStyle = '#ffd98a'; g.lineWidth = 0.08;
+    g.beginPath(); g.moveTo(35.2, yr(35.2) - 0.24 * q); g.quadraticCurveTo(35.9, yr(35.9) - 0.47 * q, 37, yr(37) - 0.36 * q); g.stroke();
+    g.lineWidth = 0.055;
+    g.beginPath(); g.moveTo(31.2, yl(31.2) - 0.09); g.lineTo(33.25, yl(33.25) - 0.09); g.stroke();
+    // one engraved scroll on the handle end
+    var sx = 30.5, sy = yl(sx) - 0.21, k = Math.min(1, Math.max(0.4, sy / 0.5));
+    g.strokeStyle = '#a8742a'; g.lineWidth = 0.045;
+    g.beginPath(); g.arc(sx, sy, 0.14 * k, Math.PI * 0.1, Math.PI * 1.5); g.arc(sx + 0.02, sy, 0.085 * k, Math.PI * 1.5, Math.PI * 0.5);
+    g.arc(sx + 0.03, sy, 0.035 * k, Math.PI * 0.5, Math.PI * 1.6); g.stroke();
+    g.beginPath(); g.moveTo(sx + 0.18 * k, sy + 0.02); g.quadraticCurveTo(30.95, sy + 0.08, 31.15, yl(31.15) - 0.11); g.stroke();
   }
   defineKind('seesaw', {
     solid: true,
@@ -580,33 +670,17 @@
       if (e.sfxF !== undefined && E.frame() >= e.sfxF) { e.sfxF = undefined; E.sfx('pounce-land'); }
     },
     draw: function (g, e, E) {
-      var s = seesawS(e, E), r = s - e.tip, left = e.id === 'spoonL', w = e.x1 - e.x0;
-      var yTop = e.y1 + r * TIP_KL, cx = (e.x0 + e.x1) * 0.5, rock = E.option('reduceShake') ? 0 : DR.seesawRockRad * r * (left ? -1 : 1);
-      var seam = left ? e.x1 : e.x0;
+      var s = seesawS(e, E), r = s - e.tip, left = e.id === 'spoonL', m = E.byId(e.mate), ms = seesawS(m, E);
       E.noteDraw('seesaw:' + (left ? 'L' : 'R'));
       E.noteDraw('seesawOff:' + e.id + ':' + (r * TIP_KL).toFixed(3));   // how far the picture is from the hit box, for the tween test
-      if (left) {   // the fulcrum under the seam: two warm sugar-tan cubes on a contact shadow, drawn once
-        g.fillStyle = 'rgba(28,26,43,0.35)';
-        g.beginPath(); g.ellipse(seam, 0, 0.6, 0.06, 0, 0, Math.PI * 2); g.fill();
-        ink(g, 0.09); g.fillStyle = '#d9b98a';
-        g.beginPath(); g.rect(seam - 0.5, 0, 0.5, 0.56); g.fill(); g.stroke();
-        g.beginPath(); g.rect(seam, 0, 0.5, 0.56); g.fill(); g.stroke();
-      }
+      var rock = E.option('reduceShake') ? 0 : DR.seesawRockRad, seam = left ? e.x1 : e.x0;
+      var h = e.top0 + s * TIP_KL, a = Math.tan(rock * r), mh = m.top0 + ms * TIP_KL, ma = Math.tan(rock * (ms - m.tip));
+      g.fillStyle = 'rgba(28,26,43,0.3)';   // the contact shadow, each half its own side
+      g.beginPath(); g.ellipse(seam, 0, 4.1, 0.08, 0, left ? Math.PI * 0.5 : -Math.PI * 0.5, left ? Math.PI * 1.5 : Math.PI * 0.5); g.fill();
       g.save();
-      g.translate(cx, yTop); g.rotate(rock); g.translate(-cx, -yTop);
-      ink(g, 0.09); g.fillStyle = '#b88a3c';   // brass: a dark enough half to read against the cream wall
-      g.beginPath();
-      if (left) {   // the handle: a flat bar, rounded at its far end, with the little ball of a spoon handle
-        g.moveTo(seam, yTop); g.lineTo(e.x0 + 0.12, yTop); g.arc(e.x0 + 0.12, yTop - 0.12, 0.12, Math.PI / 2, Math.PI * 1.5, false); g.lineTo(seam, yTop - 0.24);
-      } else {      // the bowl: flat on top (the walking surface), a deep curve underneath
-        g.moveTo(seam, yTop); g.lineTo(e.x1 - 0.5, yTop); g.quadraticCurveTo(e.x1 + 0.05, yTop - 0.03, e.x1 - 0.1, yTop - 0.2);
-        g.quadraticCurveTo(e.x1 - 0.7, yTop - 0.34, seam + w * 0.5, yTop - 0.34); g.quadraticCurveTo(seam + 0.1, yTop - 0.33, seam, yTop - 0.2);
-      }
-      g.closePath(); g.fill(); g.stroke();
-      g.fillStyle = '#ffd27a';   // a lighter brass highlight stripe along the top
-      g.fillRect(left ? e.x0 + 0.45 : seam + 0.3, yTop - 0.1, left ? w - 0.75 : w - 1.0, 0.04);
-      ink(g, 0.09); g.fillStyle = '#e8735a';   // a small coral cap dot at the pivot seam
-      g.beginPath(); g.arc(seam, yTop - 0.1, 0.07, 0, Math.PI * 2); g.fill(); g.stroke();
+      var tm = g.getTransform(), cut = (Math.round(tm.a * seam + tm.e) - tm.e) / tm.a;   // on a whole device pixel, so no seam line shows
+      g.beginPath(); g.rect(left ? cut - 6 : cut, -1, 6, 5); g.clip();
+      if (left) paintSeesaw(g, h, -a, mh, ma); else paintSeesaw(g, mh, -ma, h, a);
       g.restore();
     }
   });
@@ -1330,19 +1404,12 @@
   }
 
   // ---------- the midground: one painted place per stretch (level1.backdrop.sections), line-free warm silhouettes, drawn only ----------
-  var SHELF = '#784740', PROP = '#985f54', PROP_HI = '#b37b66', PROP_LO = '#7c4b48';
-  function shelf(g, x, y, w) {   // a plank with its top at y, on two brackets
+  var SHELF = '#6a3d42';
+  function shelf(g, x, y, w) {   // the far Sack's flat plank with its top at y, on two brackets
     g.fillStyle = SHELF; g.fillRect(x - w / 2, y - 0.18, w, 0.18);
     for (var k = -1; k <= 1; k += 2) { var bx = x + k * w * 0.36; g.beginPath(); g.moveTo(bx - 0.12, y - 0.18); g.lineTo(bx + 0.12, y - 0.18); g.lineTo(bx - k * 0.12, y - 0.62); g.fill(); }
-    g.fillStyle = PROP; g.fillRect(x - w / 2, y - 0.05, w, 0.05);
   }
   function oval(g, x, y, rx, ry, c) { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fill(); }
-  function block(g, x, y, w, h, c) {   // a rounded block standing on y, centred on x
-    var r = Math.min(w, h) * 0.22;
-    g.fillStyle = c; g.beginPath(); g.moveTo(x - w / 2 + r, y);
-    g.arcTo(x + w / 2, y, x + w / 2, y + h, r); g.arcTo(x + w / 2, y + h, x - w / 2, y + h, r);
-    g.arcTo(x - w / 2, y + h, x - w / 2, y, r); g.arcTo(x - w / 2, y, x + w / 2, y, r); g.fill();
-  }
   function wisp(g, x, y, len, hw, phase) {   // an S-shaped sliver, pointed at both ends
     var N = 10, k, v, side;
     g.beginPath();
@@ -1352,91 +1419,312 @@
     }
     g.fill();
   }
-  function prop(E, name, x, y, h, c) { E.spriteTint(name, { x0: x - 1, x1: x + 1, y0: y, y1: y + h }, c, 1, 1); }
-  function paintTin(g, x, y, w, h, c) {   // a round tin: body, lid with a knob, label
-    block(g, x, y, w, h, c); block(g, x, y + h * 0.9, w * 1.1, h * 0.2, PROP_HI); oval(g, x, y + h * 1.14, w * 0.11, h * 0.08, PROP_HI);
-    g.fillStyle = PROP_LO; g.fillRect(x - w / 2, y + h * 0.26, w, h * 0.42); oval(g, x, y + h * 0.47, w * 0.24, h * 0.15, PROP_HI);
+
+  // The props' one finish (no ink: never touched): a soft gradient from upper left to lower right, a thin moon rim down the left edge
+  // and a cast shadow on the wall. A stamp is painted twice, first all its shadows, then all its bodies, and then baked.
+  var WOOD = ['#8f5658', '#6a3d42', '#4d2c3c'], ROSE = ['#ad7268', '#8f5658', '#6a3d42'], PALE = ['#ad7268', '#ad7268', '#8f5658'];
+  var TEAL = ['#3f6f73', '#3f6f73', '#2a5a62'], BUTTER = ['#c99a5a', '#c99a5a', '#8f5658'];
+  var CAST = 'rgba(40,16,44,0.35)', MOON_RIM = '#9a8fd0', casting = false;
+  function solid(g, tone, x0, y0, x1, y1, path) {
+    if (casting) { g.save(); g.translate(0.14, -0.1); g.fillStyle = CAST; path(g); g.fill(); g.restore(); return; }
+    g.save(); path(g); g.clip();
+    g.fillStyle = MOON_RIM; g.fill();
+    g.translate(0.05, 0);
+    var gr = g.createLinearGradient(x0, y1, x1, y0);
+    gr.addColorStop(0, tone[0]); gr.addColorStop(0.45, tone[1]); gr.addColorStop(1, tone[2]);
+    g.fillStyle = gr; path(g); g.fill();
+    g.restore();
   }
-  function paintJar(g, x, y, w, h, fill) {
-    block(g, x, y, w, h, PROP);
-    block(g, x, y + h * 0.08, w * 0.78, h * 0.55, fill);
-    g.fillStyle = PROP_LO; g.fillRect(x - w * 0.3, y + h, w * 0.6, h * 0.08);
-    block(g, x, y + h * 1.08, w * 0.76, h * 0.16, PROP_HI);
+  function box(g, tone, x, y, w, h, r) {   // a rounded block standing on y, centred on x
+    r = r === undefined ? Math.min(w, h) * 0.22 : r;
+    solid(g, tone, x - w / 2, y, x + w / 2, y + h, function (c) {
+      c.beginPath(); c.moveTo(x - w / 2 + r, y);
+      c.arcTo(x + w / 2, y, x + w / 2, y + h, r); c.arcTo(x + w / 2, y + h, x - w / 2, y + h, r);
+      c.arcTo(x - w / 2, y + h, x - w / 2, y, r); c.arcTo(x - w / 2, y, x + w / 2, y, r); c.closePath();
+    });
   }
-  function paintFlourSack(g, x, y, w, h, c) {
-    g.fillStyle = c; g.beginPath(); g.moveTo(x - w * 0.46, y);
-    g.bezierCurveTo(x - w * 0.62, y + h * 0.6, x - w * 0.34, y + h * 0.82, x - w * 0.14, y + h * 0.86);
-    g.lineTo(x - w * 0.28, y + h * 1.1); g.lineTo(x + w * 0.28, y + h * 1.1); g.lineTo(x + w * 0.14, y + h * 0.86);
-    g.bezierCurveTo(x + w * 0.34, y + h * 0.82, x + w * 0.62, y + h * 0.6, x + w * 0.46, y); g.fill();
-    g.fillStyle = SHELF; g.fillRect(x - w * 0.18, y + h * 0.82, w * 0.36, h * 0.09);
-    oval(g, x, y + h * 0.38, w * 0.24, h * 0.22, PROP_HI);   // the label: a wheat ear
-    for (var k = 0; k < 3; k++) { oval(g, x - w * 0.06, y + h * (0.3 + k * 0.08), w * 0.05, h * 0.03, PROP_LO); oval(g, x + w * 0.06, y + h * (0.33 + k * 0.08), w * 0.05, h * 0.03, PROP_LO); }
+  function disc(g, tone, x, y, rx, ry, rot) {
+    solid(g, tone, x - rx, y - ry, x + rx, y + ry, function (c) { c.beginPath(); c.ellipse(x, y, rx, ry, rot || 0, 0, Math.PI * 2); });
   }
-  var BAYS = {
-    dresser: function (g, E, x, odd) {   // a plate rack over hung mugs
-      var i, n = odd ? 4 : 3;
-      shelf(g, x, 2.3, 4.4);
-      for (i = 0; i < n; i++) { var px = x + (i - (n - 1) / 2) * 1.05; oval(g, px, 2.9, 0.58, 0.6, PROP); oval(g, px, 2.9, 0.4, 0.42, PROP_HI); oval(g, px, 2.9, 0.2, 0.21, PROP); }
-      g.fillStyle = SHELF; g.fillRect(x - 2.2, 2.68, 4.4, 0.12);   // the rack's front bar, and its posts
-      g.fillRect(x - 2.2, 2.3, 0.14, 1.35); g.fillRect(x + 2.06, 2.3, 0.14, 1.35); g.fillRect(x - 2.2, 3.6, 4.4, 0.14);
-      for (i = 0; i < 3; i++) { var mx = x + (i - 1) * 1.3; g.fillStyle = SHELF; g.fillRect(mx + 0.2, 1.85, 0.08, 0.3); prop(E, 'cup', mx, 1.2, 0.75, i === 1 ? PROP_HI : PROP); }
-    },
-    cookies: function (g, E, x, odd) {   // shelves of tins and jars
-      shelf(g, x, 1.55, 4.6); shelf(g, x + (odd ? 0.5 : -0.5), 3.05, 3.8);
-      paintTin(g, x - 1.3, 1.55, odd ? 1.3 : 1.05, odd ? 0.75 : 1.0, PROP);
-      paintJar(g, x + 0.35, 1.55, 0.9, 0.85, PROP_HI);
-      paintJar(g, x + 1.55, 1.55, 0.75, 0.65, PROP_LO);
-      var u = x + (odd ? 0.5 : -0.5);
-      paintJar(g, u - 1.2, 3.05, 0.7, 0.6, PROP_LO);
-      paintTin(g, u + 0.05, 3.05, odd ? 0.8 : 1.15, odd ? 0.85 : 0.55, PROP);
-      paintJar(g, u + 1.35, 3.05, 0.65, 0.75, PROP_HI);
-    },
-    tea: function (g, E, x, odd) {   // a tea caddy and cups (the steam is teaSteam)
-      var s = odd ? -1 : 1;
-      shelf(g, x, 1.75, 4.6);
-      block(g, x - s, 1.75, 1.3, 1.45, PROP);
-      block(g, x - s, 3.2, 1.45, 0.24, PROP_HI); oval(g, x - s, 3.5, 0.18, 0.14, PROP_HI);
-      block(g, x - s, 2.1, 0.9, 0.7, PROP_HI); oval(g, x - s, 2.45, 0.22, 0.2, PROP_LO);
-      prop(E, 'saucer', x + s * 0.6, 1.75, 0.3, PROP_HI); prop(E, 'cup', x + s * 0.6, 1.9, 0.75, PROP_HI);
-      prop(E, 'cup', x + s * 1.75, 1.75, 0.65, PROP);
-    },
-    flour: function (g, E, x, odd) {   // stacked flour sacks
-      paintFlourSack(g, x - 0.7, 0, 1.4, 1.0, PROP_LO); paintFlourSack(g, x + 0.7, 0, 1.3, 0.92, '#86514a');
-      paintFlourSack(g, x + (odd ? -0.4 : 0.35), 0.95, 1.2, 0.85, PROP);
-      if (odd) { shelf(g, x + 0.3, 2.9, 2.8); paintFlourSack(g, x - 0.2, 2.9, 0.8, 0.6, PROP_LO); paintFlourSack(g, x + 0.9, 2.9, 0.8, 0.65, PROP); }
+  function shape(g, tone, x0, y0, x1, y1, pts) {   // a closed outline: [x, y] to start, then [x, y] lines and [cx, cy, x, y] curves
+    solid(g, tone, x0, y0, x1, y1, function (c) {
+      c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
+      for (var i = 1; i < pts.length; i++) {
+        var q = pts[i];
+        if (q.length === 2) c.lineTo(q[0], q[1]); else c.quadraticCurveTo(q[0], q[1], q[2], q[3]);
+      }
+      c.closePath();
+    });
+  }
+  function dab(g, x, y, rx, ry, c) { if (!casting) oval(g, x, y, rx, ry, c); }   // a flat detail: no shadow, no rim
+  function bar(g, x, y, w, h, c) { if (!casting) { g.fillStyle = c; g.fillRect(x - w / 2, y, w, h); } }
+  function loop(g, x, y, r, a0, a1, lw, c) {   // a handle
+    g.save();
+    if (casting) g.translate(0.14, -0.1);
+    g.strokeStyle = casting ? CAST : c; g.lineWidth = lw; g.lineCap = 'round';
+    g.beginPath(); g.arc(x, y, r, a0, a1); g.stroke(); g.restore();
+  }
+  function seat(g, w) { dab(g, 0.04, 0.03, w * 0.56, 0.07, CAST); }   // the contact shade where a prop meets its shelf
+
+  // The stamps: each baked once per screen size. STAMPS[id].box is in KL around the stamp's origin (a standing prop's base, a hung
+  // one's hook), room for its shadow included.
+  var STAMPS = {};
+  function stamp(id, x0, y0, x1, y1, draw) {
+    STAMPS[id] = { key: 'prop:' + id, box: { x0: x0 - 0.05, y0: y0 - 0.15, w: x1 - x0 + 0.24, h: y1 - y0 + 0.2 },
+      paint: function (cg) { casting = true; draw(cg); casting = false; draw(cg); } };
+  }
+  function plank(g, w) {   // a shelf, its top at 0, on two brackets
+    for (var k = -1; k <= 1; k += 2) { var bx = k * w * 0.36; shape(g, WOOD, bx - 0.14, -0.6, bx + 0.14, -0.14, [[bx - 0.13, -0.16], [bx + 0.13, -0.16], [bx + 0.05, -0.3, bx - 0.04, -0.6], [bx - 0.13, -0.56]]); }
+    box(g, WOOD, 0, -0.18, w, 0.18, 0.04);
+  }
+  stamp('shelf', -2.1, -0.62, 2.1, 0, function (g) { plank(g, 4.2); });
+  stamp('shelfShort', -1.1, -0.62, 1.1, 0, function (g) { plank(g, 2.2); });
+  stamp('rackBar', -2.05, 0, 2.05, 0.34, function (g) {   // the plate rack's front bar on its end pegs
+    for (var k = -1; k <= 1; k += 2) box(g, WOOD, k * 1.98, 0, 0.12, 0.34, 0.04);
+    box(g, WOOD, 0, 0.2, 4.1, 0.11, 0.04);
+  });
+  function plate(g, x, y, rx, ry, rot) {
+    disc(g, ROSE, x, y, rx, ry, rot);
+    if (!casting) { g.save(); g.translate(x, y); g.rotate(rot); oval(g, 0, 0, rx * 0.72, ry * 0.72, '#ad7268'); oval(g, 0.03, -0.03, rx * 0.4, ry * 0.4, '#8f5658'); g.restore(); }
+  }
+  stamp('plate', -0.5, 0, 0.5, 1.0, function (g) { seat(g, 0.5); plate(g, 0, 0.5, 0.48, 0.5, 0); });
+  stamp('plateTilt', -0.55, 0, 0.55, 1.0, function (g) { seat(g, 0.7); plate(g, 0, 0.45, 0.32, 0.5, -0.6); });
+  function cup(g, tone) {
+    loop(g, 0.32, 0.32, 0.17, -1.6, 1.6, 0.09, tone[1]);
+    shape(g, tone, -0.34, 0, 0.34, 0.58, [[-0.34, 0.58], [0.34, 0.58], [0.34, 0.08, 0.16, 0], [-0.16, 0], [-0.34, 0.08, -0.34, 0.58]]);
+    bar(g, 0.02, 0.4, 0.66, 0.07, '#c99a5a');
+  }
+  stamp('cup', -0.36, 0, 0.56, 0.6, function (g) { cup(g, ROSE); });
+  stamp('cupTeal', -0.36, 0, 0.56, 0.6, function (g) { cup(g, TEAL); });
+  stamp('saucerCup', -0.55, 0, 0.56, 0.72, function (g) {
+    seat(g, 0.9); shape(g, PALE, -0.52, 0, 0.52, 0.14, [[-0.52, 0.14], [0.52, 0.14], [0.3, 0], [-0.3, 0]]);
+    g.save(); g.translate(0, 0.12); cup(g, PALE); g.restore();
+    dab(g, 0.01, 0.7, 0.3, 0.035, '#4d2c3c');
+  });
+  stamp('jug', -0.52, 0, 0.6, 1.14, function (g) {
+    seat(g, 0.8); loop(g, 0.26, 0.6, 0.27, -1.4, 1.4, 0.11, '#3f6f73');
+    shape(g, TEAL, -0.5, 0, 0.36, 1.12, [[-0.22, 0], [-0.46, 0.2, -0.38, 0.55], [-0.2, 0.75, -0.24, 0.96], [-0.5, 1.12], [0.26, 1.1], [0.18, 0.82, 0.34, 0.55], [0.44, 0.15, 0.22, 0]]);
+    bar(g, -0.01, 0.34, 0.74, 0.09, '#ad7268');
+  });
+  function jar(g, w, h, label) {
+    seat(g, w); box(g, ROSE, 0, 0, w, h);
+    box(g, WOOD, 0, h - 0.02, w * 0.7, 0.16, 0.05);
+    if (!casting) { g.fillStyle = label; g.fillRect(-w * 0.3, h * 0.22, w * 0.6, h * 0.38); oval(g, 0, h * 0.41, w * 0.13, h * 0.08, '#6a3d42'); }
+  }
+  stamp('jar', -0.4, 0, 0.4, 1.1, function (g) { jar(g, 0.78, 0.96, '#ad7268'); });
+  stamp('jarSmall', -0.34, 0, 0.34, 0.82, function (g) { jar(g, 0.66, 0.66, '#ad7268'); });
+  stamp('jarButter', -0.4, 0, 0.4, 1.1, function (g) { jar(g, 0.78, 0.96, '#c99a5a'); });
+  function tin(g, tone, w, h) {
+    seat(g, w); box(g, tone, 0, 0, w, h, 0.08); box(g, PALE, 0, h - 0.04, w * 1.07, 0.18, 0.05);
+    disc(g, PALE, 0, h + 0.18, 0.09, 0.07);
+    bar(g, 0.02, h * 0.24, w - 0.05, h * 0.44, '#4d2c3c'); dab(g, 0, h * 0.46, w * 0.22, h * 0.15, '#ad7268');
+  }
+  stamp('tin', -0.62, 0, 0.62, 1.0, function (g) { tin(g, TEAL, 1.14, 0.72); });
+  stamp('tinTall', -0.48, 0, 0.48, 1.45, function (g) { tin(g, ROSE, 0.86, 1.16); });
+  stamp('caddy', -0.62, 0, 0.62, 1.52, function (g) {
+    seat(g, 1.15); box(g, TEAL, 0, 0, 1.1, 1.14, 0.12); box(g, TEAL, 0, 1.1, 1.2, 0.2, 0.08); disc(g, BUTTER, 0, 1.4, 0.13, 0.11);
+    bar(g, 0, 0.14, 1.0, 0.06, '#c99a5a'); bar(g, 0, 0.9, 1.0, 0.06, '#c99a5a');
+    dab(g, 0, 0.53, 0.28, 0.28, '#ad7268'); dab(g, -0.07, 0.55, 0.07, 0.15, '#4d2c3c'); dab(g, 0.09, 0.5, 0.07, 0.13, '#4d2c3c');
+  });
+  stamp('teapot', -0.8, 0, 0.8, 1.2, function (g) {
+    seat(g, 1.1); loop(g, 0.45, 0.52, 0.27, -1.5, 1.5, 0.12, '#8f5658');
+    shape(g, ROSE, -0.8, 0.2, -0.3, 0.9, [[-0.4, 0.22], [-0.62, 0.4, -0.8, 0.88], [-0.64, 0.9], [-0.55, 0.6, -0.34, 0.6]]);
+    disc(g, ROSE, 0, 0.47, 0.54, 0.47); box(g, WOOD, 0, 0.86, 0.6, 0.14, 0.05); disc(g, BUTTER, 0, 1.08, 0.11, 0.1);
+    bar(g, 0, 0.44, 0.98, 0.09, '#c99a5a');
+  });
+  stamp('sack', -0.68, 0, 0.68, 1.34, function (g) {
+    seat(g, 1.15);
+    shape(g, PALE, -0.66, 0, 0.66, 1.32, [[-0.54, 0], [-0.74, 0.62, -0.38, 0.92], [-0.16, 1.02], [-0.34, 1.3], [0, 1.2, 0.34, 1.32], [0.16, 1.02], [0.38, 0.92], [0.74, 0.62, 0.54, 0]]);
+    bar(g, 0, 0.98, 0.42, 0.1, '#4d2c3c'); dab(g, 0, 0.46, 0.27, 0.27, '#8f5658');
+    for (var k = 0; k < 3; k++) { dab(g, -0.07, 0.36 + k * 0.1, 0.055, 0.038, '#c99a5a'); dab(g, 0.07, 0.4 + k * 0.1, 0.055, 0.038, '#c99a5a'); }
+  });
+  stamp('scoop', -0.62, 0, 0.62, 0.62, function (g) {
+    seat(g, 0.9); shape(g, WOOD, 0.1, 0.22, 0.62, 0.62, [[0.1, 0.24], [0.52, 0.6], [0.62, 0.5], [0.22, 0.14]]);
+    shape(g, TEAL, -0.55, 0, 0.26, 0.46, [[-0.56, 0.46], [0.26, 0.4], [0.26, 0.02, 0, 0], [-0.3, 0], [-0.54, 0.06, -0.56, 0.46]]);
+    dab(g, -0.15, 0.43, 0.38, 0.07, '#ad7268');
+  });
+  stamp('breadbin', -0.8, 0, 0.8, 1.02, function (g) {
+    seat(g, 1.5);
+    shape(g, ROSE, -0.76, 0, 0.76, 0.96, [[-0.76, 0], [-0.76, 0.5], [-0.72, 0.96, 0, 0.96], [0.72, 0.96, 0.76, 0.5], [0.76, 0]]);
+    box(g, WOOD, 0, 0, 1.56, 0.14, 0.04); bar(g, 0.02, 0.56, 1.4, 0.06, '#6a3d42'); dab(g, 0, 0.42, 0.14, 0.07, '#c99a5a');
+  });
+  stamp('hookRail', -0.8, -0.2, 0.8, 0.12, function (g) {
+    box(g, WOOD, 0, -0.04, 1.6, 0.16, 0.02);
+    for (var k = -1; k <= 1; k++) loop(g, k * 0.52, -0.1, 0.07, Math.PI, 2 * Math.PI + 0.3, 0.05, '#c99a5a');
+  });
+  stamp('ladle', -0.3, -1.3, 0.3, 0.02, function (g) {
+    loop(g, 0, -0.06, 0.07, 0, 2 * Math.PI, 0.05, '#ad7268');
+    box(g, PALE, 0, -0.95, 0.12, 0.86, 0.06);
+    shape(g, ROSE, -0.29, -1.26, 0.29, -0.88, [[-0.29, -0.9], [0.29, -0.9], [0.27, -1.28, 0, -1.28], [-0.27, -1.28, -0.29, -0.9]]);
+  });
+  stamp('sieve', -0.62, -1.42, 0.62, 0.02, function (g) {
+    loop(g, 0, -0.22, 0.2, 0, 2 * Math.PI, 0.07, '#8f5658');
+    disc(g, WOOD, 0, -0.9, 0.6, 0.52); dab(g, 0.02, -0.92, 0.46, 0.39, '#ad7268');
+    for (var k = -3; k <= 3; k++) { bar(g, k * 0.12, -0.92 - 0.37 * Math.cos(k * 0.42), 0.025, 0.74 * Math.cos(k * 0.42), '#8f5658'); }
+    for (var m = -2; m <= 2; m++) bar(g, 0.02, -0.92 + m * 0.13, 0.82 - Math.abs(m) * 0.1, 0.025, '#8f5658');
+  });
+  stamp('card', -0.62, 0, 0.62, 1.6, function (g) {   // a recipe card on a pin: shapes only, no lettering
+    box(g, PALE, 0, 0, 1.2, 1.5, 0.06); disc(g, BUTTER, 0, 1.46, 0.09, 0.09);
+    dab(g, -0.2, 1.05, 0.2, 0.18, '#8f5658'); bar(g, 0.24, 1.1, 0.4, 0.07, '#8f5658'); bar(g, 0.24, 0.93, 0.4, 0.07, '#8f5658');
+    for (var k = 0; k < 4; k++) bar(g, k === 3 ? -0.14 : 0, 0.62 - k * 0.15, k === 3 ? 0.6 : 0.88, 0.06, '#8f5658');
+  });
+  stamp('spices', -0.8, 0, 0.8, 1.5, function (g) {
+    var row, k;
+    for (k = -1; k <= 1; k += 2) box(g, WOOD, k * 0.74, 0, 0.12, 1.48, 0.03);
+    for (row = 0; row < 2; row++) {
+      var y = 0.04 + row * 0.72;
+      for (k = 0; k < 4; k++) { var x = -0.48 + k * 0.32, tone = [TEAL, ROSE, PALE, ROSE][(k + row * 2) % 4]; box(g, tone, x, y + 0.08, 0.27, 0.42, 0.07); box(g, WOOD, x, y + 0.49, 0.18, 0.09, 0.02); bar(g, x, y + 0.2, 0.19, 0.14, '#c99a5a'); }
+      box(g, WOOD, 0, y, 1.6, 0.1, 0.02); box(g, WOOD, 0, y + 0.22, 1.5, 0.07, 0.02);
     }
+  });
+  // The landmarks, one of each in the level: the giant cookie jar, the brass kettle, the plate dresser's cornice and posts.
+  stamp('cookieJar', -0.82, 0, 0.82, 1.7, function (g) {
+    seat(g, 1.6); box(g, ROSE, 0, 0, 1.56, 1.34, 0.5); box(g, WOOD, 0, 1.28, 1.06, 0.2, 0.07); disc(g, BUTTER, 0, 1.6, 0.17, 0.12);
+    dab(g, 0, 0.66, 0.52, 0.46, '#ad7268'); dab(g, 0.02, 0.66, 0.29, 0.29, '#c99a5a');
+    dab(g, -0.1, 0.76, 0.06, 0.06, '#4d2c3c'); dab(g, 0.12, 0.68, 0.06, 0.06, '#4d2c3c'); dab(g, -0.04, 0.53, 0.06, 0.06, '#4d2c3c');
+  });
+  stamp('kettle', -0.95, 0, 0.9, 1.6, function (g) {
+    seat(g, 1.35); loop(g, 0, 0.98, 0.5, 0.2, Math.PI - 0.2, 0.13, '#6a3d42');
+    shape(g, BUTTER, -0.95, 0.3, -0.4, 1.06, [[-0.5, 0.3], [-0.74, 0.5, -0.94, 1.0], [-0.76, 1.06], [-0.66, 0.74, -0.42, 0.76]]);
+    shape(g, BUTTER, -0.72, 0, 0.72, 1.08, [[-0.72, 0], [-0.74, 0.96, 0, 1.06], [0.74, 0.96, 0.72, 0]]);
+    box(g, WOOD, 0, 0, 1.5, 0.14, 0.04); box(g, ROSE, 0, 0.98, 0.62, 0.16, 0.06); disc(g, WOOD, 0, 1.22, 0.11, 0.1);
+    dab(g, -0.34, 0.66, 0.1, 0.2, '#ad7268');
+  });
+  stamp('cornice', -2.1, 0, 2.1, 0.28, function (g) { box(g, WOOD, 0, 0, 3.96, 0.16, 0.03); box(g, WOOD, 0, 0.12, 4.2, 0.16, 0.05); });
+  stamp('post', -0.1, 0, 0.1, 1.55, function (g) { box(g, WOOD, 0, 0, 0.18, 1.52, 0.03); });
+
+  // The arrangements: rows of [stamp, x from the tile's centre, y above the counter]. Every shelf top is 2.5 or more, above the jump;
+  // nothing hangs below 1.6; all stay 0.4 inside the tile (5.36 KL). A 'steam' row is the wisps off a cup's rim.
+  var ARR = {
+    dresser: [
+      [['shelf', 0, 2.5], ['plate', -1.53, 2.47], ['plate', -0.51, 2.47], ['plate', 0.51, 2.47], ['plate', 1.53, 2.47], ['rackBar', 0, 2.47]],
+      [['shelf', 0, 2.5], ['plate', -1.5, 2.47], ['plate', -0.48, 2.47], ['plateTilt', 1.1, 2.47], ['rackBar', 0, 2.47]],
+      [['hookRail', -0.8, 3.5], ['hookRail', 0.8, 3.5], ['ladle', -1.32, 3.4], ['cup', -0.52, 2.66], ['cupTeal', 0.52, 2.66], ['ladle', 1.32, 3.4]],
+      [['shelf', 0, 2.5], ['jug', -1.15, 2.47], ['breadbin', 0.8, 2.47]]],
+    cookies: [
+      [['shelf', 0, 2.5], ['tin', -1.35, 2.47], ['tin', -1.35, 3.35], ['tinTall', -0.05, 2.47], ['tin', 1.3, 2.47]],
+      [['shelf', 0, 2.5], ['jar', -1.5, 2.47], ['jarSmall', -0.6, 2.47], ['jar', 0.4, 2.47], ['jarSmall', 1.45, 2.47]],
+      [['shelf', 0, 2.5], ['tinTall', -1.4, 2.47], ['jarButter', -0.25, 2.47], ['tin', 1.05, 2.47]],
+      [['shelfShort', -0.95, 2.5], ['jar', -1.4, 2.47], ['jarSmall', -0.45, 2.47]]],
+    tea: [
+      [['shelf', 0, 2.5], ['caddy', -0.95, 2.47], ['saucerCup', 0.85, 2.47], ['steam', 0.85, 3.17]],
+      [['shelf', 0, 2.5], ['jarSmall', 1.2, 2.47], ['cup', -1.5, 1.66], ['cupTeal', -0.5, 1.66], ['cup', 0.5, 1.66], ['cupTeal', 1.45, 1.66]],
+      [['shelf', 0, 2.5], ['teapot', -0.8, 2.47], ['cupTeal', 0.55, 2.47], ['cup', 1.5, 2.47]],
+      [['card', 0.3, 2.6]]],
+    flour: [
+      [['shelf', 0, 2.5], ['sack', -0.85, 2.47], ['sack', 0.65, 2.47]],
+      [['shelf', 0, 2.5], ['sack', -1.4, 2.47], ['sack', 0, 2.47], ['sack', 1.4, 2.47]],
+      [['shelf', 0, 2.5], ['sack', -1.2, 2.47], ['sack', 0.15, 2.47], ['scoop', 1.4, 2.47]],
+      [['hookRail', 0, 3.55], ['sieve', 0, 3.47]]]
   };
-  // Steam off the tea bay's cup: tapered pale aqua wisps, slow. They grow and thin away by width, never by a faint alpha, which
-  // would turn grey over the plum wall. Live, over the stamped bay.
-  function teaSteam(g, E, x, odd) {
-    var s = odd ? -1 : 1, t = E.t(), ST = BD.steam, i;
-    g.save(); g.globalAlpha *= ST.alpha; g.fillStyle = '#8fe0e6';
+  var LANDMARKS = {   // one to a stretch, on the plain tile nearest x
+    dresser: { x: 120, rows: [['shelf', 0, 2.5], ['shelf', 0, 3.5], ['post', -1.99, 2.45], ['post', 1.99, 2.45], ['post', -1.99, 3.44], ['post', 1.99, 3.44],
+      ['plate', -1.35, 2.47], ['plate', -0.32, 2.47], ['jug', 0.85, 2.47], ['plate', -0.8, 3.47], ['plate', 0.25, 3.47], ['plate', 1.3, 3.47], ['cornice', 0, 4.46], ['rackBar', 0, 3.47]] },
+    cookies: { x: 265, rows: [['shelf', 0, 2.5], ['jarSmall', -1.45, 2.47], ['cookieJar', 0, 2.47], ['tin', 1.45, 2.47]] },
+    tea: { x: 350, rows: [['shelf', 0, 2.5], ['kettle', -1.1, 2.47], ['caddy', 0.4, 2.47], ['saucerCup', 1.5, 2.47], ['steam', 1.5, 3.17]] },   // the one plain tea tile on most screens, so it takes the caddy too
+    flour: { x: 505, rows: [['shelf', 0, 2.5], ['spices', -0.82, 2.47], ['spices', 0.82, 2.47], ['cornice', 0, 3.95]] }
+  };
+  // Steam off the caddy arrangement's cup: tapered pale aqua wisps, slow, from the rim at x, y. They grow and thin away by width, never
+  // by a faint alpha, which would turn grey over the plum wall. Live, over the stamps.
+  function teaSteam(g, E, x, y) {
+    var t = E.t(), ST = BD.steam, i;
+    g.save(); g.globalAlpha *= ST.alpha; g.fillStyle = '#a9dce3';
     for (i = 0; i < ST.wisps; i++) {
       var u = (t * 0.12 + i / ST.wisps) % 1;
-      wisp(g, x + s * 0.6 + (i - (ST.wisps - 1) / 2) * 0.28, 2.75 + u * ST.riseKL, ST.lenKL * (0.6 + 0.4 * u), ST.halfWidthKL * Math.sin(Math.PI * u), u * 6 + i * 2);
+      wisp(g, x + (i - (ST.wisps - 1) / 2) * 0.2, y + u * ST.riseKL, ST.lenKL * (0.6 + 0.4 * u), ST.halfWidthKL * Math.sin(Math.PI * u), u * 6 + i * 2);
     }
     g.restore();
   }
-  var BAY_BOX = { x0: -3, y0: -0.2, w: 6, h: 5 };
-  function paintBay(g, E, id, x, odd) {   // the bay's still art, stamped from one canvas per place and variant
-    E.baked('bay:' + id + ':' + odd, x, 0, BAY_BOX, function (cg) { BAYS[id](cg, E, 0, odd); });
-    if (id === 'tea') teaSteam(g, E, x, odd);
+  function paintRows(g, E, rows, cx) {
+    for (var k = 0; k < rows.length; k++) {
+      var r = rows[k], s = STAMPS[r[0]];
+      if (s) E.baked(s.key, cx + r[1], r[2], s.box, s.paint); else teaSteam(g, E, cx + r[1], r[2]);
+    }
   }
-  // Each bay sits at a fixed world x and moves at BD.parallax of the camera. A bay at a far Sack spot is left out (his shelf is there), and so
-  // is one that would stand behind the real Old Sack.
-  function paintMidground(g, E, v) {
-    var c = (v.x0 + v.x1) / 2, half = (v.x1 - v.x0) / 2 + 3, seen = {};
-    for (var i = 0; i < BD.sections.length; i++) {
-      var sec = BD.sections[i];
-      for (var n = 0, X = sec.x0 + 3; X < sec.x1 - 1; n++, X = sec.x0 + 3 + n * BD.bayKL) {
-        var x = c + (X - c) * BD.parallax;
-        if (Math.abs(x - c) > half || SLP.spotsKL.some(function (s) { return Math.abs(X - s) < BD.bayKL * 0.75; })) continue;
-        if (sec.id === 'flour' && x > 521 && x < 531) continue;
-        paintBay(g, E, sec.id, x, n & 1);
-        if (Math.abs(x - c) < half - 3) seen[sec.id] = true;
+  // ---------- one wall (design: dusty rose and teal, one moon from the upper left) ----------
+  // The window picture tiles the wall, which scrolls at BD.parallax: every BD.windowEvery-th tile keeps the window (always mirrored, so
+  // the moon is on the left), every second one under a roller blind; the rest is striped plum, and the tile right of a moon window has
+  // its light on it. All stand on a teal splashback. The bays are screwed to the plain tiles, so they never cross a window.
+  function mod(n, m) { return ((n % m) + m) % m; }
+  // True when the far Sack's shelf overlaps the tile anchored at world x X (a tile wKL wide): wall there, and nothing else on it.
+  function sackTile(X, wKL) {
+    var reach = (wKL / 2 + (SLP.widthKL + 1.2) / 2) / BD.parallax;
+    return SLP.spotsKL.some(function (s) { return Math.abs(s - X) < reach; });
+  }
+  function windowTile(i, wKL, vw) {
+    if (mod(i, BD.windowEvery) || sackTile((2 * i + 1) * wKL - vw / 2, wKL)) return null;
+    return mod(i / BD.windowEvery, 2) ? 'blind' : 'window';
+  }
+  function wallKind(i, wKL, vw) { return windowTile(i, wKL, vw) || (windowTile(i - 1, wKL, vw) === 'window' ? 'panelLit' : 'panel'); }
+  function paintWall(cg, kind, img, tw, th, k, floorY) {
+    var W = tw + 1, top = floorY - 0.95 * k, i, row;
+    if (kind.indexOf('panel') === 0) {
+      var gr = cg.createLinearGradient(0, 0, 0, floorY);
+      gr.addColorStop(0, '#4a2a4a'); gr.addColorStop(1, '#6c3f50');
+      cg.fillStyle = gr; cg.fillRect(0, 0, W, top);
+      cg.fillStyle = 'rgba(150,82,86,0.12)';
+      for (i = 0; i < 8; i++) cg.fillRect(tw * (i + 0.3) / 8, 0, tw * 0.4 / 8, top);
+      if (kind === 'panelLit') {   // one slanted patch of moonlight, soft-edged by three nested fills
+        cg.fillStyle = 'rgba(150,160,230,0.034)';
+        for (i = 0; i < 3; i++) {
+          var d = i * 0.03 * tw;
+          cg.beginPath(); cg.moveTo(tw * 0.04 + d, 0); cg.lineTo(tw * 0.4 - d, 0); cg.lineTo(tw * 0.82 - d, top); cg.lineTo(tw * 0.46 + d, top); cg.fill();
+        }
+      }
+    } else {
+      cg.save(); cg.translate(W, 0); cg.scale(-1, 1); cg.drawImage(img, 0, 0, W, th); cg.restore();
+      var jw = Math.round(th * BD.jambW), lit = Math.max(1, Math.round(jw * 0.22)), r = Math.floor(tw) - jw;
+      cg.fillStyle = '#5e3534'; cg.fillRect(0, 0, jw, th); cg.fillRect(r, 0, jw + 2, th);   // the wooden jambs the curtain ends on
+      cg.fillStyle = '#8a5450'; cg.fillRect(jw - lit, 0, lit, th); cg.fillRect(r, 0, lit, th);
+      if (kind === 'blind') {   // a roller blind over the moon
+        var bh = th * 0.36;
+        cg.fillStyle = 'rgba(28,26,43,0.25)'; cg.fillRect(jw, bh, r - jw, 0.1 * k);
+        cg.fillStyle = '#8f5658'; cg.fillRect(jw, 0, r - jw, bh);
+        cg.fillStyle = '#c99a5a'; cg.fillRect(jw, bh - 0.14 * k, r - jw, 0.14 * k);
       }
     }
-    for (var id in seen) E.noteDraw('mid:' + id);
+    // The splashback, down to the bottom of the view: soft tiles (a whole number to a wall tile, so they join) under a top edge.
+    cg.fillStyle = '#234e57'; cg.fillRect(0, top, W, th - top);
+    cg.fillStyle = '#2a5a62';
+    var cw = tw / 12, ch = 0.4 * k, gap = 0.03 * k;
+    for (row = 0; top + 0.08 * k + row * ch < th; row++) {
+      for (i = -1; i < 12; i++) cg.fillRect((i + (row & 1) * 0.5) * cw + gap, top + 0.08 * k + row * ch + gap, cw - 2 * gap, ch - 2 * gap);
+    }
+    cg.fillStyle = '#2f6068'; cg.fillRect(0, top, W, 0.08 * k);
+    if (kind.indexOf('panel') !== 0) {   // the wooden sill, lit on top, with its shade on the tiles
+      cg.fillStyle = 'rgba(28,26,43,0.25)'; cg.fillRect(0, top, W, 0.09 * k);
+      cg.fillStyle = '#6a3d42'; cg.fillRect(0, top - 0.2 * k, W, 0.2 * k);
+      cg.fillStyle = '#8f574a'; cg.fillRect(0, top - 0.2 * k, W, 0.06 * k);
+    }
+  }
+  // Which arrangement each plain tile wears, by the world x the tile is anchored to (never by the camera, so nothing pops): in each
+  // stretch the landmark takes the plain tile nearest its x and the others take the four arrangements in turn, so none returns within
+  // three. Window tiles, the far Sack's tiles and the calm stretches stay bare. Worked out once per view width.
+  var plan = null, planVw = 0;
+  function dressPlan(wKL, vw) {
+    if (vw === planVw) return plan;
+    planVw = vw; plan = {};
+    BD.sections.forEach(function (sec) {
+      var free = [], i = Math.ceil((sec.x0 + vw / 2) / wKL / 2 - 0.5), X, LM = LANDMARKS[sec.id], best = null, n = 0;
+      function calm(c) { return X >= c[0] && X <= c[1]; }
+      for (; (X = (2 * i + 1) * wKL - vw / 2) < sec.x1; i++) {
+        if (wallKind(i, wKL, vw).indexOf('panel') === 0 && !sackTile(X, wKL) && !BD.calm.some(calm)) free.push({ i: i, X: X });
+      }
+      free.forEach(function (t) { if (!best || Math.abs(t.X - LM.x) < Math.abs(best.X - LM.x)) best = t; });
+      free.forEach(function (t) { plan[t.i] = { sec: sec.id, rows: t === best ? LM.rows : ARR[sec.id][n++ % 4] }; });
+    });
+    return plan;
+  }
+  var midSeen = {};
+  function paintWallTile(g, E, t) {
+    var p = dressPlan(t.wKL, Math.round(2000 * ((2 * t.i + 1) * t.wKL - t.X)) / 1000)[t.i];   // the view width, from the anchor
+    for (var k = 0; k < BD.sections.length; k++) { var sec = BD.sections[k]; if (t.X >= sec.x0 && t.X < sec.x1) midSeen[sec.id] = true; }   // the stretch in view, props or not
+    if (!p) return;
+    paintRows(g, E, p.rows, t.wKL / 2);
+  }
+  function noteMidground(E) {   // one tag per place in view, after the wall is drawn
+    for (var id in midSeen) E.noteDraw('mid:' + id);
+    midSeen = {};
   }
 
   // The refill sleeper (owner decision a): a small curled-up sleeper on the Old Sack's night-light. Draw only; the refill itself is the
@@ -1716,57 +2004,146 @@
   add({ k: 'fx', id: 'fx', x0: -10, x1: LEVEL_KL + 10, y0: 0, y1: 0.1 });
 
   // ---------- the cutlery drawer (x -5 to drawerEndX): painted dressing, drawn only ----------
-  // Design v3 Level 1 Introduce: "in the cutlery drawer a spoon seesaws under you". The back panel, a divider, standing forks and spoons
-  // (fork.png and spoon.png as flat warm silhouettes: no ink, no silver-grey, so they are painted scenery and never read as touchable) and
-  // a drawer-front floor strip. Warm tones only (grey is the Hush). The window backdrop is held back for it and fades in by windowFullX.
-  var DRAWER_X0 = -9, DRAWER_X1 = DR.drawerEndX;
-  var CUTLERY = [   // [sprite, x (middle), height KL, silhouette colour]: far ones larger and paler, near ones smaller and warmer
-    ['fork', 3.5, 3.4, '#d9a98a'], ['spoon', 8.5, 2.5, '#d9a98a'], ['fork', 13.5, 2.7, '#cf9b80'], ['spoon', 19.8, 3.2, '#d9a98a'],
-    ['fork', 26, 3.6, '#d9a98a'], ['spoon', 27.4, 1.9, '#cf9b80'], ['fork', 39.5, 3.0, '#cf9b80'], ['spoon', 42.5, 3.4, '#d9a98a'], ['fork', 45, 2.2, '#cf9b80']
+  // Design v3 Level 1 Introduce: "in the cutlery drawer a spoon seesaws under you". An open cutlery tray at night: a dark warm wood back
+  // with a top rim and the plum kitchen above it, low dividers making compartments of matching spoons and forks (line-free vectors, so
+  // they are scenery and never read as touchable), a front rail that hides every handle foot, and a thick end wall. The compartment
+  // round the seesaw is empty. The window backdrop is held back until the view's right edge passes drawerEndX.
+  var DRAWER_X0 = -9, DRAWER_X1 = DR.drawerEndX, WALL_W = 1.4;
+  var RIM_Y = 3.6, RIM_TOP = 3.85, RAIL_H = 0.5, TILE_W = 4, TILE_BOX = { x0: 0, y0: -1.5, w: TILE_W + 0.03, h: 9 };
+  var LEAN = -8 * Math.PI / 180, FOOT_Y = 0.15;
+  var DIVIDERS = [5, 14, 24, 40];
+  var CUTLERY = [   // [kind, x of the foot, height KL]: one size and one lean in each compartment
+    ['spoon', -2.2, 3], ['spoon', 0, 3], ['spoon', 2.2, 3], ['fork', 7.2, 3], ['fork', 9.4, 3], ['fork', 11.6, 3],
+    ['spoon', 16.7, 2.5], ['spoon', 18.9, 2.5], ['spoon', 21.1, 2.5], ['fork', 41.8, 3], ['fork', 44, 3]
   ];
-  var CUT_FRAC = { fork: 120 / 184, spoon: 76 / 139 };   // the object's share of the image above its baked tiles (game.js SPRITE_CROP)
+  var CUT_BODY = '#a8694f', CUT_LIGHT = '#d39a70', CUT_SHADE = '#7d4740';
+  function handleLeft(g, h) { g.moveTo(-0.17, 0.12); g.bezierCurveTo(-0.17, 0.9, -0.06, 1.1, -0.06, h - 1.38); }
+  function handleRight(g, h) { g.bezierCurveTo(0.06, 1.1, 0.17, 0.9, 0.17, 0.12); g.quadraticCurveTo(0, -0.08, -0.17, 0.12); g.closePath(); }
+  function handleShine(g, h) {
+    g.fillStyle = CUT_LIGHT; g.beginPath(); g.moveTo(-0.11, 0.3); g.quadraticCurveTo(-0.09, 0.9, -0.035, h - 1.4);
+    g.quadraticCurveTo(-0.04, 0.9, -0.05, 0.3); g.closePath(); g.fill();
+  }
+  function spoonPath(g, h) {   // oval bowl 0.84 x 1.2, neck 0.12, handle widening to 0.34
+    g.beginPath(); handleLeft(g, h);
+    g.bezierCurveTo(-0.07, h - 1.16, -0.42, h - 1.1, -0.42, h - 0.6); g.bezierCurveTo(-0.42, h - 0.24, -0.23, h, 0, h);
+    g.bezierCurveTo(0.23, h, 0.42, h - 0.24, 0.42, h - 0.6); g.bezierCurveTo(0.42, h - 1.1, 0.07, h - 1.16, 0.06, h - 1.38);
+    handleRight(g, h);
+  }
+  function forkPath(g, h) {   // head 0.8 wide with four tines
+    var gap = h - 0.68;
+    g.beginPath(); handleLeft(g, h);
+    g.bezierCurveTo(-0.07, h - 1.15, -0.4, h - 1.1, -0.4, gap);
+    for (var i = 0; i < 4; i++) {
+      var l = -0.4 + i * 0.225;
+      g.lineTo(l, h - 0.1); g.quadraticCurveTo(l + 0.062, h + 0.08, l + 0.125, h - 0.1); g.lineTo(l + 0.125, gap);
+      if (i < 3) g.quadraticCurveTo(l + 0.175, gap - 0.12, l + 0.225, gap);
+    }
+    g.bezierCurveTo(0.4, h - 1.1, 0.07, h - 1.15, 0.06, h - 1.38);
+    handleRight(g, h);
+  }
+  function paintSpoon(g, h) {
+    g.fillStyle = CUT_BODY; spoonPath(g, h); g.fill();
+    oval(g, 0.05, h - 0.66, 0.27, 0.41, CUT_SHADE);
+    g.fillStyle = CUT_LIGHT; g.beginPath(); g.moveTo(-0.36, h - 0.6); g.bezierCurveTo(-0.37, h - 0.24, -0.2, h - 0.05, 0.04, h - 0.05);
+    g.bezierCurveTo(-0.17, h - 0.16, -0.29, h - 0.34, -0.36, h - 0.6); g.closePath(); g.fill();
+    handleShine(g, h);
+  }
+  function paintFork(g, h) {
+    g.fillStyle = CUT_BODY; forkPath(g, h); g.fill();
+    for (var i = 0; i < 3; i++) oval(g, -0.225 + i * 0.225, h - 0.84, 0.035, 0.12, CUT_SHADE);
+    g.fillStyle = CUT_LIGHT; g.fillRect(-0.375, h - 0.66, 0.05, 0.56);
+    handleShine(g, h);
+  }
+  // One piece with its lean and its one soft shadow on the panel, stamped from one canvas per kind and height (origin at the foot).
+  function paintPiece(g, E, kind, x, h) {
+    E.baked('cut:' + kind + ':' + h, x, FOOT_Y, { x0: -0.8, y0: -0.2, w: 2.3, h: h + 0.5 }, function (cg) {
+      var shape = kind === 'spoon' ? spoonPath : forkPath;
+      cg.fillStyle = 'rgba(28,26,43,0.14)';
+      for (var i = 0; i < 2; i++) { cg.save(); cg.translate(0.16 + i * 0.09, -0.05); cg.rotate(LEAN); shape(cg, h); cg.fill(); cg.restore(); }
+      cg.save(); cg.rotate(LEAN); (kind === 'spoon' ? paintSpoon : paintFork)(cg, h); cg.restore();
+    });
+  }
+  // A 4 KL slice of the back: wood with a soft plank band, the rim with its lit edge, and the plum wall above.
+  function paintDrawerTile(g) {
+    var w = TILE_BOX.w, gr = g.createLinearGradient(0, RIM_Y, 0, 0);
+    gr.addColorStop(0, '#6b3d3c'); gr.addColorStop(1, '#4f2b33');
+    g.fillStyle = gr; g.fillRect(0, TILE_BOX.y0, w, RIM_Y - TILE_BOX.y0);
+    gr = g.createLinearGradient(0, 0, TILE_W, 0);
+    gr.addColorStop(0, 'rgba(77,44,60,0)'); gr.addColorStop(0.5, 'rgba(77,44,60,0.3)'); gr.addColorStop(1, 'rgba(77,44,60,0)');
+    g.fillStyle = gr; g.fillRect(0, TILE_BOX.y0, w, RIM_Y - TILE_BOX.y0);
+    gr = g.createLinearGradient(0, TILE_BOX.y0 + TILE_BOX.h, 0, RIM_TOP);
+    gr.addColorStop(0, '#4a2a4a'); gr.addColorStop(1, '#6c3f50');
+    g.fillStyle = gr; g.fillRect(0, RIM_TOP, w, TILE_BOX.y0 + TILE_BOX.h - RIM_TOP);
+    g.fillStyle = '#8f574a'; g.fillRect(0, RIM_Y, w, RIM_TOP - RIM_Y);
+    g.fillStyle = '#c98f6c'; g.fillRect(0, RIM_TOP - 0.06, w, 0.06);
+    g.fillStyle = 'rgba(28,26,43,0.22)'; g.fillRect(0, RIM_Y - 0.14, w, 0.14);
+  }
+  function paintMoonPatch(g) {   // one slanted shaft from the upper left, soft-edged by three nested fills
+    g.fillStyle = 'rgba(150,160,230,0.034)';
+    for (var i = 0; i < 3; i++) {
+      var d = i * 0.28;
+      g.beginPath(); g.moveTo(4 + d, 6.5); g.lineTo(7.4 - d, 6.5); g.lineTo(13.6 - d, 0); g.lineTo(9 + d, 0); g.closePath(); g.fill();
+    }
+  }
+  function paintDivider(g, x) {   // low, rounded top, lit left face, shade on the right
+    var x0 = x - 0.225, top = 2.3, r = 0.225;
+    g.fillStyle = 'rgba(28,26,43,0.2)'; g.fillRect(x0 + 0.45, 0, 0.22, top - 0.35);
+    g.fillStyle = '#8f574a'; g.beginPath(); g.moveTo(x0, 0); g.lineTo(x0, top - r); g.arc(x, top - r, r, Math.PI, 0, true); g.lineTo(x0 + 0.45, 0); g.closePath(); g.fill();
+    g.fillStyle = '#c98f6c'; g.fillRect(x0, 0, 0.09, top - r);
+    g.beginPath(); g.ellipse(x - 0.05, top - 0.12, 0.13, 0.07, 0.3, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#4d2c3c'; g.fillRect(x0 + 0.33, 0, 0.12, top - r);
+  }
+  function paintEndShade(g) {   // the soft shade the end wall throws on the wall beyond it
+    var gr = g.createLinearGradient(0, 0, 1, 0);
+    gr.addColorStop(0, 'rgba(28,26,43,0.42)'); gr.addColorStop(1, 'rgba(28,26,43,0)');
+    g.fillStyle = gr; g.fillRect(0, -1.5, 1, 12);
+  }
+  function paintEndWall(g, E, v) {   // an upright to the top of the view, and the drawer's thick end board with a rounded lit lip
+    var x = DRAWER_X1, y0 = v.y0 - 1, h = v.y1 + 1 - y0;
+    g.fillStyle = '#4f2b33'; g.fillRect(x, y0, WALL_W, h);
+    g.fillStyle = '#8f574a'; g.fillRect(x, y0, 0.18, h);
+    g.beginPath(); g.moveTo(x - 0.1, y0); g.lineTo(x - 0.1, RIM_TOP); g.quadraticCurveTo(x - 0.1, RIM_TOP + 0.35, x + 0.3, RIM_TOP + 0.35);
+    g.lineTo(x + WALL_W - 0.4, RIM_TOP + 0.35); g.quadraticCurveTo(x + WALL_W, RIM_TOP + 0.35, x + WALL_W, RIM_TOP); g.lineTo(x + WALL_W, y0); g.closePath(); g.fill();
+    g.fillStyle = '#c98f6c'; g.fillRect(x - 0.1, y0, 0.14, RIM_TOP - y0);
+    g.beginPath(); g.moveTo(x - 0.1, RIM_TOP); g.quadraticCurveTo(x - 0.1, RIM_TOP + 0.35, x + 0.3, RIM_TOP + 0.35);
+    g.lineTo(x + WALL_W - 0.4, RIM_TOP + 0.35); g.quadraticCurveTo(x + WALL_W, RIM_TOP + 0.35, x + WALL_W, RIM_TOP);
+    g.quadraticCurveTo(x + WALL_W - 0.1, RIM_TOP + 0.22, x + WALL_W - 0.4, RIM_TOP + 0.22); g.lineTo(x + 0.35, RIM_TOP + 0.22);
+    g.quadraticCurveTo(x + 0.06, RIM_TOP + 0.22, x + 0.04, RIM_TOP); g.closePath(); g.fill();
+    g.fillStyle = '#4d2c3c'; g.fillRect(x + WALL_W - 0.3, y0, 0.3, RIM_TOP - y0);
+    E.baked('drawer:shade', x + WALL_W, 0, { x0: 0, y0: -1.5, w: 1, h: 12 }, paintEndShade);
+  }
   function paintDrawerBack(g, E, v) {
-    if (v.x1 < DRAWER_X0 || v.x0 > DRAWER_X1 + 2) return;
-    var xa = Math.max(DRAWER_X0, v.x0 - 1), xb = Math.min(DRAWER_X1, v.x1 + 1), y0 = v.y0 - 1, y1 = v.y1 + 1;
+    if (v.x1 < DRAWER_X0 || v.x0 > DRAWER_X1 + WALL_W + 1) return;
+    var xa = Math.max(DRAWER_X0, v.x0 - 1), xb = Math.min(DRAWER_X1, v.x1 + 1), i;
     g.save();
-    var gr = g.createLinearGradient(0, y1, 0, y0);   // the back panel: warm wood, lighter at the top where the moon comes in
-    gr.addColorStop(0, '#d0987e'); gr.addColorStop(1, '#a8695c');
-    g.fillStyle = gr; g.fillRect(xa, y0, xb - xa, y1 - y0);
-    g.fillStyle = 'rgba(120,64,58,0.12)';   // plank tones: wide soft bands, no lines
-    for (var px = Math.floor(xa / 2) * 2; px < xb; px += 2) if ((px / 2) & 1) g.fillRect(Math.max(px, xa), y0, Math.min(2, xb - px), y1 - y0);
-    // the divider between two compartments: a tall board with its lit face and a shaded edge
-    var dx = 22;
-    if (dx + 1.6 > xa && dx < xb) {
-      g.fillStyle = '#dfae8e'; g.fillRect(dx, y0, 1.2, y1 - y0);
-      g.fillStyle = '#9a5f55'; g.fillRect(dx + 1.2, y0, 0.4, y1 - y0);
-      g.fillStyle = 'rgba(96,52,58,0.22)'; g.fillRect(dx - 0.9, y0, 0.9, y1 - y0);   // the shade it throws
+    if (xb > xa) {
+      var yTop = TILE_BOX.y0 + TILE_BOX.h;
+      g.fillStyle = '#4f2b33'; g.fillRect(xa, v.y0 - 1, xb - xa, TILE_BOX.y0 - v.y0 + 1.1);
+      if (v.y1 + 1 > yTop) { g.fillStyle = '#4a2a4a'; g.fillRect(xa, yTop - 0.05, xb - xa, v.y1 + 1.05 - yTop); }
+      for (var tx = Math.floor(xa / TILE_W) * TILE_W; tx < xb; tx += TILE_W) E.baked('drawer:tile', tx, 0, TILE_BOX, paintDrawerTile);
+      paintMoonPatch(g);
+      for (i = 0; i < CUTLERY.length; i++) {
+        var c = CUTLERY[i];
+        if (c[1] + 2 > v.x0 && c[1] - 1 < v.x1) paintPiece(g, E, c[0], c[1], c[2]);
+      }
+      g.fillStyle = '#8f574a'; g.fillRect(xa, 0, xb - xa, RAIL_H);
+      g.fillStyle = '#c98f6c'; g.fillRect(xa, RAIL_H - 0.06, xb - xa, 0.06);
+      for (i = 0; i < DIVIDERS.length; i++) if (DIVIDERS[i] + 1 > v.x0 && DIVIDERS[i] - 1 < v.x1) paintDivider(g, DIVIDERS[i]);
     }
-    // the drawer's end wall, where the window takes over
-    if (xb >= DRAWER_X1 - 0.01) { g.fillStyle = '#8d5a4e'; g.fillRect(DRAWER_X1, y0, 1.4, y1 - y0); g.fillStyle = '#c28f74'; g.fillRect(DRAWER_X1 - 0.18, y0, 0.18, y1 - y0); }
+    if (v.x1 + 1 >= DRAWER_X1) paintEndWall(g, E, v);
     g.restore();
-    for (var i = 0; i < CUTLERY.length; i++) {
-      var c = CUTLERY[i], h = c[2];
-      if (c[1] + h < v.x0 || c[1] - h > v.x1) continue;
-      E.spriteTint(c[0], { x0: c[1] - 1, x1: c[1] + 1, y0: -0.05, y1: h * CUT_FRAC[c[0]] - 0.05 }, c[3], 1, 0.9);
-    }
     E.noteDraw('drawer');
   }
-  // The drawer front under the walking surface (the floor's own ink line is drawn after this, on top): a board with a lit lip and brass pulls.
+  // The drawer's base under the walking surface (the floor's own ink line is drawn after this, on top): lining, then its wooden edge.
   function paintDrawerFloor(g, e, E, v) {
-    var xa = Math.max(e.x0, DRAWER_X0, v.x0 - 1), xb = Math.min(e.x1, DRAWER_X1, v.x1 + 1);
+    var xa = Math.max(e.x0, DRAWER_X0, v.x0 - 1), xb = Math.min(e.x1, DRAWER_X1 + WALL_W, v.x1 + 1);
     if (xb <= xa) return;
     var top = e.y1;
     g.save();
-    g.fillStyle = '#a9714f'; g.fillRect(xa, top - 4, xb - xa, 4);
-    g.fillStyle = '#c4895f'; g.fillRect(xa, top - 1.0, xb - xa, 1.0);
-    g.fillStyle = '#dcaa80'; g.fillRect(xa, top - 0.16, xb - xa, 0.16);
-    g.fillStyle = '#8d5a4e'; g.fillRect(xa, top - 1.0, xb - xa, 0.05);
-    for (var kx = 6; kx < DRAWER_X1; kx += 12) {   // a brass pull on the front
-      if (kx < xa - 1 || kx > xb + 1) continue;
-      g.fillStyle = '#8a5f2c'; g.beginPath(); g.ellipse(kx, top - 0.55, 0.3, 0.26, 0, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#c99a4a'; g.beginPath(); g.ellipse(kx - 0.04, top - 0.52, 0.22, 0.2, 0, 0, Math.PI * 2); g.fill();
-    }
-    if (xb >= DRAWER_X1 - 0.01) { g.fillStyle = '#8d5a4e'; g.fillRect(DRAWER_X1 - 0.05, top - 1.0, 0.45, 1.0); }
+    g.fillStyle = '#7d4740'; g.fillRect(xa, top - 4, xb - xa, 4);
+    g.fillStyle = '#8f574a'; g.fillRect(xa, top - 4, xb - xa, 3.4);
+    g.fillStyle = '#c98f6c'; g.fillRect(xa, top - 0.66, xb - xa, 0.06);
+    if (xb > DRAWER_X1) { g.fillStyle = '#8f574a'; g.fillRect(DRAWER_X1 - 0.1, top - 4, xb - DRAWER_X1 + 0.1, 4); g.fillStyle = '#c98f6c'; g.fillRect(DRAWER_X1 - 0.1, top - 4, 0.14, 4); }
     g.restore();
     E.noteDraw('drawer:floor');
   }
@@ -1785,11 +2162,12 @@
     refillAt: { 4: 'pepper' },
     onGunWake: function (id, E) { if (id === 'pepper') E.setFlag('mill', true); },   // the pair has the Mill: the lock-rooms top it up (LR.refillMill)
     // Render only: the drawer's painted backdrop and floor, and the window held back until the view's middle passes its end.
-    paintBackdrop: function (g, E, v) { watchWalls(E); paintMidground(g, E, v); paintDrawerBack(g, E, v); },
+    paintBackdrop: function (g, E, v) { watchWalls(E); noteMidground(E); paintDrawerBack(g, E, v); },
+    paintWallTile: paintWallTile,
     paintFloor: paintDrawerFloor,
     paintLedge: paintFinaleLedge,
     backdropFade: { clearX: DR.drawerEndX, fullX: DR.windowFullX },
-    backdropPanel: { every: L1.backdrop.windowEvery, top: '#4d2c48', bottom: '#754450', board: 'rgba(150,82,86,0.16)', rail: '#8a5450', jamb: '#5e3534', jambLit: '#8a5450', jambW: L1.backdrop.jambW },
+    backdropPanel: { kind: wallKind, paint: paintWall },
     entities: ents
   };
   void nap; void RUN;

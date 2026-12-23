@@ -7,6 +7,9 @@
 <title>Button &amp; Bobbin</title>
 <meta name="claude:search" content="Browser playtest of Level 1, Shelf Life, from the kitten game Button &amp; Bobbin. Run, jump, throw, pounce and swap between two kittens through a kitchen and cupboard level, with keyboard, gamepad or touch. Ink-outlined cartoon look with a creeping grey Hush. A test build for playtesting, not the shipping app.">
 <style>
+  /* Safe-area insets, read by game.js (resize) for the touch controls and the canvas HUD. */
+  :root { --sat: env(safe-area-inset-top, 0px); --sar: env(safe-area-inset-right, 0px); --sab: env(safe-area-inset-bottom, 0px);
+    --sal: env(safe-area-inset-left, 0px); }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #1c1a2b; color: #fff6e0;
     font-family: "Trebuchet MS", Verdana, sans-serif; user-select: none; -webkit-user-select: none;
     touch-action: none; }
@@ -34,6 +37,8 @@
   .slot.on { background: #ff7a6b; }
   #gold-reel { font-size: 22px; color: #ffd27a; }
   button:focus-visible { outline: 3px solid #fff6e0; outline-offset: 2px; }
+  /* Gamepad on the menus: focus set by script does not always match :focus-visible, so the ring has its own rule. */
+  body.padnav button:focus { outline: 4px solid #fff6e0; outline-offset: 3px; }
   button:disabled { cursor: default; }
   .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
   .colon { display: inline-block; width: 6px; height: 20px; margin: 0 4px; vertical-align: middle;
@@ -91,6 +96,16 @@
     font-weight: 800; padding: 0; box-shadow: 0 3px 0 #0b0914;
     /* Contrast at 40 percent: a darker ink edge and a solid label with a cream halo so it reads over any floor. */
     text-shadow: 0 0 2px #fff6e0, 0 0 2px #fff6e0, 0 1px 0 #fff6e0; }
+  /* Short view (tuning touch.short): cream labels with an ink halo, and drawn icons on Throw and Special. A long word may run past the disc. */
+  #touch-layer.small .vbtn { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05;
+    word-break: keep-all; color: #fff6e0;
+    text-shadow: 1px 0 0 #1c1a2b, -1px 0 0 #1c1a2b, 0 1px 0 #1c1a2b, 0 -1px 0 #1c1a2b, 0 0 3px #1c1a2b, 0 0 3px #1c1a2b; }
+  #touch-layer.small #btn-throw::before, #touch-layer.small #btn-special::before { content: ""; flex: none; width: 14px; height: 14px;
+    margin-bottom: 2px; }
+  #touch-layer.small #btn-throw::before { box-sizing: border-box; border: 2px solid #0b0914; border-radius: 50%; background: #fff6e0;
+    box-shadow: -7px 3px 0 -4px #0b0914, -11px 6px 0 -5px #0b0914; }
+  #touch-layer.small #btn-special::before { background: #0b0914;
+    clip-path: polygon(50% 0, 63% 33%, 100% 25%, 73% 52%, 93% 90%, 55% 70%, 28% 100%, 30% 65%, 0 48%, 35% 36%); }
   /* A disc whose move is not in this level (Special before the Headbutt is learnt) recedes; the tap area is unchanged. */
   #touch-layer #btn-special.off { opacity: var(--disc-inert, 0.2) !important; }
   #touch-layer .vbtn:active { transform: scale(0.94); }
@@ -124,9 +139,16 @@
     .help-col { padding: 6px 10px; }
     .help-col h3 { font-size: 17px; }
     button.lv { min-height: 58px; padding: 4px 8px; }
-    #opt-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; max-height: none; overflow: visible; }
-    .opt { min-width: 0; padding: 6px 14px; }
+    #opt-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 8px; width: 96vw; max-height: none; overflow: visible; }
+    .opt { min-width: 0; padding: 6px 10px; gap: 8px; }
+    .opt-label, .opt-value { font-size: 15px; }
   }
+  /* Loading screen (SPEC, Loading): opaque, above the screens, below the rotate prompt. */
+  #screen-loading { z-index: 25; background: #1c1a2b; }
+  #load-bar { height: 100%; width: 0%; transition: width 0.2s; animation: load-stripes 0.8s linear infinite;
+    background: repeating-linear-gradient(135deg, #d9a441 0 8px, #f3d27a 8px 16px); background-size: 22.6px 100%; }
+  @keyframes load-stripes { to { background-position: 22.6px 0; } }
+  @media (prefers-reduced-motion: reduce) { #load-bar { animation: none; } }
   /* Portrait prompt: shown by CSS media query only. */
   #rotate-prompt { position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
     background: #1c1a2b; font-size: 26px; text-align: center; padding: 24px; z-index: 30; }
@@ -136,7 +158,22 @@
 <body>
 <canvas id="game" data-testid="game"></canvas>
 
-<div id="screen-title" class="screen" data-testid="screen-title">
+<div id="screen-loading" class="screen" data-testid="screen-loading">
+  <h1>Button &amp; Bobbin</h1>
+  <!-- A night-light drawn in CSS, so it needs no image. -->
+  <div aria-hidden="true" style="display:flex;flex-direction:column;align-items:center">
+    <div style="width:54px;height:62px;border:3px solid #0b0914;border-radius:27px 27px 8px 8px;background:radial-gradient(circle at 50% 60%,#fff6e0 0 12%,#ffd27a 45%,#d9a441 100%);box-shadow:0 0 34px 8px rgba(255,210,122,.45)"></div>
+    <div style="width:38px;height:14px;border:3px solid #0b0914;border-top:0;border-radius:0 0 6px 6px;background:#8a6422"></div>
+  </div>
+  <div id="load-track" data-testid="load-track" style="width:min(260px,60vw);height:14px;border:3px solid #0b0914;border-radius:8px;background:#2c3e6b;overflow:hidden"><div id="load-bar"></div></div>
+  <div id="load-panel" class="panel" data-testid="load-panel" role="alert" hidden>
+    <p id="load-msg"></p>
+    <button id="btn-load-retry" data-testid="btn-load-retry"></button>
+  </div>
+  <button id="btn-load-start" data-testid="btn-load-start" hidden></button>
+</div>
+
+<div id="screen-title" class="screen" data-testid="screen-title" hidden>
   <h1 id="app-name"></h1>
   <p id="app-sub"></p>
   <div id="title-panel" class="panel">
@@ -173,6 +210,7 @@
 
 <div id="screen-options" class="screen" data-testid="screen-options" hidden>
   <h2 id="opts-title"></h2>
+  <div id="audio-list" class="actions"></div>
   <h3 id="assist-title"></h3>
   <div id="opt-list"></div>
   <button id="btn-options-back" data-testid="btn-options-back"></button>
@@ -223,12 +261,35 @@
 
 <div id="rotate-prompt" data-testid="rotate-prompt"></div>
 
+<script>
+// Runs before every other script. A required script that fails, or a boot that never happens, shows a reload panel.
+(function () {
+  function fail() {
+    var t = window.BB_t;
+    document.getElementById('load-msg').textContent = t ? t('load.failed') : "Something didn't load.";
+    var b = document.getElementById('btn-load-retry');
+    b.textContent = t ? t('load.retry') : 'Try again';
+    b.onclick = function () { location.reload(); };
+    ['load-track', 'btn-load-start'].forEach(function (id) { document.getElementById(id).hidden = true; });
+    document.getElementById('load-panel').hidden = false;
+    document.getElementById('screen-loading').hidden = false;
+  }
+  window.addEventListener('error', function (e) {
+    var s = e.target;
+    if (s && s.tagName === 'SCRIPT' && /(^|\/)(tuning|strings|levels-meta|save|game|level1)\.js(\?|$)/.test(s.src)) { window.BB_LOADFAIL = true; fail(); }
+  }, true);
+  function check() { if (!window.BB_BOOTED) fail(); }
+  window.addEventListener('load', function () { setTimeout(check, 0); });
+  setTimeout(check, 45000);   // a script that hangs; the panel goes away again if the game boots after all
+})();
+</script>
 <script src="tuning.js"></script>
 <script src="strings.js"></script>
 <script src="levels-meta.js"></script>
 <script src="save.js"></script>
 <script src="art.js"></script>
 <script src="opening.js"></script>
+<script src="audio.js"></script>
 <script src="game.js"></script>
 <script src="level1.js"></script>
 <script src="level2.js"></script>
