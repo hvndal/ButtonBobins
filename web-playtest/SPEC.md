@@ -429,6 +429,15 @@ A Climb: `lengthKL` 218, `clearMinY` 30 (the exit needs height as well as x), `c
 - **No real Crossbow art or audio.** Drawn procedurally; sounds alias existing mp3s.
 - **Every HP and timing listed under PLAYTEST above is a guess.**
 
+## Level 5 · Spool Run (first pass, design v3 "Level 5")
+
+A Climb, `lengthKL` 240, `clearMinY` 32, `camera.climb`, Hush off (the fog is not a front here). `level5.js`: a one-way pad staircase rising 1.15 KL per 6.5 KL (32 pads), a landing every four pads with a night-light (9 lights), cogs along the climb, 3 ribbons, the webbed needle-threader jar on landing 2 (coral pounce grants the Crossbow — the Thread Seeker is not built), l2bun/usher enemies per landing, and the Dress Form (kind `dressform`, 850 hp) on the top ledge: wakes within 9 KL, sways toward the pair, contact damage. Test 203 pins it. Tests 23/24/27 updated for level 5 built.
+
+### Level 5 gaps (open)
+
+- **Thread Seeker not built** (jar gives the Crossbow); no Claw Scramble pegs, no spinning spools, no feed-dog pulses, no needle finale ride; Dress Form has no pin drops or head-fall turn; no arena walls.
+- `Art/Gen/button/button_idle_painted.png`: a procedural "paintbrush" pass (layered dabs + paper grain + line-boil outline) over the vector draft — a style probe, not production art.
+
 ## Level 4 · Pins and Needles (first pass, design v3 "Level 4")
 
 A Stage, `lengthKL` 560, Hush as a slow wall (`hush.chase: false`). `level4.js` reuses the kinds level1/level2/level99 register (floor, ledge, cog, ribbon, nl, dbun, moth, dbunBig, hazard, jar, crust). Five night-lights (x 18, 150, 270, 404, 490), three ribbons (high over the first pit, on the mid ledge, on the late ledge), cog arcs, two jumpable pits, a smashable crust hiding a cog, a hazard strip, bunny/moth waves and one heavy, the webbed pin jar (coral pounce grants the Crossbow), and Madame Pincushion (kind `pincushion`, 800 hp) as the mid-boss at x 530: she wakes within 8 KL, hops toward the pair and hurts on contact. Test 202: meta row agrees, 5 lights and 3 ribbons placed, jar pounce grants the gun, the end clears. Tests 23/24/27/97/98 updated: level 4 is built, locked until Level 3 clears.
