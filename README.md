@@ -41,8 +41,8 @@ State on 2026-12-23, commit `d75ccd0`: playable start to finish, 187 of 187 test
 - [x] Title, level list, results, seven languages
 - [x] Music, sound effects, Off / Low / Full
 - [x] Auto-pause, safe areas, controller menus
-- [ ] Gun feel: muzzle flash, recoil, hit sound, knockback, screen shake
-- [ ] Payoffs: death, pounce, cube and landing effects, footsteps
+- [x] Gun feel: muzzle flash, recoil, knockback nudge, screen shake (hit sound is the existing enemy-pop)
+- [x] Payoffs: landing and pounce dust, footsteps (death poof and cube effects were already in)
 - [ ] Pickup moment, readable health and ammo, teaching EX / Purr Dash / aim-up
 - [ ] Transitions, retry beat, results card, title scene
 - [ ] Assist options checked in Level 1 (pause the Hush, rewards never locked)

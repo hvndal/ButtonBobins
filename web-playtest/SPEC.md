@@ -177,6 +177,16 @@ Added so Level 2 can be built without touching the engine. Every number is a key
 - Route 2 re-recorded for the collision box (tests/record-route2.js): the narrower hurt box turned the old log's 'usher' graze and first 'bunny' hit into misses 6 steps later, which moved the open-loop safety window; the new route clears with 0 restarts. Routes 1 and 3 replay bit-identical and were not touched.
 - Route 2 shifted: its Headbutt smash used to hold the pair 3 steps and is now a 6-step world freeze, so the recorded log runs 7 steps out of phase after the smash and the run clears at step 21807 (was 21814): same four hits, same 33 cogs, same one restart; nothing re-recorded.
 
+## Gun feel and payoffs (design v3 Feel; render and audio only, `fx` in tuning.json)
+
+- **Muzzle flash.** Every shot (flick, each Pepper Mill pellet, crossbow bolt, Splinter Bolt, EX volley) sets a render-only muzzle point at the barrel (`P.muzzleF/X/Y/Deg` in `spawnShot`); `drawFx` paints an 8-point cream star there for `fx.muzzle.frames` 5, shrinking and fading. Draw tag `muzzle:<u>`.
+- **Recoil.** `tryFire` and `tryEX` set `P.recoilF/recoilSide`; the held gun (`drawHeldGun`) kicks back `fx.recoil.distKL` 0.12 KL along the shot's side, settling over `fx.recoil.frames` 8. The flick has no gun, so it flashes but does not kick. Draw tag `recoil:<u>`. Off under Reduce shake.
+- **Knockback nudge.** A shot that hits an enemy sets `e.nudgeF/nudgeDx` away from the shot's travel; `drawWorld` slides the enemy `fx.knock.distKL` 0.14 KL, decaying over `fx.knock.frames` 10, on top of the hit-stop tremble. Draw tag `knock:<u>`. Off under Reduce shake. Render only: enemy boxes and the sim never move, so the routes replay unchanged.
+- **Camera shake.** `hit()` (a bell lost) sets `S.shakeF/shakeAmp` `fx.shake.hurtPt` 10 pt, `damage()` on a kill sets `killPt` 5 pt (3x for a heavy or boss); `beginWorld` adds a decaying wobble over `fx.shake.frames` 14. Draw tag `shake:<sa>`. Off under Reduce shake. Render only: the camera and the sim do not move.
+- **Landing and pounce dust.** `landed()` measures the fall speed and, over `fx.dust.minFallKLs` 4.0 KL/s, sets `P.dustF/dustPow` (full at `fullFallKLs` 7); both `bounce` sites set a full-power puff. `drawFx` rings `fx.dust.puffs` 5 tan puffs at the feet over `fx.dust.frames` 12. Draw tag `dust:<u>`. Off under Reduce shake.
+- **Footsteps.** Grounded and faster than `fx.step.minVxKLs` 2.5 KL/s, `SND.play('sfx/steps-wood-loop', rapid)` every `fx.step.everyFrames` 16 of sim time. It calls `SND.play` directly, not `playSfx`: an `sfx` event's `round3` time falls off the 1/HZ grid test 12 walks, and footsteps need no caption. Audio only.
+- Tests 199 (muzzle and recoil on a shot), 200 (knock on a hit, shake on a kill, both off under Reduce shake), 201 (dust on a jump landing, none on a short drop, none under Reduce shake). Routes 1 to 3 replay unchanged; full suite 190/190.
+
 ## Throw and scoop (audit 09)
 
 - Scoop: run into a loose object inside a pickup box of 1.5x body width. Carry one object. A held object blocks new scoops.

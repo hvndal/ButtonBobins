@@ -8372,6 +8372,132 @@ async function t197(browser) {
   return bad.length ? fail(bad.join(' | ')) : pass('a pad alone went title, menu, level list, run, pause, options, back and results, with a visible ring');
 }
 
+// 199. Gun feel: a flick shot draws the muzzle flash star and the gun recoil (draw tags), then both fade.
+async function t199(browser) {
+  const { page, errors } = await newGame(browser);
+  const r = await page.evaluate(async () => {
+    const raf = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+    const NONE = { left: false, right: false, down: false, up: false, jump: false, special: false, throwBtn: false, swap: false, pause: false, purr: false, axisX: 0 };
+    BB.setInput({ ...NONE });
+    BB.advance(4); await raf();
+    BB.giveGun('pepper');   // the recoil kick is on the held gun; the flick has none
+    BB.advance(2); await raf();
+    const seen = { muzzle: [], recoil: [] };
+    BB.setInput({ ...NONE, throwBtn: true });
+    for (let i = 0; i < 40; i++) {
+      BB.advance(1); await raf();
+      const d = BB.state().layout.draws;
+      for (const t of d) {
+        if (t.startsWith('muzzle:')) seen.muzzle.push(Number(t.slice(7)));
+        if (t.startsWith('recoil:')) seen.recoil.push(Number(t.slice(7)));
+      }
+      if (i === 20) BB.setInput({ ...NONE });
+    }
+    return { seen, shots: BB.events.filter((e) => e.type === 'shot').length };
+  });
+  const items = [];
+  items.push({ ok: r.shots > 0, msg: `the flick fired ${r.shots} shot(s)` });
+  items.push({ ok: r.seen.muzzle.length > 0 && r.seen.muzzle[0] > 0.9 && r.seen.muzzle.every((v) => v > 0 && v <= 1), msg: `muzzle flash star drawn and decaying (${r.seen.muzzle.slice(0, 5).join(', ')})` });
+  items.push({ ok: r.seen.recoil.length > 0 && r.seen.recoil[0] > 0.9, msg: `gun recoil kick drawn and decaying (${r.seen.recoil.slice(0, 5).join(', ')})` });
+  items.push(noErrors(errors));
+  return checkAll(items);
+}
+
+// 200. Hit payoffs: a shot that hits an enemy draws the knockback nudge, a kill shakes the picture, Reduce shake turns both off.
+async function t200(browser) {
+  const { page, errors } = await newGame(browser);
+  const r = await page.evaluate(async () => {
+    const raf = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+    const NONE = { left: false, right: false, down: false, up: false, jump: false, special: false, throwBtn: false, swap: false, pause: false, purr: false, axisX: 0 };
+    BB.advance(4);
+    const bunny = BB.world().ents.find((e) => e.k === 'dbun' && !e.dead && e.hp > 0);
+    BB.placePlayer(bunny.x0 - 2.5, bunny.y0, 0);
+    BB.advance(2);
+    const seen = { knock: 0, shake: 0 };
+    let kills = 0;
+    const n0 = BB.events.length;
+    BB.setInput({ ...NONE, throwBtn: true });
+    for (let i = 0; i < 600; i++) {
+      BB.advance(1); await raf();
+      const d = BB.state().layout.draws;
+      if (d.some((t) => t.startsWith('knock:'))) seen.knock++;
+      if (d.some((t) => t.startsWith('shake:'))) seen.shake++;
+      if (BB.events.slice(n0).some((e) => e.type === 'kill')) { kills++; break; }
+      if (i === 300) BB.setInput({ ...NONE, throwBtn: true });   // keep firing until the bunny is down
+    }
+    BB.setInput({ ...NONE });
+    for (let i = 0; i < 30; i++) { BB.advance(1); await raf(); }
+    // Reduce shake: no shake or knock tags while it is on.
+    BB.options({ reduceShake: true });
+    BB.placePlayer(bunny.x0 - 2.5, bunny.y0, 0);
+    const bunny2 = BB.world().ents.find((e) => e.k === 'dbun' && !e.dead && e.hp > 0 && e.id !== bunny.id);
+    if (bunny2) BB.placePlayer(bunny2.x0 - 2.5, bunny2.y0, 0);
+    BB.setInput({ ...NONE, throwBtn: true });
+    let calm = { knock: 0, shake: 0 };
+    for (let i = 0; i < 120; i++) {
+      BB.advance(1); await raf();
+      const d = BB.state().layout.draws;
+      if (d.some((t) => t.startsWith('knock:'))) calm.knock++;
+      if (d.some((t) => t.startsWith('shake:'))) calm.shake++;
+    }
+    BB.setInput({ ...NONE });
+    BB.options({ reduceShake: false });
+    return { seen, kills, calm };
+  });
+  const items = [];
+  items.push({ ok: r.kills > 0, msg: `the bunny was shot down (${r.kills} kill seen)` });
+  items.push({ ok: r.seen.knock > 0, msg: `knockback nudge drawn on the hit (${r.seen.knock} frames)` });
+  items.push({ ok: r.seen.shake > 0, msg: `camera shake drawn on the kill (${r.seen.shake} frames)` });
+  items.push({ ok: r.calm.knock === 0 && r.calm.shake === 0, msg: `Reduce shake: no knock or shake tags (${r.calm.knock}, ${r.calm.shake})` });
+  items.push(noErrors(errors));
+  return checkAll(items);
+}
+
+// 201. Landing dust: a jump lands with a dust ring at the feet; a slow drop does not; Reduce shake turns dust off.
+async function t201(browser) {
+  const { page, errors } = await newGame(browser);
+  const r = await page.evaluate(async () => {
+    const raf = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+    const NONE = { left: false, right: false, down: false, up: false, jump: false, special: false, throwBtn: false, swap: false, pause: false, purr: false, axisX: 0 };
+    BB.advance(4); await raf();
+    // A real jump: dust on landing.
+    let dustJump = 0;
+    BB.setInput({ ...NONE, jump: true }); BB.advance(2); BB.setInput({ ...NONE });
+    for (let i = 0; i < 90; i++) {
+      BB.advance(1); await raf();
+      if (BB.state().layout.draws.some((t) => t.startsWith('dust:'))) dustJump++;
+      if (BB.state().player.grounded && i > 10) break;
+    }
+    // Let the jump's dust ring fade out before the next measurement.
+    for (let i = 0; i < 20; i++) { BB.advance(1); await raf(); }
+    // A step off a low ledge (no fall speed): no dust. Place the pair mid-air low over the floor.
+    BB.placePlayer(BB.state().player.x, 0.15, 0);
+    let dustLow = 0;
+    for (let i = 0; i < 30; i++) {
+      BB.advance(1); await raf();
+      if (BB.state().layout.draws.some((t) => t.startsWith('dust:'))) dustLow++;
+      if (BB.state().player.grounded) break;
+    }
+    // Reduce shake: a fresh jump lands with no dust.
+    BB.options({ reduceShake: true });
+    BB.setInput({ ...NONE, jump: true }); BB.advance(2); BB.setInput({ ...NONE });
+    let dustCalm = 0;
+    for (let i = 0; i < 90; i++) {
+      BB.advance(1); await raf();
+      if (BB.state().layout.draws.some((t) => t.startsWith('dust:'))) dustCalm++;
+      if (BB.state().player.grounded && i > 10) break;
+    }
+    BB.options({ reduceShake: false });
+    return { dustJump, dustLow, dustCalm };
+  });
+  const items = [];
+  items.push({ ok: r.dustJump > 0, msg: `a jump lands with dust (${r.dustJump} frames)` });
+  items.push({ ok: r.dustLow === 0, msg: `a short drop lands without dust (${r.dustLow} frames)` });
+  items.push({ ok: r.dustCalm === 0, msg: `Reduce shake: the jump lands with no dust (${r.dustCalm} frames)` });
+  items.push(noErrors(errors));
+  return checkAll(items);
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -8560,6 +8686,9 @@ const TESTS = [
   { n: 197, name: 'Gamepad alone drives the menus, pause, options and results', run: t197 },
   { n: 198, name: 'A paused opening is not skipped by the taps that resume it', run: t198 },
   { n: 178, name: 'Opening: 8 new strings in 7 languages, strings.js matches, English captions fit at 844 px', run: t178 },
+  { n: 199, name: 'Gun feel: muzzle flash and gun recoil on a flick shot, decaying (draw tags)', run: t199 },
+  { n: 200, name: 'Hit payoffs: knockback nudge on a hit, camera shake on a kill, both off under Reduce shake', run: t200 },
+  { n: 201, name: 'Landing dust at the feet on a jump, none on a short drop, none under Reduce shake', run: t201 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83, 122, 123, 129, 197].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;
