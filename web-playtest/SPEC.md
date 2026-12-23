@@ -429,6 +429,18 @@ A Climb: `lengthKL` 218, `clearMinY` 30 (the exit needs height as well as x), `c
 - **No real Crossbow art or audio.** Drawn procedurally; sounds alias existing mp3s.
 - **Every HP and timing listed under PLAYTEST above is a guess.**
 
+## Level 4 · Pins and Needles (first pass, design v3 "Level 4")
+
+A Stage, `lengthKL` 560, Hush as a slow wall (`hush.chase: false`). `level4.js` reuses the kinds level1/level2/level99 register (floor, ledge, cog, ribbon, nl, dbun, moth, dbunBig, hazard, jar, crust). Five night-lights (x 18, 150, 270, 404, 490), three ribbons (high over the first pit, on the mid ledge, on the late ledge), cog arcs, two jumpable pits, a smashable crust hiding a cog, a hazard strip, bunny/moth waves and one heavy, the webbed pin jar (coral pounce grants the Crossbow), and Madame Pincushion (kind `pincushion`, 800 hp) as the mid-boss at x 530: she wakes within 8 KL, hops toward the pair and hurts on contact. Test 202: meta row agrees, 5 lights and 3 ribbons placed, jar pounce grants the gun, the end clears. Tests 23/24/27/97/98 updated: level 4 is built, locked until Level 3 clears.
+
+### Level 4 gaps (open)
+
+- **The Pin Gun is not built**: the engine has flick/pepper/crossbow only, so the jar hands out the Crossbow (the header of level4.js says so).
+- **No thread/tightrope verbs, Tape Measure ride, Button Box wade, feed-dog pulses** from the design script; the layout is a flat stage with pits and ledges.
+- **Pincushion has no pin-fan projectiles, yo-yo or roll turn** (design: pin fans, strawberry-charm yo-yo, roll across the floor at the turn); she is a hopping bruiser, contact-only.
+- **No arena walls**: the mid-boss is fought in the open and the exit is not blocked by it.
+- Music: `act-ii-sewing-room-rag` and the other act/boss cues were converted from `Audio/Music/*.m4a` with ffmpeg into `web-playtest/assets/music/` (afconvert was replaced by ffmpeg earlier; same formats).
+
 ## Level 3 · Toast of the Town and Ol' Crackle (V3b, design v3 "Level 3")
 
 A Stage, `lengthKL` 340, Hush off. Entered through a title card that doubles as the Pocket pick (flick, Pepper Mill or Toothpick Crossbow; the pick sets the opening gun, `BB.state().pocket`). Layout anchors (`window.BB_L3`): arena x 205 to 311.6, pit from 322, golden slice (12 KL wide) over the shaft at the end. Numbers: `combat.crackle` in `tuning/tuning.json`, 2400 HP, phases at 1600 and 800.

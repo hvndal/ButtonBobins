@@ -1219,9 +1219,9 @@ async function t23(browser) {
   const bpmOk = d.rows.every((r) => r.bpm === d.bpmTable[String(r.id)] && r.bpm > 0);
   rec(bpmOk, `bpm per level comes from tuning beat.bpmByLevel (level 1 ${d.rows[0].bpm}, level 15 ${d.rows[14].bpm})`);
   rec(d.rows.every((r) => typeof r.music === 'string' && r.music.length > 0), `each row names a music track (level 1 "${d.rows[0].music}", level 15 "${d.rows[14].music}")`);
-  const stateOk = d.rows[0].state === 'open' && d.rows[1].state === 'locked' && d.rows[2].state === 'locked' && d.rows.slice(3).every((r) => r.state === 'soon');
-  const btnOk = d.states.every(([id, st, dis]) => (id === 'btn-level-1' ? st === 'open' && dis === false : id === 'btn-level-2' || id === 'btn-level-3' ? st === 'locked' : st === 'soon' && dis === true));
-  rec(stateOk && btnOk && d.soonText, 'shipped build: level 1 open, levels 2 and 3 built and locked until the level before is cleared, levels 4 to 15 coming soon (disabled, data-state soon, "coming soon" text)');
+  const stateOk = d.rows[0].state === 'open' && d.rows[1].state === 'locked' && d.rows[2].state === 'locked' && d.rows[3].state === 'locked' && d.rows.slice(4).every((r) => r.state === 'soon');
+  const btnOk = d.states.every(([id, st, dis]) => (id === 'btn-level-1' ? st === 'open' && dis === false : ['btn-level-2', 'btn-level-3', 'btn-level-4'].includes(id) ? st === 'locked' : st === 'soon' && dis === true));
+  rec(stateOk && btnOk && d.soonText, 'shipped build: level 1 open, levels 2 to 4 built and locked until the level before is cleared, levels 5 to 15 coming soon (disabled, data-state soon, "coming soon" text)');
   // Metadata against the registry: built means a level file registered it; lengthKL is the level's own length.
   const regOk = d.rows.every((r, i) => r.built === d.registered[i]);
   rec(regOk, `built flags match the level registry (${d.rows.filter((r) => r.built).map((r) => r.id).join(', ') || 'none'} built; each built level registers itself)`);
@@ -1240,11 +1240,11 @@ async function t24(browser) {
   const rec = (ok, msg) => items.push({ ok, msg });
   const states = () => page.evaluate(() => BB.levels().slice(0, 5).map((r) => `${r.id}:${r.state}${r.cleared ? '+' : ''}`).join(' '));
   await page.evaluate(() => BB.start(1, { testMode: true }));
-  rec((await states()) === '1:open 2:locked 3:locked 4:soon 5:soon', `fresh save: ${await states()} (1 open, built 2 and 3 locked, unbuilt soon)`);
+  rec((await states()) === '1:open 2:locked 3:locked 4:locked 5:soon', `fresh save: ${await states()} (1 open, built 2 to 4 locked, unbuilt soon)`);
   await page.evaluate(synPlayOut, 2000);
   let r = await page.evaluate(() => ({ screen: BB.state().screen, res: BB.state().results }));
   rec(r.screen === 'clear' && r.res && r.res.level === 1 && r.res.nextLevel === 2, `level 1 clears: next level is ${r.res && r.res.nextLevel}`);
-  rec((await states()) === '1:open+ 2:open 3:locked 4:soon 5:soon', `after clearing 1: ${await states()}`);
+  rec((await states()) === '1:open+ 2:open 3:locked 4:locked 5:soon', `after clearing 1: ${await states()}`);
   rec((await isVis(page, 'btn-next')) && (await visCount(page, 'btn-continue')) === 0, 'results card shows btn-next (and not btn-continue) when the next level is built and open');
   await page.click('[data-testid="btn-levels"]:visible');
   rec((await screenOf(page)) === 'levels', 'results btn-levels opens the level select');
@@ -1255,20 +1255,20 @@ async function t24(browser) {
   await page.click('[data-testid="btn-level-2"]');
   rec((await page.evaluate(() => [BB.state().screen, BB.state().level.id].join())) === 'play,2', 'btn-level-2 starts level 2');
   await page.evaluate(synPlayOut, 2000);
-  rec((await states()) === '1:open+ 2:open+ 3:open 4:soon 5:soon', `after clearing 2: ${await states()}`);
+  rec((await states()) === '1:open+ 2:open+ 3:open 4:locked 5:soon', `after clearing 2: ${await states()}`);
   await page.click('[data-testid="btn-next"]');
   rec((await page.evaluate(() => [BB.state().screen, BB.state().level.id].join())) === 'play,3', 'btn-next starts level 3');
   await page.evaluate(synPlayOut, 2000);
   r = await page.evaluate(() => ({ screen: BB.state().screen, next: BB.state().results.nextLevel }));
-  rec(r.screen === 'clear' && r.next === 0 && (await visCount(page, 'btn-next')) === 0 && (await visCount(page, 'btn-continue')) === 1,
-    'level 4 is not built, so level 3 shows btn-continue and no btn-next');
-  await page.click('[data-testid="btn-continue"]');
-  rec((await screenOf(page)) === 'menu', 'btn-continue returns to the main menu');
+  rec(r.screen === 'clear' && r.next === 4 && (await visCount(page, 'btn-next')) === 1 && (await visCount(page, 'btn-continue')) === 0,
+    `level 4 is built, so level 3 shows btn-next (to 4) and no btn-continue (next=${r.next})`);
+  await page.click('[data-testid="btn-next"]');
+  rec((await page.evaluate(() => [BB.state().screen, BB.state().level.id].join())) === 'play,4', 'btn-next starts the real Level 4');
   // Test mode keeps its save in memory and starts it fresh each time.
   await page.evaluate(() => BB.start(1, { testMode: true }));
-  rec((await states()) === '1:open 2:locked 3:locked 4:soon 5:soon', 'a new test-mode start begins from an empty save again');
+  rec((await states()) === '1:open 2:locked 3:locked 4:locked 5:soon', 'a new test-mode start begins from an empty save again');
   await page.evaluate(() => BB.start(1, { testMode: true, unlockAll: true }));
-  rec((await states()) === '1:open 2:open 3:open 4:soon 5:soon', `unlockAll opens every built level at once, unbuilt ones stay soon: ${await states()}`);
+  rec((await states()) === '1:open 2:open 3:open 4:open 5:soon', `unlockAll opens every built level at once, unbuilt ones stay soon: ${await states()}`);
   return checkAll(items);
 }
 
@@ -1415,8 +1415,8 @@ async function t27(browser) {
     const u = await page.evaluate(() => ({ screen: BB.state().screen, id: BB.state().level.id }));
     rec(u.screen === 'play' && u.id === 2, `?level=2&unlock=all starts level 2 (screen ${u.screen}, level ${u.id})`);
     await load(page, '?unlock=all');
-    const rows = await page.evaluate(() => BB.levels().slice(0, 4).map((r) => `${r.id}:${r.state}`).join(' '));
-    rec(rows === '1:open 2:open 3:open 4:soon', `?unlock=all opens every built level (1 to 3) and not the unbuilt ones: ${rows}`);
+    const rows = await page.evaluate(() => BB.levels().slice(0, 5).map((r) => `${r.id}:${r.state}`).join(' '));
+    rec(rows === '1:open 2:open 3:open 4:open 5:soon', `?unlock=all opens every built level (1 to 4) and not the unbuilt ones: ${rows}`);
     await page.click('[data-testid="btn-start"]');
     await page.click('[data-testid="btn-levels-menu"]');
     rec(!(await page.locator('[data-testid="btn-level-2"]').isDisabled()), 'with ?unlock=all the level 2 card is enabled');
@@ -4357,7 +4357,7 @@ async function t97(browser) {
   const L = chain.levels, same = (i) => L[i].clearF >= 0 && L[i].clearF === alone[i].clearF;
   return checkAll([
     { ok: same(0) && same(1) && same(2), msg: `clear steps in the chain ${L.map((l) => l.clearF).join(', ')} equal each level alone ${alone.map((l) => l.clearF).join(', ')} (Level 1 prints one more in test 17)` },
-    { ok: L[0].screen === 'clear' && L[0].nextShown && L[1].screen === 'clear' && L[1].nextShown && L[2].screen === 'clear' && !L[2].nextShown, msg: `Levels 1 and 2 end on a clear card with Next; Level 3 ends on a clear card with Continue` },
+    { ok: L[0].screen === 'clear' && L[0].nextShown && L[1].screen === 'clear' && L[1].nextShown && L[2].screen === 'clear' && L[2].nextShown, msg: `Levels 1 to 3 each end on a clear card with Next (level 4 is built and open after level 3)` },
     { ok: L[2].cards.join() === 'title,freed,cut,act', msg: `Level 3 plays its cards in order after the chain: ${L[2].cards.join(', ')}` },
     { ok: L.every((l, i) => l.restarts === alone[i].restarts), msg: `restarts per level in the chain (${L.map((l) => l.restarts).join(', ')}) equal each level alone (${alone.map((l) => l.restarts).join(', ')})` },
     { ok: chain.beforeContinue === 'clear' && chain.after === 'menu', msg: `Continue on the Level 3 card goes from ${chain.beforeContinue} to ${chain.after}` },
@@ -4375,10 +4375,11 @@ async function t98(browser) {
     items.push({ ok: rowOf(chain.save, n) === rowOf(alone[n - 1].save, n) && chain.save.levels[String(n)] && chain.save.levels[String(n)].cleared, msg: `Level ${n} save row after the chain ${rowOf(chain.save, n)} equals the level alone ${rowOf(alone[n - 1].save, n)}` });
   }
   const r4 = chain.rows[3];
-  items.push({ ok: r4.state === 'soon' && !r4.cleared && !chain.save.levels['4'], msg: `Level 4 still shows as ${r4.state} with no save row` });
+  items.push({ ok: r4.state === 'open' && !r4.cleared && !chain.save.levels['4'], msg: `Level 4 is built and open after Level 3 clears (state ${r4.state}), with no save row yet` });
   const { page, errors: e2 } = await newGame(browser, { start: false, query: '?level=4&unlock=all' });
   const st = await screenOf(page);
-  items.push({ ok: st === 'title' && await isVis(page, 'screen-title'), msg: `?level=4&unlock=all falls back to the title (screen ${st})` });
+  const lid = await page.evaluate(() => BB.state().level.id);
+  items.push({ ok: st === 'play' && lid === 4, msg: `?level=4&unlock=all starts the built Level 4 (screen ${st}, level ${lid})` });
   items.push(noErrors(errors.concat(e2)));
   return checkAll(items);
 }
@@ -8498,6 +8499,46 @@ async function t201(browser) {
   return checkAll(items);
 }
 
+// 202. Level 4 "Pins and Needles" registers, matches its meta row, and clears: entities load, the pin jar
+// grants the Crossbow on a pounce, and reaching the end past the arena opens the clear card.
+async function t202(browser) {
+  const { page, errors } = await newGame(browser, { start: false });
+  const r = await page.evaluate(async () => {
+    const raf = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+    BB.start(4, { testMode: true });
+    BB.advance(5); await raf();
+    const meta = BB.levels().find((l) => l.id === 4);
+    const st = BB.state();
+    const ents = BB.world().ents;
+    const nls = ents.filter((e) => e.k === 'nl').length;
+    const ribbons = ents.filter((e) => e.k === 'ribbon').length;
+    const boss = ents.find((e) => e.k === 'pincushion');
+    // Pounce the pin jar: place over it, Down in the air.
+    const jar = ents.find((e) => e.k === 'jar');
+    BB.placePlayer((jar.x0 + jar.x1) / 2, jar.y1 + 1.6, 0);
+    const NONE = { left: false, right: false, down: false, up: false, jump: false, special: false, throwBtn: false, swap: false, pause: false, purr: false, axisX: 0 };
+    BB.advance(2); BB.setInput({ ...NONE, axisY: 1 }); BB.advance(60);
+    BB.setInput({ ...NONE });
+    const gun = BB.state().gun;
+    // Walk to the end.
+    BB.placePlayer(BB.state().level.length - 3, 0, 0);
+    const n0 = BB.events.length;
+    BB.setInput({ ...NONE, right: true });
+    for (let i = 0; i < 600 && !BB.events.slice(n0).some((e) => e.type === 'clear'); i++) { BB.advance(1); await raf(); }
+    BB.setInput({ ...NONE });
+    const cleared = BB.events.slice(n0).some((e) => e.type === 'clear');
+    return { built: !!meta, metaLen: meta && meta.lengthKL, len: st.level.length, nls, ribbons, bossHp: boss && boss.hp, gun: gun && gun.id, cleared };
+  });
+  const items = [];
+  items.push({ ok: r.built && r.metaLen === r.len && r.len === 560, msg: `meta row and level agree: built=${r.built} length=${r.len}` });
+  items.push({ ok: r.nls === 5 && r.ribbons === 3, msg: `5 night-lights and 3 ribbons placed (${r.nls}, ${r.ribbons})` });
+  items.push({ ok: r.bossHp === 800, msg: `Madame Pincushion waits with 800 hp (${r.bossHp})` });
+  items.push({ ok: r.gun === 'crossbow', msg: `the pin jar pounce granted the Crossbow (got ${r.gun})` });
+  items.push({ ok: r.cleared, msg: 'reaching the end opens the clear card' });
+  items.push(noErrors(errors));
+  return checkAll(items);
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -8689,6 +8730,7 @@ const TESTS = [
   { n: 199, name: 'Gun feel: muzzle flash and gun recoil on a flick shot, decaying (draw tags)', run: t199 },
   { n: 200, name: 'Hit payoffs: knockback nudge on a hit, camera shake on a kill, both off under Reduce shake', run: t200 },
   { n: 201, name: 'Landing dust at the feet on a jump, none on a short drop, none under Reduce shake', run: t201 },
+  { n: 202, name: 'Level 4 Pins and Needles: registers, meta matches, jar grants a gun, end clears', run: t202 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83, 122, 123, 129, 197].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;
