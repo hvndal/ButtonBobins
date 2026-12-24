@@ -70,6 +70,7 @@ Each level passes the same five gates: **play** (beats in `docs/design-v3.md` wo
 |---|---|---|---|---|---|---|
 | I Kitchen | 1 Shelf Life | mostly | in progress | open | tests only | open |
 | I | 2 Sink or Swim | first pass, shorter than design | open | open | tests only | open |
+| II Sewing Room | 4 Pins and Needles | first pass (test 202) | open | open | tests only | open |
 | I | 3 Toast of the Town (boss) | first pass | open | open | tests only | open |
 | II Sewing Room | 4 Pins and Needles, 5 Spool Run, 6 Cut It Out | open | open | open | open | open |
 | III Waterworks | 7 Rubber Duck Regatta, 8 Down the Drain, 9 Spin Cycle | open | open | open | open | open |
