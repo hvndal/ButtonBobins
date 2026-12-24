@@ -23,6 +23,9 @@
   for (var b = 0; b < 4; b++) bun(LEVEL_KL * 0.25 + b * 2.4, 'a' + b);
   for (var m = 0; m < 3; m++) moth(LEVEL_KL * 0.45 + m * 6, 2.6, 'm' + m);
   for (var b2 = 0; b2 < 3; b2++) bun(LEVEL_KL * 0.6 + b2 * 2.4, 'a2_' + b2);
+  // Arena walls: hidden until the boss wakes; the exit wall (awR) drops only when it is freed.
+  add({ k: 'wall', id: 'awL', wall: true, hidden: true, x0: LEVEL_KL * 0.74 - 0.6, x1: LEVEL_KL * 0.74 + 0.6, y0: -20, y1: 8 });
+  add({ k: 'wall', id: 'awR', wall: true, hidden: true, x0: LEVEL_KL - 2 - 0.6, x1: LEVEL_KL - 2 + 0.6, y0: -20, y1: 8 });
   var boss = add({ k: 'actboss', id: 'boss', x0: LEVEL_KL * 0.78 - 2, x1: LEVEL_KL * 0.78 + 2, y0: 0, y1: 3.2, hp: 2200, skin: 'mangle' });
   boss.h0 = 3.2;
   var L = {

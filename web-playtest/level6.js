@@ -75,7 +75,10 @@
     step: function (e, E) {
       if (e.dead) return;
       var cx = (e.x0 + e.x1) / 2;
-      if (!e.wake && Math.abs(E.player().x - cx) < 8) { e.wake = true; E.event('boss-wake', { id: e.id }); }
+      if (!e.wake && Math.abs(E.player().x - cx) < 8) {
+        e.wake = true; E.event('boss-wake', { id: e.id });
+        E.reveal('awL'); E.reveal('awR');   // the arena walls slam shut (hidden until now)
+      }
       if (!e.wake) return;
       e.t = (e.t || 0) + 1 / TU.physics.fixedHz;
       var P = E.player();
@@ -99,7 +102,7 @@
         if (live < 3) spawnAtk(e, E, P);
       }
     },
-    onKill: function (e, E) { E.event('freed', { id: e.id }); },
+    onKill: function (e, E) { E.event('freed', { id: e.id }); E.hide(E.byId('awR')); },   // freed: the exit wall drops
     draw: function (g, e, E) {
       var w = e.x1 - e.x0, cx = (e.x0 + e.x1) / 2, cy = (e.y0 + e.y1) / 2, h = e.y1 - e.y0;
       var skins = {
@@ -136,6 +139,9 @@
   for (var b = 0; b < 4; b++) bun(LEVEL_KL * 0.25 + b * 2.4, 'a' + b);
   for (var m = 0; m < 3; m++) moth(LEVEL_KL * 0.45 + m * 6, 2.6, 'm' + m);
   for (var b2 = 0; b2 < 3; b2++) bun(LEVEL_KL * 0.6 + b2 * 2.4, 'a2_' + b2);
+  // Arena walls: hidden until the boss wakes; the exit wall (awR) drops only when it is freed.
+  add({ k: 'wall', id: 'awL', wall: true, hidden: true, x0: LEVEL_KL * 0.74 - 0.6, x1: LEVEL_KL * 0.74 + 0.6, y0: -20, y1: 8 });
+  add({ k: 'wall', id: 'awR', wall: true, hidden: true, x0: LEVEL_KL - 2 - 0.6, x1: LEVEL_KL - 2 + 0.6, y0: -20, y1: 8 });
   var boss = add({ k: 'actboss', id: 'boss', x0: LEVEL_KL * 0.78 - 2, x1: LEVEL_KL * 0.78 + 2, y0: 0, y1: 3.2, hp: 2600, skin: 'shears' });
   boss.h0 = 3.2;
   var L = {
