@@ -8596,6 +8596,18 @@ async function t204(browser) {
       const nls = ents.filter((e) => e.k === 'nl').length;
       const ribbons = ents.filter((e) => e.k === 'ribbon').length;
       const boss = ents.find((e) => e.k === 'actboss' || e.k === 'pincushion' || e.k === 'dressform');
+      // Boss levels: the arena exit wall drops only when the boss is freed, so kill it first.
+      if ([6, 9, 12, 15].includes(id)) {
+        BB.options({ pauseHush: true });
+        const b = ents.find((e) => e.k === 'actboss');
+        BB.placePlayer((b.x0 + b.x1) / 2 - 5, 0, 0);
+        BB.advance(30);
+        BB.poke('boss', { hp: 4 });
+        const nk = BB.events.length;
+        BB.setInput({ ...NONE, throwBtn: true });
+        for (let i = 0; i < 400 && !BB.events.slice(nk).some((e) => e.type === 'freed'); i++) BB.advance(1);
+        BB.setInput({ ...NONE });
+      }
       // Exit: at the far end, above the top landing for climbs.
       const topY = L.clearMinY ? L.clearMinY + 12 : 0;
       BB.placePlayer(L.lengthKL - 3, topY + 0.5, 0);
@@ -8668,6 +8680,53 @@ async function t205(browser) {
     items.push({ ok: o.atkKinds.includes(o.wantAtk) && o.liveSeen, msg: `level ${id}: ${o.wantAtk} attacks spawned, telegraphed, went live (kinds ${o.atkKinds.join(',')})` });
   }
   items.push({ ok: r.freed, msg: 'killing the boss fires freed' });
+  items.push(noErrors(errors));
+  return checkAll(items);
+}
+
+// 206. Boss arena: walls are hidden until the boss wakes, slam shut on wake, and the exit wall drops
+// only when the boss is freed; the level cannot be cleared while the exit wall stands.
+async function t206(browser) {
+  const { page, errors } = await newGame(browser, { start: false });
+  const r = await page.evaluate(async () => {
+    const raf = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+    const NONE = { left: false, right: false, down: false, up: false, jump: false, special: false, throwBtn: false, swap: false, pause: false, purr: false, axisX: 0 };
+    BB.start(6, { testMode: true });
+    BB.advance(5); await raf();
+    const wall = (id) => BB.world().ents.find((e) => e.id === id);
+    const before = { awL: wall('awL').hidden, awR: wall('awR').hidden };
+    const b = BB.world().ents.find((e) => e.k === 'actboss');
+    BB.options({ pauseHush: true });
+    BB.placePlayer((b.x0 + b.x1) / 2 - 5, 0, 0);
+    BB.advance(30); await raf();
+    const onWake = { awL: wall('awL').hidden, awR: wall('awR').hidden, woke: BB.events.some((e) => e.type === 'boss-wake') };
+    BB.placePlayer(BB.state().level.length - 3, 0, 0);
+    const n0 = BB.events.length;
+    BB.setInput({ ...NONE, right: true });
+    for (let i = 0; i < 240; i++) { BB.advance(1); await raf(); }
+    BB.setInput({ ...NONE });
+    const blocked = !BB.events.slice(n0).some((e) => e.type === 'clear') && BB.state().player.x < BB.state().level.length - 1.5;
+    BB.poke('boss', { hp: 4 });
+    BB.placePlayer((b.x0 + b.x1) / 2 - 5, 0, 0);
+    const nk = BB.events.length;
+    BB.setInput({ ...NONE, throwBtn: true });
+    for (let i = 0; i < 400 && !BB.events.slice(nk).some((e) => e.type === 'freed'); i++) { BB.advance(1); await raf(); }
+    BB.setInput({ ...NONE });
+    const awRAfter = wall('awR').hidden;
+    BB.placePlayer(BB.state().level.length - 3, 0, 0);
+    const n1 = BB.events.length;
+    BB.setInput({ ...NONE, right: true });
+    for (let i = 0; i < 240 && !BB.events.slice(n1).some((e) => e.type === 'clear'); i++) { BB.advance(1); await raf(); }
+    BB.setInput({ ...NONE });
+    const cleared = BB.events.slice(n1).some((e) => e.type === 'clear');
+    return { before, onWake, blocked, awRAfter, cleared };
+  });
+  const items = [];
+  items.push({ ok: r.before.awL && r.before.awR, msg: `walls hidden before the fight (awL=${r.before.awL}, awR=${r.before.awR})` });
+  items.push({ ok: r.onWake.woke && !r.onWake.awL && !r.onWake.awR, msg: `on wake both arena walls are up (awL hidden=${r.onWake.awL}, awR hidden=${r.onWake.awR})` });
+  items.push({ ok: r.blocked, msg: 'the exit wall blocks the clear while the boss lives' });
+  items.push({ ok: r.awRAfter, msg: 'freeing the boss drops the exit wall' });
+  items.push({ ok: r.cleared, msg: 'the level clears once the boss is freed' });
   items.push(noErrors(errors));
   return checkAll(items);
 }
@@ -8867,6 +8926,7 @@ const TESTS = [
   { n: 203, name: 'Level 5 Spool Run: registers, climb meta matches, jar grants a gun, end at height clears', run: t203 },
   { n: 204, name: 'Levels 6-15 all register, match meta, carry bosses where designed, and clear at their exits', run: t204 },
   { n: 205, name: 'Boss fights: 3 phases per boss, telegraphed attacks per skin, freed on kill', run: t205 },
+  { n: 206, name: 'Boss arena: walls shut on wake, exit blocked until the boss is freed, then the level clears', run: t206 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83, 122, 123, 129, 197].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;
