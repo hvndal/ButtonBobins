@@ -669,6 +669,7 @@
     var cp = S.cp;
     for (var i = 0; i < S.ents.length; i++) {
       var src = cp.ents[i], dst = S.ents[i];
+      if (!src) { S.ents.splice(i, 1); i--; continue; }   // entities spawned after the checkpoint (e.g. boss attacks) have no snapshot entry: drop them
       for (var k in dst) { if (!(k in src)) delete dst[k]; }
       for (var k2 in src) dst[k2] = src[k2];
     }

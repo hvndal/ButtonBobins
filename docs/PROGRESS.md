@@ -324,3 +324,7 @@
 ## 2026-12-23 · M13 done: Levels 6-15 built (shared template + actboss), whole game playable (test 204, suite 193/193)
 - level6.js..level15.js generated from one template per type (stage/climb/boss) with per-level length, clearMinY, boss skin/hp; level6.js registers the shared `actboss` kind. All 15 levels registered in index.html + levels-meta (BUILT 1-15). Test 204 sweeps levels 6-15 (meta, lights/ribbons, boss hp, clear at exit); tests 23/24/27/30 updated for no "soon" cards. Full suite 193/193, routes 1-3 unchanged.
 - Left (SPEC "Levels 6-15 gaps"): real boss patterns, per-level set pieces, Pin Gun/Thread Seeker/Soap Bar, gated ribbons. Next: art pass or Swift compile (M18).
+
+## 2026-12-23 · Boss fights: real 3-phase patterns for levels 6/9/12/15 (test 205, suite 194/194)
+- actboss (level6.js): phases at 66/33% hp, per-skin telegraphed attacks via new kind bossatk (snip/drop/ring), max 3 live, freed event on kill. Engine: restoreCheckpoint drops runtime-spawned entities missing from the checkpoint snapshot (was crashing on boss attacks after a restart). Test 205 sweeps all four boss levels. Suite 194/194.
+- Left: per-boss unique mechanics (cut floor, treadmill, tempo, friends' return), arena walls, finish moves; Pin Gun/Thread Seeker/Soap Bar; level set pieces. Swift (PR #3) still uncompiled (needs a Mac).

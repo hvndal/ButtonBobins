@@ -442,9 +442,13 @@ A Climb, `lengthKL` 240, `clearMinY` 32, `camera.climb`, Hush off (the fog is no
 
 `level6.js` also registers the shared `actboss` kind (wakes within 8 KL, hops toward the pair, contact damage, skin per boss: shears/mangle/gramophone/spider). Levels 6-15 are generated from one template per type: stages (7, 10, 13) get pits, ledges, cog arcs, 3 ribbons, night-lights, waves, a jar gun pickup, a hazard and a smashable crust; climbs (8, 11, 14) get the pad staircase with landings, lights, per-landing enemies and clearMinY; boss levels (6, 9, 12, 15) get an approach plus the actboss with the design HP (2600 / 2200 / 2200 / 3000). All registered in index.html and levels-meta (BUILT 1-15, lengthKL per level). Test 204 sweeps all ten: registration, meta length, lights/ribbons, boss HP, and a clear at each exit. Tests 23/24/27/30 updated (all 15 built; no "soon" cards left). Suite 193/193.
 
+### Boss attacks (test 205)
+
+`bossatk` (registered in level6.js): spawned by `actboss` every 2.4/1.8/1.2 s by phase at the player's position, dashed coral tell for 0.8 s, then live for 1.1-1.6 s as a damaging box. Engine fix this milestone: `restoreCheckpoint` now drops entities spawned after the checkpoint snapshot (boss attacks) instead of crashing on the missing snapshot entry.
+
 ### Levels 6-15 gaps (open)
 
-- Boss fights are the generic actboss only: no scripted phases, projectiles, tells or turns per boss (Snip and Snap's cut lines, the Mangle's wringer, Maestro Vox's records, the Count's web).
+- Boss fights: actboss now has 3 hp phases (66/33%) with telegraphed per-skin attacks (kind `bossatk`: shears/spider snip floor strips, mangle/spider web drops, gramophone sound rings; 0.8 s tell, max 3 live; test 205). Still missing: the design's unique mechanics per boss (cut lines that remove floor, wringer treadmill, tempo shifts, the friends' return), arena walls, and the finish moves.
 - No per-level set pieces (Tape Measure ride, Button Box, Feed Dogs, Spin Cycle drum, Clockworks gears); stage/climb layouts are the shared template, not the design's hand-placed beats.
 - Guns beyond flick/pepper/crossbow (Pin Gun, Thread Seeker, Soap Bar) are not built; every jar hands out the Crossbow.
 - Ribbons: 2-3 per level placed generically; several design ribbons are gated to later content (wine glass after Level 11, Expert, etc.) and stay unbuilt.

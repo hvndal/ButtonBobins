@@ -9,6 +9,64 @@
   var defineKind = EN.defineKind;
   var TU = window.BB_TUNING;
 
+
+
+  // Spawn one telegraphed attack for the boss's skin/phase at the player's position.
+  function spawnAtk(boss, E, P) {
+    var skin = boss.skin, ph = boss.phase;
+    var atk, x0, x1, y0, y1, extra = {};
+    if (skin === 'shears' || (skin === 'spider' && ph === 0)) {
+      atk = 'snip'; x0 = P.x - 1.5; x1 = P.x + 1.5; y0 = 0; y1 = 0.6;   // floor strip where the cut lands
+    } else if (skin === 'mangle' || (skin === 'spider' && ph === 1)) {
+      atk = 'drop'; x0 = P.x - 0.8; x1 = P.x + 0.8; y0 = 6; y1 = 6.9; extra.vy = 0; extra.h0 = 0.9;
+    } else if (skin === 'gramophone') {
+      atk = 'ring'; var dir = P.x >= (boss.x0 + boss.x1) / 2 ? -1 : 1;
+      x0 = (boss.x0 + boss.x1) / 2 + (dir < 0 ? -34 : 34); x1 = x0 + 2.4; y0 = 0; y1 = 2.6; extra.vx = dir * 4.5;
+    } else {
+      atk = 'drop'; x0 = P.x - 1.0; x1 = P.x + 1.0; y0 = 7; y1 = 7.9; extra.vy = 0; extra.h0 = 0.9;   // spider web strand
+    }
+    var e = { k: 'bossatk', atk: atk, x0: x0, x1: x1, y0: y0, y1: y1, id: 'atk' + (E.frame()) + '_' + Math.floor(boss.t * 100),
+              t: 0, tellS: 0.8, liveS: ph === 2 ? 1.6 : 1.1, live: 0, dead: false, hidden: false, h0: extra.h0 || 0.9, vy: extra.vy || 0, vx: extra.vx || 0 };
+    E.ents().push(e);
+    E.event('boss-atk-spawn', { atk: atk, phase: ph });
+  }
+
+  // ---------- boss attacks (telegraphed, per boss skin and phase) ----------
+  // A bossatk is spawned by actboss: it shows a tell (inked mark) for tellS, then becomes a live
+  // hazard box for liveS. Kinds: 'snip' (floor strip, shears), 'drop' (falls from above, mangle/spider),
+  // 'ring' (sound ring sweeping sideways, gramophone). Draw-only tell; the hit is the engine's touch.
+  defineKind('bossatk', {
+    touch: function (e, E) { if (e.live) E.hit(false, 'bossatk'); },
+    step: function (e, E) {
+      if (e.dead || e.hidden) return;
+      e.t = (e.t || 0) + 1 / TU.physics.fixedHz;
+      var P = E.player();
+      if (!e.live) {
+        if (e.t >= e.tellS) { e.live = 1; E.event('boss-atk', { atk: e.atk }); }
+        return;
+      }
+      if (e.atk === 'drop') { e.vy = (e.vy || 0) - 12 / TU.physics.fixedHz; e.y0 += e.vy / TU.physics.fixedHz; e.y1 = e.y0 + e.h0; }
+      if (e.atk === 'ring') { e.x0 += e.vx / TU.physics.fixedHz; e.x1 += e.vx / TU.physics.fixedHz; }
+      if (e.t >= e.tellS + e.liveS || e.y0 < -2) { e.dead = true; e.hidden = true; }
+    },
+    draw: function (g, e, E) {
+      var w = e.x1 - e.x0, cx = (e.x0 + e.x1) / 2, h = e.y1 - e.y0;
+      g.lineWidth = 0.07; g.strokeStyle = '#1c1a2b';
+      if (!e.live) {
+        // tell: dashed ink mark (shape, not colour alone)
+        g.setLineDash([0.18, 0.12]); g.strokeStyle = '#f3a58a';
+        g.beginPath(); g.rect(e.x0, e.y0, w, h); g.stroke();
+        g.setLineDash([]);
+        g.fillStyle = '#1c1a2b';
+        g.font = '0.5px sans-serif'; g.textAlign = 'center';
+        g.beginPath(); g.arc(cx, (e.y0 + e.y1) / 2, 0.16, 0, Math.PI * 2); g.fill();
+        return;
+      }
+      g.fillStyle = e.atk === 'ring' ? 'rgba(233,185,73,0.55)' : 'rgba(217,79,61,0.85)';
+      g.beginPath(); g.rect(e.x0, e.y0, w, h); g.fill(); g.stroke();
+    }
+  });
+
   // ---------- generic act boss (shared by boss levels 6, 9, 12, 15 and mid-bosses) ----------
   // Wakes within 8 KL, hops toward the pair, hurts on contact; skin picks the palette. First pass: no scripted
   // phases or projectiles (each boss's real pattern is in SPEC "Level N gaps").
@@ -21,12 +79,25 @@
       if (!e.wake) return;
       e.t = (e.t || 0) + 1 / TU.physics.fixedHz;
       var P = E.player();
+      if (e.maxHp === undefined) e.maxHp = e.hp;   // captured at full health on the first awake step
+      var frac = e.hp / e.maxHp;
+      e.phase = frac > 0.66 ? 0 : (frac > 0.33 ? 1 : 2);   // three phases, design v3
+      // drift toward the pair + hop
       var dir = P.x >= cx ? 1 : -1;
-      e.x0 += dir * 1.2 / TU.physics.fixedHz; e.x1 += dir * 1.2 / TU.physics.fixedHz;
+      e.x0 += dir * (e.phase === 2 ? 1.6 : 1.2) / TU.physics.fixedHz;
+      e.x1 += dir * (e.phase === 2 ? 1.6 : 1.2) / TU.physics.fixedHz;
       if (Math.floor(e.t / 0.9) % 2 === 0 && e.y0 <= 0.01) e.vy = 3.0;
       e.vy = (e.vy || 0) - 9.5 / TU.physics.fixedHz;
       e.y0 = Math.max(0, e.y0 + e.vy / TU.physics.fixedHz);
       e.y1 = e.y0 + e.h0;
+      // scripted attacks per skin and phase (telegraphed bossatk spawns; never more than three live)
+      var atkCd = e.phase === 0 ? 2.4 : (e.phase === 1 ? 1.8 : 1.2);
+      e.atkT = (e.atkT || 0) + 1 / TU.physics.fixedHz;
+      if (e.atkT >= atkCd) {
+        e.atkT = 0;
+        var live = E.ents().filter(function (o) { return o.k === 'bossatk' && o.live && !o.dead; }).length;
+        if (live < 3) spawnAtk(e, E, P);
+      }
     },
     onKill: function (e, E) { E.event('freed', { id: e.id }); },
     draw: function (g, e, E) {
