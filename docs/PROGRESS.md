@@ -315,3 +315,8 @@
 - level4.js registers BB_LEVELS[4] (Stage, 560 KL): 5 night-lights, 3 ribbons, cog arcs, 2 pits with ledges, smashable crust, hazard strip, bunny/moth/heavy waves, pin-jar gun pickup (Crossbow; Pin Gun not built), Madame Pincushion mid-boss (800 hp, kind `pincushion`). Registered in index.html; levels-meta BUILT[4]/LENGTH_KL[4]=560. Act II-V music converted from Audio/Music m4a via ffmpeg into web-playtest/assets/music.
 - Tests 23/24/27/97/98 updated for level 4 being built (locked until Level 3 clears; ?unlock=all opens 1-4). Full suite 191/191.
 - Left (SPEC "Level 4 gaps"): Pin Gun, thread verbs, set pieces, pincushion's real attacks and arena walls. Next: Level 5 per M13.
+
+## 2026-12-23 · M13 level 2: Level 5 "Spool Run" (test 203, suite 192/192)
+- level5.js registers BB_LEVELS[5] (Climb, 240 KL, clearMinY 32): pad staircase with landings, 9 night-lights, 3 ribbons, threader-jar gun pickup, l2bun/usher waves, Dress Form mid-boss (850 hp). Registered in index.html; levels-meta BUILT[5]/LENGTH_KL[5]=240. Tests 23/24/27 updated (unlock=all opens 1-5).
+- Art/Gen: button_idle_painted.png — procedural paintbrush pass (dab layers, paper grain, line-boil ink) as a style probe over the vector drafts.
+- Left (SPEC "Level 5 gaps"): Thread Seeker, climb set pieces, Dress Form attacks. Next: Level 6 per M13.
