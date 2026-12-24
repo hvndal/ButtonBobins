@@ -320,3 +320,7 @@
 - level5.js registers BB_LEVELS[5] (Climb, 240 KL, clearMinY 32): pad staircase with landings, 9 night-lights, 3 ribbons, threader-jar gun pickup, l2bun/usher waves, Dress Form mid-boss (850 hp). Registered in index.html; levels-meta BUILT[5]/LENGTH_KL[5]=240. Tests 23/24/27 updated (unlock=all opens 1-5).
 - Art/Gen: button_idle_painted.png — procedural paintbrush pass (dab layers, paper grain, line-boil ink) as a style probe over the vector drafts.
 - Left (SPEC "Level 5 gaps"): Thread Seeker, climb set pieces, Dress Form attacks. Next: Level 6 per M13.
+
+## 2026-12-23 · M13 done: Levels 6-15 built (shared template + actboss), whole game playable (test 204, suite 193/193)
+- level6.js..level15.js generated from one template per type (stage/climb/boss) with per-level length, clearMinY, boss skin/hp; level6.js registers the shared `actboss` kind. All 15 levels registered in index.html + levels-meta (BUILT 1-15). Test 204 sweeps levels 6-15 (meta, lights/ribbons, boss hp, clear at exit); tests 23/24/27/30 updated for no "soon" cards. Full suite 193/193, routes 1-3 unchanged.
+- Left (SPEC "Levels 6-15 gaps"): real boss patterns, per-level set pieces, Pin Gun/Thread Seeker/Soap Bar, gated ribbons. Next: art pass or Swift compile (M18).

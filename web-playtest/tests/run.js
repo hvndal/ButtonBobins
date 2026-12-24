@@ -1219,9 +1219,9 @@ async function t23(browser) {
   const bpmOk = d.rows.every((r) => r.bpm === d.bpmTable[String(r.id)] && r.bpm > 0);
   rec(bpmOk, `bpm per level comes from tuning beat.bpmByLevel (level 1 ${d.rows[0].bpm}, level 15 ${d.rows[14].bpm})`);
   rec(d.rows.every((r) => typeof r.music === 'string' && r.music.length > 0), `each row names a music track (level 1 "${d.rows[0].music}", level 15 "${d.rows[14].music}")`);
-  const stateOk = d.rows[0].state === 'open' && d.rows[1].state === 'locked' && d.rows[2].state === 'locked' && d.rows[3].state === 'locked' && d.rows[4].state === 'locked' && d.rows.slice(5).every((r) => r.state === 'soon');
-  const btnOk = d.states.every(([id, st, dis]) => (id === 'btn-level-1' ? st === 'open' && dis === false : ['btn-level-2', 'btn-level-3', 'btn-level-4', 'btn-level-5'].includes(id) ? st === 'locked' : st === 'soon' && dis === true));
-  rec(stateOk && btnOk && d.soonText, 'shipped build: level 1 open, levels 2 to 5 built and locked until the level before is cleared, levels 6 to 15 coming soon (disabled, data-state soon, "coming soon" text)');
+  const stateOk = d.rows[0].state === 'open' && d.rows[1].state === 'locked' && d.rows[2].state === 'locked' && d.rows.slice(1).every((r) => r.state === 'locked');
+  const btnOk = d.states.every(([id, st, dis]) => (id === 'btn-level-1' ? st === 'open' && dis === false : st === 'locked'));
+  rec(stateOk && btnOk, 'shipped build: level 1 open, levels 2 to 15 built and locked until the level before is cleared (all 15 built, so no "coming soon" cards remain)');
   // Metadata against the registry: built means a level file registered it; lengthKL is the level's own length.
   const regOk = d.rows.every((r, i) => r.built === d.registered[i]);
   rec(regOk, `built flags match the level registry (${d.rows.filter((r) => r.built).map((r) => r.id).join(', ') || 'none'} built; each built level registers itself)`);
@@ -1238,13 +1238,13 @@ async function t24(browser) {
   await page.evaluate(synRegister, [SYN_L1, { ...SYN_A, cogs: [8], ribbons: [], hazards: [] }, SYN_L3]);
   const items = [];
   const rec = (ok, msg) => items.push({ ok, msg });
-  const states = () => page.evaluate(() => BB.levels().slice(0, 6).map((r) => `${r.id}:${r.state}${r.cleared ? '+' : ''}`).join(' '));
+  const states = () => page.evaluate(() => BB.levels().map((r) => `${r.id}:${r.state}${r.cleared ? '+' : ''}`).join(' '));
   await page.evaluate(() => BB.start(1, { testMode: true }));
-  rec((await states()) === '1:open 2:locked 3:locked 4:locked 5:locked 6:soon', `fresh save: ${await states()} (1 open, built 2 to 4 locked, unbuilt soon)`);
+  rec((await states()) === '1:open 2:locked 3:locked 4:locked 5:locked 6:locked 7:locked 8:locked 9:locked 10:locked 11:locked 12:locked 13:locked 14:locked 15:locked', `fresh save: ${await states()} (1 open, built 2 to 4 locked, unbuilt soon)`);
   await page.evaluate(synPlayOut, 2000);
   let r = await page.evaluate(() => ({ screen: BB.state().screen, res: BB.state().results }));
   rec(r.screen === 'clear' && r.res && r.res.level === 1 && r.res.nextLevel === 2, `level 1 clears: next level is ${r.res && r.res.nextLevel}`);
-  rec((await states()) === '1:open+ 2:open 3:locked 4:locked 5:locked 6:soon', `after clearing 1: ${await states()}`);
+  rec((await states()) === '1:open+ 2:open 3:locked 4:locked 5:locked 6:locked 7:locked 8:locked 9:locked 10:locked 11:locked 12:locked 13:locked 14:locked 15:locked', `after clearing 1: ${await states()}`);
   rec((await isVis(page, 'btn-next')) && (await visCount(page, 'btn-continue')) === 0, 'results card shows btn-next (and not btn-continue) when the next level is built and open');
   await page.click('[data-testid="btn-levels"]:visible');
   rec((await screenOf(page)) === 'levels', 'results btn-levels opens the level select');
@@ -1255,7 +1255,7 @@ async function t24(browser) {
   await page.click('[data-testid="btn-level-2"]');
   rec((await page.evaluate(() => [BB.state().screen, BB.state().level.id].join())) === 'play,2', 'btn-level-2 starts level 2');
   await page.evaluate(synPlayOut, 2000);
-  rec((await states()) === '1:open+ 2:open+ 3:open 4:locked 5:locked 6:soon', `after clearing 2: ${await states()}`);
+  rec((await states()) === '1:open+ 2:open+ 3:open 4:locked 5:locked 6:locked 7:locked 8:locked 9:locked 10:locked 11:locked 12:locked 13:locked 14:locked 15:locked', `after clearing 2: ${await states()}`);
   await page.click('[data-testid="btn-next"]');
   rec((await page.evaluate(() => [BB.state().screen, BB.state().level.id].join())) === 'play,3', 'btn-next starts level 3');
   await page.evaluate(synPlayOut, 2000);
@@ -1266,9 +1266,9 @@ async function t24(browser) {
   rec((await page.evaluate(() => [BB.state().screen, BB.state().level.id].join())) === 'play,4', 'btn-next starts the real Level 4');
   // Test mode keeps its save in memory and starts it fresh each time.
   await page.evaluate(() => BB.start(1, { testMode: true }));
-  rec((await states()) === '1:open 2:locked 3:locked 4:locked 5:locked 6:soon', 'a new test-mode start begins from an empty save again');
+  rec((await states()) === '1:open 2:locked 3:locked 4:locked 5:locked 6:locked 7:locked 8:locked 9:locked 10:locked 11:locked 12:locked 13:locked 14:locked 15:locked', 'a new test-mode start begins from an empty save again');
   await page.evaluate(() => BB.start(1, { testMode: true, unlockAll: true }));
-  rec((await states()) === '1:open 2:open 3:open 4:open 5:open 6:soon', `unlockAll opens every built level at once, unbuilt ones stay soon: ${await states()}`);
+  rec((await states()) === Array.from({ length: 15 }, (_, i) => `${i + 1}:open`).join(' '), `unlockAll opens every built level at once: ${await states()}`);
   return checkAll(items);
 }
 
@@ -1415,8 +1415,8 @@ async function t27(browser) {
     const u = await page.evaluate(() => ({ screen: BB.state().screen, id: BB.state().level.id }));
     rec(u.screen === 'play' && u.id === 2, `?level=2&unlock=all starts level 2 (screen ${u.screen}, level ${u.id})`);
     await load(page, '?unlock=all');
-    const rows = await page.evaluate(() => BB.levels().slice(0, 6).map((r) => `${r.id}:${r.state}`).join(' '));
-    rec(rows === '1:open 2:open 3:open 4:open 5:open 6:soon', `?unlock=all opens every built level (1 to 5) and not the unbuilt ones: ${rows}`);
+    const rows = await page.evaluate(() => BB.levels().map((r) => `${r.id}:${r.state}`).join(' '));
+    rec(rows === Array.from({ length: 15 }, (_, i) => `${i + 1}:open`).join(' '), `?unlock=all opens all 15 built levels: ${rows}`);
     await page.click('[data-testid="btn-start"]');
     await page.click('[data-testid="btn-levels-menu"]');
     rec(!(await page.locator('[data-testid="btn-level-2"]').isDisabled()), 'with ?unlock=all the level 2 card is enabled');
@@ -1565,7 +1565,7 @@ async function t30(browser) {
   await page.click('[data-testid="btn-help-back"]');
   await page.click('[data-testid="btn-options"]:visible');          // options from the menu
   await page.click('[data-testid="btn-options-back"]');
-  const data = await page.evaluate(() => ({ log: BB.textLog, en: Object.values(window.BB_STRINGS.en), keys: ['menu.play', 'menu.help', 'levels.soon', 'levels.locked', 'levels.cleared', 'act.5.label', 'act.1', 'results.hits', 'results.time', 'help.goal', 'help.keyboard.body', 'help.touch.body', 'help.gamepad.body', 'level.15', 'pause.map'].map((k) => [k, BB_t(k)]) }));
+  const data = await page.evaluate(() => ({ log: BB.textLog, en: Object.values(window.BB_STRINGS.en), keys: ['menu.play', 'menu.help', 'levels.locked', 'levels.cleared', 'act.5.label', 'act.1', 'results.hits', 'results.time', 'help.goal', 'help.keyboard.body', 'help.touch.body', 'help.gamepad.body', 'level.15', 'pause.map'].map((k) => [k, BB_t(k)]) }));
   const exact = new Set(data.en);
   const bad = [...new Set(data.log.filter((e) => !exact.has(e) && !/^\d+$/.test(e)))];
   rec(data.log.length > 0 && bad.length === 0, bad.length ? `${bad.length} entries are not catalog values: ${bad.slice(0, 6).map((s) => JSON.stringify(s)).join(', ')}` : `all ${data.log.length} logged strings are catalog values or digits`);
@@ -8579,6 +8579,48 @@ async function t203(browser) {
   return checkAll(items);
 }
 
+// 204. Levels 6 to 15 all register, match their meta rows, and clear: each level loads its entities, and
+// teleporting to its exit (at height for climbs) opens the clear card.
+async function t204(browser) {
+  const { page, errors } = await newGame(browser, { start: false });
+  const r = await page.evaluate(async () => {
+    const raf = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+    const NONE = { left: false, right: false, down: false, up: false, jump: false, special: false, throwBtn: false, swap: false, pause: false, purr: false, axisX: 0 };
+    const out = [];
+    for (let id = 6; id <= 15; id++) {
+      BB.start(id, { testMode: true });
+      BB.advance(5); await raf();
+      const meta = BB.levels().find((l) => l.id === id);
+      const L = window.BB_LEVELS[id];
+      const ents = BB.world().ents;
+      const nls = ents.filter((e) => e.k === 'nl').length;
+      const ribbons = ents.filter((e) => e.k === 'ribbon').length;
+      const boss = ents.find((e) => e.k === 'actboss' || e.k === 'pincushion' || e.k === 'dressform');
+      // Exit: at the far end, above the top landing for climbs.
+      const topY = L.clearMinY ? L.clearMinY + 12 : 0;
+      BB.placePlayer(L.lengthKL - 3, topY + 0.5, 0);
+      const n0 = BB.events.length;
+      BB.setInput({ ...NONE, right: true });
+      for (let i = 0; i < 600 && !BB.events.slice(n0).some((e) => e.type === 'clear'); i++) { BB.advance(1); await raf(); }
+      BB.setInput({ ...NONE });
+      const cleared = BB.events.slice(n0).some((e) => e.type === 'clear');
+      out.push({ id, built: !!meta, metaLen: meta && meta.lengthKL, len: L.lengthKL, nls, ribbons, boss: boss && boss.hp, cleared });
+    }
+    return out;
+  });
+  const items = [];
+  const badMeta = r.filter((l) => !l.built || l.metaLen !== l.len);
+  items.push({ ok: badMeta.length === 0 && r.length === 10, msg: `all 10 levels registered with meta lengthKL equal to the level's own (${r.map((l) => l.id + ':' + l.len).join(' ')})` });
+  const badLayout = r.filter((l) => l.nls < 2 || l.ribbons < 2);
+  items.push({ ok: badLayout.length === 0, msg: `each level has night-lights and ribbons (${r.map((l) => l.id + ':' + l.nls + 'nl/' + l.ribbons + 'r').join(' ')})` });
+  const bosses = r.filter((l) => [6, 9, 12, 15].includes(l.id));
+  items.push({ ok: bosses.every((l) => l.boss === (l.id === 6 ? 2600 : l.id === 9 ? 2200 : l.id === 12 ? 2200 : 3000)), msg: `boss levels carry their boss hp (${bosses.map((l) => l.id + ':' + l.boss).join(' ')})` });
+  const badClear = r.filter((l) => !l.cleared);
+  items.push({ ok: badClear.length === 0, msg: `every level 6-15 clears at its exit${badClear.length ? ' — failed: ' + badClear.map((l) => l.id).join(',') : ''}` });
+  items.push(noErrors(errors));
+  return checkAll(items);
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -8772,6 +8814,7 @@ const TESTS = [
   { n: 201, name: 'Landing dust at the feet on a jump, none on a short drop, none under Reduce shake', run: t201 },
   { n: 202, name: 'Level 4 Pins and Needles: registers, meta matches, jar grants a gun, end clears', run: t202 },
   { n: 203, name: 'Level 5 Spool Run: registers, climb meta matches, jar grants a gun, end at height clears', run: t203 },
+  { n: 204, name: 'Levels 6-15 all register, match meta, carry bosses where designed, and clear at their exits', run: t204 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83, 122, 123, 129, 197].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;

@@ -46,8 +46,8 @@
     15: 'act-v-count-cobwebs-tango'
   };
   // Levels with a file today. Flip a flag when the level file lands and registers its id.
-  var BUILT = { 1: true, 2: true, 3: true, 4: true, 5: true };
-  var LENGTH_KL = { 1: 540, 2: 218, 3: 340, 4: 560, 5: 240 };
+  var BUILT = { 1: true, 2: true, 3: true, 4: true, 5: true, 6: true, 7: true, 8: true, 9: true, 10: true, 11: true, 12: true, 13: true, 14: true, 15: true };
+  var LENGTH_KL = { 1: 540, 2: 218, 3: 340, 4: 560, 5: 240, 6: 360, 7: 560, 8: 250, 9: 360, 10: 560, 11: 260, 12: 360, 13: 560, 14: 280, 15: 380 };
 
   var levels = [];
   for (var id = 1; id <= 15; id++) {
