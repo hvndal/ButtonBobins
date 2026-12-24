@@ -301,3 +301,7 @@
 
 ## 2026-12-23 · README checklists
 - Level 1 start-to-finish checklist and whole-game checkpoints in README.md, from a code check and a screenshot pass at `d75ccd0`.
+
+## 2026-12-23 · Gun feel and payoffs (render/audio only; tests 199 to 201, suite 190/190)
+- Muzzle flash star on every shot (flick, pellets, bolts, EX), recoil kick on the held gun, knockback nudge on enemies away from a shot, camera shake on a bell lost (10 pt) and on a kill (5 pt, 3x heavy/boss), landing and pounce dust at the feet, footsteps from steps-wood-loop while running. Numbers in tuning.json `fx` (PLAYTEST). Reduce shake drops shake, knock, recoil and dust. Footsteps call SND.play directly so no off-grid sfx event (test 12). Routes 1 to 3 replay unchanged.
+- Left: dash-hit recoil of 120 pt is still not built (a sim change, routes would move); footsteps are one wood loop everywhere, no fabric variant on soft surfaces; hit sound on enemies is the existing enemy-pop only.
