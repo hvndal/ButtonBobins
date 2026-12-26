@@ -301,3 +301,30 @@
 
 ## 2026-12-23 · README checklists
 - Level 1 start-to-finish checklist and whole-game checkpoints in README.md, from a code check and a screenshot pass at `d75ccd0`.
+
+## 2026-12-23 · Gun feel and payoffs (render/audio only; tests 199 to 201, suite 190/190)
+- Muzzle flash star on every shot (flick, pellets, bolts, EX), recoil kick on the held gun, knockback nudge on enemies away from a shot, camera shake on a bell lost (10 pt) and on a kill (5 pt, 3x heavy/boss), landing and pounce dust at the feet, footsteps from steps-wood-loop while running. Numbers in tuning.json `fx` (PLAYTEST). Reduce shake drops shake, knock, recoil and dust. Footsteps call SND.play directly so no off-grid sfx event (test 12). Routes 1 to 3 replay unchanged.
+- Left: dash-hit recoil of 120 pt is still not built (a sim change, routes would move); footsteps are one wood loop everywhere, no fabric variant on soft surfaces; hit sound on enemies is the existing enemy-pop only.
+
+## 2026-12-23 · Swift: whole-game skeleton, all 5 acts / 15 levels playable (not compiled here)
+- New under ButtonBobbin/: Game/Tuning.swift (constants mirroring tuning/tuning.json keys), Game/LevelMeta.swift (15 levels, acts, music, boss cues, story keys), Game/Entities.swift, Game/LevelBuilder.swift (deterministic stage/climb/boss layouts per design-v3 act scripts), Game/Engine.swift (120 Hz fixed-step sim: run/jump/coyote/buffer, guns, enemies, boss phases, Hush, night-lights, ribbons/cogs, cards), Game/Scenes/GameScene.swift (SpriteKit render + touch buttons + HUD + cards), App/Menus.swift (title/menu/level select/options/results, all strings from the catalog), App/GameView.swift (screen state machine), Save/SaveModel.swift (cleared levels, cogs, ribbons, settings, unlock flag), Audio/AudioManager.swift (track ids per level, boss cues).
+- Acts II-V gated behind the one non-consumable unlock flag (StoreManager exists from M1).
+- Not verified: no Xcode in this environment, so `xcodebuild` was not run; the browser suite is untouched and still 190/190. Next: compile on a Mac, then M18+ (atlases, real art, GameController, haptics).
+
+## 2026-12-23 · M13 first level: Level 4 "Pins and Needles" in the browser playtest (test 202, suite 191/191)
+- level4.js registers BB_LEVELS[4] (Stage, 560 KL): 5 night-lights, 3 ribbons, cog arcs, 2 pits with ledges, smashable crust, hazard strip, bunny/moth/heavy waves, pin-jar gun pickup (Crossbow; Pin Gun not built), Madame Pincushion mid-boss (800 hp, kind `pincushion`). Registered in index.html; levels-meta BUILT[4]/LENGTH_KL[4]=560. Act II-V music converted from Audio/Music m4a via ffmpeg into web-playtest/assets/music.
+- Tests 23/24/27/97/98 updated for level 4 being built (locked until Level 3 clears; ?unlock=all opens 1-4). Full suite 191/191.
+- Left (SPEC "Level 4 gaps"): Pin Gun, thread verbs, set pieces, pincushion's real attacks and arena walls. Next: Level 5 per M13.
+
+## 2026-12-23 · M13 level 2: Level 5 "Spool Run" (test 203, suite 192/192)
+- level5.js registers BB_LEVELS[5] (Climb, 240 KL, clearMinY 32): pad staircase with landings, 9 night-lights, 3 ribbons, threader-jar gun pickup, l2bun/usher waves, Dress Form mid-boss (850 hp). Registered in index.html; levels-meta BUILT[5]/LENGTH_KL[5]=240. Tests 23/24/27 updated (unlock=all opens 1-5).
+- Art/Gen: button_idle_painted.png — procedural paintbrush pass (dab layers, paper grain, line-boil ink) as a style probe over the vector drafts.
+- Left (SPEC "Level 5 gaps"): Thread Seeker, climb set pieces, Dress Form attacks. Next: Level 6 per M13.
+
+## 2026-12-23 · M13 done: Levels 6-15 built (shared template + actboss), whole game playable (test 204, suite 193/193)
+- level6.js..level15.js generated from one template per type (stage/climb/boss) with per-level length, clearMinY, boss skin/hp; level6.js registers the shared `actboss` kind. All 15 levels registered in index.html + levels-meta (BUILT 1-15). Test 204 sweeps levels 6-15 (meta, lights/ribbons, boss hp, clear at exit); tests 23/24/27/30 updated for no "soon" cards. Full suite 193/193, routes 1-3 unchanged.
+- Left (SPEC "Levels 6-15 gaps"): real boss patterns, per-level set pieces, Pin Gun/Thread Seeker/Soap Bar, gated ribbons. Next: art pass or Swift compile (M18).
+
+## 2026-12-23 · Boss fights: real 3-phase patterns for levels 6/9/12/15 (test 205, suite 194/194)
+- actboss (level6.js): phases at 66/33% hp, per-skin telegraphed attacks via new kind bossatk (snip/drop/ring), max 3 live, freed event on kill. Engine: restoreCheckpoint drops runtime-spawned entities missing from the checkpoint snapshot (was crashing on boss attacks after a restart). Test 205 sweeps all four boss levels. Suite 194/194.
+- Left: per-boss unique mechanics (cut floor, treadmill, tempo, friends' return), arena walls, finish moves; Pin Gun/Thread Seeker/Soap Bar; level set pieces. Swift (PR #3) still uncompiled (needs a Mac).

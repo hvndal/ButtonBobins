@@ -1219,9 +1219,9 @@ async function t23(browser) {
   const bpmOk = d.rows.every((r) => r.bpm === d.bpmTable[String(r.id)] && r.bpm > 0);
   rec(bpmOk, `bpm per level comes from tuning beat.bpmByLevel (level 1 ${d.rows[0].bpm}, level 15 ${d.rows[14].bpm})`);
   rec(d.rows.every((r) => typeof r.music === 'string' && r.music.length > 0), `each row names a music track (level 1 "${d.rows[0].music}", level 15 "${d.rows[14].music}")`);
-  const stateOk = d.rows[0].state === 'open' && d.rows[1].state === 'locked' && d.rows[2].state === 'locked' && d.rows.slice(3).every((r) => r.state === 'soon');
-  const btnOk = d.states.every(([id, st, dis]) => (id === 'btn-level-1' ? st === 'open' && dis === false : id === 'btn-level-2' || id === 'btn-level-3' ? st === 'locked' : st === 'soon' && dis === true));
-  rec(stateOk && btnOk && d.soonText, 'shipped build: level 1 open, levels 2 and 3 built and locked until the level before is cleared, levels 4 to 15 coming soon (disabled, data-state soon, "coming soon" text)');
+  const stateOk = d.rows[0].state === 'open' && d.rows[1].state === 'locked' && d.rows[2].state === 'locked' && d.rows.slice(1).every((r) => r.state === 'locked');
+  const btnOk = d.states.every(([id, st, dis]) => (id === 'btn-level-1' ? st === 'open' && dis === false : st === 'locked'));
+  rec(stateOk && btnOk, 'shipped build: level 1 open, levels 2 to 15 built and locked until the level before is cleared (all 15 built, so no "coming soon" cards remain)');
   // Metadata against the registry: built means a level file registered it; lengthKL is the level's own length.
   const regOk = d.rows.every((r, i) => r.built === d.registered[i]);
   rec(regOk, `built flags match the level registry (${d.rows.filter((r) => r.built).map((r) => r.id).join(', ') || 'none'} built; each built level registers itself)`);
@@ -1238,13 +1238,13 @@ async function t24(browser) {
   await page.evaluate(synRegister, [SYN_L1, { ...SYN_A, cogs: [8], ribbons: [], hazards: [] }, SYN_L3]);
   const items = [];
   const rec = (ok, msg) => items.push({ ok, msg });
-  const states = () => page.evaluate(() => BB.levels().slice(0, 5).map((r) => `${r.id}:${r.state}${r.cleared ? '+' : ''}`).join(' '));
+  const states = () => page.evaluate(() => BB.levels().map((r) => `${r.id}:${r.state}${r.cleared ? '+' : ''}`).join(' '));
   await page.evaluate(() => BB.start(1, { testMode: true }));
-  rec((await states()) === '1:open 2:locked 3:locked 4:soon 5:soon', `fresh save: ${await states()} (1 open, built 2 and 3 locked, unbuilt soon)`);
+  rec((await states()) === '1:open 2:locked 3:locked 4:locked 5:locked 6:locked 7:locked 8:locked 9:locked 10:locked 11:locked 12:locked 13:locked 14:locked 15:locked', `fresh save: ${await states()} (1 open, built 2 to 4 locked, unbuilt soon)`);
   await page.evaluate(synPlayOut, 2000);
   let r = await page.evaluate(() => ({ screen: BB.state().screen, res: BB.state().results }));
   rec(r.screen === 'clear' && r.res && r.res.level === 1 && r.res.nextLevel === 2, `level 1 clears: next level is ${r.res && r.res.nextLevel}`);
-  rec((await states()) === '1:open+ 2:open 3:locked 4:soon 5:soon', `after clearing 1: ${await states()}`);
+  rec((await states()) === '1:open+ 2:open 3:locked 4:locked 5:locked 6:locked 7:locked 8:locked 9:locked 10:locked 11:locked 12:locked 13:locked 14:locked 15:locked', `after clearing 1: ${await states()}`);
   rec((await isVis(page, 'btn-next')) && (await visCount(page, 'btn-continue')) === 0, 'results card shows btn-next (and not btn-continue) when the next level is built and open');
   await page.click('[data-testid="btn-levels"]:visible');
   rec((await screenOf(page)) === 'levels', 'results btn-levels opens the level select');
@@ -1255,20 +1255,20 @@ async function t24(browser) {
   await page.click('[data-testid="btn-level-2"]');
   rec((await page.evaluate(() => [BB.state().screen, BB.state().level.id].join())) === 'play,2', 'btn-level-2 starts level 2');
   await page.evaluate(synPlayOut, 2000);
-  rec((await states()) === '1:open+ 2:open+ 3:open 4:soon 5:soon', `after clearing 2: ${await states()}`);
+  rec((await states()) === '1:open+ 2:open+ 3:open 4:locked 5:locked 6:locked 7:locked 8:locked 9:locked 10:locked 11:locked 12:locked 13:locked 14:locked 15:locked', `after clearing 2: ${await states()}`);
   await page.click('[data-testid="btn-next"]');
   rec((await page.evaluate(() => [BB.state().screen, BB.state().level.id].join())) === 'play,3', 'btn-next starts level 3');
   await page.evaluate(synPlayOut, 2000);
   r = await page.evaluate(() => ({ screen: BB.state().screen, next: BB.state().results.nextLevel }));
-  rec(r.screen === 'clear' && r.next === 0 && (await visCount(page, 'btn-next')) === 0 && (await visCount(page, 'btn-continue')) === 1,
-    'level 4 is not built, so level 3 shows btn-continue and no btn-next');
-  await page.click('[data-testid="btn-continue"]');
-  rec((await screenOf(page)) === 'menu', 'btn-continue returns to the main menu');
+  rec(r.screen === 'clear' && r.next === 4 && (await visCount(page, 'btn-next')) === 1 && (await visCount(page, 'btn-continue')) === 0,
+    `level 4 is built, so level 3 shows btn-next (to 4) and no btn-continue (next=${r.next})`);
+  await page.click('[data-testid="btn-next"]');
+  rec((await page.evaluate(() => [BB.state().screen, BB.state().level.id].join())) === 'play,4', 'btn-next starts the real Level 4');
   // Test mode keeps its save in memory and starts it fresh each time.
   await page.evaluate(() => BB.start(1, { testMode: true }));
-  rec((await states()) === '1:open 2:locked 3:locked 4:soon 5:soon', 'a new test-mode start begins from an empty save again');
+  rec((await states()) === '1:open 2:locked 3:locked 4:locked 5:locked 6:locked 7:locked 8:locked 9:locked 10:locked 11:locked 12:locked 13:locked 14:locked 15:locked', 'a new test-mode start begins from an empty save again');
   await page.evaluate(() => BB.start(1, { testMode: true, unlockAll: true }));
-  rec((await states()) === '1:open 2:open 3:open 4:soon 5:soon', `unlockAll opens every built level at once, unbuilt ones stay soon: ${await states()}`);
+  rec((await states()) === Array.from({ length: 15 }, (_, i) => `${i + 1}:open`).join(' '), `unlockAll opens every built level at once: ${await states()}`);
   return checkAll(items);
 }
 
@@ -1415,8 +1415,8 @@ async function t27(browser) {
     const u = await page.evaluate(() => ({ screen: BB.state().screen, id: BB.state().level.id }));
     rec(u.screen === 'play' && u.id === 2, `?level=2&unlock=all starts level 2 (screen ${u.screen}, level ${u.id})`);
     await load(page, '?unlock=all');
-    const rows = await page.evaluate(() => BB.levels().slice(0, 4).map((r) => `${r.id}:${r.state}`).join(' '));
-    rec(rows === '1:open 2:open 3:open 4:soon', `?unlock=all opens every built level (1 to 3) and not the unbuilt ones: ${rows}`);
+    const rows = await page.evaluate(() => BB.levels().map((r) => `${r.id}:${r.state}`).join(' '));
+    rec(rows === Array.from({ length: 15 }, (_, i) => `${i + 1}:open`).join(' '), `?unlock=all opens all 15 built levels: ${rows}`);
     await page.click('[data-testid="btn-start"]');
     await page.click('[data-testid="btn-levels-menu"]');
     rec(!(await page.locator('[data-testid="btn-level-2"]').isDisabled()), 'with ?unlock=all the level 2 card is enabled');
@@ -1565,7 +1565,7 @@ async function t30(browser) {
   await page.click('[data-testid="btn-help-back"]');
   await page.click('[data-testid="btn-options"]:visible');          // options from the menu
   await page.click('[data-testid="btn-options-back"]');
-  const data = await page.evaluate(() => ({ log: BB.textLog, en: Object.values(window.BB_STRINGS.en), keys: ['menu.play', 'menu.help', 'levels.soon', 'levels.locked', 'levels.cleared', 'act.5.label', 'act.1', 'results.hits', 'results.time', 'help.goal', 'help.keyboard.body', 'help.touch.body', 'help.gamepad.body', 'level.15', 'pause.map'].map((k) => [k, BB_t(k)]) }));
+  const data = await page.evaluate(() => ({ log: BB.textLog, en: Object.values(window.BB_STRINGS.en), keys: ['menu.play', 'menu.help', 'levels.locked', 'levels.cleared', 'act.5.label', 'act.1', 'results.hits', 'results.time', 'help.goal', 'help.keyboard.body', 'help.touch.body', 'help.gamepad.body', 'level.15', 'pause.map'].map((k) => [k, BB_t(k)]) }));
   const exact = new Set(data.en);
   const bad = [...new Set(data.log.filter((e) => !exact.has(e) && !/^\d+$/.test(e)))];
   rec(data.log.length > 0 && bad.length === 0, bad.length ? `${bad.length} entries are not catalog values: ${bad.slice(0, 6).map((s) => JSON.stringify(s)).join(', ')}` : `all ${data.log.length} logged strings are catalog values or digits`);
@@ -4357,7 +4357,7 @@ async function t97(browser) {
   const L = chain.levels, same = (i) => L[i].clearF >= 0 && L[i].clearF === alone[i].clearF;
   return checkAll([
     { ok: same(0) && same(1) && same(2), msg: `clear steps in the chain ${L.map((l) => l.clearF).join(', ')} equal each level alone ${alone.map((l) => l.clearF).join(', ')} (Level 1 prints one more in test 17)` },
-    { ok: L[0].screen === 'clear' && L[0].nextShown && L[1].screen === 'clear' && L[1].nextShown && L[2].screen === 'clear' && !L[2].nextShown, msg: `Levels 1 and 2 end on a clear card with Next; Level 3 ends on a clear card with Continue` },
+    { ok: L[0].screen === 'clear' && L[0].nextShown && L[1].screen === 'clear' && L[1].nextShown && L[2].screen === 'clear' && L[2].nextShown, msg: `Levels 1 to 3 each end on a clear card with Next (level 4 is built and open after level 3)` },
     { ok: L[2].cards.join() === 'title,freed,cut,act', msg: `Level 3 plays its cards in order after the chain: ${L[2].cards.join(', ')}` },
     { ok: L.every((l, i) => l.restarts === alone[i].restarts), msg: `restarts per level in the chain (${L.map((l) => l.restarts).join(', ')}) equal each level alone (${alone.map((l) => l.restarts).join(', ')})` },
     { ok: chain.beforeContinue === 'clear' && chain.after === 'menu', msg: `Continue on the Level 3 card goes from ${chain.beforeContinue} to ${chain.after}` },
@@ -4375,10 +4375,11 @@ async function t98(browser) {
     items.push({ ok: rowOf(chain.save, n) === rowOf(alone[n - 1].save, n) && chain.save.levels[String(n)] && chain.save.levels[String(n)].cleared, msg: `Level ${n} save row after the chain ${rowOf(chain.save, n)} equals the level alone ${rowOf(alone[n - 1].save, n)}` });
   }
   const r4 = chain.rows[3];
-  items.push({ ok: r4.state === 'soon' && !r4.cleared && !chain.save.levels['4'], msg: `Level 4 still shows as ${r4.state} with no save row` });
+  items.push({ ok: r4.state === 'open' && !r4.cleared && !chain.save.levels['4'], msg: `Level 4 is built and open after Level 3 clears (state ${r4.state}), with no save row yet` });
   const { page, errors: e2 } = await newGame(browser, { start: false, query: '?level=4&unlock=all' });
   const st = await screenOf(page);
-  items.push({ ok: st === 'title' && await isVis(page, 'screen-title'), msg: `?level=4&unlock=all falls back to the title (screen ${st})` });
+  const lid = await page.evaluate(() => BB.state().level.id);
+  items.push({ ok: st === 'play' && lid === 4, msg: `?level=4&unlock=all starts the built Level 4 (screen ${st}, level ${lid})` });
   items.push(noErrors(errors.concat(e2)));
   return checkAll(items);
 }
@@ -8372,6 +8373,364 @@ async function t197(browser) {
   return bad.length ? fail(bad.join(' | ')) : pass('a pad alone went title, menu, level list, run, pause, options, back and results, with a visible ring');
 }
 
+// 199. Gun feel: a flick shot draws the muzzle flash star and the gun recoil (draw tags), then both fade.
+async function t199(browser) {
+  const { page, errors } = await newGame(browser);
+  const r = await page.evaluate(async () => {
+    const raf = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+    const NONE = { left: false, right: false, down: false, up: false, jump: false, special: false, throwBtn: false, swap: false, pause: false, purr: false, axisX: 0 };
+    BB.setInput({ ...NONE });
+    BB.advance(4); await raf();
+    BB.giveGun('pepper');   // the recoil kick is on the held gun; the flick has none
+    BB.advance(2); await raf();
+    const seen = { muzzle: [], recoil: [] };
+    BB.setInput({ ...NONE, throwBtn: true });
+    for (let i = 0; i < 40; i++) {
+      BB.advance(1); await raf();
+      const d = BB.state().layout.draws;
+      for (const t of d) {
+        if (t.startsWith('muzzle:')) seen.muzzle.push(Number(t.slice(7)));
+        if (t.startsWith('recoil:')) seen.recoil.push(Number(t.slice(7)));
+      }
+      if (i === 20) BB.setInput({ ...NONE });
+    }
+    return { seen, shots: BB.events.filter((e) => e.type === 'shot').length };
+  });
+  const items = [];
+  items.push({ ok: r.shots > 0, msg: `the flick fired ${r.shots} shot(s)` });
+  items.push({ ok: r.seen.muzzle.length > 0 && r.seen.muzzle[0] > 0.9 && r.seen.muzzle.every((v) => v > 0 && v <= 1), msg: `muzzle flash star drawn and decaying (${r.seen.muzzle.slice(0, 5).join(', ')})` });
+  items.push({ ok: r.seen.recoil.length > 0 && r.seen.recoil[0] > 0.9, msg: `gun recoil kick drawn and decaying (${r.seen.recoil.slice(0, 5).join(', ')})` });
+  items.push(noErrors(errors));
+  return checkAll(items);
+}
+
+// 200. Hit payoffs: a shot that hits an enemy draws the knockback nudge, a kill shakes the picture, Reduce shake turns both off.
+async function t200(browser) {
+  const { page, errors } = await newGame(browser);
+  const r = await page.evaluate(async () => {
+    const raf = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+    const NONE = { left: false, right: false, down: false, up: false, jump: false, special: false, throwBtn: false, swap: false, pause: false, purr: false, axisX: 0 };
+    BB.advance(4);
+    const bunny = BB.world().ents.find((e) => e.k === 'dbun' && !e.dead && e.hp > 0);
+    BB.placePlayer(bunny.x0 - 2.5, bunny.y0, 0);
+    BB.advance(2);
+    const seen = { knock: 0, shake: 0 };
+    let kills = 0;
+    const n0 = BB.events.length;
+    BB.setInput({ ...NONE, throwBtn: true });
+    for (let i = 0; i < 600; i++) {
+      BB.advance(1); await raf();
+      const d = BB.state().layout.draws;
+      if (d.some((t) => t.startsWith('knock:'))) seen.knock++;
+      if (d.some((t) => t.startsWith('shake:'))) seen.shake++;
+      if (BB.events.slice(n0).some((e) => e.type === 'kill')) { kills++; break; }
+      if (i === 300) BB.setInput({ ...NONE, throwBtn: true });   // keep firing until the bunny is down
+    }
+    BB.setInput({ ...NONE });
+    for (let i = 0; i < 30; i++) { BB.advance(1); await raf(); }
+    // Reduce shake: no shake or knock tags while it is on.
+    BB.options({ reduceShake: true });
+    BB.placePlayer(bunny.x0 - 2.5, bunny.y0, 0);
+    const bunny2 = BB.world().ents.find((e) => e.k === 'dbun' && !e.dead && e.hp > 0 && e.id !== bunny.id);
+    if (bunny2) BB.placePlayer(bunny2.x0 - 2.5, bunny2.y0, 0);
+    BB.setInput({ ...NONE, throwBtn: true });
+    let calm = { knock: 0, shake: 0 };
+    for (let i = 0; i < 120; i++) {
+      BB.advance(1); await raf();
+      const d = BB.state().layout.draws;
+      if (d.some((t) => t.startsWith('knock:'))) calm.knock++;
+      if (d.some((t) => t.startsWith('shake:'))) calm.shake++;
+    }
+    BB.setInput({ ...NONE });
+    BB.options({ reduceShake: false });
+    return { seen, kills, calm };
+  });
+  const items = [];
+  items.push({ ok: r.kills > 0, msg: `the bunny was shot down (${r.kills} kill seen)` });
+  items.push({ ok: r.seen.knock > 0, msg: `knockback nudge drawn on the hit (${r.seen.knock} frames)` });
+  items.push({ ok: r.seen.shake > 0, msg: `camera shake drawn on the kill (${r.seen.shake} frames)` });
+  items.push({ ok: r.calm.knock === 0 && r.calm.shake === 0, msg: `Reduce shake: no knock or shake tags (${r.calm.knock}, ${r.calm.shake})` });
+  items.push(noErrors(errors));
+  return checkAll(items);
+}
+
+// 201. Landing dust: a jump lands with a dust ring at the feet; a slow drop does not; Reduce shake turns dust off.
+async function t201(browser) {
+  const { page, errors } = await newGame(browser);
+  const r = await page.evaluate(async () => {
+    const raf = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+    const NONE = { left: false, right: false, down: false, up: false, jump: false, special: false, throwBtn: false, swap: false, pause: false, purr: false, axisX: 0 };
+    BB.advance(4); await raf();
+    // A real jump: dust on landing.
+    let dustJump = 0;
+    BB.setInput({ ...NONE, jump: true }); BB.advance(2); BB.setInput({ ...NONE });
+    for (let i = 0; i < 90; i++) {
+      BB.advance(1); await raf();
+      if (BB.state().layout.draws.some((t) => t.startsWith('dust:'))) dustJump++;
+      if (BB.state().player.grounded && i > 10) break;
+    }
+    // Let the jump's dust ring fade out before the next measurement.
+    for (let i = 0; i < 20; i++) { BB.advance(1); await raf(); }
+    // A step off a low ledge (no fall speed): no dust. Place the pair mid-air low over the floor.
+    BB.placePlayer(BB.state().player.x, 0.15, 0);
+    let dustLow = 0;
+    for (let i = 0; i < 30; i++) {
+      BB.advance(1); await raf();
+      if (BB.state().layout.draws.some((t) => t.startsWith('dust:'))) dustLow++;
+      if (BB.state().player.grounded) break;
+    }
+    // Reduce shake: a fresh jump lands with no dust.
+    BB.options({ reduceShake: true });
+    BB.setInput({ ...NONE, jump: true }); BB.advance(2); BB.setInput({ ...NONE });
+    let dustCalm = 0;
+    for (let i = 0; i < 90; i++) {
+      BB.advance(1); await raf();
+      if (BB.state().layout.draws.some((t) => t.startsWith('dust:'))) dustCalm++;
+      if (BB.state().player.grounded && i > 10) break;
+    }
+    BB.options({ reduceShake: false });
+    return { dustJump, dustLow, dustCalm };
+  });
+  const items = [];
+  items.push({ ok: r.dustJump > 0, msg: `a jump lands with dust (${r.dustJump} frames)` });
+  items.push({ ok: r.dustLow === 0, msg: `a short drop lands without dust (${r.dustLow} frames)` });
+  items.push({ ok: r.dustCalm === 0, msg: `Reduce shake: the jump lands with no dust (${r.dustCalm} frames)` });
+  items.push(noErrors(errors));
+  return checkAll(items);
+}
+
+// 202. Level 4 "Pins and Needles" registers, matches its meta row, and clears: entities load, the pin jar
+// grants the Crossbow on a pounce, and reaching the end past the arena opens the clear card.
+async function t202(browser) {
+  const { page, errors } = await newGame(browser, { start: false });
+  const r = await page.evaluate(async () => {
+    const raf = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+    BB.start(4, { testMode: true });
+    BB.advance(5); await raf();
+    const meta = BB.levels().find((l) => l.id === 4);
+    const st = BB.state();
+    const ents = BB.world().ents;
+    const nls = ents.filter((e) => e.k === 'nl').length;
+    const ribbons = ents.filter((e) => e.k === 'ribbon').length;
+    const boss = ents.find((e) => e.k === 'pincushion');
+    // Pounce the pin jar: place over it, Down in the air.
+    const jar = ents.find((e) => e.k === 'jar');
+    BB.placePlayer((jar.x0 + jar.x1) / 2, jar.y1 + 1.6, 0);
+    const NONE = { left: false, right: false, down: false, up: false, jump: false, special: false, throwBtn: false, swap: false, pause: false, purr: false, axisX: 0 };
+    BB.advance(2); BB.setInput({ ...NONE, axisY: 1 }); BB.advance(60);
+    BB.setInput({ ...NONE });
+    const gun = BB.state().gun;
+    // Walk to the end.
+    BB.placePlayer(BB.state().level.length - 3, 0, 0);
+    const n0 = BB.events.length;
+    BB.setInput({ ...NONE, right: true });
+    for (let i = 0; i < 600 && !BB.events.slice(n0).some((e) => e.type === 'clear'); i++) { BB.advance(1); await raf(); }
+    BB.setInput({ ...NONE });
+    const cleared = BB.events.slice(n0).some((e) => e.type === 'clear');
+    return { built: !!meta, metaLen: meta && meta.lengthKL, len: st.level.length, nls, ribbons, bossHp: boss && boss.hp, gun: gun && gun.id, cleared };
+  });
+  const items = [];
+  items.push({ ok: r.built && r.metaLen === r.len && r.len === 560, msg: `meta row and level agree: built=${r.built} length=${r.len}` });
+  items.push({ ok: r.nls === 5 && r.ribbons === 3, msg: `5 night-lights and 3 ribbons placed (${r.nls}, ${r.ribbons})` });
+  items.push({ ok: r.bossHp === 800, msg: `Madame Pincushion waits with 800 hp (${r.bossHp})` });
+  items.push({ ok: r.gun === 'crossbow', msg: `the pin jar pounce granted the Crossbow (got ${r.gun})` });
+  items.push({ ok: r.cleared, msg: 'reaching the end opens the clear card' });
+  items.push(noErrors(errors));
+  return checkAll(items);
+}
+
+// 203. Level 5 "Spool Run" registers, matches its meta row, and clears: climb pads, night-lights on landings,
+// the threader jar grants a gun, and reaching the end at height opens the clear card.
+async function t203(browser) {
+  const { page, errors } = await newGame(browser, { start: false });
+  const r = await page.evaluate(async () => {
+    const raf = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+    BB.start(5, { testMode: true });
+    BB.advance(5); await raf();
+    const meta = BB.levels().find((l) => l.id === 5);
+    const st = BB.state();
+    const ents = BB.world().ents;
+    const pads = ents.filter((e) => e.k === 'pad').length;
+    const nls = ents.filter((e) => e.k === 'nl').length;
+    const ribbons = ents.filter((e) => e.k === 'ribbon').length;
+    const boss = ents.find((e) => e.k === 'dressform');
+    // Pounce the threader jar on landing 2.
+    const jar = ents.find((e) => e.k === 'jar');
+    const NONE = { left: false, right: false, down: false, up: false, jump: false, special: false, throwBtn: false, swap: false, pause: false, purr: false, axisX: 0 };
+    BB.placePlayer((jar.x0 + jar.x1) / 2, jar.y1 + 1.6, 0);
+    BB.advance(2); BB.setInput({ ...NONE, axisY: 1 }); BB.advance(60); BB.setInput({ ...NONE });
+    const gun = BB.state().gun;
+    // Climb to the end: teleport to the top landing and walk right; the clear needs x and y.
+    BB.placePlayer(BB.state().level.length - 3, 39.5, 0);
+    const n0 = BB.events.length;
+    BB.setInput({ ...NONE, right: true });
+    for (let i = 0; i < 600 && !BB.events.slice(n0).some((e) => e.type === 'clear'); i++) { BB.advance(1); await raf(); }
+    BB.setInput({ ...NONE });
+    const cleared = BB.events.slice(n0).some((e) => e.type === 'clear');
+    return { built: !!meta, metaLen: meta && meta.lengthKL, len: st.level.length, clearMinY: window.BB_LEVELS[5].clearMinY, pads, nls, ribbons, bossHp: boss && boss.hp, gun: gun && gun.id, cleared };
+  });
+  const items = [];
+  items.push({ ok: r.built && r.metaLen === r.len && r.len === 240 && r.clearMinY === 32, msg: `meta row and level agree: built=${r.built} length=${r.len} clearMinY=${r.clearMinY}` });
+  items.push({ ok: r.pads > 20 && r.nls >= 5 && r.ribbons === 3, msg: `climb layout: ${r.pads} pads, ${r.nls} night-lights, ${r.ribbons} ribbons` });
+  items.push({ ok: r.bossHp === 850, msg: `the Dress Form waits with 850 hp (${r.bossHp})` });
+  items.push({ ok: r.gun === 'crossbow', msg: `the threader jar pounce granted the Crossbow (got ${r.gun})` });
+  items.push({ ok: r.cleared, msg: 'reaching the end at height opens the clear card' });
+  items.push(noErrors(errors));
+  return checkAll(items);
+}
+
+// 204. Levels 6 to 15 all register, match their meta rows, and clear: each level loads its entities, and
+// teleporting to its exit (at height for climbs) opens the clear card.
+async function t204(browser) {
+  const { page, errors } = await newGame(browser, { start: false });
+  const r = await page.evaluate(async () => {
+    const raf = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+    const NONE = { left: false, right: false, down: false, up: false, jump: false, special: false, throwBtn: false, swap: false, pause: false, purr: false, axisX: 0 };
+    const out = [];
+    for (let id = 6; id <= 15; id++) {
+      BB.start(id, { testMode: true });
+      BB.advance(5); await raf();
+      const meta = BB.levels().find((l) => l.id === id);
+      const L = window.BB_LEVELS[id];
+      const ents = BB.world().ents;
+      const nls = ents.filter((e) => e.k === 'nl').length;
+      const ribbons = ents.filter((e) => e.k === 'ribbon').length;
+      const boss = ents.find((e) => e.k === 'actboss' || e.k === 'pincushion' || e.k === 'dressform');
+      // Boss levels: the arena exit wall drops only when the boss is freed, so kill it first.
+      if ([6, 9, 12, 15].includes(id)) {
+        BB.options({ pauseHush: true });
+        const b = ents.find((e) => e.k === 'actboss');
+        BB.placePlayer((b.x0 + b.x1) / 2 - 5, 0, 0);
+        BB.advance(30);
+        BB.poke('boss', { hp: 4 });
+        const nk = BB.events.length;
+        BB.setInput({ ...NONE, throwBtn: true });
+        for (let i = 0; i < 400 && !BB.events.slice(nk).some((e) => e.type === 'freed'); i++) BB.advance(1);
+        BB.setInput({ ...NONE });
+      }
+      // Exit: at the far end, above the top landing for climbs.
+      const topY = L.clearMinY ? L.clearMinY + 12 : 0;
+      BB.placePlayer(L.lengthKL - 3, topY + 0.5, 0);
+      const n0 = BB.events.length;
+      BB.setInput({ ...NONE, right: true });
+      for (let i = 0; i < 600 && !BB.events.slice(n0).some((e) => e.type === 'clear'); i++) { BB.advance(1); await raf(); }
+      BB.setInput({ ...NONE });
+      const cleared = BB.events.slice(n0).some((e) => e.type === 'clear');
+      out.push({ id, built: !!meta, metaLen: meta && meta.lengthKL, len: L.lengthKL, nls, ribbons, boss: boss && boss.hp, cleared });
+    }
+    return out;
+  });
+  const items = [];
+  const badMeta = r.filter((l) => !l.built || l.metaLen !== l.len);
+  items.push({ ok: badMeta.length === 0 && r.length === 10, msg: `all 10 levels registered with meta lengthKL equal to the level's own (${r.map((l) => l.id + ':' + l.len).join(' ')})` });
+  const badLayout = r.filter((l) => l.nls < 2 || l.ribbons < 2);
+  items.push({ ok: badLayout.length === 0, msg: `each level has night-lights and ribbons (${r.map((l) => l.id + ':' + l.nls + 'nl/' + l.ribbons + 'r').join(' ')})` });
+  const bosses = r.filter((l) => [6, 9, 12, 15].includes(l.id));
+  items.push({ ok: bosses.every((l) => l.boss === (l.id === 6 ? 2600 : l.id === 9 ? 2200 : l.id === 12 ? 2200 : 3000)), msg: `boss levels carry their boss hp (${bosses.map((l) => l.id + ':' + l.boss).join(' ')})` });
+  const badClear = r.filter((l) => !l.cleared);
+  items.push({ ok: badClear.length === 0, msg: `every level 6-15 clears at its exit${badClear.length ? ' — failed: ' + badClear.map((l) => l.id).join(',') : ''}` });
+  items.push(noErrors(errors));
+  return checkAll(items);
+}
+
+// 205. Boss fights have real phases: actboss splits at 66/33% hp, spawns telegraphed attacks per skin
+// (shears snip / mangle drop / gramophone ring / spider strand), tells turn live, and a kill frees it.
+async function t205(browser) {
+  const { page, errors } = await newGame(browser, { start: false });
+  const r = await page.evaluate(async () => {
+    const raf = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+    const NONE = { left: false, right: false, down: false, up: false, jump: false, special: false, throwBtn: false, swap: false, pause: false, purr: false, axisX: 0 };
+    const out = {};
+    for (const [id, skin, wantAtk] of [[6, 'shears', 'snip'], [9, 'mangle', 'drop'], [12, 'gramophone', 'ring'], [15, 'spider', 'snip']]) {
+      BB.start(id, { testMode: true });
+      BB.advance(5);
+      const boss = BB.world().ents.find((e) => e.k === 'actboss');
+      BB.options({ pauseHush: true });   // the creeping Hush must not restart the run mid-test
+      BB.placePlayer((boss.x0 + boss.x1) / 2 - 5, 0, 0);   // wake it
+      BB.advance(30);
+      const n0 = BB.events.length;
+      const park = () => { const b = BB.world().ents.find((e) => e.k === 'actboss'); BB.placePlayer((b.x0 + b.x1) / 2 - 5, 0, 0); };
+      let spawns = [];
+      const watch = (frames) => { park(); BB.advance(frames); spawns = spawns.concat(BB.events.slice(n0).filter((e) => e.type === 'boss-atk-spawn').map((e) => e.data)); };
+      watch(300);                                   // phase 0
+      BB.poke('boss', { hp: 1000 }); watch(300);    // phase 1 (frac 1000/2600)
+      BB.poke('boss', { hp: 100 }); watch(300);     // phase 2
+      const phasesSeen = [...new Set(spawns.map((s) => s.phase))].sort();
+      const atks = BB.world().ents.filter((e) => e.k === 'bossatk');
+      out[id] = { skin, phasesSeen, atkKinds: [...new Set(spawns.map((s) => s.atk))], wantAtk, atkCount: atks.length, liveSeen: BB.events.slice(n0).some((e) => e.type === 'boss-atk') };
+    }
+    // kill level 6's boss: freed event
+    BB.start(6, { testMode: true });
+    BB.advance(5);
+    const b6 = BB.world().ents.find((e) => e.k === 'actboss');
+    BB.placePlayer((b6.x0 + b6.x1) / 2 - 5, 0, 0);
+    BB.advance(10);
+    BB.poke('boss', { hp: 4 });
+    const n1 = BB.events.length;
+    BB.setInput({ ...NONE, throwBtn: true });
+    for (let i = 0; i < 300 && !BB.events.slice(n1).some((e) => e.type === 'freed'); i++) { BB.advance(1); await raf(); }
+    BB.setInput({ ...NONE });
+    out.freed = BB.events.slice(n1).some((e) => e.type === 'freed');
+    return out;
+  });
+  const items = [];
+  for (const id of [6, 9, 12, 15]) {
+    const o = r[id];
+    items.push({ ok: o.phasesSeen.join() === '0,1,2', msg: `level ${id} (${o.skin}): attacks seen in phases 0,1,2 (${o.phasesSeen.join(',')})` });
+    items.push({ ok: o.atkKinds.includes(o.wantAtk) && o.liveSeen, msg: `level ${id}: ${o.wantAtk} attacks spawned, telegraphed, went live (kinds ${o.atkKinds.join(',')})` });
+  }
+  items.push({ ok: r.freed, msg: 'killing the boss fires freed' });
+  items.push(noErrors(errors));
+  return checkAll(items);
+}
+
+// 206. Boss arena: walls are hidden until the boss wakes, slam shut on wake, and the exit wall drops
+// only when the boss is freed; the level cannot be cleared while the exit wall stands.
+async function t206(browser) {
+  const { page, errors } = await newGame(browser, { start: false });
+  const r = await page.evaluate(async () => {
+    const raf = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+    const NONE = { left: false, right: false, down: false, up: false, jump: false, special: false, throwBtn: false, swap: false, pause: false, purr: false, axisX: 0 };
+    BB.start(6, { testMode: true });
+    BB.advance(5); await raf();
+    const wall = (id) => BB.world().ents.find((e) => e.id === id);
+    const before = { awL: wall('awL').hidden, awR: wall('awR').hidden };
+    const b = BB.world().ents.find((e) => e.k === 'actboss');
+    BB.options({ pauseHush: true });
+    BB.placePlayer((b.x0 + b.x1) / 2 - 5, 0, 0);
+    BB.advance(30); await raf();
+    const onWake = { awL: wall('awL').hidden, awR: wall('awR').hidden, woke: BB.events.some((e) => e.type === 'boss-wake') };
+    BB.placePlayer(BB.state().level.length - 3, 0, 0);
+    const n0 = BB.events.length;
+    BB.setInput({ ...NONE, right: true });
+    for (let i = 0; i < 240; i++) { BB.advance(1); await raf(); }
+    BB.setInput({ ...NONE });
+    const blocked = !BB.events.slice(n0).some((e) => e.type === 'clear') && BB.state().player.x < BB.state().level.length - 1.5;
+    BB.poke('boss', { hp: 4 });
+    BB.placePlayer((b.x0 + b.x1) / 2 - 5, 0, 0);
+    const nk = BB.events.length;
+    BB.setInput({ ...NONE, throwBtn: true });
+    for (let i = 0; i < 400 && !BB.events.slice(nk).some((e) => e.type === 'freed'); i++) { BB.advance(1); await raf(); }
+    BB.setInput({ ...NONE });
+    const awRAfter = wall('awR').hidden;
+    BB.placePlayer(BB.state().level.length - 3, 0, 0);
+    const n1 = BB.events.length;
+    BB.setInput({ ...NONE, right: true });
+    for (let i = 0; i < 240 && !BB.events.slice(n1).some((e) => e.type === 'clear'); i++) { BB.advance(1); await raf(); }
+    BB.setInput({ ...NONE });
+    const cleared = BB.events.slice(n1).some((e) => e.type === 'clear');
+    return { before, onWake, blocked, awRAfter, cleared };
+  });
+  const items = [];
+  items.push({ ok: r.before.awL && r.before.awR, msg: `walls hidden before the fight (awL=${r.before.awL}, awR=${r.before.awR})` });
+  items.push({ ok: r.onWake.woke && !r.onWake.awL && !r.onWake.awR, msg: `on wake both arena walls are up (awL hidden=${r.onWake.awL}, awR hidden=${r.onWake.awR})` });
+  items.push({ ok: r.blocked, msg: 'the exit wall blocks the clear while the boss lives' });
+  items.push({ ok: r.awRAfter, msg: 'freeing the boss drops the exit wall' });
+  items.push({ ok: r.cleared, msg: 'the level clears once the boss is freed' });
+  items.push(noErrors(errors));
+  return checkAll(items);
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -8560,6 +8919,14 @@ const TESTS = [
   { n: 197, name: 'Gamepad alone drives the menus, pause, options and results', run: t197 },
   { n: 198, name: 'A paused opening is not skipped by the taps that resume it', run: t198 },
   { n: 178, name: 'Opening: 8 new strings in 7 languages, strings.js matches, English captions fit at 844 px', run: t178 },
+  { n: 199, name: 'Gun feel: muzzle flash and gun recoil on a flick shot, decaying (draw tags)', run: t199 },
+  { n: 200, name: 'Hit payoffs: knockback nudge on a hit, camera shake on a kill, both off under Reduce shake', run: t200 },
+  { n: 201, name: 'Landing dust at the feet on a jump, none on a short drop, none under Reduce shake', run: t201 },
+  { n: 202, name: 'Level 4 Pins and Needles: registers, meta matches, jar grants a gun, end clears', run: t202 },
+  { n: 203, name: 'Level 5 Spool Run: registers, climb meta matches, jar grants a gun, end at height clears', run: t203 },
+  { n: 204, name: 'Levels 6-15 all register, match meta, carry bosses where designed, and clear at their exits', run: t204 },
+  { n: 205, name: 'Boss fights: 3 phases per boss, telegraphed attacks per skin, freed on kill', run: t205 },
+  { n: 206, name: 'Boss arena: walls shut on wake, exit blocked until the boss is freed, then the level clears', run: t206 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83, 122, 123, 129, 197].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;

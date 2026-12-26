@@ -208,8 +208,8 @@
     'swap-brothers', 'flutter-hover', 'rider-hit', 'colour-returns', 'lost-ribbon-found', 'night-light-checkpoint',
     'respawn-night-light', 'enemy-pop', 'sneeze-cloud', 'headbutt-dash', 'bobbin-bark', 'scissor-crunch', 'purr-meter-full',
     'purr-dash', 'hush-wave-loop', 'bobbin-happy-chirp', 'old-tock-chime', 'button-triumph', 'dust-bunny-wheeze',
-    'moth-whirr-loop', 'gun-wake', 'cup-ring', 'boss-telegraph', 'unlock-door'];
-  var RAPID_SFX = { 'kitten-jump': true, 'flick-shot': true, 'pepper-shot': true, 'pounce-land': true, 'cog-pickup': true };
+    'moth-whirr-loop', 'gun-wake', 'cup-ring', 'boss-telegraph', 'unlock-door', 'steps-wood-loop'];
+  var RAPID_SFX = { 'kitten-jump': true, 'flick-shot': true, 'pepper-shot': true, 'pounce-land': true, 'cog-pickup': true, 'steps-wood-loop': true };
   var VOLUME_KEYS = ['music', 'sfx'];   // options with three states: 0 off, 1 low, 2 full (gains in tuning audio)
   var VOLUME_LABEL = ['settings.off', 'settings.volume_low', 'settings.volume_full'];
   var OPT_KEYS = ['music', 'sfx', 'gameSpeed', 'extraHit', 'autoAim', 'pauseHush', 'outlines', 'reduceFlashing', 'reduceShake',
@@ -633,7 +633,10 @@
       // The pounce cone: where Down was pressed (the cone's apex) and the last verdict (degrees from straight down, inside or not).
       pounceX0: x, pounceY0: y || 0, pounceDeg: 0, pounceInCone: true,
       // Touch auto-pounce (PLAYTEST): armed by a jump taken from the touch layer, spent by the auto-pounce or by landing.
-      touchArm: false
+      touchArm: false,
+      // Gun feel and payoffs, all render only (nothing in the sim reads these): the muzzle flash's frame, point and angle,
+      // the recoil kick's frame and side, the landing/pounce dust's frame and power, the last footstep's frame.
+      muzzleF: -1e9, muzzleX: 0, muzzleY: 0, muzzleDeg: 0, recoilF: -1e9, recoilSide: 1, dustF: -1e9, dustPow: 0, stepF: -1e9
     };
   }
 
@@ -666,6 +669,7 @@
     var cp = S.cp;
     for (var i = 0; i < S.ents.length; i++) {
       var src = cp.ents[i], dst = S.ents[i];
+      if (!src) { S.ents.splice(i, 1); i--; continue; }   // entities spawned after the checkpoint (e.g. boss attacks) have no snapshot entry: drop them
       for (var k in dst) { if (!(k in src)) delete dst[k]; }
       for (var k2 in src) dst[k2] = src[k2];
     }
@@ -675,6 +679,7 @@
     // Purr: the banked steps come back as they were at the night-light; a chain in progress and a dash end.
     S.purr.banked = cp.purr; S.purr.chain = 0; S.purr.dashLeft = 0;
     S.kickUntil = 0; S.fx = []; clearFreeze();   // a restart during a freeze starts clean
+    S.shakeF = -1e9; S.shakeAmp = 0;   // render only
     S.shots = []; S.clouds = []; S.gun = null; S.fireAt = 0; S.pickF = -1e9;   // pickF: render only, the pickup moment's frame
     if (cp.gun) giveGun(cp.gun.id);   // a refill sleeper at every night-light: a retry never costs the gun
     // A gun still on its way when the light was lit (E.gunLater) keeps the steps it had left, so it lands once at the same moment; the
@@ -727,6 +732,8 @@
       beatIdx: 0, apexFloat: (opts && opts.apexFloat !== undefined) ? !!opts.apexFloat : TU.jump.apexFloat.enabled,
       cleared: false, hissed: false, beatS: beatSeconds(levelId), music: runMusic(levelId, L),
       purr: { banked: 0, chain: 0, dmg: 0, dashLeft: 0, serial: 0 }, shots: [], clouds: [], gun: null, fireAt: 0, lastThrowP: -999, bells: 0, hbSerial: 0, freeze: 0, freezeKind: '', freezeTotal: 0, fzTicks: 0, fz: false, fzAsk: null, fzLast: -1e9, fzLog: [], fzEdge: 0, fzPrev: 0, fzCount: 0, victim: null, kickUntil: 0, fx: [], hints: {}, hintKey: null, hintUntil: 0,
+      // Camera shake, render only (tuning fx.shake): the frame the last shake started and its amplitude in pt.
+      shakeF: -1e9, shakeAmp: 0,
       // Which of the moves this level has (level file `moves`, each defaults to on). Level 1 teaches Swap and Flutter only.
       moves: { headbutt: !(L.moves && L.moves.headbutt === false), purr: !(L.moves && L.moves.purr === false) }
     };
@@ -1083,6 +1090,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     var s = { kind: kind, x: o.x, y: o.y, x0: o.x, vx: Math.cos(rel) * aim.s * ptl(speedPt), vy: Math.sin(rel) * ptl(speedPt),
       dmg: dmg, r: ptl(rPt), life: Math.max(1, Math.round(lifeS * FPS)) };
     S.shots.push(s);
+    // Muzzle flash (render only, tuning fx.muzzle): where and when the shot left the barrel.
+    P.muzzleF = S.frame; P.muzzleX = o.x + Math.cos(rel) * aim.s * 0.3; P.muzzleY = o.y + Math.sin(rel) * 0.3; P.muzzleDeg = aim.deg;
     return s;
   }
   function giveGun(id) {
@@ -1108,6 +1117,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       if (!S.L.unlimitedAmmo) S.gun.ammo -= 1;
       ev('shot', { gun: 'crossbow', ammo: round3(S.gun.ammo) });
       playSfx('crossbow-shot');
+      P.recoilF = S.frame; P.recoilSide = base.s;
       if (S.gun.ammo <= 0) { S.gun = null; ev('gun-empty', {}); }
     } else if (S.gun) {
       S.fireAt = S.frame + PP_GAP;
@@ -1119,12 +1129,14 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       if (!S.L.unlimitedAmmo) S.gun.ammo -= 1;
       ev('shot', { gun: 'pepper', ammo: round3(S.gun.ammo) });
       playSfx('pepper-shot');
+      P.recoilF = S.frame; P.recoilSide = base.s;
       if (S.gun.ammo <= 0) { S.gun = null; ev('gun-empty', {}); }
     } else {
       S.fireAt = S.frame + FL_GAP;
       spawnShot('flick', base, FLK.speedPtS, FLK.damage, FLK.lifeS, FLK.radiusPt);
       ev('shot', { gun: 'flick' });
       playSfx('flick-shot');
+      P.recoilF = S.frame; P.recoilSide = base.s;
     }
   }
   function enemyHit(e, x0, x1, y0, y1) {
@@ -1188,6 +1200,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       e.hp = 0; e.dead = true;
       ev('kill', { id: e.id, kind: e.k });
       playSfx('enemy-pop');
+      S.shakeF = S.frame; S.shakeAmp = TU.fx.shake.killPt * (e.k === 'dbunBig' || e.boss ? 3 : 1);   // render only (tuning fx.shake)
       if (def && def.onKill) def.onKill(e, E, why);
     } else if (def && def.onDamage) def.onDamage(e, E, n, why);
     return real;
@@ -1202,6 +1215,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       sp.pierce = 999; sp.hit = [];
       ev('ex', { gun: 'crossbow', banked: S.purr.banked });
       playSfx('crossbow-shot');
+      P.recoilF = S.frame; P.recoilSide = ea.s;
     } else if (S.gun) {
       var cw = ptl(PPR.cloud.widthPt), ch = ptl(PPR.cloud.heightPt);
       var cx0 = ea.s > 0 ? P.x + BODY_W * 0.4 : P.x - BODY_W * 0.4 - cw;
@@ -1224,6 +1238,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       }
       ev('ex', { gun: 'pepper', banked: S.purr.banked });
       playSfx('sneeze-cloud');
+      P.recoilF = S.frame; P.recoilSide = ea.s;
     } else {
       var n = FLK.ex.buttons;
       for (var j = 0; j < n; j++) {
@@ -1232,6 +1247,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       }
       ev('ex', { gun: 'flick', banked: S.purr.banked });
       playSfx('flick-shot');
+      P.recoilF = S.frame; P.recoilSide = ea.s;
     }
     return true;
   }
@@ -1277,6 +1293,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
           if (d > close) n *= 1 - (1 - PPR.farFrac) * Math.min(1, (d - close) / Math.max(1e-6, range - close));
         }
         S.lastHit = { x: s.x, y: s.y };
+        e.nudgeF = S.frame; e.nudgeDx = s.vx >= 0 ? 1 : -1;   // render only: the knockback nudge (tuning fx.knock)
         damage(e, n, s.kind === 'button' ? 'ex' : s.kind, { noPips: s.kind === 'button' || s.kind === 'splinter' });
         if (s.hit) s.hit.push(e);
         s.pierce = (s.pierce || 1) - 1;
@@ -1311,6 +1328,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     P.graceUntil = S.frame + HIT_GRACE;
     S.bells--;
     ev('hit', { why: why || '', bells: S.bells, action: S.bells > 0 ? 'bell' : 'restart' });
+    S.shakeF = S.frame; S.shakeAmp = TU.fx.shake.hurtPt;   // render only (tuning fx.shake)
     if (S.bells > 0) { playSfx('rider-hit'); freeze('hurt', 'pair'); return; }
     restoreCheckpoint('hit');
   }
@@ -1576,8 +1594,10 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   }
 
   function landed() {
+    var fallKLs = -P.vy;   // render only: how fast the pair was falling, for the landing dust (tuning fx.dust)
     P.grounded = true;
     P.vy = 0;
+    if (fallKLs > TU.fx.dust.minFallKLs) { P.dustF = S.frame; P.dustPow = Math.min(1, fallKLs / TU.fx.dust.fullFallKLs); }
     P.airKind = 'none';
     P.touchArm = false;
     P.fluttersLeft = FL_PER_AIRTIME;
@@ -1766,6 +1786,12 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     else if (P.lockUntil <= f) P.vx = moveToward(P.vx, vt);   // the wall-kick lock holds the speed it started with
     var dxStep = (vxOld + P.vx) * 0.5 * DT;
     P.x += dxStep;
+    // Footsteps (audio only, tuning fx.step): grounded and moving fast enough, one step sound per cadence. SND.play direct,
+    // no event: an sfx event's rounded t would fall off the 1/HZ grid test 12 walks.
+    if (P.grounded && P.pounce === 0 && P.hb.ph === 0 && Math.abs(P.vx) > TU.fx.step.minVxKLs && S.frame - P.stepF >= TU.fx.step.everyFrames) {
+      P.stepF = S.frame;
+      SND.play('sfx/' + TU.fx.step.sound, true);
+    }
     // Render-only memo: the stride phase for the run frames, and a skid (slowing or turning on the ground from at least
     // skidSpeedFrac of top speed).
     var av = Math.abs(P.vx), avOld = Math.abs(vxOld);
@@ -1823,6 +1849,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
         var h = jumpH ? BOUNCE_HELD : BOUNCE;
         takeoff(Math.sqrt(2 * G_RISE * h), 'bounce');
         ev('bounce', { height: h });
+        P.dustF = S.frame; P.dustPow = 1;   // the pounce burst, render only (tuning fx.dust)
         if (P.pounceReact) purrAction('pounce');
         P.pounceReact = false;
         // Lift off on this very step, like a jump takeoff: gravity acts from the takeoff speed. (With dy left at 0 the
@@ -3099,6 +3126,12 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     // Scale moment: the whole picture scales about the floor line at the bottom centre (the HUD is drawn after, unscaled).
     var z = view.zoom, cx = view.w * 0.5, py = view.h * (1 - GROUND_FRAC);
     g.setTransform(sc * z, 0, 0, -sc * z, cx * (1 - z) - (view.camX + kick) * sc * z, py * (1 - z) + z * (view.h + view.camBottom * sc));
+    // Camera shake (tuning fx.shake): a decaying wobble in device px on a hit or a kill. Render only, off under Reduce shake.
+    if (!O.reduceShake && S.frame - S.shakeF < TU.fx.shake.frames) {
+      var sa = ptl(S.shakeAmp) * (1 - (S.frame - S.shakeF) / TU.fx.shake.frames);
+      g.translate(Math.sin(S.frame * 1.7) * sa, Math.cos(S.frame * 2.3) * sa * 0.6);
+      LAY.draws.push('shake:' + sa.toFixed(2));
+    }
     // Inside the Glass (Level 2, SIMPLE VERSION): render-only scale about the pair for about 3 s. It never touches the sim, and it is
     // off under Reduce shake so a player who asked for calm gets a still room.
     var warp = (S.flags.warp && !O.reduceShake) ? S.flags.warp : 0;
@@ -3133,9 +3166,13 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       if (e.x1 < viewL() - 2 || e.x0 > viewR() + 2) continue;
       var def = K[e.k];
       var vs = victimShake(e);
+      // Knockback nudge (tuning fx.knock): a hit enemy slides away from the shot's travel, decaying; off under Reduce shake.
+      var ng = (!O.reduceShake && e.nudgeF !== undefined && S.frame - e.nudgeF < TU.fx.knock.frames) ? 1 - (S.frame - e.nudgeF) / TU.fx.knock.frames : 0;
+      if (ng > 0) { LAY.draws.push('knock:' + ng.toFixed(2)); g.save(); g.translate(e.nudgeDx * ng * TU.fx.knock.distKL, 0); }
       if (vs) { g.save(); g.translate(vs.x, vs.y); }
       if (def && def.draw) def.draw(g, e, E, view); else drawKindDefault(e);
       if (vs) g.restore();
+      if (ng > 0) g.restore();
       if (shadows[i]) paintShadows(shadows[i]);
     }
     if (P.carry >= 0) drawKindDefault(S.ents[P.carry]);
@@ -3155,8 +3192,43 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     if (wobbled) g.restore();
     drawRefuseMark();
     drawCombat();
+    drawFx();
     g.restore();
     drawHush();
+  }
+
+  // Gun feel and payoffs, drawn in world space: the muzzle flash star where the last shot left the barrel (tuning fx.muzzle)
+  // and the landing or pounce dust at the pair's feet (tuning fx.dust, off under Reduce shake). Render only.
+  function drawFx() {
+    var mf = TU.fx.muzzle, mAge = S.frame - P.muzzleF;
+    if (mAge >= 0 && mAge < mf.frames) {
+      var mu = 1 - mAge / mf.frames, mr = mf.radiusKL * (0.55 + 0.45 * mu);
+      g.save();
+      g.translate(P.muzzleX, P.muzzleY); g.rotate(P.muzzleDeg * Math.PI / 180);
+      g.globalAlpha = mu; g.fillStyle = '#ffe9a8'; g.strokeStyle = '#1c1a2b'; g.lineWidth = 0.025; g.lineJoin = 'round';
+      g.beginPath();
+      for (var i = 0; i < 8; i++) {
+        var a = i * Math.PI / 4, rr = i % 2 === 0 ? mr : mr * 0.38;
+        var px = Math.cos(a) * rr, py = Math.sin(a) * rr;
+        if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+      }
+      g.closePath(); g.fill(); g.stroke();
+      g.restore();
+      LAY.draws.push('muzzle:' + mu.toFixed(2));
+    }
+    var df = TU.fx.dust, dAge = S.frame - P.dustF;
+    if (dAge >= 0 && dAge < df.frames && !O.reduceShake) {
+      var du = 1 - dAge / df.frames, n = df.puffs, pw2 = 0.25 + 0.75 * (P.dustPow || 0);
+      g.fillStyle = '#d9c9a8'; g.strokeStyle = '#1c1a2b'; g.lineWidth = 0.02;
+      for (var j = 0; j < n; j++) {
+        var an = (j / n) * Math.PI * 2 + dAge * 0.35, rr2 = (0.12 + 0.55 * (1 - du)) * pw2 + 0.06;
+        var dx = P.x + Math.cos(an) * rr2, dy = P.y + 0.05 + Math.abs(Math.sin(an)) * rr2 * 0.45;
+        g.globalAlpha = du * 0.85;
+        g.beginPath(); g.arc(dx, dy, 0.05 + 0.06 * (1 - du) * pw2, 0, Math.PI * 2); g.fill(); g.stroke();
+      }
+      g.globalAlpha = 1;
+      LAY.draws.push('dust:' + du.toFixed(2));
+    }
   }
 
 
@@ -3175,8 +3247,11 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     if (gunSeen.id !== gun.id || gunSeen.ammo !== gun.ammo || S.frame < gunSeen.f) gunSeen = { id: gun.id, ammo: gun.ammo, f: S.frame };
     var tilt = 0;
     if (IN.mask & M_THROW) { var am = aimNow(); tilt = am.rel * (am.s === fc ? 1 : 0.6); }
+    // Recoil (tuning fx.recoil): the gun kicks back along the side the shot left on, settling over a few frames.
+    var rk = S.frame - P.recoilF, rkN = (!O.reduceShake && rk >= 0 && rk < TU.fx.recoil.frames) ? 1 - rk / TU.fx.recoil.frames : 0;
+    if (rkN > 0) LAY.draws.push('recoil:' + rkN.toFixed(2));
     g.save();
-    g.translate(pw.x, pw.y); g.scale(fc * 1.3, 1.3); g.rotate(tilt);
+    g.translate(pw.x - fc * rkN * TU.fx.recoil.distKL, pw.y); g.scale(fc * 1.3, 1.3); g.rotate(tilt);
     g.strokeStyle = '#1c1a2b'; g.lineWidth = lw; g.lineJoin = 'round'; g.lineCap = 'round';
     if (gun.id === 'crossbow') {
       g.fillStyle = '#8a5a34';

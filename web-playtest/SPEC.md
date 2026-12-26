@@ -177,6 +177,16 @@ Added so Level 2 can be built without touching the engine. Every number is a key
 - Route 2 re-recorded for the collision box (tests/record-route2.js): the narrower hurt box turned the old log's 'usher' graze and first 'bunny' hit into misses 6 steps later, which moved the open-loop safety window; the new route clears with 0 restarts. Routes 1 and 3 replay bit-identical and were not touched.
 - Route 2 shifted: its Headbutt smash used to hold the pair 3 steps and is now a 6-step world freeze, so the recorded log runs 7 steps out of phase after the smash and the run clears at step 21807 (was 21814): same four hits, same 33 cogs, same one restart; nothing re-recorded.
 
+## Gun feel and payoffs (design v3 Feel; render and audio only, `fx` in tuning.json)
+
+- **Muzzle flash.** Every shot (flick, each Pepper Mill pellet, crossbow bolt, Splinter Bolt, EX volley) sets a render-only muzzle point at the barrel (`P.muzzleF/X/Y/Deg` in `spawnShot`); `drawFx` paints an 8-point cream star there for `fx.muzzle.frames` 5, shrinking and fading. Draw tag `muzzle:<u>`.
+- **Recoil.** `tryFire` and `tryEX` set `P.recoilF/recoilSide`; the held gun (`drawHeldGun`) kicks back `fx.recoil.distKL` 0.12 KL along the shot's side, settling over `fx.recoil.frames` 8. The flick has no gun, so it flashes but does not kick. Draw tag `recoil:<u>`. Off under Reduce shake.
+- **Knockback nudge.** A shot that hits an enemy sets `e.nudgeF/nudgeDx` away from the shot's travel; `drawWorld` slides the enemy `fx.knock.distKL` 0.14 KL, decaying over `fx.knock.frames` 10, on top of the hit-stop tremble. Draw tag `knock:<u>`. Off under Reduce shake. Render only: enemy boxes and the sim never move, so the routes replay unchanged.
+- **Camera shake.** `hit()` (a bell lost) sets `S.shakeF/shakeAmp` `fx.shake.hurtPt` 10 pt, `damage()` on a kill sets `killPt` 5 pt (3x for a heavy or boss); `beginWorld` adds a decaying wobble over `fx.shake.frames` 14. Draw tag `shake:<sa>`. Off under Reduce shake. Render only: the camera and the sim do not move.
+- **Landing and pounce dust.** `landed()` measures the fall speed and, over `fx.dust.minFallKLs` 4.0 KL/s, sets `P.dustF/dustPow` (full at `fullFallKLs` 7); both `bounce` sites set a full-power puff. `drawFx` rings `fx.dust.puffs` 5 tan puffs at the feet over `fx.dust.frames` 12. Draw tag `dust:<u>`. Off under Reduce shake.
+- **Footsteps.** Grounded and faster than `fx.step.minVxKLs` 2.5 KL/s, `SND.play('sfx/steps-wood-loop', rapid)` every `fx.step.everyFrames` 16 of sim time. It calls `SND.play` directly, not `playSfx`: an `sfx` event's `round3` time falls off the 1/HZ grid test 12 walks, and footsteps need no caption. Audio only.
+- Tests 199 (muzzle and recoil on a shot), 200 (knock on a hit, shake on a kill, both off under Reduce shake), 201 (dust on a jump landing, none on a short drop, none under Reduce shake). Routes 1 to 3 replay unchanged; full suite 190/190.
+
 ## Throw and scoop (audit 09)
 
 - Scoop: run into a loose object inside a pickup box of 1.5x body width. Carry one object. A held object blocks new scoops.
@@ -418,6 +428,42 @@ A Climb: `lengthKL` 218, `clearMinY` 30 (the exit needs height as well as x), `c
 - **The route skips both ribbons and has one restart** (a Dust Bunny hit near x 128). The dash-only ribbon r1 is placed but not routed.
 - **No real Crossbow art or audio.** Drawn procedurally; sounds alias existing mp3s.
 - **Every HP and timing listed under PLAYTEST above is a guess.**
+
+## Level 5 · Spool Run (first pass, design v3 "Level 5")
+
+A Climb, `lengthKL` 240, `clearMinY` 32, `camera.climb`, Hush off (the fog is not a front here). `level5.js`: a one-way pad staircase rising 1.15 KL per 6.5 KL (32 pads), a landing every four pads with a night-light (9 lights), cogs along the climb, 3 ribbons, the webbed needle-threader jar on landing 2 (coral pounce grants the Crossbow — the Thread Seeker is not built), l2bun/usher enemies per landing, and the Dress Form (kind `dressform`, 850 hp) on the top ledge: wakes within 9 KL, sways toward the pair, contact damage. Test 203 pins it. Tests 23/24/27 updated for level 5 built.
+
+### Level 5 gaps (open)
+
+- **Thread Seeker not built** (jar gives the Crossbow); no Claw Scramble pegs, no spinning spools, no feed-dog pulses, no needle finale ride; Dress Form has no pin drops or head-fall turn; no arena walls.
+- `Art/Gen/button/button_idle_painted.png`: a procedural "paintbrush" pass (layered dabs + paper grain + line-boil outline) over the vector draft — a style probe, not production art.
+
+## Levels 6 to 15 (first pass, shared template; design v3 Acts II-V scripts)
+
+`level6.js` also registers the shared `actboss` kind (wakes within 8 KL, hops toward the pair, contact damage, skin per boss: shears/mangle/gramophone/spider). Levels 6-15 are generated from one template per type: stages (7, 10, 13) get pits, ledges, cog arcs, 3 ribbons, night-lights, waves, a jar gun pickup, a hazard and a smashable crust; climbs (8, 11, 14) get the pad staircase with landings, lights, per-landing enemies and clearMinY; boss levels (6, 9, 12, 15) get an approach plus the actboss with the design HP (2600 / 2200 / 2200 / 3000). All registered in index.html and levels-meta (BUILT 1-15, lengthKL per level). Test 204 sweeps all ten: registration, meta length, lights/ribbons, boss HP, and a clear at each exit. Tests 23/24/27/30 updated (all 15 built; no "soon" cards left). Suite 193/193.
+
+### Boss attacks (test 205)
+
+`bossatk` (registered in level6.js): spawned by `actboss` every 2.4/1.8/1.2 s by phase at the player's position, dashed coral tell for 0.8 s, then live for 1.1-1.6 s as a damaging box. Engine fix this milestone: `restoreCheckpoint` now drops entities spawned after the checkpoint snapshot (boss attacks) instead of crashing on the missing snapshot entry.
+
+### Levels 6-15 gaps (open)
+
+- Boss fights: actboss now has 3 hp phases (66/33%) with telegraphed per-skin attacks (kind `bossatk`: shears/spider snip floor strips, mangle/spider web drops, gramophone sound rings; 0.8 s tell, max 3 live; test 205). Still missing: the design's unique mechanics per boss (cut lines that remove floor, wringer treadmill, tempo shifts, the friends' return), arena walls, and the finish moves.
+- No per-level set pieces (Tape Measure ride, Button Box, Feed Dogs, Spin Cycle drum, Clockworks gears); stage/climb layouts are the shared template, not the design's hand-placed beats.
+- Guns beyond flick/pepper/crossbow (Pin Gun, Thread Seeker, Soap Bar) are not built; every jar hands out the Crossbow.
+- Ribbons: 2-3 per level placed generically; several design ribbons are gated to later content (wine glass after Level 11, Expert, etc.) and stay unbuilt.
+
+## Level 4 · Pins and Needles (first pass, design v3 "Level 4")
+
+A Stage, `lengthKL` 560, Hush as a slow wall (`hush.chase: false`). `level4.js` reuses the kinds level1/level2/level99 register (floor, ledge, cog, ribbon, nl, dbun, moth, dbunBig, hazard, jar, crust). Five night-lights (x 18, 150, 270, 404, 490), three ribbons (high over the first pit, on the mid ledge, on the late ledge), cog arcs, two jumpable pits, a smashable crust hiding a cog, a hazard strip, bunny/moth waves and one heavy, the webbed pin jar (coral pounce grants the Crossbow), and Madame Pincushion (kind `pincushion`, 800 hp) as the mid-boss at x 530: she wakes within 8 KL, hops toward the pair and hurts on contact. Test 202: meta row agrees, 5 lights and 3 ribbons placed, jar pounce grants the gun, the end clears. Tests 23/24/27/97/98 updated: level 4 is built, locked until Level 3 clears.
+
+### Level 4 gaps (open)
+
+- **The Pin Gun is not built**: the engine has flick/pepper/crossbow only, so the jar hands out the Crossbow (the header of level4.js says so).
+- **No thread/tightrope verbs, Tape Measure ride, Button Box wade, feed-dog pulses** from the design script; the layout is a flat stage with pits and ledges.
+- **Pincushion has no pin-fan projectiles, yo-yo or roll turn** (design: pin fans, strawberry-charm yo-yo, roll across the floor at the turn); she is a hopping bruiser, contact-only.
+- **No arena walls**: the mid-boss is fought in the open and the exit is not blocked by it.
+- Music: `act-ii-sewing-room-rag` and the other act/boss cues were converted from `Audio/Music/*.m4a` with ffmpeg into `web-playtest/assets/music/` (afconvert was replaced by ffmpeg earlier; same formats).
 
 ## Level 3 · Toast of the Town and Ol' Crackle (V3b, design v3 "Level 3")
 

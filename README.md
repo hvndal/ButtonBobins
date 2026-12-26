@@ -41,8 +41,8 @@ State on 2026-12-23, commit `d75ccd0`: playable start to finish, 187 of 187 test
 - [x] Title, level list, results, seven languages
 - [x] Music, sound effects, Off / Low / Full
 - [x] Auto-pause, safe areas, controller menus
-- [ ] Gun feel: muzzle flash, recoil, hit sound, knockback, screen shake
-- [ ] Payoffs: death, pounce, cube and landing effects, footsteps
+- [x] Gun feel: muzzle flash, recoil, knockback nudge, screen shake (hit sound is the existing enemy-pop)
+- [x] Payoffs: landing and pounce dust, footsteps (death poof and cube effects were already in)
 - [ ] Pickup moment, readable health and ammo, teaching EX / Purr Dash / aim-up
 - [ ] Transitions, retry beat, results card, title scene
 - [ ] Assist options checked in Level 1 (pause the Hush, rewards never locked)
@@ -70,11 +70,12 @@ Each level passes the same five gates: **play** (beats in `docs/design-v3.md` wo
 |---|---|---|---|---|---|---|
 | I Kitchen | 1 Shelf Life | mostly | in progress | open | tests only | open |
 | I | 2 Sink or Swim | first pass, shorter than design | open | open | tests only | open |
+| II Sewing Room | 4 Pins and Needles, 5 Spool Run | first pass (tests 202-203) | open | open | tests only | open |
 | I | 3 Toast of the Town (boss) | first pass | open | open | tests only | open |
-| II Sewing Room | 4 Pins and Needles, 5 Spool Run, 6 Cut It Out | open | open | open | open | open |
-| III Waterworks | 7 Rubber Duck Regatta, 8 Down the Drain, 9 Spin Cycle | open | open | open | open | open |
-| IV Parlour and Nursery | 10 Keys to the Kingdom, 11 Toy Box Brigade, 12 The Maestro | open | open | open | open | open |
-| V Attic and Clock | 13 Attic Storm, 14 Clockworks, 15 Midnight Forever | open | open | open | open | open |
+| II Sewing Room | 4 Pins and Needles, 5 Spool Run, 6 Cut It Out (boss) | first pass (tests 202-204) | open | open | tests only | open |
+| III Waterworks | 7 Rubber Duck Regatta, 8 Down the Drain, 9 Spin Cycle (boss) | first pass (test 204) | open | open | tests only | open |
+| IV Parlour and Nursery | 10 Keys to the Kingdom, 11 Toy Box Brigade, 12 The Maestro (boss) | first pass (test 204) | open | open | tests only | open |
+| V Attic and Clock | 13 Attic Storm, 14 Clockworks, 15 Midnight Forever (boss) | first pass (test 204) | open | open | tests only | open |
 
 ### Milestones for the whole game
 
