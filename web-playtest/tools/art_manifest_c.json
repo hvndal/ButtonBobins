@@ -1,0 +1,799 @@
+{
+ "branch": "cursor/cuphead-pinocchio-art-pack-019b",
+ "commit": "2be086a",
+ "sprites": [
+  {
+   "name": "rider_run_1",
+   "file": "assets/art/kit/rider_run_1.webp",
+   "w": 274,
+   "h": 276,
+   "ref": 300,
+   "ax": 141,
+   "ay": 0,
+   "source": "Art/Pack/transparent_sprites/01_characters__rider_run_cycle_4f_transparent.png",
+   "commit": "2be086a",
+   "frame": 1,
+   "bbox": [
+    36,
+    197,
+    310,
+    473
+   ]
+  },
+  {
+   "name": "rider_run_2",
+   "file": "assets/art/kit/rider_run_2.webp",
+   "w": 249,
+   "h": 260,
+   "ref": 300,
+   "ax": 128,
+   "ay": 8,
+   "source": "Art/Pack/transparent_sprites/01_characters__rider_run_cycle_4f_transparent.png",
+   "commit": "2be086a",
+   "frame": 2,
+   "bbox": [
+    342,
+    205,
+    591,
+    465
+   ]
+  },
+  {
+   "name": "rider_run_3",
+   "file": "assets/art/kit/rider_run_3.webp",
+   "w": 285,
+   "h": 259,
+   "ref": 300,
+   "ax": 149,
+   "ay": 15,
+   "source": "Art/Pack/transparent_sprites/01_characters__rider_run_cycle_4f_transparent.png",
+   "commit": "2be086a",
+   "frame": 3,
+   "bbox": [
+    643,
+    199,
+    928,
+    458
+   ]
+  },
+  {
+   "name": "rider_run_4",
+   "file": "assets/art/kit/rider_run_4.webp",
+   "w": 280,
+   "h": 255,
+   "ref": 300,
+   "ax": 141,
+   "ay": 42,
+   "source": "Art/Pack/transparent_sprites/01_characters__rider_run_cycle_4f_transparent.png",
+   "commit": "2be086a",
+   "frame": 4,
+   "bbox": [
+    982,
+    176,
+    1262,
+    431
+   ]
+  },
+  {
+   "name": "rider_idle_1",
+   "file": "assets/art/kit/rider_idle_1.webp",
+   "w": 250,
+   "h": 288,
+   "ref": 300,
+   "ax": 124,
+   "ay": 3,
+   "source": "Art/Pack/transparent_sprites/01_characters__rider_idle_bounce_4f_transparent.png",
+   "commit": "2be086a",
+   "frame": 1,
+   "bbox": [
+    33,
+    173,
+    329,
+    514
+   ]
+  },
+  {
+   "name": "rider_idle_3",
+   "file": "assets/art/kit/rider_idle_3.webp",
+   "w": 215,
+   "h": 336,
+   "ref": 300,
+   "ax": 96,
+   "ay": 2,
+   "source": "Art/Pack/transparent_sprites/01_characters__rider_idle_bounce_4f_transparent.png",
+   "commit": "2be086a",
+   "frame": 3,
+   "bbox": [
+    676,
+    117,
+    930,
+    515
+   ]
+  },
+  {
+   "name": "rider_idle_4",
+   "file": "assets/art/kit/rider_idle_4.webp",
+   "w": 253,
+   "h": 284,
+   "ref": 300,
+   "ax": 123,
+   "ay": 0,
+   "source": "Art/Pack/transparent_sprites/01_characters__rider_idle_bounce_4f_transparent.png",
+   "commit": "2be086a",
+   "frame": 4,
+   "bbox": [
+    943,
+    181,
+    1242,
+    517
+   ]
+  },
+  {
+   "name": "rider_fidget_1",
+   "file": "assets/art/kit/rider_fidget_1.webp",
+   "w": 230,
+   "h": 285,
+   "ref": 300,
+   "ax": 116,
+   "ay": 5,
+   "source": "Art/Pack/transparent_sprites/09_more_button_bobbin__bb_duo_12_idle_yawn_fidget_transparent.png",
+   "commit": "2be086a",
+   "frame": 1,
+   "bbox": [
+    15,
+    152,
+    310,
+    518
+   ],
+   "lazy": "level"
+  },
+  {
+   "name": "rider_fidget_2",
+   "file": "assets/art/kit/rider_fidget_2.webp",
+   "w": 241,
+   "h": 287,
+   "ref": 300,
+   "ax": 115,
+   "ay": 0,
+   "source": "Art/Pack/transparent_sprites/09_more_button_bobbin__bb_duo_12_idle_yawn_fidget_transparent.png",
+   "commit": "2be086a",
+   "frame": 2,
+   "bbox": [
+    317,
+    156,
+    626,
+    524
+   ],
+   "lazy": "level"
+  },
+  {
+   "name": "rider_fidget_3",
+   "file": "assets/art/kit/rider_fidget_3.webp",
+   "w": 231,
+   "h": 286,
+   "ref": 300,
+   "ax": 109,
+   "ay": 2,
+   "source": "Art/Pack/transparent_sprites/09_more_button_bobbin__bb_duo_12_idle_yawn_fidget_transparent.png",
+   "commit": "2be086a",
+   "frame": 3,
+   "bbox": [
+    645,
+    154,
+    941,
+    521
+   ],
+   "lazy": "level"
+  },
+  {
+   "name": "rider_fidget_4",
+   "file": "assets/art/kit/rider_fidget_4.webp",
+   "w": 252,
+   "h": 288,
+   "ref": 300,
+   "ax": 123,
+   "ay": 2,
+   "source": "Art/Pack/transparent_sprites/09_more_button_bobbin__bb_duo_12_idle_yawn_fidget_transparent.png",
+   "commit": "2be086a",
+   "frame": 4,
+   "bbox": [
+    936,
+    152,
+    1260,
+    522
+   ],
+   "lazy": "level"
+  },
+  {
+   "name": "rider_jump_1",
+   "file": "assets/art/kit/rider_jump_1.webp",
+   "w": 248,
+   "h": 245,
+   "ref": 300,
+   "ax": 127,
+   "ay": 9,
+   "source": "Art/Pack/transparent_sprites/01_characters__rider_jump_fall_land_4f_transparent.png",
+   "commit": "2be086a",
+   "frame": 1,
+   "bbox": [
+    43,
+    246,
+    316,
+    516
+   ]
+  },
+  {
+   "name": "rider_jump_2",
+   "file": "assets/art/kit/rider_jump_2.webp",
+   "w": 227,
+   "h": 321,
+   "ref": 300,
+   "ax": 114,
+   "ay": 36,
+   "source": "Art/Pack/transparent_sprites/01_characters__rider_jump_fall_land_4f_transparent.png",
+   "commit": "2be086a",
+   "frame": 2,
+   "bbox": [
+    351,
+    133,
+    601,
+    486
+   ]
+  },
+  {
+   "name": "rider_jump_3",
+   "file": "assets/art/kit/rider_jump_3.webp",
+   "w": 239,
+   "h": 276,
+   "ref": 300,
+   "ax": 137,
+   "ay": 25,
+   "source": "Art/Pack/transparent_sprites/01_characters__rider_jump_fall_land_4f_transparent.png",
+   "commit": "2be086a",
+   "frame": 3,
+   "bbox": [
+    619,
+    195,
+    882,
+    499
+   ]
+  },
+  {
+   "name": "rider_skid",
+   "file": "assets/art/kit/rider_skid.webp",
+   "w": 238,
+   "h": 268,
+   "ref": 300,
+   "ax": 118,
+   "ay": 7,
+   "source": "Art/Pack/transparent_sprites/09_more_button_bobbin__bb_duo_07_crouch_duck_transparent.png",
+   "commit": "2be086a",
+   "frame": 2,
+   "bbox": [
+    319,
+    179,
+    614,
+    511
+   ]
+  },
+  {
+   "name": "rider_dash_1",
+   "file": "assets/art/kit/rider_dash_1.webp",
+   "w": 244,
+   "h": 256,
+   "ref": 300,
+   "ax": 126,
+   "ay": 18,
+   "source": "Art/Pack/transparent_sprites/01_characters__rider_dash_headbutt_4f_transparent.png",
+   "commit": "2be086a",
+   "frame": 1,
+   "bbox": [
+    29,
+    210,
+    273,
+    466
+   ]
+  },
+  {
+   "name": "rider_dash_2",
+   "file": "assets/art/kit/rider_dash_2.webp",
+   "w": 269,
+   "h": 252,
+   "ref": 300,
+   "ax": 140,
+   "ay": 10,
+   "source": "Art/Pack/transparent_sprites/01_characters__rider_dash_headbutt_4f_transparent.png",
+   "commit": "2be086a",
+   "frame": 2,
+   "bbox": [
+    302,
+    222,
+    571,
+    474
+   ]
+  },
+  {
+   "name": "rider_dash_3",
+   "file": "assets/art/kit/rider_dash_3.webp",
+   "w": 369,
+   "h": 238,
+   "ref": 300,
+   "ax": 225,
+   "ay": 21,
+   "source": "Art/Pack/transparent_sprites/01_characters__rider_dash_headbutt_4f_transparent.png",
+   "commit": "2be086a",
+   "frame": 3,
+   "bbox": [
+    572,
+    225,
+    941,
+    463
+   ]
+  },
+  {
+   "name": "rider_throw_2",
+   "file": "assets/art/kit/rider_throw_2.webp",
+   "w": 249,
+   "h": 278,
+   "ref": 300,
+   "ax": 124,
+   "ay": 2,
+   "source": "Art/Pack/transparent_sprites/01_characters__rider_throw_attack_4f_transparent.png",
+   "commit": "2be086a",
+   "frame": 2,
+   "bbox": [
+    310,
+    186,
+    587,
+    495
+   ]
+  },
+  {
+   "name": "rider_throw_3",
+   "file": "assets/art/kit/rider_throw_3.webp",
+   "w": 220,
+   "h": 281,
+   "ref": 300,
+   "ax": 135,
+   "ay": 1,
+   "source": "Art/Pack/transparent_sprites/01_characters__rider_throw_attack_4f_transparent.png",
+   "commit": "2be086a",
+   "frame": 3,
+   "bbox": [
+    603,
+    183,
+    848,
+    496
+   ]
+  },
+  {
+   "name": "rider_hurt_1",
+   "file": "assets/art/kit/rider_hurt_1.webp",
+   "w": 232,
+   "h": 273,
+   "ref": 300,
+   "ax": 125,
+   "ay": 5,
+   "source": "Art/Pack/transparent_sprites/01_characters__rider_hurt_dazed_4f_transparent.png",
+   "commit": "2be086a",
+   "frame": 1,
+   "bbox": [
+    31,
+    173,
+    295,
+    484
+   ]
+  },
+  {
+   "name": "rider_panic_2",
+   "file": "assets/art/kit/rider_panic_2.webp",
+   "w": 300,
+   "h": 336,
+   "ref": 300,
+   "ax": 145,
+   "ay": 16,
+   "source": "Art/Pack/transparent_sprites/09_more_button_bobbin__bb_duo_11_panic_run_transparent.png",
+   "commit": "2be086a",
+   "frame": 2,
+   "bbox": [
+    305,
+    150,
+    639,
+    524
+   ],
+   "lazy": "level"
+  },
+  {
+   "name": "rider_panic_3",
+   "file": "assets/art/kit/rider_panic_3.webp",
+   "w": 292,
+   "h": 322,
+   "ref": 300,
+   "ax": 153,
+   "ay": 25,
+   "source": "Art/Pack/transparent_sprites/09_more_button_bobbin__bb_duo_11_panic_run_transparent.png",
+   "commit": "2be086a",
+   "frame": 3,
+   "bbox": [
+    624,
+    155,
+    949,
+    514
+   ],
+   "lazy": "level"
+  },
+  {
+   "name": "rider_panic_4",
+   "file": "assets/art/kit/rider_panic_4.webp",
+   "w": 268,
+   "h": 334,
+   "ref": 300,
+   "ax": 137,
+   "ay": 7,
+   "source": "Art/Pack/transparent_sprites/09_more_button_bobbin__bb_duo_11_panic_run_transparent.png",
+   "commit": "2be086a",
+   "frame": 4,
+   "bbox": [
+    959,
+    162,
+    1257,
+    534
+   ],
+   "lazy": "level"
+  },
+  {
+   "name": "rider_victory_1",
+   "file": "assets/art/kit/rider_victory_1.webp",
+   "w": 236,
+   "h": 311,
+   "ref": 300,
+   "ax": 114,
+   "ay": 24,
+   "source": "Art/Pack/transparent_sprites/09_more_button_bobbin__bb_duo_10_victory_dance_transparent.png",
+   "commit": "2be086a",
+   "frame": 1,
+   "bbox": [
+    33,
+    145,
+    322,
+    527
+   ],
+   "lazy": "level"
+  },
+  {
+   "name": "rider_victory_2",
+   "file": "assets/art/kit/rider_victory_2.webp",
+   "w": 214,
+   "h": 311,
+   "ref": 300,
+   "ax": 108,
+   "ay": 29,
+   "source": "Art/Pack/transparent_sprites/09_more_button_bobbin__bb_duo_10_victory_dance_transparent.png",
+   "commit": "2be086a",
+   "frame": 2,
+   "bbox": [
+    350,
+    140,
+    613,
+    522
+   ],
+   "lazy": "level"
+  },
+  {
+   "name": "rider_victory_3",
+   "file": "assets/art/kit/rider_victory_3.webp",
+   "w": 224,
+   "h": 309,
+   "ref": 300,
+   "ax": 111,
+   "ay": 25,
+   "source": "Art/Pack/transparent_sprites/09_more_button_bobbin__bb_duo_10_victory_dance_transparent.png",
+   "commit": "2be086a",
+   "frame": 3,
+   "bbox": [
+    650,
+    147,
+    925,
+    526
+   ],
+   "lazy": "level"
+  },
+  {
+   "name": "rider_victory_4",
+   "file": "assets/art/kit/rider_victory_4.webp",
+   "w": 212,
+   "h": 373,
+   "ref": 300,
+   "ax": 104,
+   "ay": 0,
+   "source": "Art/Pack/transparent_sprites/09_more_button_bobbin__bb_duo_10_victory_dance_transparent.png",
+   "commit": "2be086a",
+   "frame": 4,
+   "bbox": [
+    970,
+    100,
+    1230,
+    557
+   ],
+   "lazy": "level"
+  },
+  {
+   "name": "bobbin_flutter",
+   "file": "assets/art/kit/bobbin_flutter.webp",
+   "w": 187,
+   "h": 206,
+   "ref": 300,
+   "ax": 93,
+   "ay": 0,
+   "source": "Art/Pack/transparent_sprites/01_characters__bobbin_solo_flutter_throw_4f_transparent.png",
+   "commit": "2be086a",
+   "frame": 1,
+   "bbox": [
+    32,
+    183,
+    295,
+    473
+   ]
+  },
+  {
+   "name": "bobbin_flutter_2",
+   "file": "assets/art/kit/bobbin_flutter_2.webp",
+   "w": 164,
+   "h": 177,
+   "ref": 300,
+   "ax": 81,
+   "ay": 1,
+   "source": "Art/Pack/transparent_sprites/01_characters__bobbin_solo_flutter_throw_4f_transparent.png",
+   "commit": "2be086a",
+   "frame": 2,
+   "bbox": [
+    332,
+    222,
+    563,
+    471
+   ]
+  },
+  {
+   "name": "bobbin_stand",
+   "file": "assets/art/kit/bobbin_stand.webp",
+   "w": 191,
+   "h": 196,
+   "ref": 300,
+   "ax": 108,
+   "ay": 4,
+   "source": "Art/Pack/transparent_sprites/09_more_button_bobbin__bb_bobbin_01_idle_hop_transparent.png",
+   "commit": "2be086a",
+   "frame": 2,
+   "bbox": [
+    341,
+    231,
+    610,
+    507
+   ]
+  },
+  {
+   "name": "button_hang",
+   "file": "assets/art/kit/button_hang.webp",
+   "w": 212,
+   "h": 244,
+   "ref": 300,
+   "ax": 103,
+   "ay": 38,
+   "source": "Art/Pack/transparent_sprites/01_characters__button_solo_walk_leap_4f_transparent.png",
+   "commit": "2be086a",
+   "frame": 3,
+   "bbox": [
+    633,
+    131,
+    909,
+    448
+   ]
+  },
+  {
+   "name": "button_carry_1",
+   "file": "assets/art/kit/button_carry_1.webp",
+   "w": 190,
+   "h": 294,
+   "ref": 300,
+   "ax": 101,
+   "ay": 4,
+   "source": "Art/Pack/transparent_sprites/09_more_button_bobbin__bb_button_04_carry_heavy_transparent.png",
+   "commit": "2be086a",
+   "frame": 1,
+   "bbox": [
+    33,
+    127,
+    308,
+    554
+   ]
+  },
+  {
+   "name": "button_carry_3",
+   "file": "assets/art/kit/button_carry_3.webp",
+   "w": 196,
+   "h": 288,
+   "ref": 300,
+   "ax": 101,
+   "ay": 3,
+   "source": "Art/Pack/transparent_sprites/09_more_button_bobbin__bb_button_04_carry_heavy_transparent.png",
+   "commit": "2be086a",
+   "frame": 3,
+   "bbox": [
+    634,
+    137,
+    918,
+    555
+   ]
+  },
+  {
+   "name": "button_carry_4",
+   "file": "assets/art/kit/button_carry_4.webp",
+   "w": 191,
+   "h": 289,
+   "ref": 300,
+   "ax": 96,
+   "ay": 0,
+   "source": "Art/Pack/transparent_sprites/09_more_button_bobbin__bb_button_04_carry_heavy_transparent.png",
+   "commit": "2be086a",
+   "frame": 4,
+   "bbox": [
+    955,
+    141,
+    1232,
+    560
+   ]
+  },
+  {
+   "name": "button_walk_1",
+   "file": "assets/art/kit/button_walk_1.webp",
+   "w": 181,
+   "h": 243,
+   "ref": 300,
+   "ax": 99,
+   "ay": 0,
+   "source": "Art/Pack/transparent_sprites/01_characters__button_solo_walk_leap_4f_transparent.png",
+   "commit": "2be086a",
+   "frame": 1,
+   "bbox": [
+    41,
+    181,
+    276,
+    497
+   ],
+   "lazy": "opening"
+  },
+  {
+   "name": "button_walk_2",
+   "file": "assets/art/kit/button_walk_2.webp",
+   "w": 202,
+   "h": 199,
+   "ref": 300,
+   "ax": 109,
+   "ay": 1,
+   "source": "Art/Pack/transparent_sprites/01_characters__button_solo_walk_leap_4f_transparent.png",
+   "commit": "2be086a",
+   "frame": 2,
+   "bbox": [
+    321,
+    237,
+    584,
+    496
+   ],
+   "lazy": "opening"
+  },
+  {
+   "name": "button_dare_1",
+   "file": "assets/art/kit/button_dare_1.webp",
+   "w": 167,
+   "h": 245,
+   "ref": 300,
+   "ax": 94,
+   "ay": 0,
+   "source": "Art/Pack/transparent_sprites/09_more_button_bobbin__bb_button_06_hero_chest_puff_transparent.png",
+   "commit": "2be086a",
+   "frame": 1,
+   "bbox": [
+    21,
+    154,
+    280,
+    533
+   ],
+   "lazy": "opening"
+  },
+  {
+   "name": "button_dare_2",
+   "file": "assets/art/kit/button_dare_2.webp",
+   "w": 163,
+   "h": 241,
+   "ref": 300,
+   "ax": 91,
+   "ay": 1,
+   "source": "Art/Pack/transparent_sprites/09_more_button_bobbin__bb_button_06_hero_chest_puff_transparent.png",
+   "commit": "2be086a",
+   "frame": 2,
+   "bbox": [
+    307,
+    159,
+    560,
+    532
+   ],
+   "lazy": "opening"
+  },
+  {
+   "name": "button_dare_3",
+   "file": "assets/art/kit/button_dare_3.webp",
+   "w": 215,
+   "h": 251,
+   "ref": 300,
+   "ax": 101,
+   "ay": 0,
+   "source": "Art/Pack/transparent_sprites/09_more_button_bobbin__bb_button_06_hero_chest_puff_transparent.png",
+   "commit": "2be086a",
+   "frame": 3,
+   "bbox": [
+    589,
+    144,
+    923,
+    533
+   ],
+   "lazy": "opening"
+  },
+  {
+   "name": "bobbin_tug_1",
+   "file": "assets/art/kit/bobbin_tug_1.webp",
+   "w": 203,
+   "h": 219,
+   "ref": 300,
+   "ax": 106,
+   "ay": 4,
+   "source": "Art/Pack/transparent_sprites/09_more_button_bobbin__bb_bobbin_01_idle_hop_transparent.png",
+   "commit": "2be086a",
+   "frame": 1,
+   "bbox": [
+    51,
+    199,
+    337,
+    507
+   ],
+   "lazy": "opening"
+  },
+  {
+   "name": "bobbin_hop",
+   "file": "assets/art/kit/bobbin_hop.webp",
+   "w": 173,
+   "h": 204,
+   "ref": 300,
+   "ax": 90,
+   "ay": 34,
+   "source": "Art/Pack/transparent_sprites/09_more_button_bobbin__bb_bobbin_01_idle_hop_transparent.png",
+   "commit": "2be086a",
+   "frame": 3,
+   "bbox": [
+    668,
+    177,
+    912,
+    464
+   ],
+   "lazy": "opening"
+  },
+  {
+   "name": "bobbin_tug_2",
+   "file": "assets/art/kit/bobbin_tug_2.webp",
+   "w": 186,
+   "h": 225,
+   "ref": 300,
+   "ax": 97,
+   "ay": 0,
+   "source": "Art/Pack/transparent_sprites/09_more_button_bobbin__bb_bobbin_01_idle_hop_transparent.png",
+   "commit": "2be086a",
+   "frame": 4,
+   "bbox": [
+    954,
+    195,
+    1215,
+    512
+   ],
+   "lazy": "opening"
+  }
+ ]
+}

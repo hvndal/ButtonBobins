@@ -328,3 +328,7 @@
 ## 2026-12-23 · Boss fights: real 3-phase patterns for levels 6/9/12/15 (test 205, suite 194/194)
 - actboss (level6.js): phases at 66/33% hp, per-skin telegraphed attacks via new kind bossatk (snip/drop/ring), max 3 live, freed event on kill. Engine: restoreCheckpoint drops runtime-spawned entities missing from the checkpoint snapshot (was crashing on boss attacks after a restart). Test 205 sweeps all four boss levels. Suite 194/194.
 - Left: per-boss unique mechanics (cut floor, treadmill, tempo, friends' return), arena walls, finish moves; Pin Gun/Thread Seeker/Soap Bar; level set pieces. Swift (PR #3) still uncompiled (needs a Mac).
+
+## 2027-01-02 · Kitten sprites from the owner's art pack
+- 45 frames cut/resized from pack commit 2be086a (`tools/slice_c.py`): idle, fidget, run, panic, jump, dash, throw, carry, flutter, dazed, results dance, opening beats. Draw only; old kitten frames no longer shipped.
+- Left: Bobbin-leading cycle, wall/ledge (pack frames have props drawn in), pounce, skid without the second thimble (SPEC "Sprite life").

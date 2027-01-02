@@ -66,7 +66,7 @@ Manual movement (owner decision: the game plays like Cuphead, not an auto-runner
 | Turn | Full speed one way to full speed the other in 6 steps (`turnS` 0.1 s), straight through 0, so the pair carries 0.125 KL past the press before coming back. The facing flips on the input step, not when the speed does. |
 | Air control | The same ramps at `airControlRatio` 0.65 of the ground rate (accel and turn). There is no "never below trot" floor: the air can stop or reverse. |
 | Air release | Letting go of the stick in the air only bleeds speed, top to 0 in 18 steps (`airReleaseDecelS` 0.3 s), so a drifting touch thumb does not cut a jump short. |
-| Skid | A pose, render only: drawn when speed was above `skidSpeedFrac` 0.8 of top speed on a stop or turn. It has no sprite yet (reuses `rider_land`). |
+| Skid | A pose, render only: drawn when speed was above `skidSpeedFrac` 0.8 of top speed on a stop or turn: `rider_skid`. |
 | Facing | `right` or `left`, set by the sign of the stick beyond the dead zone, kept when the stick is let go. Starts facing right (the level runs left to right). The facing is held during a Headbutt (lunge, hit-stop and recover), the wall-kick control lock (`jump.wallKick` lockS, 0.15 s) and a Purr Dash, then follows the stick again. The Headbutt, the throw and the `ahead` list follow it. The scoop reach is symmetric about the brothers (`throw.pickupBoxMult` times the body width, centred on the brothers), so it does not follow the facing; only the rescoop lock after a throw (`throw.rescoopLockS`) is separate. There is no dazed lock (rule 10 is not built). |
 | Left edge | The pair cannot go left of x = half the body width (0.4 KL). My own decision, not in the design. |
 | Game speed assist | Changes steps per second only. It does not scale any figure above (test 56). |
@@ -659,57 +659,44 @@ They combine: `?reset=1&level=1`, `?level=2&unlock=all`. `?touch=1` is unchanged
 
 Owner complaint: the cats looked like the same two sprites. Audit of `riderPose()` against `assets/art`: every sliced pose is already wired to a state (table below); what was missing was life on the poses that have only one frame, and a way to tell the brothers apart when Bobbin leads. All of it is draw only. It is a transform about the feet (`P.x`, `P.y`) and small inked overlays; it never writes `P`, never moves a hit box (`BODY_W`, `BODY_H`, `bodyBox`, `buttonBox`, `bobbinBox` are unchanged), the camera, the Hush or any timing, and the sim never reads it, so routes 1 to 3 replay identically (tests 17, 47 and the route tests pass unchanged). Clocks are `S.frame` and `S.simT` only (no real time, no random number; the blink gaps come from a seeded counter, different seeds for the two kittens). Numbers: `render.anim` in `tuning/tuning.json`, all PLAYTEST.
 
-**State to sprite (as built).**
+**State to sprite (as built).** All kitten frames are cut from the owner's art pack (`tools/slice_c.py`, `tools/art_manifest_c.json`, branch `cursor/cuphead-pinocchio-art-pack-019b`, commit 2be086a); the old sheet frames are no longer shipped. One scale per strip, normalised so the kittens are the same size in every pose (300 source px per body height), one foot line per strip, WebP.
 
 | State | Sprite | Note |
 |---|---|---|
-| Standing still, grounded | the last run frame for `idleEaseS` (0.1 s), then `rider_land` (the settled sitting pair; its two dust puffs are clipped away) | stand-in (no idle art); settle dip, breath, Bobbin blink, ear flick every 7.3 s, scarf tail flick every 4.6 s (test 179). Button's eyes are already closed in this art, so his blink does not show here |
-| Walking and running | `rider_run_1` to `rider_run_4`, `floor(P.phase) % 4` | the rate follows the speed; forward lean by speed |
-| Skid on a stop or turn | `rider_land` | stand-in (no skid art) |
-| Touchdown, 0.2 s | `rider_land` | plus the landing squash |
-| In the air (jump or fall) | `button_glide`, Bobbin `bobbin_flutter` behind | takeoff and air stretch |
-| Wall-kick lock | `bobbin_leap`, Button `button_throw` behind | only on a Climb wall-kick |
-| Flutter | `bobbin_flutter`, Button `button_throw` behind | |
-| Throw (0.25 s after a release) | `button_throw`, Bobbin `bobbin_flutter` behind | |
-| Headbutt lunge, Purr Dash | `pair_dash` | |
-| Pounce | `pair_headbutt` | stand-in for a real pounce pose |
-| Dazed, grounded or in the air | `button_tumble` or `button_fall`, with `bobbin_dazed` beside | the pair is split |
-| Bobbin leading and moving on the ground | `rider_run_1` to `rider_run_4` (the pair sprite, same as Button leading) plus a warm lead halo behind Bobbin | the pair family carries Bobbin leading; no separate cycle exists |
+| Standing still | the last run frame for `idleEaseS`, then `rider_idle_1/4` with a `rider_idle_3` hop | `idleFrameS`; Reduce shake holds frame 1 |
+| Standing a while | `rider_fidget_1` to `4` (stretch, yawn, thimble) | after `fidgetAfterS`, every `fidgetEveryS` |
+| Walking and running | `rider_run_1` to `4`, `floor(P.phase) % 4` | rate follows the speed |
+| Running in a marked chase | `rider_panic_2` to `4` | panic |
+| Skid | `rider_skid` (the braced crouch frame) | the pack's skid strip puts a second thimble on Button |
+| Takeoff, rise, fall | `rider_jump_2` rising, `rider_jump_3` falling | |
+| Touchdown, 0.2 s | `rider_jump_1` | plus the landing squash |
+| Wall-kick lock | `rider_jump_2` | the pack's wall strip has a wall drawn in |
+| Headbutt lunge | `rider_dash_1` to `3` by lunge age | |
+| Purr Dash, pounce | `rider_dash_3` | no separate pounce frame |
+| Throw (0.25 s after a release) | `rider_throw_2`, then `3` | the matchbox and swoosh are cropped off `3` |
+| Carrying | `button_carry_1` standing, `3`/`4` walking, `bobbin_stand` behind | the procedural arms only show if the frame has not loaded |
+| Flutter | `bobbin_flutter`/`_2` raised `flutterLiftKL`, `button_hang` below | |
+| A hit takes a bell | `rider_hurt_1` for `hurtPoseS` | the dazed rider was removed earlier, so there is no dazed state to draw |
+| Bobbin leading | the pair frames plus the warm halo | the pack has no Bobbin-on-top-leading cycle |
+| Results card | `rider_victory_1` to `4` on `#clear-art` | `victoryFrameS`; Reduce flashing holds frame 1 |
+| Opening | sneak, dare, walk, Bobbin hop and thimble-tug frames | lazy group `opening` |
+
+Loading: fidget, panic and victory are the lazy group `level` (asked for at the first level start), the opening's frames are `opening`; neither counts in the title gate. Not used: parry, double jump, boomerang, slingshot, cape (non-canon); wall slide, ledge climb, rope climb (drawn-in props; the sim has no ledge or rope state); grey smoke frames (dash 4, land 4); ground-pound 3 (an extra head).
 
 **Life (draw transform about the feet, `drawPlayer`).**
 - **Squash and stretch.** Touchdown squash y 0.82, x 1.14 easing out over 0.2 s (weighted down for a short hop: a fall of 0.3 s or more is full); takeoff stretch y 1.10, x 0.92 for 0.12 s on a jump (not a walk-off); an air stretch of up to 6 percent by vertical speed; a 3 percent reach while carrying.
 - **Breath and lean.** While standing the height breathes 1.5 percent over 2.4 s. A walk leans 2 degrees forward and a run 4.
 - **Facing flip.** The instant mirror is now `animTurnX()`: the x scale goes 1 to 0.15 to -1 over 0.08 s, from a facing-change stamp taken at render time. `P.facing` is untouched.
-- **Blink.** Each kitten blinks for 0.12 s every 3 to 5 s on his own timer (an inked lid over the open eye, positions in the `LIFE` table, measured from the PNGs). Only the poses that have eye positions blink (the run frames, `rider_land`, `bobbin_leap`, `bobbin_flutter`; Button only on the run frames).
-- **Bobbin's coral scarf tail.** An inked tapering ribbon from the knot, swinging 0.25 rad on a 1.1 s sine, longer and flatter the faster he goes. Drawn on the pair, on `bobbin_leap` and on the pair when Bobbin leads.
-- **Who leads.** Moving on the ground with Bobbin leading, he bounds out in front on his own `bobbin_leap` sprite (0.15 KL ahead of `P.x`, hopping 0.1 KL with the stride) and Button trails behind on `button_glide` (0.8 KL back): the pair reads as a different pair. After a Swap a 0.24 KL chip floats over the heads for 0.6 s, coral with a silver thimble for Bobbin, green with a gold bell for Button (a shape, not only a colour). A carried cube gets Bobbin's cream arms reaching up from the thimble to it. The placeholder Bobbin now has the coral scarf and a warm silver thimble, not red and blue.
+- **Blink.** Each kitten blinks for 0.12 s every 3 to 5 s on his own timer (an inked lid over the open eye, positions in the `LIFE` table, measured from the PNGs). Only the poses that have eye positions blink (the run, idle and landing frames and `bobbin_flutter`; Button on the pair frames).
+- **Bobbin's coral scarf tail.** An inked tapering ribbon from the knot, swinging 0.25 rad on a 1.1 s sine, longer and flatter the faster he goes. Drawn on the pair frames that have a measured knot.
+- **Who leads.** With Bobbin leading, the pair frames stay and a warm halo sits behind his head and thimble. After a Swap a 0.24 KL chip floats over the heads for 0.6 s, coral with a silver thimble for Bobbin, green with a gold bell for Button (a shape, not only a colour). A carried cube gets Bobbin's cream arms reaching up from the thimble to it. The placeholder Bobbin now has the coral scarf and a warm silver thimble, not red and blue.
 - **Reduce shake** makes squash, stretch, breath, lean, scarf sway, the flip squash and the hop exactly 1 or 0 (the flip is instant; the scarf hangs still). **Reduce flashing** turns the blink off. Assist options lock nothing.
 
 Draw tags in `BB.state().layout.draws`: `pose:<sprite>`, `anim:<sx>:<sy>:<turnX>:<lean>`, `blink:bobbin`, `blink:button`, `scarf`, `chip:<leader>`, `lead:bobbin` (the halo, on the pair), `carry:arms`. Tests 148 to 151: the state to sprite wiring, the life and its two accessibility options (and that the sim state is the same rendered or not), who is who, and screenshots at 1280x600 and 844x390 (`tests/screenshots/sprite-life-*`).
 
-- **Standing and the Swap (draw only).** Standing uses the settled `rider_land` pose (paws planted, Button already squinting happily, so no Button blink is needed); the run frame it came from eases out over `idleEaseS`. After a Swap the chip floats for `swapChipS` (0.75 s) and the scarf takes the new leader's colour (gold for Bobbin, green for Button) for `swapTintS` (1.4 s), then eases back to coral; tag `tint:<leader>`. Test 183 with screenshots `still-start-*` and `still-after-swap-*`.
+- **Standing and the Swap (draw only).** Standing uses the idle frames. After a Swap the chip floats for `swapChipS` (0.75 s) and the scarf takes the new leader's colour (gold for Bobbin, green for Button) for `swapTintS` (1.4 s), then eases back to coral; tag `tint:<leader>`. Test 183 with screenshots `still-start-*` and `still-after-swap-*`.
 
-**Art still missing, for owner approval before any generation** (nothing was generated; no credits spent). Each is a pose that today is a stand-in or a procedural cheat.
-
-- **True idle pose (needed):** the pair sitting side by side facing right, full body, 3/4 view, Button's eyes OPEN (so he can blink), Bobbin on his back with ears up, both tails visible and clear of the body (so they can sway), no dust clouds, same inked 1930s style and size as `rider_run_1` (about 310 x 355). Plus a second frame with Button's head turned and Bobbin's paws raised for the paw twitch.
-
-| Pose | Character | Where it plays |
-|---|---|---|
-| Idle with chest out and a slow blink | Button (with Bobbin on his back) | standing still, the most-seen pose (today `rider_run_1` frozen) |
-| Walk cycle, 4 frames | pair | walking; today the run frames at a slower rate |
-| Skid | pair | a stop or turn at speed; today `rider_land` |
-| Idle peeking out from under the thimble, thimble half up | Bobbin on Button's back | idle after a few seconds |
-| Riding Button with a cube overhead (carry pose) | pair | carrying; today the run frames plus drawn arms |
-| Headbutt wind-up and the lunge, head down | Button | Special; today `pair_dash` |
-| Bobbin leading, run cycle and idle | Bobbin carrying Button (lighter pose) | after a Swap; today the pair sprite (run frames) with a warm halo behind Bobbin, moving or standing; `bobbin_leap` is the wall-kick only |
-| Swap blink frame | both | the Swap moment |
-| Solo standing idle | Bobbin alone, Button alone | when the pair is split (dazed, set pieces) |
-| Throw and flick pose on the rig | Bobbin | Throw held and a flick; today `button_throw` |
-| Hurt, bell knocked off | Bobbin | a hit with Extra hit on |
-| Cling, wall-slide and mantle | pair | Climb levels |
-| Pounce wind-up, falling head first | pair | a pounce; today `pair_headbutt` |
-| Win cheer at the night-light | pair | a night-light, the clear card |
-| Button's tail as its own layer (to sway) | Button | every pose; the tail is baked into the sprite, so only Bobbin's scarf tail could be animated |
+**Art still missing** (the pack was used; nothing was generated): a Bobbin-leading cycle, a ledge or wall-slide frame without a prop drawn in, a skid without the second thimble, a pounce frame.
 
 **Cog and ribbon pop (draw only, `render.pickupPop`, PLAYTEST).** The sprite path draws each with a soft gold halo, an ink rim over a warm cream rim round the sprite's own shape, a bob (0.07 KL, 1.6 s) and a short glint every 2.4 s. Reduce shake and Reduce flashing hold the bob still; Reduce flashing also drops the glint. Boxes unchanged. Test 192. Halo, rims and sprite are baked once per sprite (rebuilt on a scale change), so each pickup is one drawImage a frame, down from 17 (test 193).
 
@@ -950,7 +937,7 @@ Recorded when the engine stopped being an auto-runner. Each one is open and none
 - **Help text.** `help.touch.body` is rewritten in all 7 languages (the non-English values are my drafts, unreviewed). `help.keyboard.body` still says "Left: trot. Right: sprint." and `help.gamepad.body` "trot or sprint", and `tutorial.touch_throw` says "Swipe up to throw." (it is not used by the game). Easy run is not built.
 - **Level 1 pace.** The view is 5.8 KL tall but the movement is still the KL model: the run is 5 KL/s, which is about 1.8 times faster across the screen than the v3 run (520 pt/s). At 1280x600 the view is 12.4 KL wide, so 7.5 KL ahead of the player is 1.5 s of sight at a run, exactly `camera.warningS`. The camera lifts a little (about 0.2 KL) at the top of a full jump (`camera.vertFreeFrac` 0.05).
 - **Not built from the movement design (docs/BROWSER-TO-SWIFT.md section 12).** Rule 4, the Level 1 run gap (see Level 1 above); rule 6, `input.airJumpFlutters` (no key, no code, so a jump press in the air still follows the old Flutter rule); rule 7, the pounce edge trigger (the 30-degree cone is built, see Pounce); rule 9, the pounce and throw hit-stop; rule 10, the dazed locks; and `moth.followKLs`. Nothing reads these keys, so they are not in `tuning.json`.
-- **Stand-in art.** Idle uses `rider_land` (clipped of its dust) after an ease from the stopped run frame, walk reuses the run frames at a slower rate, and skid uses `rider_land`; there are no real idle, walk or skid sprites. The render-only sprite life (squash, breath, blink, scarf tail, flip, a Bobbin lead halo) hides this on the move but cannot replace art; the pose list for the owner to approve is under "Sprite life".
+- **Stand-in art.** Wall, ledge, pounce and Bobbin leading still borrow other frames (see "Sprite life").
 - **My own decisions, not in the design.** The left-edge clamp at x 0.4; the `ahead` list follows the facing; the facing is held during a Headbutt, the wall-kick lock and a Purr Dash; a thrown box cannot be rescooped for 0.5 s (`throw.rescoopLockS`, needed because a held Left or Right would otherwise scoop it again at once); the camera is eased in the fixed step.
 - **All the new numbers are proposals that nobody has played.** `walkKLs`, `groundDecelS`, `turnS`, `airReleaseDecelS`, `skidSpeedFrac`, `turnHoldS`, `creepKLs`, `maxBehindKL`, `nightLightPushKL`, `rescoopLockS`, `run.stickReleaseThreshold` 0.40 and `input.deadzoneRelease` 0.10 are not in the audit.
 - **`CLAUDE.md` still calls the game an auto-runner.** It was not edited (instruction). The genre line needs the owner's correction.

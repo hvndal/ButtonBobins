@@ -6536,14 +6536,14 @@ async function t148(browser) {
   }, { NONE: NONE_IN });
   const runsOk = ['rider_run_1', 'rider_run_2', 'rider_run_3', 'rider_run_4'].every((n) => r.runs.includes(n));
   return checkAll([
-    { ok: r.stand === 'rider_land', msg: `standing shows the settled rider_land (${r.stand})` },
+    { ok: r.stand.indexOf('rider_idle_') === 0, msg: `standing shows an idle frame (${r.stand})` },
     { ok: runsOk && r.runs.length === 4, msg: `running cycles all four run frames, and only them (${r.runs.join(', ')})` },
-    { ok: r.air.includes('button_glide') && r.air.includes('rider_land') && !r.air.includes('bobbin_leap'), msg: `a jump shows button_glide in the air and rider_land on touchdown; bobbin_leap is the wall-kick only (${r.air.join(', ')})` },
+    { ok: r.air.includes('rider_jump_2') && r.air.includes('rider_jump_3') && r.air.includes('rider_jump_1'), msg: `a jump shows rider_jump_2 rising, rider_jump_3 falling and rider_jump_1 on touchdown (${r.air.join(', ')})` },
     { ok: r.flutter === 'bobbin_flutter', msg: `a Flutter shows bobbin_flutter (${r.flutter})` },
-    { ok: r.dash === 'pair_dash', msg: `the Headbutt lunge shows pair_dash (${r.dash})` },
-    { ok: r.pounce.includes('pair_headbutt'), msg: `a pounce shows pair_headbutt (${r.pounce.join(', ')})` },
-    { ok: r.throw === 'button_throw', msg: `a throw shows button_throw (${r.throw})` },
-    { ok: r.armsHeld, msg: 'a carried cube draws Bobbin\'s arms up to it (carry:arms)' },
+    { ok: r.dash.indexOf('rider_dash_') === 0, msg: `the Headbutt lunge shows a rider_dash frame (${r.dash})` },
+    { ok: r.pounce.includes('rider_dash_3'), msg: `a pounce shows rider_dash_3 (${r.pounce.join(', ')})` },
+    { ok: r.throw.indexOf('rider_throw_') === 0, msg: `a throw shows a rider_throw frame (${r.throw})` },
+    { ok: r.heldPose.indexOf('button_carry_') === 0 && !r.armsHeld, msg: `a carried cube shows Button's carry frame, no drawn arms (${r.heldPose})` },
     noErrors(errors),
   ]);
 }
@@ -6622,8 +6622,8 @@ async function t150(browser) {
     { ok: !has(r.buttonRun, 'lead:bobbin') && has(r.buttonRun, 'scarf'), msg: 'Button leading and running: the pair sprite, no Bobbin-leading composition' },
     { ok: has(r.chipB, 'chip:bobbin') && !has(r.chipGone, 'chip:bobbin') && r.leader === 'bobbin', msg: 'a Swap to Bobbin floats his chip, gone after 0.8 s' },
     { ok: has(r.bobbinRun, 'lead:bobbin') && has(r.bobbinRun, 'scarf'), msg: 'Bobbin leading and running: the lead halo, with his scarf tail' },
-    { ok: has(r.bobbinRun, 'pose:rider_run_1') || has(r.bobbinRun, 'pose:rider_run_2') || has(r.bobbinRun, 'pose:rider_run_3') || has(r.bobbinRun, 'pose:rider_run_4'), msg: `Bobbin leading and running: a pair run frame, not bobbin_leap or button_glide (${r.bobbinRun.filter((d) => d.indexOf('pose:') === 0).join(',')})` },
-    { ok: has(r.bobbinStand, 'lead:bobbin') && has(r.bobbinStand, 'pose:rider_land'), msg: 'Bobbin leading and standing: the pair sprite with the lead halo' },
+    { ok: has(r.bobbinRun, 'pose:rider_run_1') || has(r.bobbinRun, 'pose:rider_run_2') || has(r.bobbinRun, 'pose:rider_run_3') || has(r.bobbinRun, 'pose:rider_run_4'), msg: `Bobbin leading and running: a pair run frame (${r.bobbinRun.filter((d) => d.indexOf('pose:') === 0).join(',')})` },
+    { ok: has(r.bobbinStand, 'lead:bobbin') && r.bobbinStand.some((d) => d.indexOf('pose:rider_idle_') === 0), msg: 'Bobbin leading and standing: the pair sprite with the lead halo' },
     { ok: has(r.chipBtn, 'chip:button'), msg: 'a Swap back to Button floats his chip' },
     { ok: has(r.bobbinRunStill, 'lead:bobbin'), msg: 'Reduce shake keeps the lead halo' },
     noErrors(errors),
@@ -7659,8 +7659,8 @@ async function t178(browser) {
   ]);
 }
 
-// 179. Idle: standing reads as sitting. The run frame eases into rider_land, dust is clipped, Bobbin and Button blink on their own timers
-// (Bobbin visible on the sprite), the ear flicks and the scarf tail flicks; replays are identical. Screenshots at 0 s, 1.5 s, 3 s at both sizes.
+// 179. Idle: the run frame eases into the idle bounce, then the yawn fidget; Bobbin and Button blink on their own timers
+// (Bobbin visible on the sprite) and the scarf tail flicks; replays are identical. Screenshots at 0 s, 1.5 s, 3 s at both sizes.
 async function t179(browser) {
   const shots = [], problems = [], seen = new Set();
   let pose0 = '', poseLate = '', states = [];
@@ -7688,11 +7688,11 @@ async function t179(browser) {
     } catch (e) { problems.push(`${w}x${h}: ${firstLine(e.message)}`); }
   }
   const has = (x) => states.includes(x);
-  return { pass: problems.length === 0 && pose0.includes('pose:rider_') && states.includes('pose:rider_land') && has('blink:bobbin') && has('idle:ear') && has('idle:tail') && has('idle:settle') && shots.length === 6,
+  return { pass: problems.length === 0 && pose0.includes('pose:rider_') && states.includes('pose:rider_idle_1') && states.includes('pose:rider_fidget_3') && has('blink:bobbin') && has('idle:tail') && shots.length === 6,
     detail: `just stopped: ${pose0}; over 30 s: ${states.join(' ')}; ${shots.length} screenshots${problems.length ? ' | ' + problems.join(' | ') : ''}` };
 }
 
-// 183. Standing still after a Swap: the pair shows the settled rider_land pose (never a run frame or mid-air legs), and the leader change
+// 183. Standing still after a Swap: the pair shows its idle frames (never a run frame or mid-air legs), and the leader change
 // reads on it: the chip floats and the scarf takes the leader's colour for swapTintS, then both are gone. Screenshots 'still start' and
 // 'still after swap' at both sizes must differ. Draw only: the sim state is the same with the tint drawn or not.
 async function t183(browser) {
@@ -7712,9 +7712,9 @@ async function t183(browser) {
       await page.evaluate((NONE) => { BB.advance(Math.round(1.6 * 120)); }, NONE_IN);
       await raf();
       const c = await page.evaluate(() => BB.state().layout.draws.slice());
-      const bad = (d) => d.filter((x) => /^pose:/.test(x) && x !== 'pose:rider_land');
+      const bad = (d) => d.filter((x) => /^pose:/.test(x) && x.indexOf('pose:rider_idle_') !== 0);
       if (bad(a).length || bad(b.d).length) problems.push(`${w}x${h}: non-settled pose ${bad(a).concat(bad(b.d)).join(',')}`);
-      if (!b.d.includes('pose:rider_land')) problems.push(`${w}x${h}: no rider_land after the swap`);
+      if (!b.d.some((x) => x.indexOf('pose:rider_idle_') === 0)) problems.push(`${w}x${h}: no idle frame after the swap`);
       if (!(b.leader === 'bobbin' && b.d.includes('chip:bobbin') && b.d.includes('tint:bobbin'))) problems.push(`${w}x${h}: chip or tint missing after the swap (${b.d.join(',')})`);
       if (a.includes('tint:bobbin') || c.includes('tint:bobbin') || c.includes('chip:bobbin')) problems.push(`${w}x${h}: tint or chip not gone (${c.join(',')})`);
       info.push(`${w}x${h} ok`);
@@ -8898,10 +8898,10 @@ const TESTS = [
   { n: 175, name: 'Opening: skip or full viewing is saved as seen (save v1), a replay goes straight to the title card, old and junk saves load as not seen', run: t175 },
   { n: 176, name: 'Opening: the Pocket pick offers the flick on a fresh live save and adds the Pepper Mill after Level 1; the pick fires pocket', run: t176 },
   { n: 177, name: 'Opening: Reduce flashing swaps the iris for a plain fade', run: t177 },
-  { n: 179, name: 'Idle: the run frame eases into the settled rider_land pose, dust clipped, blinks, ear twitch and tail flick all draw; screenshots at 0, 1.5 and 3 s at both sizes', run: t179 },
+  { n: 179, name: 'Idle: the run frame eases into the idle bounce and yawn fidget, blinks and tail flick draw; screenshots at 0, 1.5 and 3 s at both sizes', run: t179 },
   { n: 180, name: 'Touch auto-pounce: a touch jump over coral pounces once (option on by default), not over a plain floor, with the option off or on keyboard and controller; a spent coral surface does not trigger it', run: t180 },
   { n: 182, name: 'Touch disc declutter: no two discs meet at 1280x600 and 844x390 in the Pepper Mill, tea pit and Old Sack arena, none under minDiscPx, inert Special recedes, dark ink border; a forced overlap is nudged then shrunk', run: t182 },
-  { n: 183, name: 'Standing after a Swap: settled rider_land pose, no run frame or mid-air legs, chip and leader-coloured scarf for a moment then gone, before and after screenshots differ at both sizes', run: t183 },
+  { n: 183, name: 'Standing after a Swap: idle frames, no run frame or mid-air legs, chip and leader-coloured scarf for a moment then gone, before and after screenshots differ at both sizes', run: t183 },
   { n: 184, name: 'Enemy bars and dust-bunny readability: a hurt bunny shows its 0.12 KL amber bar with a cream cap in a 0.2 KL frame, the bunny has an always-on 2 px ink halo, at 1280x600 and 844x390; Pepper Mill section still draws', run: t184 },
   { n: 181, name: "Held gun: an inked pepper mill in Bobbin's paws, ammo pips under it for 1.5 s after it changes then gone, no floating bar; screenshots of the shaker gag, a lock room and Old Sack at both sizes", run: t181 },
   { n: 186, name: 'Purr aura: faint while the meter is banked but not full, the brighter glow kept at a full meter, none when empty', run: t186 },

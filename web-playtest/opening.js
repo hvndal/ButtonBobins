@@ -1,18 +1,18 @@
 // The opening's pictures (design v3, Level 1 "The opening"): six beats painted in code, flat inked shapes on a painted
 // night-room backdrop (props you could touch are inked, the backdrop is not). PLACEHOLDER ART: there is no art yet for Mother,
 // the cream jug, the teapot, the Count or Old Tock, so they are drawn here with canvas paths; the kittens use the real sprites
-// (rider_run_1, button_throw, bobbin_leap, bobbin_flutter) through o.sprite. No text is drawn here: captions are catalog strings
+// (the pair, Button and Bobbin frames cut from the art pack) through o.sprite. No text is drawn here: captions are catalog strings
 // drawn by game.js. Grey appears only as the Hush's wisp (beat 5).
 //
 // BB_OPENING.paint(g, W, H, beat, bu, o) draws one frame at CSS size W x H.
 //   beat 0..5, bu 0..1 the progress inside the beat, o.t seconds since the opening began,
 //   o.still: Reduce flashing is on, so nothing pulses, pops or wriggles (the picture holds its beat's end pose),
-//   o.sprite(name, cx, bottom, h, sx, sy) draws a sprite bottom-centred and returns false if it has not loaded.
+//   o.sprite(name, cx, bottom, h, sx, sy) draws a frame on its anchor and foot line, h the pair's body height and returns false if it has not loaded.
 // It returns {x, y}: where the kittens are on screen in beat 0, the point the opening's iris opens on.
 (function () {
   'use strict';
   var INK = '#1c1a2b';
-  var PAIR = 'rider_run_1';
+  var PAIR = 'rider_idle_1', SNEAK = 'rider_skid';
 
   function ease(u) { u = u < 0 ? 0 : (u > 1 ? 1 : u); return u * u * (3 - 2 * u); }
   function span(bu, a, b) { return ease((bu - a) / (b - a)); }
@@ -276,7 +276,7 @@
       basketFront(g, bx, fy, bw, bh);
       var u = span(bu, 0, 1);
       var px = lerp(W * 0.1, W * 0.8, u), hop = o.still ? 0 : Math.abs(Math.sin(bu * 22)) * H * 0.014;
-      kitten(g, o, PAIR, px, FL - hop, H * 0.27, 1, 1);
+      kitten(g, o, SNEAK, px, FL - hop, H * 0.27, 1, 1);
       focus = { x: W * 0.1, y: FL - H * 0.135 };
     } else if (beat === 1) {
       // The dare: Button points at Old Tock and puffs his chest, pulls Bobbin out of the basket, Bobbin tugs his thimble and follows.
@@ -286,14 +286,18 @@
       var out = span(bu, 0.3, 0.62), walk = span(bu, 0.78, 1);
       var bobX = lerp(bx, W * 0.42, out) + walk * W * 0.14, arcY = Math.sin(out * Math.PI) * H * 0.2;
       var bobY = lerp(rim + 6, FL, out) - arcY;
-      if (out < 1) kitten(g, o, 'bobbin_leap', bobX, bobY, H * 0.17, 1, 1);
+      if (out < 1) kitten(g, o, 'bobbin_hop', bobX, bobY, H * 0.27, 1, 1);
       basketFront(g, bx, fy, bw, bh);
       var pulse = o.still ? 1 : 1 + 0.05 * Math.sin(bu * Math.PI * 6) * (1 - span(bu, 0.45, 0.6));
       var butX = lerp(W * 0.6, W * 0.5, span(bu, 0.25, 0.6)) + walk * W * 0.14;
-      kitten(g, o, 'button_throw', butX, FL, H * 0.3, 1, pulse, '#e87a2a');
+      // Button puffs his chest and points at Old Tock, then walks on.
+      var step = o.still ? 1 : 1 + (Math.floor(t / 0.2) % 2);
+      var pose = walk > 0 ? 'button_walk_' + step : (bu < 0.12 ? 'button_dare_1' : (bu < 0.32 ? 'button_dare_2' : 'button_dare_3'));
+      kitten(g, o, pose, butX, FL, H * 0.3, 1, pulse, '#e87a2a');
       if (out >= 1) {
         var tug = o.still ? 0 : Math.sin(bu * 40) * 0.04 * (1 - walk);
-        kitten(g, o, walk > 0 ? 'bobbin_flutter' : 'bobbin_dazed', bobX, FL - walk * H * 0.04, H * 0.17, 1, 1 + tug, '#f3ead8');
+        var pull = o.still || Math.floor(t / 0.2) % 2 ? 'bobbin_tug_1' : 'bobbin_tug_2';   // tugging his thimble on
+        kitten(g, o, walk > 0 ? 'bobbin_flutter' : pull, bobX, FL - walk * H * 0.04, H * 0.27, 1, 1 + tug, '#f3ead8');
       }
       focus = { x: butX, y: FL - H * 0.15 };
     } else if (beat === 2) {
@@ -311,7 +315,7 @@
       var licks = o.still ? 0 : Math.abs(Math.sin(bu * Math.PI * 12 * 0.999)) * (bu < 0.95 ? 1 : 0);   // twelve strokes
       var jugH = (H * 0.42) / sv;
       jug(g, pairX + W * 0.07 + licks * 0, fy + 4, jugH);
-      kitten(g, o, PAIR, pairX + licks * W * 0.012, FL, pairH, 1 + squash * 0.3, 1 - squash * 0.28);
+      kitten(g, o, licks > 0.5 ? 'rider_idle_4' : PAIR, pairX + licks * W * 0.012, FL, pairH, 1 + squash * 0.3, 1 - squash * 0.28);
       if (popAt >= 0 && !o.still) { var pd = span(bu, pops[popAt], pops[popAt] + 0.09); burst(g, pairX, FL - pairH * 0.55, H * (0.04 + 0.08 * pd)); }
       focus = { x: pairX, y: FL - pairH * 0.5 };
     } else if (beat === 3) {
@@ -329,7 +333,7 @@
       basketFront(g, W * 0.2, fy, W * 0.24, H * 0.13);
       door(g, W * 0.76, fy + 4, W * 0.14, H * 0.58);
       wisp(g, W * 0.76 + 4, fy + 2, W * 0.46, o.still ? 0.6 : 0.15 + 0.85 * ease(bu), o);
-      kitten(g, o, PAIR, W * 0.52, FL, H * 0.2, 1, 1);
+      kitten(g, o, SNEAK, W * 0.52, FL, H * 0.2, 1, 1);
     } else {
       // Mrs. Brewster puffs a steam key and points up.
       windowArch(g, W * 0.76, H * 0.3, W * 0.2, H * 0.5);
@@ -340,7 +344,7 @@
       // a trail of puffs from the spout's tip up to the key, which is steam too (pale aqua, never white)
       if (rise > 0.02) for (var q = 0; q < 4; q++) { var qu = (q + 1) / 5; g.save(); g.globalAlpha = 0.9 * keyA * (1 - qu * 0.4); puff(g, tp.tipX + Math.sin(q * 1.7) * 6, lerp(tp.tipY, keyY, qu), H * 0.018 + q * 1.5); g.restore(); }
       steamKey(g, tp.tipX, keyY - H * 0.05, H * 0.07, keyA);
-      kitten(g, o, PAIR, W * 0.5, FL, H * 0.2, 1, 1);
+      kitten(g, o, 'rider_idle_4', W * 0.5, FL, H * 0.2, 1, 1);
     }
     return focus;
   }

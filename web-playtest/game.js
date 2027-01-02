@@ -765,7 +765,9 @@
     // with no card (a replay's recorded steps begin at step 0), unless a test opts in with BB.start(1, {testMode: true, opening: true}). Seen once,
     // a replay goes straight to the title card (a retry too). Level 3 keeps its own title card, in test mode as before.
     var standing = testMode && opts && isFinite(opts.startX);   // a test standing part-way along skips every card
+    loadGroup('level');   // the fidget, panic and victory frames come with the first level started, not with the title
     if (S.L.opening) {
+      loadGroup('opening');
       if ((!testMode || (opts && opts.opening === true)) && !standing) {
         if (BB_SAVE.isSeen(SV.data, 'opening')) openCard({ kind: 'title', first: true });
         else { S.cardQueue.push('title'); openCard({ kind: 'opening', first: true }); }
@@ -2337,6 +2339,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   // n executed steps: the frozen ticks of a hit-stop in front of a step are run with it and do not count (BB.tick counts raw ticks).
   function advanceSteps(n) {
     for (var i = 0; i < n; i++) {
+      if (S && S.screen === 'clear') view.clearF++;   // the results card's dance runs on the fixed step
       if (!S || (S.screen !== 'play' && S.screen !== 'pause' && S.screen !== 'options')) break;
       do { step(); } while (S && S.fz && S.screen === 'play');
     }
@@ -2482,7 +2485,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   // facing the camera is framed for (it follows the player's facing after turnHoldS); leadS is the time the current ease takes.
   var view = { safe: { t: 0, r: 0, b: 0, l: 0 }, sc: 1, camX: 0, camBottom: 0, w: 1, h: 1, dpr: 1, lead: 1 - CAM.leadAheadFrac, vh: VIEW_H, vw: VIEW_H * 16 / 9,
     camFacing: 1, faceHold: 0, leadS: CAM.leadEaseS, chaseWas: false, zoom: 1,
-    airWas: false, landF: -999,     // render-only memo: the last landing frame, for the rider_land pose
+    airWas: false, landF: -999,     // render-only memo: the last landing frame, for the landing crouch
     airF: 0, landAmp: 1, takeF: -999, faceSign: 0, faceF: -999, lastF: 0,   // sprite life memo (SPEC "Sprite life"): the air start, landing squash weight, takeoff, facing change, last frame seen
     blink: [{ at: 0, n: 0 }, { at: 0, n: 0 }] };   // blink timers, [Bobbin, Button], in sim seconds
 
@@ -2500,17 +2503,31 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   ART.ready = new Promise(function (res) { ART.resolve = res; });
   (function loadArt() {
     var man = window.BB_ART_MANIFEST || {};
-    var names = Object.keys(man);
+    var names = Object.keys(man).filter(function (n) { return !man[n].lazy; });   // lazy groups load when a level needs them
+    Object.keys(man).forEach(function (n) { if (man[n].lazy) ART.list[n] = artEntry(n, man[n]); });
     ART.total = names.length;
     if (!names.length) { ART.resolve(); return; }
     function settle() { ART.done++; if (ART.done >= ART.total) ART.resolve(); gateCheck(); }
     names.forEach(function (name) {
-      var m = man[name];
-      var a = { img: new Image(), src: m.src, w: m.w, h: SPRITE_CROP[name] || m.h, ok: false };   // h is the drawn source height
-      ART.list[name] = a;
+      var a = ART.list[name] = artEntry(name, man[name]);
       loadImage(a, settle);
     });
   })();
+  // h is the drawn source height. A pack frame also carries ref (source pixels per body height), ax and ay (its anchor column and
+  // foot line), so every frame draws at one scale; lazy names the group that loads it.
+  function artEntry(name, m) {
+    return { img: new Image(), src: m.src, w: m.w, h: SPRITE_CROP[name] || m.h, ref: m.ref, ax: m.ax, ay: m.ay, lazy: m.lazy, ok: false };
+  }
+  // A lazy group ('level': any level's extra poses, 'opening': Level 1's opening), asked for once; the title gate never waits for it.
+  var ART_GROUPS = {};
+  function loadGroup(group) {
+    if (!ART_GROUPS[group]) {
+      ART_GROUPS[group] = Promise.all(Object.keys(ART.list).filter(function (n) { return ART.list[n].lazy === group; }).map(function (n) {
+        return new Promise(function (res) { loadImage(ART.list[n], res); });
+      }));
+    }
+    return ART_GROUPS[group];
+  }
   // One sprite: retried with a cache-busting query, and given up on after the timeout. done() is called exactly once.
   // A picture that arrives later still draws.
   // The timeout runs from the last file (picture or sound) to arrive, so a slow link is not mistaken for a dead one.
@@ -2548,26 +2565,28 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     return a.w * k;
   }
 
-  // Fits a sprite to a box: height = box height, uniform scale, bottom-centre on the box's bottom edge.
-  // Returns false (caller draws its placeholder) when the sprite has not loaded.
-  function drawSprite(name, box) {
-    var a = ART.list[name];
-    if (!a || !a.ok) return false;
-    var H = box.y1 - box.y0;
-    if (!(H > 0)) return false;
+  // The rect a sprite fills on a box, or null. A pack frame (ref) keeps one scale for every pose, its anchor on the box's centre and
+  // its strip's foot line on the box's bottom; any other sprite is fitted to the box height, bottom-centre.
+  function fitRect(a, box) {
+    var H = box.y1 - box.y0, cx = (box.x0 + box.x1) * 0.5;
+    if (!(H > 0)) return null;
+    if (a.ref) {
+      var k = BODY_H / a.ref;
+      return { x0: cx - a.ax * k, x1: cx + (a.w - a.ax) * k, y0: box.y0 + a.ay * k, y1: box.y0 + (a.ay + a.h) * k };
+    }
     var W = a.w * H / a.h;
-    blit(a, (box.x0 + box.x1) * 0.5 - W * 0.5, box.y0, H);
-    return true;
+    return { x0: cx - W * 0.5, x1: cx + W * 0.5, y0: box.y0, y1: box.y1 };
   }
-
-  // The rect a sprite fills when fitted to a box (the same fit drawSprite makes), or null.
   function spriteRect(name, box) {
     var a = ART.list[name];
-    if (!a || !a.ok) return null;
-    var H = box.y1 - box.y0;
-    if (!(H > 0)) return null;
-    var W = a.w * H / a.h, cx = (box.x0 + box.x1) * 0.5;
-    return { x0: cx - W * 0.5, x1: cx + W * 0.5, y0: box.y0, y1: box.y1 };
+    return a && a.ok ? fitRect(a, box) : null;
+  }
+  // Returns false (caller draws its placeholder) when the sprite has not loaded.
+  function drawSprite(name, box) {
+    var r = spriteRect(name, box);
+    if (!r) return false;
+    blit(ART.list[name], r.x0, r.y0, r.y1 - r.y0);
+    return true;
   }
 
   // A sprite as a flat colour: an offscreen copy of its shape filled with `color` over tintA of its own paint (source-atop keeps the
@@ -2586,18 +2605,16 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       cg.globalAlpha = tintA;
       cg.fillStyle = color;
       cg.fillRect(0, 0, a.w, a.h);
-      t = TINTED[key] = { img: c, w: a.w, h: a.h, ok: true };
+      t = TINTED[key] = { img: c, w: a.w, h: a.h, ref: a.ref, ax: a.ax, ay: a.ay, ok: true };
     }
     return t;
   }
   function drawSpriteTint(name, box, color, tintA, drawA) {
-    var t = tintedArt(name, color, tintA);
-    var H = box.y1 - box.y0;
-    if (!t || !(H > 0)) return false;
-    var W = t.w * H / t.h;
+    var t = tintedArt(name, color, tintA), r = t && fitRect(t, box);
+    if (!r) return false;
     g.save();
     if (drawA < 1) g.globalAlpha = Math.max(0, drawA);
-    blit(t, (box.x0 + box.x1) * 0.5 - W * 0.5, box.y0, H);
+    blit(t, r.x0, r.y0, r.y1 - r.y0);
     g.restore();
     return true;
   }
@@ -2852,30 +2869,49 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     g.restore();
   }
 
-  // Rider pose from read-only state. Order matters: a tumble and a wall-kick override the rest.
+  // Rider pose from read-only state and the sim clock. Order matters: a tumble and a wall-kick override the rest.
   var RUN_POSES = ['rider_run_1', 'rider_run_2', 'rider_run_3', 'rider_run_4'];
-  var IDLE_POSE = 'rider_land';
-  var LAND_FRAMES = Math.round(0.2 * FPS);     // rider_land shows for 0.2 s after touchdown
-  var THROW_POSE_S = 0.25;                     // button_throw shows for 0.25 s after a release
+  var PANIC_POSES = ['rider_panic_2', 'rider_panic_3', 'rider_panic_4'];
+  var IDLE_LOOP = ['rider_idle_1', 'rider_idle_4', 'rider_idle_1', 'rider_idle_4', 'rider_idle_1', 'rider_idle_4', 'rider_idle_1', 'rider_idle_3'];
+  var LAND_FRAMES = Math.round(0.2 * FPS);     // the crouch shows for 0.2 s after touchdown
+  var THROW_POSE_S = 0.25;                     // the throw frames show for 0.25 s after a release
+  function cycle(list, t, frameS) { return list[Math.floor(t / frameS) % list.length]; }
+  function idlePose(stillS) {
+    if (O.reduceShake) return IDLE_LOOP[0];
+    var fid = (stillS - AN.fidgetAfterS) % AN.fidgetEveryS;   // now and then: a look, a stretch, a yawn, the thimble
+    if (fid >= 0 && fid < 4 * AN.fidgetFrameS) return 'rider_fidget_' + (1 + Math.floor(fid / AN.fidgetFrameS));
+    return cycle(IDLE_LOOP, stillS, AN.idleFrameS);
+  }
   function riderPose() {
     var f = S.frame;
-    if (P.rider === 'dazed') return P.grounded ? 'button_tumble' : 'button_fall';
-    if (!P.grounded && P.lockUntil > f) return 'bobbin_leap';
-    if (P.flut) return 'bobbin_flutter';
-    for (var i = EVTS.length - 1; i >= 0 && EVTS[i].t >= S.simT - THROW_POSE_S; i--) {
-      if (EVTS[i].type === 'throw') return 'button_throw';
+    for (var h = EVTS.length - 1; h >= 0 && EVTS[h].t >= S.simT - AN.hurtPoseS; h--) {
+      if (EVTS[h].type === 'hit' && EVTS[h].data.action === 'bell') return 'rider_hurt_1';   // a bell lost: the pair is knocked back
     }
-    if (P.hb.ph === 1) return 'pair_dash';   // the lunge: head first, speed lines (no dedicated Headbutt art yet)
-    if (P.pounce) return 'pair_headbutt';
-    if (!P.grounded) return 'button_glide';
-    if (f - view.landF < LAND_FRAMES) return 'rider_land';
-    if (S.purr.dashLeft > 0) return 'pair_dash';
-    // No walk, idle or skid art yet: a skid shows the landing squash, standing shows the first run frame, and a walk
-    // and a run cycle the run frames at a rate that follows the speed (12 frames a second at top speed).
-    if (P.skid) return 'rider_land';
-    // Standing: the run frame the pair stopped on eases (idleEaseS) into rider_land, the one settled, sitting pair pose in the art.
-    if (Math.abs(P.vx) < EPS) return f - view.moveF < AN_IDLE_F ? (view.runPose || RUN_POSES[0]) : IDLE_POSE;
+    if (!P.grounded && P.lockUntil > f) return 'rider_jump_2';
+    if (P.flut) return cycle(['bobbin_flutter', 'bobbin_flutter_2'], S.simT, AN.flutterFrameS);
+    for (var i = EVTS.length - 1; i >= 0 && EVTS[i].t >= S.simT - THROW_POSE_S; i--) {
+      if (EVTS[i].type === 'throw') return S.simT - EVTS[i].t < THROW_POSE_S * 0.5 ? 'rider_throw_2' : 'rider_throw_3';
+    }
+    if (P.hb.ph === 1) return 'rider_dash_' + (1 + Math.min(2, Math.floor(P.hb.age / Math.round(AN.dashFrameS * FPS))));
+    if (P.pounce) return 'rider_dash_3';   // no pounce frame in the pack without an extra head: the full stretch
+    var walking = Math.abs(P.vx) >= EPS;
+    if (P.carry >= 0) return walking ? (Math.floor(P.phase / 2) % 2 ? 'button_carry_4' : 'button_carry_3') : 'button_carry_1';
+    if (!P.grounded) return P.vy > 0 ? 'rider_jump_2' : 'rider_jump_3';
+    if (f - view.landF < LAND_FRAMES) return 'rider_jump_1';
+    if (S.purr.dashLeft > 0) return 'rider_dash_3';
+    if (P.skid) return 'rider_skid';
+    // Standing: the run frame the pair stopped on holds for idleEaseS, then the idle bounce and its fidget.
+    if (!walking) {
+      var still = f - view.moveF - AN_IDLE_F;
+      return still < 0 ? (view.runPose || RUN_POSES[0]) : idlePose(Math.min(still, f) * DT);   // a fresh run counts from its start
+    }
+    if (S.hush.chase) return PANIC_POSES[Math.floor(P.phase) % PANIC_POSES.length];
     return RUN_POSES[Math.floor(P.phase) % 4];
+  }
+  // A lazy pose that has not arrived yet draws as its plain stand-in; the sim and the pose tag do not care.
+  function artPose(pose) {
+    if (artOk(pose)) return pose;
+    return pose.indexOf('panic') >= 0 ? RUN_POSES[0] : (pose.indexOf('fidget') >= 0 ? IDLE_LOOP[0] : pose);
   }
 
   // ---------- sprite life: render only (SPEC "Sprite life") ----------
@@ -2894,7 +2930,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   function blinkGap(who, n) { return AN.blinkMinS + (AN.blinkMaxS - AN.blinkMinS) * animRnd(n, AN_BLINK_SEED[who]); }
   function resetAnimMemo() {
     if (!AN) return;   // resetInputs can run before this block is set up
-    view.moveF = -999; view.runPose = null; view.airF = 0; view.landAmp = 1; view.takeF = -999; view.faceSign = 0; view.faceF = -999; view.lastF = 0;
+    view.moveF = -999; view.clearF = 0; view.runPose = null; view.airF = 0; view.landAmp = 1; view.takeF = -999; view.faceSign = 0; view.faceF = -999; view.lastF = 0;
     for (var w = 0; w < 2; w++) { view.blink[w].n = 0; view.blink[w].at = blinkGap(w, 0); }
   }
   // Landing and takeoff memo: runs once per rendered frame, after the camera. Touchdown is an air-to-ground edge.
@@ -3578,26 +3614,34 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   // first, behind the pose, each from its own box, so both stay on screen (review V-2). A dazed pair is not
   // together, so the tumble poses are not listed here.
   var SOLO_POSE = {
-    bobbin_flutter: { who: 'bobbin', partner: 'button_throw' },
-    bobbin_leap: { who: 'bobbin', partner: 'button_throw' },
-    button_glide: { who: 'button', partner: 'bobbin_flutter' },
-    button_throw: { who: 'button', partner: 'bobbin_flutter' }
+    bobbin_flutter: { who: 'bobbin', partner: 'button_hang' },
+    bobbin_flutter_2: { who: 'bobbin', partner: 'button_hang' },
+    button_carry_1: { who: 'button', partner: 'bobbin_stand' },
+    button_carry_3: { who: 'button', partner: 'bobbin_stand' },
+    button_carry_4: { who: 'button', partner: 'bobbin_stand' }
   };
   var BOBBIN_BOX_H = 1.0;   // Bobbin's own box, in KL: his placeholder reaches 1.0 (the thimble top)
 
-  // Where each pair sprite's eyes and scarf knot are, as fractions of the sprite rect (x from the left, y from the bottom; the art faces right).
-  // Measured from the sliced PNGs: Bobbin's blue irises by colour, Button's eye ovals by eye. bob / btn: eye centres; er: the eye's half width
-  // and half height (fractions of W and H); knot: where the coral scarf knot sits. A pose with no entry gets no blink and no scarf tail.
+  // Where each sprite's eyes and scarf knot are, as fractions of the sprite rect (x from the left, y from the bottom; the art faces right).
+  // Measured on the cut frames. bob / btn: eye centres (only where they are open: these blink); er / ber: Bobbin's and Button's eye half
+  // width and half height; knot: the coral scarf knot; head: Bobbin's head, for the lead halo where there is no blink.
   var LIFE = {
-    rider_run_1: { bob: [[0.481, 0.754], [0.59, 0.763]], btn: [[0.767, 0.559], [0.859, 0.566]], knot: [0.37, 0.64], er: [0.026, 0.048] },
-    rider_run_2: { bob: [[0.463, 0.748], [0.572, 0.76]], btn: [[0.776, 0.54], [0.868, 0.548]], knot: [0.35, 0.63], er: [0.026, 0.048] },
-    rider_run_3: { bob: [[0.465, 0.739], [0.571, 0.758]], btn: [[0.783, 0.516], [0.865, 0.53]], knot: [0.35, 0.62], er: [0.026, 0.048] },
-    rider_run_4: { bob: [[0.439, 0.727], [0.544, 0.735]], btn: [[0.777, 0.501], [0.864, 0.509]], knot: [0.32, 0.61], er: [0.026, 0.048] },
-    rider_land: { bob: [[0.463, 0.685], [0.558, 0.694]], knot: [0.33, 0.55], er: [0.034, 0.062] },
-    bobbin_leap: { bob: [[0.517, 0.615], [0.644, 0.63]], knot: [0.24, 0.49], er: [0.045, 0.085] },
-    bobbin_flutter: { bob: [[0.685, 0.648], [0.832, 0.643]], er: [0.045, 0.08] }
+    rider_run_1: { bob: [[0.55, 0.725], [0.634, 0.725]], btn: [[0.807, 0.42], [0.881, 0.42]], knot: [0.36, 0.63] },
+    rider_run_2: { bob: [[0.556, 0.708], [0.639, 0.708]], btn: [[0.8, 0.415], [0.875, 0.415]], knot: [0.34, 0.625] },
+    rider_run_3: { bob: [[0.567, 0.71], [0.642, 0.71]], btn: [[0.821, 0.378], [0.891, 0.378]], knot: [0.37, 0.62] },
+    rider_run_4: { bob: [[0.514, 0.70], [0.589, 0.70]], btn: [[0.813, 0.376], [0.884, 0.376]], knot: [0.34, 0.585] },
+    rider_idle_1: { bob: [[0.474, 0.734], [0.57, 0.734]], btn: [[0.78, 0.485], [0.864, 0.485]], knot: [0.32, 0.62] },
+    rider_idle_3: { bob: [[0.40, 0.77], [0.507, 0.77]], btn: [[0.737, 0.535], [0.833, 0.535]], knot: [0.245, 0.65] },
+    rider_idle_4: { bob: [[0.46, 0.732], [0.553, 0.732]], btn: [[0.775, 0.47], [0.85, 0.47]], knot: [0.305, 0.60] },
+    rider_jump_1: { bob: [[0.518, 0.706], [0.595, 0.706]], btn: [[0.776, 0.43], [0.857, 0.43]], knot: [0.34, 0.59] },
+    rider_jump_2: { head: [0.58, 0.76] }, rider_jump_3: { head: [0.62, 0.63] }, rider_skid: { head: [0.53, 0.70] },
+    rider_dash_1: { head: [0.54, 0.70] }, rider_dash_2: { head: [0.55, 0.70] }, rider_dash_3: { head: [0.62, 0.68] },
+    rider_throw_2: { head: [0.50, 0.73] }, rider_throw_3: { head: [0.47, 0.73] },
+    rider_panic_2: { head: [0.48, 0.74] }, rider_panic_3: { head: [0.47, 0.72] }, rider_panic_4: { head: [0.50, 0.72] },
+    rider_fidget_1: { head: [0.48, 0.74] }, rider_fidget_2: { head: [0.48, 0.74] }, rider_fidget_3: { head: [0.48, 0.74] }, rider_fidget_4: { head: [0.48, 0.74] },
+    bobbin_flutter: { bob: [[0.636, 0.604], [0.758, 0.604]], er: [0.036, 0.048] }
   };
-  var BTN_EYE = [0.038, 0.062];
+  var BTN_EYE = [0.04, 0.04], BOB_EYE = [0.028, 0.04];
   var INK = '#1c1a2b', CORAL = '#ff7a6b';
 
   // A closed eye: a fur-coloured oval over the open eye and an inked lid line.
@@ -3651,31 +3695,14 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   function lifeOverlay(pose, box, withButton) {
     var li = LIFE[pose], rect = li ? spriteRect(pose, box) : null;
     if (!rect) return;
-    if (li.bob && blinkClosed(0)) { lid(rect, li.bob[0], li.er, '#f5e8c6'); lid(rect, li.bob[1], li.er, '#f5e8c6'); LAY.draws.push('blink:bobbin'); }
+    if (li.bob && blinkClosed(0)) { var er = li.er || BOB_EYE; lid(rect, li.bob[0], er, '#f5e8c6'); lid(rect, li.bob[1], er, '#f5e8c6'); LAY.draws.push('blink:bobbin'); }
     if (withButton && li.btn && blinkClosed(1)) { lid(rect, li.btn[0], BTN_EYE, '#f0d9aa'); lid(rect, li.btn[1], BTN_EYE, '#f0d9aa'); LAY.draws.push('blink:button'); }
-    if (pose === IDLE_POSE && P.grounded && Math.abs(P.vx) < EPS && !O.reduceShake) idleLife(rect);
-    if (li.knot) scarfTail(rect, li.knot, pose === IDLE_POSE && Math.abs(P.vx) < EPS);
-  }
-  // Idle life on the settled pose, drawn about Bobbin: his far ear flicks now and then. (The scarf tail flick is in scarfTail.) Render only.
-  function idleLife(rect) {
-    var t = S.simT, ph = (t + 1.3) % AN.earTwitchPeriodS, d = ph - (AN.earTwitchPeriodS - AN.earTwitchS);
-    if (!(d >= 0)) return;
-    var u = d / AN.earTwitchS, a = AN.earTwitchDeg * Math.PI / 180 * Math.sin(Math.PI * u);
-    var rw = rect.x1 - rect.x0, rh = rect.y1 - rect.y0;
-    function pt(fx, fy) { return [rect.x0 + fx * rw, rect.y0 + fy * rh]; }
-    var bc = pt(0.585, 0.785), c = Math.cos(-a), s = Math.sin(-a);
-    function rot(fx, fy) { var p = pt(fx, fy), dx = p[0] - bc[0], dy = p[1] - bc[1]; return [bc[0] + dx * c - dy * s, bc[1] + dx * s + dy * c]; }
-    var b0 = rot(0.53, 0.8), b1 = rot(0.625, 0.765), tip = rot(0.615, 0.92), i0 = rot(0.56, 0.81), i1 = rot(0.6, 0.79), itip = rot(0.603, 0.89);
-    g.fillStyle = '#f5e8c6'; g.strokeStyle = INK; g.lineWidth = inkW(view.sc * 0.03); g.lineJoin = 'round';
-    g.beginPath(); g.moveTo(b0[0], b0[1]); g.lineTo(tip[0], tip[1]); g.lineTo(b1[0], b1[1]); g.closePath(); g.fill(); g.stroke();
-    g.fillStyle = '#f3a99a'; g.beginPath(); g.moveTo(i0[0], i0[1]); g.lineTo(itip[0], itip[1]); g.lineTo(i1[0], i1[1]); g.closePath(); g.fill();
-    g.lineJoin = 'miter';
-    LAY.draws.push('idle:ear');
+    if (li.knot) scarfTail(rect, li.knot, pose.indexOf('rider_idle') === 0);
   }
 
   // Carrying: Bobbin's arms reach from beside the thimble up to the cube overhead. Drawn over the body, untransformed (the cube is not squashed).
   function drawCarryArms() {
-    if (P.carry < 0 || !S.ents[P.carry]) return;
+    if (P.carry < 0 || !S.ents[P.carry] || (artOk('button_carry_1') && riderPose().indexOf('button_carry') === 0)) return;
     var e = S.ents[P.carry], top = e.y0, y0 = P.y + BODY_H * 0.74, lw = inkW(view.sc * 0.2);
     g.lineCap = 'round';
     for (var s = -1; s <= 1; s += 2) {
@@ -3757,14 +3784,15 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     // the placeholders are skipped, except Bobbin's when dazed: he has no solo art, so his shape stays.
     var pose = riderPose();
     LAY.draws.push('pose:' + pose);
+    pose = artPose(pose);
     // Bobbin leading: the pair sprite family carries the movement (run frames, landing squash) exactly as for Button, since Bobbin rides
     // on his back and there is no separate Bobbin-leading cycle. Who leads is shown by a warm halo behind Bobbin's head and thimble (plus
     // the swap chip at the Swap). Solo sprites stay for the solo actions only (flutter, wall-kick, dazed). Draw only.
-    if (P.rider === 'together' && P.leader === 'bobbin' && LIFE[pose] && LIFE[pose].bob) {
+    if (P.rider === 'together' && P.leader === 'bobbin' && LIFE[pose] && pose.indexOf('rider_') === 0) {
       var hr = spriteRect(pose, bodyBox);
       if (hr) {
-        var hc = LIFE[pose].bob, hw = hr.x1 - hr.x0, hh = hr.y1 - hr.y0;
-        var hx = hr.x0 + (hc[0][0] + hc[1][0]) * 0.5 * hw, hy = hr.y0 + ((hc[0][1] + hc[1][1]) * 0.5 + 0.06) * hh;
+        var hc = LIFE[pose].bob, hd = hc ? [(hc[0][0] + hc[1][0]) * 0.5, (hc[0][1] + hc[1][1]) * 0.5] : LIFE[pose].head;
+        var hx = hr.x0 + hd[0] * (hr.x1 - hr.x0), hy = hr.y0 + (hd[1] + 0.06) * (hr.y1 - hr.y0);
         var pulse = O.reduceFlashing ? 0 : AN.leadHaloPulse * Math.sin(2 * Math.PI * S.simT / AN.leadHaloPeriodS);
         var ha = AN.leadHaloAlpha * (1 + pulse), hrad = AN.leadHaloKL;
         var gr = g.createRadialGradient(hx, hy, hrad * 0.15, hx, hy, hrad);
@@ -3775,27 +3803,15 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     }
     var solo = P.rider === 'together' ? SOLO_POSE[pose] : null;
     if (solo && artOk(pose) && artOk(solo.partner)) {
+      if (pose.indexOf('bobbin_flutter') === 0) { bobbinBox.y0 += AN.flutterLiftKL; bobbinBox.y1 += AN.flutterLiftKL; }   // Button hangs below him
       var soloBox = solo.who === 'bobbin' ? bobbinBox : buttonBox;
       drawSprite(solo.partner, solo.who === 'bobbin' ? buttonBox : bobbinBox);   // partner first, behind
       drawSprite(pose, soloBox);
       if (solo.who === 'bobbin') lifeOverlay(pose, soloBox, false);
       return;
     }
-    // Settled idle: the landing art's two dust puffs are clipped away (they belong to the touchdown, not to sitting).
-    var calm = pose === IDLE_POSE && P.grounded && !P.skid && Math.abs(P.vx) < EPS && S.frame - view.landF >= LAND_FRAMES, cr = calm ? spriteRect(pose, bodyBox) : null;
-    if (cr) {
-      var cw = cr.x1 - cr.x0, ch = cr.y1 - cr.y0, big = 50;
-      g.save(); g.beginPath();
-      g.rect(cr.x0 - big, cr.y0 - big, cw + 2 * big, ch + 2 * big);
-      g.rect(cr.x0 - big, cr.y0 - big, big + 0.145 * cw, big + 0.32 * ch);
-      g.rect(cr.x0 + 0.87 * cw, cr.y0 - big, big + 0.13 * cw, big + 0.22 * ch);
-      g.clip('evenodd'); LAY.draws.push('idle:settle');
-    }
     var art = drawSprite(pose, bodyBox);
-    if (cr) g.restore();
-    if (art && P.rider !== 'dazed') { lifeOverlay(pose, bodyBox, true); return; }
-    // Dazed: Bobbin's own dazed sprite, in front of Button's tumble.
-    if (art && drawSprite('bobbin_dazed', bobbinBox)) return;
+    if (art) { lifeOverlay(pose, bodyBox, true); return; }
     // Bobbin (creamy white, thick ink outline, coral scarf, warm silver thimble)
     g.lineWidth = lw * 1.4;
     if (P.flut) { g.fillStyle = '#f8e9ff'; g.strokeStyle = '#1c1a2b'; g.beginPath();
@@ -3806,7 +3822,6 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     g.fillRect(bobbinX - 0.3, bobbinY + 0.5, 0.6, 0.1);
     g.fillStyle = '#d7d2c4';
     g.beginPath(); g.arc(bobbinX, bobbinY + 0.85, 0.16, 0, Math.PI * 2); g.fill(); g.stroke();
-    if (art) return;   // dazed: the tumble sprite is Button, so his placeholder is not drawn
     // Button (ginger body, cream muzzle and belly, charcoal paws, forest-green bandana, gold bell)
     var bx = P.leader === 'button' ? x + 0.08 : x - 0.1;
     g.lineWidth = lw;
@@ -4153,8 +4168,9 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   function openSprite(name, cx, bottom, h, sx, sy) {
     var a = ART.list[name];
     if (!a || !a.ok) return false;
-    var w = a.w * h / a.h;
-    g.save(); g.translate(cx, bottom); g.scale(sx || 1, sy || 1); g.drawImage(a.img, 0, 0, a.w, a.h, -w / 2, -h, w, h); g.restore();
+    var k = h / (a.ref || a.h), ax = a.ref ? a.ax : a.w / 2, ay = a.ay || 0;   // h is the body height for a pack frame
+    g.save(); g.translate(cx, bottom); g.scale(sx || 1, sy || 1);
+    g.drawImage(a.img, 0, 0, a.w, a.h, -ax * k, -(a.h + ay) * k, a.w * k, a.h * k); g.restore();
     return true;
   }
 
@@ -4212,6 +4228,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     LAY.rects = {}; LAY.order = [];
     if (S) {
       noteLanding();
+      if (S.screen === 'clear') drawClearArt();
       drawWorld();
       drawPickupMoment();
       drawHud();
@@ -4280,9 +4297,23 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     if (cur !== shownScreen) { shownScreen = cur; focusPrimary(cur); }
   }
 
+  // The pair dancing on the results card: a picture only (aria-hidden), one frame per victoryFrameS of fixed steps; Reduce flashing holds it.
+  function drawClearArt() {
+    var c = document.getElementById('clear-art');
+    if (!c) return;
+    var n = O.reduceFlashing ? 0 : Math.floor(view.clearF * DT / AN.victoryFrameS) % 4, name = 'rider_victory_' + (n + 1), a = ART.list[name];
+    c.hidden = !(a && a.ok);
+    if (c.hidden || c.getAttribute('data-frame') === name) return;
+    c.setAttribute('data-frame', name);
+    var cg = c.getContext('2d'), k = c.height / 400;   // 400 source pixels: the tallest dance frame and a little air
+    cg.clearRect(0, 0, c.width, c.height);
+    cg.drawImage(a.img, c.width / 2 - a.ax * k, c.height - (a.ay + a.h) * k - 4, a.w * k, a.h * k);
+  }
+
   function refreshClear() {
     var r = S.result;
     if (!r) return;
+    drawClearArt();
     var mrow = metaRow(S.L.id);   // a test-only level (id 99) has no row and no title
     if (mrow) setLabel(dom.clearLevel, mrow.titleKey);
     dom.clearBar.style.width = (S.cogTotal ? (100 * S.cogs / S.cogTotal) : 0) + '%';
@@ -4813,7 +4844,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     if (!gate.retried && (missingArt().length || (al.failed && al.reachable))) gateFailed();
     else gateSettled();
   }
-  function missingArt() { return Object.keys(ART.list).filter(function (n) { return !ART.list[n].ok; }); }
+  function missingArt() { return Object.keys(ART.list).filter(function (n) { return !ART.list[n].ok && !ART.list[n].lazy; }); }
   // Offers one retry. After it the game goes on whatever is still missing: placeholders and silence, never a locked door.
   function gateFailed() {
     gate.settled = true;
@@ -5002,7 +5033,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       return { ents: out, shots: S.shots.map(function (s) { return { kind: s.kind, x: round3(s.x), y: round3(s.y), vx: round3(s.vx), vy: round3(s.vy), dmg: s.dmg }; }), clouds: S.clouds.length, frame: S.frame };
     },
     // Resolves when every sprite in art.js has loaded or failed (a failed one keeps its placeholder).
-    artReady: function () { return ART.ready; },
+    artReady: function () { return ART.ready.then(function () { return Promise.all(Object.keys(ART_GROUPS).map(loadGroup)); }); },
     live: function (on) { live = !!on; return live; },
     audio: function () {
       var r = SND.info();
