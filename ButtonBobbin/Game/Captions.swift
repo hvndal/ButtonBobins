@@ -12,6 +12,9 @@ enum Captions {
         "headbutt-dash": "caption.sfx.headbutt", "purr-meter-full": "caption.sfx.purr_full", "purr-dash": "caption.sfx.purr_dash",
         "bobbin-bark": "caption.sfx.refuse", "flick-shot": "caption.sfx.flick", "pepper-shot": "caption.sfx.pepper",
         "sneeze-cloud": "caption.sfx.sneeze", "enemy-pop": "caption.sfx.pop", "gun-wake": "caption.sfx.wake",
-        "cup-ring": "caption.sfx.ring", "boss-telegraph": "caption.boss_warning",
+        "cup-ring": "caption.sfx.ring", "boss-telegraph": "caption.boss_warning", "scissor-crunch": "caption.sfx.smash",
+        "crossbow-shot": "caption.sfx.crossbow", "peg-lodge": "caption.sfx.peg", "jet-sweep": "caption.sfx.jet",
+        "splash-bounce": "caption.sfx.splash", "bubble-lift": "caption.sfx.bubble", "tile-crack": "caption.sfx.tile",
+        "ladle-bell": "caption.sfx.ladle", "suds-fling": "caption.sfx.fling", "tap-open": "caption.sfx.tap",
     ]
 }

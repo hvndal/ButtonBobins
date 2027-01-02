@@ -83,7 +83,7 @@ extension GameScene {
         } else if g.gunAmmo != nil && p.carry < 0 {
             let recoil = g.frame - p.recoilF, frames = Int(t.d("fx.recoil.frames"))
             let kick = !settings.reduceShake && recoil >= 0 && recoil < frames ? (1 - Double(recoil) / Double(frames)) * t.d("fx.recoil.distKL") : 0
-            baked("gun", "heldgun", dx: paws.x - p.facing * kick, dy: paws.y, z: 22, flip: flip)
+            baked("gun", g.gunId == "crossbow" ? heldCrossbow() : "heldgun", dx: paws.x - p.facing * kick, dy: paws.y, z: 22, flip: flip)
         }
     }
 }

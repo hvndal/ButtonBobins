@@ -1,0 +1,18 @@
+import SpriteKit
+import UIKit
+
+/// The Toothpick Crossbow in the paws, and its bolts.
+extension GameScene {
+
+    /// Which drawing of the held crossbow: loosed just after a shot, drawn while the next one is due, then loaded.
+    func heldCrossbow() -> String {
+        let since = game.frame - game.p.recoilF, gap = Int((game.k.fps / t.d("combat.crossbow.perS")).rounded())
+        if since < 0 || since >= gap { return "held_crossbow" }
+        return since < gap / 4 ? "held_crossbow_loose" : "held_crossbow_draw"
+    }
+
+    func drawBolt(_ i: Int, _ s: Shot) {
+        let a = assets.art(s.kind == .splinter ? "splinter" : "bolt")
+        place("bolt\(i)", a.texture, world, x: s.x, y: s.y, w: a.x1 - a.x0, h: a.y1 - a.y0, z: 24, rotation: atan2(s.vy, s.vx))
+    }
+}

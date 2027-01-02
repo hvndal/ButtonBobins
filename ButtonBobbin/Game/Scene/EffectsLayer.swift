@@ -6,6 +6,7 @@ extension GameScene {
 
     func drawShots() {
         for (i, s) in game.shots.enumerated() {
+            if s.kind == .crossbow || s.kind == .splinter { drawBolt(i, s); continue }
             let color: UIColor = s.kind == .pepper ? Ink.rgb(0x5a3a2a) : (s.kind == .button ? Ink.gold : Ink.rgb(0xffe9c4))
             let r = max(s.r, 0.07) * (s.kind == .flick ? 1.1 : 1)
             place("shot\(i)", assets.disc("shot." + s.kind.rawValue, fill: color), world, x: s.x, y: s.y, w: r * 2.2, h: r * 2.2, z: 24)
