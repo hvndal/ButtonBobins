@@ -39,7 +39,7 @@ Every entity: `k`, `id`, a box `x0 x1 y0 y1` or a point `x y`. For any kind:
 | Field | Meaning |
 |---|---|
 | `hidden`, `appearsBy` | not there until the condition holds |
-| `opensBy` | solid until the condition holds. An opened gate stays open after a restart |
+| `opensBy` | solid until the condition holds. An opened gate stays open after a restart, except one that a boss phase opens (`phaseEnd:`) |
 | `inPhase` | there only while the boss is in one of these phases (ids of `boss.phases`; before the fight the first one counts) |
 | `keepCleared` | a won arena stays won after a restart |
 | `needs` | a ribbon or ledge that waits for a later move |

@@ -119,7 +119,7 @@ final class LevelRunTests: XCTestCase {
         g.setBossPhase("two"); TestLevel.run(g, 1)
         XCTAssertFalse(here("a")); XCTAssertTrue(here("b2")); XCTAssertFalse(here("g"))
         g.forceRestart(); TestLevel.run(g, 1)
-        XCTAssertEqual(g.bossPhase, "one"); XCTAssertTrue(here("a")); XCTAssertFalse(here("b2"))
+        XCTAssertEqual(g.bossPhase, "one"); XCTAssertTrue(here("a")); XCTAssertFalse(here("b2")); XCTAssertTrue(here("g"), "the fight begins again, so its gate is shut again")
         XCTAssertEqual(g.p.x, 3, accuracy: 1e-9)
     }
 

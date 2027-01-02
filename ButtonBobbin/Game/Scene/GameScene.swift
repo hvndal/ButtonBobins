@@ -173,7 +173,7 @@ final class GameScene: SKScene {
             if !replay.isEmpty {
                 game.tick { defer { replayIndex += 1 }; return replayIndex < replay.count ? replay[replayIndex] : StepInput() }
             } else {
-                let input = debug.hold ?? controls.read()
+                let input = debug.hold.map { game.frame < debug.holdAfter ? StepInput() : $0 } ?? controls.read()
                 game.touchSource = controls.usingTouch
                 game.tick({
                     controls.pending = 0

@@ -66,7 +66,9 @@ extension Game {
     func openGate(_ e: Entity) {
         if e.open { return }
         e.open = true
-        if !e.id.isEmpty { kept.insert("open:" + e.id) }
+        // A restart begins the fight again, and with it the gates that its phases open.
+        let phase = Self.conditions(e.spec["opensBy"].str).contains { $0.hasPrefix("phaseEnd:") }
+        if !e.id.isEmpty && !phase { kept.insert("open:" + e.id) }
         if let open = e.def.onOpen { open(self, e) } else { e.hidden = true }
     }
 
