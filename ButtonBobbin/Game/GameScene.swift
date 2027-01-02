@@ -355,7 +355,7 @@ final class GameScene: SKScene {
     private func drawEntity(_ i: Int, _ e: Entity, _ viewL: Double, _ viewR: Double) {
         let g = game
         if e.k == .floor { drawFloor(i, e, viewL, viewR); return }
-        if e.hidden || e.x1 < viewL - 3 || e.x0 > viewR + 3 { return }
+        if e.hidden || (e.k != .sackFar && (e.x1 < viewL - 3 || e.x0 > viewR + 3)) { return }
         let key = "e\(i)", cx = (e.x0 + e.x1) / 2
         let calm = settings.reduceShake
         // Hazard Outlines: a dark halo behind whatever hurts.
@@ -365,7 +365,8 @@ final class GameScene: SKScene {
         }
         switch e.k {
         case .ledge: if e.art.isEmpty { baked(key, "ledge_" + e.id, dx: e.x0, z: 5) } else { baked(key, "pot_" + e.id, z: 5) }
-        case .wall: baked(key, "wall", dx: e.x0, z: 4).size = CGSize(width: 1.0, height: 7)
+        case .wall: door(key, e)
+        case .sackFar: drawSlump(key)
         case .roomWall: baked(key, "wall", dx: e.x0, z: 9)
         case .cog:
             if e.done { return }
@@ -424,6 +425,36 @@ final class GameScene: SKScene {
             baked(key, "sack_" + mood, dx: cx, dy: e.y0, z: 11, alpha: e.hurtF > 0 && !settings.reduceFlashing ? 0.7 : 1)
             hpBar(key, e)
         default: break
+        }
+    }
+
+    /// The end gate: a tall dresser door, framed panels and brass knobs (game.js drawDresserDoor).
+    private func door(_ key: String, _ e: Entity) {
+        let w = e.x1 - e.x0, h = e.y1 - e.y0, n = max(1, Int((h / 1.6).rounded())), ph = h / Double(n)
+        fill(key + ".d0", Ink.color, world, x0: e.x0 - 0.05, y0: e.y0, x1: e.x1 + 0.05, y1: e.y1 + 0.05, z: 4)
+        fill(key + ".d1", Ink.rgb(0xa9714f), world, x0: e.x0, y0: e.y0, x1: e.x1, y1: e.y1, z: 4.1)
+        for i in 0..<n {
+            let y = e.y0 + ph * Double(i)
+            fill("\(key).p\(i)", Ink.rgb(0xc4895f), world, x0: e.x0 + w * 0.14, y0: y + ph * 0.1, x1: e.x0 + w * 0.86, y1: y + ph * 0.9, z: 4.2)
+            place("\(key).k\(i)", assets.disc("knob", fill: Ink.rgb(0xe8b95a)), world, x: e.x0 + w * 0.3, y: y + ph * 0.5, w: 0.2, h: 0.2, z: 4.3)
+        }
+    }
+
+    /// Old Sack slumped far off on the shelves, before the pair reaches him (draw only).
+    private func drawSlump(_ key: String) {
+        let c = "combat.sack.slump."
+        let u = game.p.x - t.d(c + "fromX")
+        if u <= 0 { return }
+        var alpha = min(1, u / t.d(c + "fadeInKL"))
+        let outFrom = t.d(c + "fadeOutFromX")
+        if game.p.x > outFrom { alpha *= max(0, 1 - (game.p.x - outFrom) / (t.d(c + "fadeOutToX") - outFrom)) }
+        let a = assets.art("sack_slump")
+        let s = t.d(c + "widthKL") / 4.5
+        let middle = game.camX + game.viewW / 2
+        for (i, spot) in t[c + "spotsKL"].list.enumerated() {
+            let x = middle + ((spot.num ?? 0) - middle) * (1 - t.d(c + "driftPerKL"))
+            place("\(key).\(i)", a.texture, world, x: x, y: t.d(c + "shelfKL") + (a.y1 - a.y0) * s / 2,
+                  w: (a.x1 - a.x0) * s, h: (a.y1 - a.y0) * s, z: 1, alpha: CGFloat(t.d(c + "alpha") * alpha))
         }
     }
 
