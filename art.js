@@ -724,7 +724,7 @@ window.BB_ART_MANIFEST = {
   "pin_idle": {
     "src": "assets/art/acts/pin_idle.webp",
     "w": 303,
-    "h": 300,
+    "h": 299,
     "ref": 300,
     "ax": 152,
     "ay": 0,
@@ -744,7 +744,7 @@ window.BB_ART_MANIFEST = {
   "pin_freed": {
     "src": "assets/art/acts/pin_freed.webp",
     "w": 286,
-    "h": 284,
+    "h": 283,
     "ref": 300,
     "ax": 143,
     "ay": 0,
@@ -844,7 +844,7 @@ window.BB_ART_MANIFEST = {
   "vox_1": {
     "src": "assets/art/acts/vox_1.webp",
     "w": 204,
-    "h": 320,
+    "h": 319,
     "ref": 320,
     "ax": 102,
     "ay": 0,
@@ -854,7 +854,7 @@ window.BB_ART_MANIFEST = {
   "vox_2": {
     "src": "assets/art/acts/vox_2.webp",
     "w": 199,
-    "h": 300,
+    "h": 299,
     "ref": 320,
     "ax": 100,
     "ay": 0,
@@ -911,23 +911,11 @@ window.BB_ART_MANIFEST = {
     "lazy": "boss_spider",
     "box": 1
   },
-  "wall_table": {
-    "src": "assets/art/acts/wall_table.webp",
-    "w": 960,
-    "h": 541,
-    "lazy": "wall_table"
-  },
   "wall_spools": {
     "src": "assets/art/acts/wall_spools.webp",
     "w": 960,
     "h": 541,
     "lazy": "wall_spools"
-  },
-  "wall_haberdashery": {
-    "src": "assets/art/acts/wall_haberdashery.webp",
-    "w": 960,
-    "h": 541,
-    "lazy": "wall_haberdashery"
   },
   "wall_bath": {
     "src": "assets/art/acts/wall_bath.webp",
@@ -944,7 +932,7 @@ window.BB_ART_MANIFEST = {
   "wall_arches": {
     "src": "assets/art/acts/wall_arches.webp",
     "w": 960,
-    "h": 541,
+    "h": 366,
     "lazy": "wall_arches"
   },
   "wall_parlour": {
@@ -952,12 +940,6 @@ window.BB_ART_MANIFEST = {
     "w": 960,
     "h": 541,
     "lazy": "wall_parlour"
-  },
-  "wall_books": {
-    "src": "assets/art/acts/wall_books.webp",
-    "w": 960,
-    "h": 541,
-    "lazy": "wall_books"
   },
   "wall_chairs": {
     "src": "assets/art/acts/wall_chairs.webp",

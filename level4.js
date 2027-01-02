@@ -54,7 +54,7 @@
     onKill: function (e, E) { E.event('freed', { id: e.id }); },
     artGroup: 'boss_pin',
     draw: function (g, e, E) {
-      if (window.BB_BOSSART(g, E, e, 'pin', [e.dead ? 'pin_freed' : e.y0 > 0.05 ? 'pin_hop' : 'pin_idle'])) return;
+      if (window.BB_BOSSART(g, E, e, 'pin', [e.dead ? 'pin_freed' : e.y0 > E.tuning.render.art.bossHopKL ? 'pin_hop' : 'pin_idle'])) return;
       var w = e.x1 - e.x0, h = e.y1 - e.y0;
       g.fillStyle = e.hurtF > 0 && !E.option('reduceFlashing') ? '#f6c9c0' : '#d94f3d';
       g.strokeStyle = '#1c1a2b'; g.lineWidth = 0.09; g.lineJoin = 'round';
@@ -121,7 +121,7 @@
 
   var L = {
     id: 4,
-    backdropArt: 'wall_table',
+    backdropArt: 'wall_spools',
     lengthKL: LEVEL_KL,
     hush: { chase: false },
     moves: { headbutt: true, purr: true },
