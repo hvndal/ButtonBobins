@@ -29,6 +29,8 @@ Tests/BBCoreTests/ RouteTests, GoldenTests, LevelTests, Fixtures/
 `pose()` picks the frame for the legs; `aimed()` swaps it for `aim_<pose>_<aim>`, the same legs with Bobbin's paws out, while he holds a gun or has just shot. The gun is its own sprite between that frame and `aim_paws_<aim>`, on the frame's `gx`, `gy`. Shots are drawn from the drawn muzzle and slide onto their real path; the simulation does not know. A new gun needs pictures `<gun>_lvN_a`, `_b` with the grip at their origin and the muzzle at `gx`. The pictures are made by `tools/art/build_hero_pack.py`. Gun levels come from `cogs` (`Game.gunLevel`, `combat.pepper.levels`); mark every boss kind `boss: true` or it takes the full bonus.
 
 ## Two scenes
+The film look, and the step that harmonises sprites at export (run `node tools/export_swift_assets.js harmonise` after adding art): docs/film-look.md.
+
 `GameScene` holds what is filmed: the world, the Hush, the pickup flash, the painted opening. The film filter is its shader. `GameScene.overlay` is a clear scene laid on top by `GameView`: HUD, captions, hints, cards, touch controls. It is never filtered and takes no touches (they go to `GameScene`). Draw HUD things into `hud`, world things into `world` (KL, y up), full-screen filmed things into `front` (points). The filter is not an `SKEffectNode`: that renders the bounds of its children, which overhang the screen, and the shader needs a screen-sized picture.
 
 ## Interface

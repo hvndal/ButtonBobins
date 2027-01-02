@@ -1039,6 +1039,12 @@
     "note": "PLAYTEST. Old-cartoon film filter in the browser playtest (film.js), after Art/Pack/06_filter/cel_filter_webgl.glsl. Render only. grade, vignette, chroma, halo and grain scale that shader's terms (1 = the pack's look); neutralTint is how much of the warm split tone a grey pixel still takes (the Hush must read grey). dust: specks per grain frame; scratch: chance of a scratch per grain frame; weavePx: gate weave in CSS px. css: the fallback filter when WebGL cannot be used; cssVignette: its corner darkness. maxDpr caps the overlay resolution; bloomTaps is per ring (two rings). A software renderer uses the CSS filter; so does a GPU where more than half of slowWindow frames take over slowFrameMs.",
     "grainFps": 12, "bloomTaps": 3, "maxDpr": 1.25, "slowFrameMs": 24, "slowWindow": 90, "neutralTint": 0.25,
     "soft": { "grade": 0.5, "vignette": 0.4, "chroma": 0.3, "halo": 0.35, "grain": 0.4, "dust": 2, "scratch": 0.08, "weavePx": 0.6, "css": "sepia(0.08) saturate(1.1) contrast(1.04)", "cssVignette": 0.22 },
-    "full": { "grade": 1.0, "vignette": 0.75, "chroma": 0.65, "halo": 0.65, "grain": 0.75, "dust": 4, "scratch": 0.25, "weavePx": 1.2, "css": "sepia(0.14) saturate(1.18) contrast(1.08)", "cssVignette": 0.38 }
+    "full": { "grade": 1.0, "vignette": 0.75, "chroma": 0.65, "halo": 0.65, "grain": 0.75, "dust": 4, "scratch": 0.25, "weavePx": 1.2, "css": "sepia(0.14) saturate(1.18) contrast(1.08)", "cssVignette": 0.38 },
+    "native": {
+      "note": "PLAYTEST. The Swift app's film pass (Game/Scene/Film.swift, Core/FilmLook.swift), by eye on stills. It takes grade, grain and vignette from soft and full above and the rest from here; chroma is not used (no colour fringe). boilPt: how far a line strays between the three drawings of the boil, 12 a second; weavePt: gate weave; both in points on a refHeightPt screen and off with Reduce shake. paint: thick and thin of the cel paint (share of the light, whole range). halo: glow round bright things. dust, scratch: chance per film frame that a speck or a scratch shows; none with Reduce flashing. tilePt, grainTilePt: size of the two noise tiles. haloTaps: looks for the glow, the main cost. slowFrameMs and slowWindow above drop the glow on a slow device.",
+      "refHeightPt": 390, "tilePt": 220, "grainTilePt": 170, "haloTaps": 6,
+      "soft": { "boilPt": 0.45, "weavePt": 0.3, "paint": 0.1, "halo": 0.16, "dust": 0.02, "scratch": 0.01 },
+      "full": { "boilPt": 0.8, "weavePt": 0.7, "paint": 0.18, "halo": 0.3, "dust": 0.08, "scratch": 0.05 }
+    }
   }
 }

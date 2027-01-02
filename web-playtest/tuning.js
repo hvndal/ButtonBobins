@@ -1235,6 +1235,29 @@ window.BB_TUNING = Object.freeze({
    "weavePx": 1.2,
    "css": "sepia(0.14) saturate(1.18) contrast(1.08)",
    "cssVignette": 0.38
+  },
+  "native": {
+   "note": "PLAYTEST. The Swift app's film pass (Game/Scene/Film.swift, Core/FilmLook.swift), by eye on stills. It takes grade, grain and vignette from soft and full above and the rest from here; chroma is not used (no colour fringe). boilPt: how far a line strays between the three drawings of the boil, 12 a second; weavePt: gate weave; both in points on a refHeightPt screen and off with Reduce shake. paint: thick and thin of the cel paint (share of the light, whole range). halo: glow round bright things. dust, scratch: chance per film frame that a speck or a scratch shows; none with Reduce flashing. tilePt, grainTilePt: size of the two noise tiles. haloTaps: looks for the glow, the main cost. slowFrameMs and slowWindow above drop the glow on a slow device.",
+   "refHeightPt": 390,
+   "tilePt": 220,
+   "grainTilePt": 170,
+   "haloTaps": 6,
+   "soft": {
+    "boilPt": 0.45,
+    "weavePt": 0.3,
+    "paint": 0.1,
+    "halo": 0.16,
+    "dust": 0.02,
+    "scratch": 0.01
+   },
+   "full": {
+    "boilPt": 0.8,
+    "weavePt": 0.7,
+    "paint": 0.18,
+    "halo": 0.3,
+    "dust": 0.08,
+    "scratch": 0.05
+   }
   }
  }
 });

@@ -93,9 +93,9 @@ extension GameScene {
 
     /// Settings changed on the pause screen, used from now on. What the simulation reads waits for a restart.
     func apply(_ new: SaveModel.Settings) {
-        let film = settings.film != new.film
+        let refilm = settings.film != new.film || settings.reduceFlashing != new.reduceFlashing || settings.reduceShake != new.reduceShake
         settings = new
         controls.layout(size: size, safe: safe, leftHanded: new.leftHanded)
-        if film { shader = nil; layoutFilm() }
+        if refilm { film = nil; shader = nil; layoutFilm() }
     }
 }

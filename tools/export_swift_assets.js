@@ -3,18 +3,30 @@
 //   node tools/export_swift_assets.js shared 1                only these
 //   node tools/export_swift_assets.js pack 1 <name> <dir>     adds a folder of finished art as Resources/Level1/packs/<name>
 //   node tools/export_swift_assets.js pack shared <name> <dir>
-//   --out <dir>                                               writes there instead of ButtonBobbin/Resources
+//   node tools/export_swift_assets.js harmonise               only the last step below, for everything not done yet
+//   --out <dir>                                               writes there instead of ButtonBobbin/Resources, pictures raw
+//   --raw                                                     leaves out the last step
+// Last step: tools/harmonise/harmonise.py gives the sprites one ink, light, grain and edge (originals in Art/Originals).
 // A level exports with tools/export/level_NN.js. A package (pack) is a folder with art.json, the pictures it names, and
 // perhaps audio/; the app lets a package's names win over the plain export, so an export never undoes one.
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const { spawnSync } = require('child_process');
 const lib = require('./export/lib.js');
 
 const args = process.argv.slice(2);
+const raw = args.includes('--raw') && args.splice(args.indexOf('--raw'), 1).length > 0;
 const at = args.indexOf('--out');
 const RES = at < 0 ? path.join(lib.ROOT, 'ButtonBobbin/Resources') : path.resolve(args.splice(at, 2)[1]);
 const folder = t => path.join(RES, t === 'shared' ? 'Shared' : 'Level' + t);
+
+/** Makes the sprites of these targets (all when none is given) look like one hand. */
+function harmonise(targets) {
+  if (raw || at >= 0) return;
+  const done = spawnSync('python3', [path.join(__dirname, 'harmonise/harmonise.py'), ...targets.map(t => path.basename(folder(t)))], { stdio: 'inherit' });
+  if (done.status !== 0) throw new Error('the sprites are not harmonised (needs python3 with numpy, scipy and Pillow; --raw leaves it out)');
+}
 
 async function exportTarget(target) {
   const plug = target === 'shared' ? require('./export/shared.js') : require('./export/level_' + String(target).padStart(2, '0') + '.js');
@@ -55,8 +67,11 @@ function addPack(target, name, src) {
 }
 
 (async () => {
-  if (args[0] === 'pack') { addPack(args[1], args[2], args[3]); return; }
+  if (args[0] === 'pack') { addPack(args[1], args[2], args[3]); harmonise([args[1]]); return; }
+  if (args[0] === 'harmonise') { harmonise(args.slice(1)); return; }
   // Shared first: a level leaves out the sounds it has.
   const all = ['shared'].concat(fs.readdirSync(path.join(__dirname, 'export')).map(f => f.match(/^level_(\d+)\.js$/)).filter(Boolean).map(m => String(Number(m[1]))));
-  for (const t of all) if (!args.length || args.includes(t)) await exportTarget(t);
+  const wanted = all.filter(t => !args.length || args.includes(t));
+  for (const t of wanted) await exportTarget(t);
+  harmonise(wanted);
 })().catch(e => { console.error(e); process.exit(1); });

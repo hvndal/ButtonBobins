@@ -38,6 +38,7 @@ final class GameScene: SKScene {
     var caption = "", captionUntil = 0
     var hint = "", hintUntil = 0
     var landF = -999, airWas = false, moveF = -999, throwF = -999, hurtF = -999
+    var film: FilmLook?
     var runPose = "rider_run_1"
     var lastCarry = -1
     var marks: [String: Int] = [:]        // the frame a picture-only moment began, by name
@@ -142,6 +143,7 @@ final class GameScene: SKScene {
     override func update(_ now: TimeInterval) {
         let dt = last == 0 ? 0 : min(t.d("physics.maxFrameS"), now - last)
         last = now
+        watchFilm(dt)
         if warpLeft > 0 {
             warp()
         } else {
