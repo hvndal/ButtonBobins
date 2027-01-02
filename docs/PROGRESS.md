@@ -356,10 +356,11 @@
 - Left: Levels 2 to 15 are stubs.
 
 ## 2027-01-02 · Levels 4 to 15, step 1: data, engine, movement, save version
-- The twelve layouts ship in one format (docs/production/acts/SCHEMA.md), checker 0 errors; 121 new texts in seven languages, drafts for a native reader.
+- The twelve layouts ship in one format (docs/production/acts/SCHEMA.md), checker 0 errors; 123 new texts in seven languages, drafts for a native reader.
 - Engine for files with a header, and the full move set incl. Toss and Breakaway; Levels 1 to 3 unchanged. Save file has a version and survives older and newer apps.
 - Not built: Close Shave, Swap Hitch, corner slide, ledge pop, the dash's recoil, jumping out of a mantle. No switch for Difficulty or Breakaway in Options yet.
 - Next: packages S1 to S9, then the pilot levels 4 and 6. Greybox for trying moves: `-bbGym`.
+
 ## 2027-01-02 · Act I in Swift: world, hero, interface, film, Levels 2 and 3 merged
 - Levels 1 to 3 run from title to results on drawn art: aimed guns with three levels, Old Sack, the Ladle, Ol' Crackle, a drawn Hush, new menus and typefaces, film look, every sprite harmonised.
 - CI builds, tests and photographs the app in six parallel parts (`tools/shots/`), on a phone and an iPad.
