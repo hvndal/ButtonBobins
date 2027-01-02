@@ -33,3 +33,8 @@ Running jobs to resume if cut off: `wf_e9aa3fe9-7bb` (Levels 1 to 3 check and fi
 - `docs/production/crackle-red/`: the three red toaster pictures, copy over, no code.
 - Prop wobble is run wf_aceda084-ed1, environment overhaul is run wf_96806dc7-ec7 (both staged as patches).
 - `docs/production/textures/`: wall bays for Acts II to V (Stage and Boss levels), velvet menu panels and cards (these two cards replace the ones in `art-pass/`). Stock originals never go in the repo. Climb levels still need their own walls.
+
+## PRIORITY (Herman, Jan 2): real gameplay trailer with the new art
+1. Run wf_05145876-bc1 cuts a trailer from the gameplay recorded at 21f81e2. Send it when done.
+2. The merge-ready-art run puts the staged art in the app. Surfaces and details (wf_09507252-347), environment (wf_96806dc7-ec7) and wobble (wf_aceda084-ed1) follow: their Act I parts go in first.
+3. Then set the "new" commit in `.github/workflows/trailer.yml` to that build (refresh `capture/new.patch` if it no longer applies), record again, and re-run the editor's `build.py` with the new clips. The old build in the before-and-after stays 4b46ba4.
