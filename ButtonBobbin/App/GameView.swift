@@ -39,6 +39,7 @@ struct GameView: View {
             }
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .preferredColorScheme(.dark)
         .onChange(of: phase) { _, new in
             if new != .active && screen == .game { setPaused(true) }
         }
@@ -70,6 +71,15 @@ struct GameView: View {
         default: break
         }
         if let level = debug.level { start(level, debug: debug) }
+        else { Task { try? await Task.sleep(for: .seconds(1)); DebugLaunch.markReady() } }
+        #if DEBUG
+        // A simulator boots its iPad upright and cannot be turned from a script.
+        if debug.landscape {
+            for case let window as UIWindowScene in UIApplication.shared.connectedScenes {
+                window.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight))
+            }
+        }
+        #endif
     }
 
     private func start(_ level: Int, debug: DebugLaunch = DebugLaunch()) {

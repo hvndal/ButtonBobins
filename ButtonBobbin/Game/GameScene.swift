@@ -34,6 +34,8 @@ final class GameScene: SKScene {
     private var lastCarry = -1
     private var replay: [StepInput] = []
     private var replayIndex = 0
+    private var warpLeft = 0
+    private var framesShown = 0
     private let haptic = UIImpactFeedbackGenerator(style: .medium)
     private let t: JSONValue
 
@@ -55,7 +57,10 @@ final class GameScene: SKScene {
         controls.node.zPosition = 300
         addChild(controls.node)
         controls.onPause = onPause
-        if let from = debug.replayFrom { warp(from) }
+        if let from = debug.replayFrom {
+            replay = DebugLaunch.route()
+            warpLeft = replay.isEmpty ? 0 : from
+        }
     }
 
     @available(*, unavailable)
@@ -85,14 +90,14 @@ final class GameScene: SKScene {
 
     // MARK: - debug replay
 
-    private func warp(_ from: Int) {
-        replay = DebugLaunch.route()
-        guard !replay.isEmpty else { return }
-        var ticks = 0
-        while ticks < from && game.screen == .play {
+    /// Fast-forwards the recorded route a slice per frame, so the app stays responsive while it does.
+    private func warp() {
+        var budget = min(warpLeft, 1200)
+        warpLeft -= budget
+        while budget > 0 && game.screen == .play {
             game.tick { defer { replayIndex += 1 }; return replayIndex < replay.count ? replay[replayIndex] : StepInput() }
-            ticks += 1
-            // Keep only the sounds' latest music change: everything else is the past.
+            budget -= 1
+            // Only the latest music change still matters: every other sound is in the past.
             game.events.removeAll { if case .music = $0 { return false }; return true }
         }
     }
@@ -130,7 +135,13 @@ final class GameScene: SKScene {
     override func update(_ now: TimeInterval) {
         let dt = last == 0 ? 0 : min(t.d("physics.maxFrameS"), now - last)
         last = now
-        if !halted && !(debug.stay && debug.replayFrom != nil) { advance(dt) }
+        if warpLeft > 0 {
+            warp()
+        } else {
+            if !halted && !(debug.stay && debug.replayFrom != nil) { advance(dt) }
+            framesShown += 1
+            if framesShown == 20 { DebugLaunch.markReady() }
+        }
         drainEvents()
         render()
         if game.screen == .clear && !clearSent {
@@ -310,13 +321,17 @@ final class GameScene: SKScene {
                 while off + Double(i) * tw < Double(size.width) {
                     if assets.has("wall_\(i)") {
                         let a = assets.art("wall_\(i)")
-                        let bh = (a.y1 - a.y0) * Double(sc), by = (a.y0 - (-game.k.groundFrac * game.k.viewH)) * Double(sc)
-                        let lift = (-game.k.groundFrac * game.k.viewH - game.camBottom) * Double(sc) * 0.5
-                        place("wall\(i)", a.texture, back, x: off + Double(i) * tw + tw / 2, y: by + bh / 2 + lift, w: tw + 1, h: bh, z: -30)
+                        place("wall\(i)", a.texture, back, x: off + Double(i) * tw + tw / 2, y: Double(size.height) / 2,
+                              w: tw + 1, h: Double(size.height), z: -30)
                     }
                     i += 1
                 }
             }
+        }
+        // The drawer's plum wall carries on above its painted strips when the camera rises.
+        let top = (1 - game.k.groundFrac) * game.k.viewH, end = t.d("level1.dress.drawerEndX")
+        if viewL < end && game.camBottom + game.k.viewH > top {
+            fill("drawerTop", Ink.rgb(0x4a2a4a), world, x0: viewL - 1, y0: top - 0.05, x1: min(end, viewR + 1), y1: game.camBottom + game.k.viewH + 1, z: -29)
         }
         for i in 0..<12 where assets.has("drawer_\(i)") {
             let a = assets.art("drawer_\(i)")
@@ -657,6 +672,7 @@ final class GameScene: SKScene {
     }
 
     private func drawCard() {
+        controls.node.isHidden = game.card != nil && game.card?.kind != .scale || !controls.usingTouch
         guard let card = game.card else { return }
         let w = size.width, h = size.height
         switch card.kind {

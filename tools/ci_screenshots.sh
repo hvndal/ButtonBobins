@@ -14,7 +14,13 @@ print(ds[-1]['udid'] if ds else '')"; }
 shoot() { # udid name seconds args...
   local udid="$1" name="$2" wait="$3"; shift 3
   xcrun simctl terminate "$udid" $ID >/dev/null 2>&1
+  local data; data=$(xcrun simctl get_app_container "$udid" $ID data)
+  rm -f "$data/Documents/bb-ready"
   xcrun simctl launch "$udid" $ID "$@" >/dev/null || { echo "launch failed: $name"; return; }
+  # wait for the app to say the screen is up (a replay can take a while to reach its step), then let it settle
+  local n=0
+  until [ -f "$data/Documents/bb-ready" ] || [ $n -ge 120 ]; do sleep 1; n=$((n+1)); done
+  [ $n -ge 120 ] && echo "NOT READY: $name" | tee -a "$OUT/crashes.txt"
   sleep "$wait"
   xcrun simctl io "$udid" screenshot "$OUT/$name.png" >/dev/null 2>&1
   # the app must still be alive
@@ -30,25 +36,33 @@ device() { # udid
 
 PHONE=$(pick "iPhone 16")
 device "$PHONE"
-shoot "$PHONE" 01-title 5
-shoot "$PHONE" 02-levels 5 -bbScreen levels
-shoot "$PHONE" 03-options 5 -bbScreen options
-shoot "$PHONE" 04-opening 7 -bbLevel 1 -bbOpening
+shoot "$PHONE" 01-title 2
+shoot "$PHONE" 02-levels 2 -bbScreen levels
+shoot "$PHONE" 03-options 2 -bbScreen options
+shoot "$PHONE" 04-opening 6 -bbLevel 1 -bbOpening
 for step in 1 540 1500 3900 7080 9240 11580 17100 17520 18660 20400 24540 28560 30200; do
-  shoot "$PHONE" "play-$(printf %05d $step)" 5 -bbLevel 1 -bbReplay $step -bbStay
+  shoot "$PHONE" "play-$(printf %05d $step)" 2 -bbLevel 1 -bbReplay $step -bbStay
 done
-shoot "$PHONE" 20-film-off 5 -bbLevel 1 -bbReplay 7080 -bbStay -bbFilm off
-shoot "$PHONE" 21-film-full 5 -bbLevel 1 -bbReplay 7080 -bbStay -bbFilm full
-shoot "$PHONE" 22-live 8 -bbLevel 1 -bbReplay 1500
-shoot "$PHONE" 23-japanese 5 -bbScreen options -AppleLanguages "(ja)"
+shoot "$PHONE" 20-film-off 2 -bbLevel 1 -bbReplay 7080 -bbStay -bbFilm off
+shoot "$PHONE" 21-film-full 2 -bbLevel 1 -bbReplay 7080 -bbStay -bbFilm full
+shoot "$PHONE" 22-live 5 -bbLevel 1 -bbReplay 1500
+shoot "$PHONE" 23-japanese 2 -bbScreen options -AppleLanguages "(ja)"
 shoot "$PHONE" 30-results 14 -bbLevel 1 -bbReplay 32600
 xcrun simctl shutdown "$PHONE"
 
-PAD=$(pick "iPad")
+# an iOS 18 iPad if there is one: newer systems letterbox a landscape-only app on an upright iPad
+xcrun simctl list runtimes
+PAD=$(xcrun simctl list devices available -j | python3 -c "
+import json,sys
+m=json.load(sys.stdin)['devices']
+for want in ('iOS-18','iOS'):
+    ds=[d for r,l in sorted(m.items()) if want in r for d in l if d['name'].startswith('iPad')]
+    if ds: print(ds[-1]['udid']); break
+")
 if [ -n "$PAD" ]; then
   device "$PAD"
-  shoot "$PAD" 40-ipad-title 6
-  shoot "$PAD" 41-ipad-play 6 -bbLevel 1 -bbReplay 17520 -bbStay
+  shoot "$PAD" 40-ipad-title 4 -bbLandscape
+  shoot "$PAD" 41-ipad-play 4 -bbLandscape -bbLevel 1 -bbReplay 17520 -bbStay
   xcrun simctl shutdown "$PAD"
 fi
 

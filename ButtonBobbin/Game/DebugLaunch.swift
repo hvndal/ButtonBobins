@@ -13,6 +13,7 @@ struct DebugLaunch {
     var film: String?
     var stay = false
     var opening = false
+    var landscape = false
 
     static var current: DebugLaunch {
         var d = DebugLaunch()
@@ -28,8 +29,17 @@ struct DebugLaunch {
         d.film = value("-bbFilm")
         d.stay = a.contains("-bbStay")
         d.opening = a.contains("-bbOpening")
+        d.landscape = a.contains("-bbLandscape")
         #endif
         return d
+    }
+
+    /// Tells the capture script the screen it asked for is up (Documents/bb-ready).
+    static func markReady() {
+        #if DEBUG
+        guard let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+        FileManager.default.createFile(atPath: dir.appendingPathComponent("bb-ready").path, contents: Data())
+        #endif
     }
 
     /// The recorded route, copied into the app bundle by the CI workflow (never part of a shipped build).

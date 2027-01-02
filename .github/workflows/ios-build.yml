@@ -28,7 +28,7 @@ jobs:
           set -o pipefail
           xcodebuild -project ButtonBobbin.xcodeproj -scheme ButtonBobbin -configuration Debug \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath DerivedData \
-            CODE_SIGNING_ALLOWED=NO build | tee build.log | grep -E "error:|warning:|BUILD" || { tail -40 build.log; exit 1; }
+            CODE_SIGNING_ALLOWED=NO SWIFT_OPTIMIZATION_LEVEL=-O build | tee build.log | grep -E "error:|warning:|BUILD" || { tail -40 build.log; exit 1; }
       - name: Simulation tests
         run: swift test
       - name: Screenshots from the simulator
