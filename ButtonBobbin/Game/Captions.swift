@@ -16,5 +16,8 @@ enum Captions {
         "crossbow-shot": "caption.sfx.crossbow", "peg-lodge": "caption.sfx.peg", "jet-sweep": "caption.sfx.jet",
         "splash-bounce": "caption.sfx.splash", "bubble-lift": "caption.sfx.bubble", "tile-crack": "caption.sfx.tile",
         "ladle-bell": "caption.sfx.ladle", "suds-fling": "caption.sfx.fling", "tap-open": "caption.sfx.tap",
+        "toast-mortar": "caption.sfx.mortar", "caramel-jam": "caption.sfx.jam", "cord-whip": "caption.sfx.whip",
+        "burner-on": "caption.sfx.burner", "egg-cup-spring": "caption.sfx.eggcup", "crumb-tray": "caption.sfx.tray",
+        "toaster-ding": "caption.sfx.ding",
     ]
 }

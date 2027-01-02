@@ -16,6 +16,7 @@ extension GameScene {
         case .opening: drawOpening(card)
         case .title: drawTitleCard(card)
         case .freed: drawFreed(card)
+        case .cut: drawCutCard(card)
         case .sneeze, .scale: break
         }
     }

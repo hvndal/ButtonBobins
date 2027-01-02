@@ -84,12 +84,13 @@ extension GameScene {
         let gx = x + a.side * frame.gx * (2 - squash), gy = y + frame.gy * squash
         let up = gunAngle(a), dx = a.side * cos(up), dy = sin(up)
         var reach = 0.1
-        if let ammo = g.gunAmmo, g.wake == nil {
+        if g.gunAmmo != nil && g.wake == nil {
+            if marks["volleyAt"] != p.recoilF { marks["volleyAt"] = p.recoilF; marks["volley", default: 0] += 1 }
             let recoil = g.frame - p.recoilF, frames = Int(t.d("fx.recoil.frames"))
             let kick = !settings.reduceShake && recoil >= 0 && recoil < frames ? (1 - Double(recoil) / Double(frames)) * t.d("fx.recoil.distKL") : 0
             // The crank goes round with the volleys.
             let bow = g.gunId == "crossbow"
-            let name = bow ? heldCrossbow() : "mill_lv\(g.gunLevel)_\(Int(ammo) % 2 == 0 ? "a" : "b")"
+            let name = bow ? heldCrossbow() : "mill_lv\(g.gunLevel)_\((marks["volley"] ?? 0) % 2 == 0 ? "a" : "b")"
             var pop = 1.0
             let age = Double(g.frame - (marks["gunLevel"] ?? -999_999)) / g.k.fps / t.d("render.hero.levelUpS")
             if !bow && age >= 0 && age < 1 {

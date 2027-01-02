@@ -38,7 +38,7 @@ struct Shot {
 struct Cloud { let x0, x1, y0, y1: Double; let until: Int }
 
 struct Card: Equatable {
-    enum Kind: String { case opening, title, freed, sneeze, scale }
+    enum Kind: String { case opening, title, freed, sneeze, scale, cut }
     var kind: Kind
     var f = 0
     var sel = 0
@@ -79,7 +79,7 @@ final class Game {
     var hushX = 0.0, hushSlack = 0.0
     var card: Card?
     var cardQueue: [Card.Kind] = []
-    var scaleDone = false, millEver = false, cleared = false, hissed = false
+    var scaleDone = false, millEver = false, cleared = false, hissed = false, exitShown = false
     var refilled: Set<Int> = []
     var wake: (left: Int, total: Int)?
     var purr = Purr()
@@ -89,6 +89,7 @@ final class Game {
     var gunId = "pepper"                        // which gun gunAmmo is for: "pepper" or "crossbow"
     var fireAt = 0, lastThrowP = -999, bells = 0, hbSerial = 0
     var slick = 1.0, slow = 1.0, sink = 0.0
+    var lastHit = (x: 0.0, y: 0.0)              // where the last damage landed, set just before it: a boss reads it
     var freeze = 0, freezeAsk: Int? = nil, freezeAskKind = "", fzLast = -1_000_000_000, fzLog: [(f: Int, n: Int)] = [], fzEdge = 0, fzPrev = 0
     var hintsSeen: Set<String> = []
     var shakeF = -1_000_000_000, shakeAmp = 0.0
@@ -271,6 +272,8 @@ final class Game {
             if c.f >= Int((k.raw.d("combat.crackle.cards.freedS") * k.fps).rounded()) { endCard() }
         case .sneeze:
             if c.f >= k.sneezeF { endCard() }
+        case .cut:
+            if ok || c.f >= Int((k.raw.d("combat.crackle.cards.cutS") * k.fps).rounded()) { endCard() }
         }
     }
 
@@ -356,7 +359,9 @@ final class Game {
         if p.pounce == 3 && p.pounceF <= 0 { p.pounce = 0 }
 
         if p.y < k.pitY { restoreCheckpoint() }
-        else if !cleared && p.x >= lengthKL && p.y >= level.clearMinY { finishClear() }
+        else if !cleared && p.x >= lengthKL && p.y >= level.clearMinY {
+            if let card = level.exitCard, !exitShown { exitShown = true; openCard(card) } else { finishClear() }
+        }
     }
 
     func finishClear() {

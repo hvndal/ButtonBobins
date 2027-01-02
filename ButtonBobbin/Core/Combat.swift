@@ -66,6 +66,7 @@ extension Game {
         e.travel += (sx * sx + sy * sy).squareRoot()
         if e.cube {
             for en in ents where enemyHit(en, e.x0, e.x1, e.y0, e.y1) {
+                lastHit = ((e.x0 + e.x1) * 0.5, (e.y0 + e.y1) * 0.5)
                 damage(en, k.cubeDmg, "cube"); e.hidden = true; e.state = .gone
                 return
             }
@@ -181,10 +182,10 @@ extension Game {
                 let a = n == 1 ? 0 : (Double(i) / Double(n - 1) - 0.5) * fan
                 spawnShot(.pepper, base, k.ppSpeed, k.ppDmg, k.ppRange / k.ppSpeed, k.ppRadius, a)
             }
-            gunAmmo = ammo - 1
+            let left = level.endlessAmmo ? ammo : ammo - 1
+            gunAmmo = left > 0 ? left : nil
             sfx("pepper-shot")
             p.recoilF = frame
-            if ammo - 1 <= 0 { gunAmmo = nil }
         } else {
             fireAt = frame + k.flickGap
             spawnShot(.flick, base, k.flickSpeed, k.flickDmg, k.flickLife, k.flickRadius)
@@ -239,6 +240,7 @@ extension Game {
             clouds.append(cl)
             let stall = frame + Int((k.cloudStall * k.fps).rounded())
             for e in ents where e.hp > 0 && !e.dead && !e.hidden && enemyHit(e, cl.x0, cl.x1, cl.y0, cl.y1) {
+                lastHit = ((cl.x0 + cl.x1) * 0.5, (cl.y0 + cl.y1) * 0.5)
                 if onSneezeKnock(e) { continue }
                 damage(e, k.cloudDmg * gunLevelMult(e), "ex", noPips: true)
                 if !e.dead { e.stallUntil = max(e.stallUntil, stall) }
@@ -264,6 +266,7 @@ extension Game {
         if x1 < x0 { swap(&x0, &x1) }
         for e in ents where enemyHit(e, x0, x1, p.y, p.y + k.hurtH) && e.bodyHit != serial {
             e.bodyHit = serial
+            lastHit = (p.x + p.facing * k.bodyW * 0.5, p.y + k.bodyH * 0.5)
             damage(e, dashing ? k.puDashDamage : k.hbDamage, dashing ? "purr-dash" : "headbutt", noPips: dashing)
         }
     }
@@ -290,6 +293,7 @@ extension Game {
                     if d > close { n *= 1 - (1 - k.ppFar) * min(1, (d - close) / max(1e-6, range - close)) }
                     n *= gunLevelMult(e)
                 }
+                lastHit = (s.x, s.y)
                 e.nudgeF = frame; e.nudgeDx = s.vx >= 0 ? 1 : -1
                 damage(e, n, s.kind == .button ? "ex" : s.kind.rawValue, noPips: s.kind == .button || s.kind == .splinter)
                 events.append(.impact(s.kind, x: s.x, y: s.y, on: true, kill: e.dead))

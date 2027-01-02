@@ -29,6 +29,12 @@ struct LevelDef: Sendable {
     var climb = false
     /// How high the pair must be at the level's end to clear it, so the floor below a Climb is no way out.
     var clearMinY = -1e9
+    /// A gun never runs out.
+    var endlessAmmo = false
+    /// Shown when the pair walks out at the end, before the results.
+    var exitCard: Card.Kind?
+    /// DEBUG replays: the recorded route starts on the title card, not on the floor.
+    var replayFromTitle = false
 
     var kinds: [Kind: KindDef] {
         Dictionary((families + [CommonKinds.all]).joined().map { ($0.kind, $0) }, uniquingKeysWith: { a, _ in
