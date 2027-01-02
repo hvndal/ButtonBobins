@@ -40,7 +40,8 @@ shoot "$PHONE" 01-title 2
 shoot "$PHONE" 02-levels 2 -bbScreen levels
 shoot "$PHONE" 03-options 2 -bbScreen options
 shoot "$PHONE" 04-opening 6 -bbLevel 1 -bbOpening
-for step in 1 540 1500 3900 7080 9240 11580 17100 17520 18660 20400 24540 28560 30200; do
+# 11239 a moth swoop, 15540 the second bowl, 21184 the scale card, 30320 the Old Sack rips, 32740 freed, 33028 the sneeze
+for step in 1 540 1500 3900 7080 9240 11239 11580 15540 17100 17520 18660 20400 21184 24540 28560 30320 32740 33028; do
   shoot "$PHONE" "play-$(printf %05d $step)" 2 -bbLevel 1 -bbReplay $step -bbStay
 done
 shoot "$PHONE" 20-film-off 2 -bbLevel 1 -bbReplay 7080 -bbStay -bbFilm off
@@ -67,5 +68,7 @@ if [ -n "$PAD" ]; then
 fi
 
 cp ~/Library/Logs/DiagnosticReports/ButtonBobbin*.ips "$OUT/" 2>/dev/null
+# the iPad simulator stays upright, so its landscape picture is stored on its side
+for f in "$OUT"/4*-ipad-*.png; do [ "$(sips -g pixelHeight "$f" | awk 'END{print $2}')" -gt "$(sips -g pixelWidth "$f" | awk 'END{print $2}')" ] && sips -r 270 "$f" >/dev/null; done
 for f in "$OUT"/*.png; do sips -Z 1400 "$f" >/dev/null; done
 ls -la "$OUT"

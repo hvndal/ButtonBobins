@@ -16,7 +16,7 @@ concurrency:
 jobs:
   build:
     runs-on: macos-15
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Install XcodeGen
@@ -32,7 +32,7 @@ jobs:
       - name: Simulation tests
         run: swift test
       - name: Screenshots from the simulator
-        timeout-minutes: 20
+        timeout-minutes: 35
         run: tools/ci_screenshots.sh DerivedData/Build/Products/Debug-iphonesimulator/ButtonBobbin.app shots
       - name: Upload screenshots
         if: always()
