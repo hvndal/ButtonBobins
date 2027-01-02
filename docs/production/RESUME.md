@@ -30,3 +30,5 @@ Running jobs to resume if cut off: `wf_e9aa3fe9-7bb` (Levels 1 to 3 check and fi
 ## Waiting to be merged (added Jan 2)
 - `docs/production/moon/`: new moon and softer window beams, see its INTEGRATE.md. Same round as the shaders, art pass and red Crackle.
 - Prop wobble (cups, bowls and lids react when stood on): being built as a patch, run wf ID in the session; the cup's `ratF` in Core is set but never drawn.
+- `docs/production/crackle-red/`: the three red toaster pictures, copy over, no code.
+- Prop wobble is run wf_aceda084-ed1, environment overhaul is run wf_96806dc7-ec7 (both staged as patches).
