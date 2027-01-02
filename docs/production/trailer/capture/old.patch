@@ -1,0 +1,84 @@
+diff --git a/ButtonBobbin/App/GameView.swift b/ButtonBobbin/App/GameView.swift
+index 733503c..2ef7033 100644
+--- a/ButtonBobbin/App/GameView.swift
++++ b/ButtonBobbin/App/GameView.swift
+@@ -40,6 +40,7 @@ struct GameView: View {
+         }
+         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+         .preferredColorScheme(.dark)
++        .persistentSystemOverlays(.hidden)      // trailer recorder: no home bar in the picture
+         .onChange(of: phase) { _, new in
+             if new != .active && screen == .game { setPaused(true) }
+         }
+diff --git a/ButtonBobbin/Game/GameScene.swift b/ButtonBobbin/Game/GameScene.swift
+index 2edaa1b..5c83982 100644
+--- a/ButtonBobbin/Game/GameScene.swift
++++ b/ButtonBobbin/Game/GameScene.swift
+@@ -132,7 +132,32 @@ final class GameScene: SKScene {
+ 
+     // MARK: - frame
+ 
++    #if DEBUG
++    /// Trailer recorder: exactly 2 steps a picture, and no clock but the recorded one.
++    private func record(_ rec: Recorder) {
++        guard rec.wantsPicture(view?.window) else { return }
++        AudioManager.shared.sfxOn = false
++        if rec.frame > 0 {
++            for _ in 0..<2 {
++                let before = game.events.count
++                game.tick { defer { replayIndex += 1 }; return replayIndex < replay.count ? replay[replayIndex] : StepInput() }
++                rec.stepped(Array(game.events.dropFirst(before)))
++            }
++        }
++        last = rec.clock
++        framesShown += 1
++        drainEvents()
++        rec.move()
++        render()
++        controls.node.isHidden = true
++        rec.drawn(x: game.p.x, y: game.p.y, camX: game.camX, viewW: game.viewW)
++    }
++    #endif
++
+     override func update(_ now: TimeInterval) {
++        #if DEBUG
++        if let rec = Recorder.shared, warpLeft == 0, !replay.isEmpty { record(rec); return }
++        #endif
+         let dt = last == 0 ? 0 : min(t.d("physics.maxFrameS"), now - last)
+         last = now
+         if warpLeft > 0 {
+@@ -611,6 +636,17 @@ final class GameScene: SKScene {
+             puff.position = CGPoint(x: x, y: y)
+             puff.zPosition = 26
+             world.addChild(puff)
++            #if DEBUG
++            if let rec = Recorder.shared {
++                let time = pepper ? 0.5 : 0.3
++                rec.play(puff, time) { age in
++                    let u = age / time, out = 1 - (1 - u) * (1 - u)
++                    puff.position = CGPoint(x: x + cos(a) * reach * out, y: y + sin(a) * reach * 0.8 * out)
++                    puff.alpha = CGFloat(1 - u)
++                }
++                continue
++            }
++            #endif
+             let move = SKAction.moveBy(x: cos(a) * reach, y: sin(a) * reach * 0.8, duration: pepper ? 0.5 : 0.3)
+             move.timingMode = .easeOut
+             puff.run(.sequence([.group([move, .fadeOut(withDuration: pepper ? 0.5 : 0.3)]), .removeFromParent()]))
+@@ -622,6 +658,16 @@ final class GameScene: SKScene {
+         r.position = CGPoint(x: x, y: y)
+         r.zPosition = 16
+         world.addChild(r)
++        #if DEBUG
++        if let rec = Recorder.shared {
++            let still = settings.reduceFlashing
++            rec.play(r, 0.4) { age in
++                r.setScale(CGFloat(still ? 1 : 1 + 1.4 * age / 0.4))
++                r.alpha = CGFloat(1 - age / 0.4)
++            }
++            return
++        }
++        #endif
+         let grow = settings.reduceFlashing ? SKAction.wait(forDuration: 0.4) : SKAction.scale(to: 2.4, duration: 0.4)
+         r.run(.sequence([.group([grow, .fadeOut(withDuration: 0.4)]), .removeFromParent()]))
+     }
