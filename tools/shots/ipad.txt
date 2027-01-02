@@ -1,0 +1,14 @@
+# On an iPad
+40-ipad-title 4
+41-ipad-levels 3 -bbScreen levels
+42-ipad-options 3 -bbScreen options
+43-ipad-opening 12 -bbLevel 1 -bbOpening
+44-ipad-l1 4 -bbLevel 1 -bbReplay 7206 -bbStay
+45-ipad-l1-pots 4 -bbLevel 1 -bbReplay 17520 -bbStay
+46-ipad-l1-sack 4 -bbLevel 1 -bbReplay 28560 -bbStay
+47-ipad-l2 4 -bbLevel 2 -bbReplay 2990 -bbStay
+48-ipad-l2-ladle 4 -bbLevel 2 -bbReplay 12000 -bbStay
+49-ipad-l3-crackle 4 -bbLevel 3 -bbReplay 10490 -bbStay
+50-ipad-l3-burners 4 -bbLevel 3 -bbReplay 24300 -bbStay
+51-ipad-l3-cut 4 -bbLevel 3 -bbReplay 27040 -bbStay
+52-ipad-results 4 -bbScreen results

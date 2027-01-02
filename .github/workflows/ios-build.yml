@@ -31,13 +31,36 @@ jobs:
             CODE_SIGNING_ALLOWED=NO SWIFT_OPTIMIZATION_LEVEL=-O build | tee build.log | grep -E "error:|warning:|BUILD" || { tail -40 build.log; exit 1; }
       - name: Simulation tests
         run: swift test
+      - name: Pack the app for the screenshot jobs
+        run: tar -cf app.tar -C DerivedData/Build/Products/Debug-iphonesimulator ButtonBobbin.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: app.tar
+          retention-days: 1
+
+  # The game photographed through its debug launch arguments, in parts that run side by side.
+  screenshots:
+    needs: build
+    runs-on: macos-15
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [level1, hero, level2, level3, ui, ipad]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - run: tar -xf app.tar
       - name: Screenshots from the simulator
-        timeout-minutes: 35
-        run: tools/ci_screenshots.sh DerivedData/Build/Products/Debug-iphonesimulator/ButtonBobbin.app shots
+        timeout-minutes: 40
+        run: tools/ci_screenshots.sh ButtonBobbin.app shots ${{ matrix.part }}
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: screenshots
+          name: screenshots-${{ matrix.part }}
           path: shots
           if-no-files-found: warn

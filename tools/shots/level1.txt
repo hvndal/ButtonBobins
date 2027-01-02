@@ -1,6 +1,30 @@
+# Level 1 along the recorded route (route1.json, simulation steps). 7080 is also taken with the film off and full.
+# 11239 a moth swoop, 15540 the second bowl, 21184 the scale card, 30320 the Old Sack rips, 32740 freed, 33028 the sneeze
+play-00001 2 -bbLevel 1 -bbReplay 1 -bbStay
+play-00540 2 -bbLevel 1 -bbReplay 540 -bbStay
+play-01500 2 -bbLevel 1 -bbReplay 1500 -bbStay
+play-03900 2 -bbLevel 1 -bbReplay 3900 -bbStay
+play-07080 2 -bbLevel 1 -bbReplay 7080 -bbStay
+play-09240 2 -bbLevel 1 -bbReplay 9240 -bbStay
+play-11239 2 -bbLevel 1 -bbReplay 11239 -bbStay
+play-11580 2 -bbLevel 1 -bbReplay 11580 -bbStay
+play-15540 2 -bbLevel 1 -bbReplay 15540 -bbStay
+play-17100 2 -bbLevel 1 -bbReplay 17100 -bbStay
+play-17520 2 -bbLevel 1 -bbReplay 17520 -bbStay
+play-18660 2 -bbLevel 1 -bbReplay 18660 -bbStay
+play-20400 2 -bbLevel 1 -bbReplay 20400 -bbStay
+play-21184 2 -bbLevel 1 -bbReplay 21184 -bbStay
+play-24540 2 -bbLevel 1 -bbReplay 24540 -bbStay
+play-28560 2 -bbLevel 1 -bbReplay 28560 -bbStay
+play-30320 2 -bbLevel 1 -bbReplay 30320 -bbStay
+play-32740 2 -bbLevel 1 -bbReplay 32740 -bbStay
+play-33028 2 -bbLevel 1 -bbReplay 33028 -bbStay
+20-film-off 2 -bbLevel 1 -bbReplay 7080 -bbStay -bbFilm off
+21-film-full 2 -bbLevel 1 -bbReplay 7080 -bbStay -bbFilm full
+22-live 5 -bbLevel 1 -bbReplay 1500
+30-results 14 -bbLevel 1 -bbReplay 32600
 # world art: the end of the drawer, a far Old Sack, the tea bath, the great pot, the tipping pots
 world-drawer-end 2 -bbLevel 1 -bbReplay 2100 -bbStay
-world-tin 2 -bbLevel 1 -bbReplay 17100 -bbStay
 world-teabath 2 -bbLevel 1 -bbReplay 17800 -bbStay
 world-pot 2 -bbLevel 1 -bbReplay 19300 -bbStay
 world-pours 2 -bbLevel 1 -bbReplay 20100 -bbStay

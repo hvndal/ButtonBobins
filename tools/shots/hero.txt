@@ -11,3 +11,4 @@ hero-09-mill3 2 -bbLevel 1 -bbCogs 50
 hero-10-sack-windup 2 -bbLevel 1 -bbReplay 28540 -bbStay
 hero-11-sack-slam 2 -bbLevel 1 -bbReplay 28560 -bbStay
 hero-12-sack-stall 2 -bbLevel 1 -bbReplay 28600 -bbStay
+hero-13-mill3-run 2 -bbLevel 1 -bbCogs 50 -bbReplay 7206 -bbStay
