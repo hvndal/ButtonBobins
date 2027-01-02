@@ -23,6 +23,12 @@ struct LevelDef: Sendable {
     var bossKey = ""
     /// The picture on the Freed! card.
     var freedArt = ""
+    /// The Hush stays away for the whole level.
+    var hushOff = false
+    /// A gun never runs out.
+    var endlessAmmo = false
+    /// Shown when the pair walks out at the end, before the results.
+    var exitCard: Card.Kind?
 
     var kinds: [Kind: KindDef] {
         Dictionary((families + [CommonKinds.all]).joined().map { ($0.kind, $0) }, uniquingKeysWith: { a, _ in
