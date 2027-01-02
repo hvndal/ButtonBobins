@@ -1,15 +1,15 @@
 """The pictures of Level 2, cut and composed from art that already exists; no drawing is made up here.
-   python3 -I tools/export/level_02_art.py <art pack folder> <grok staging folder> <out folder>
+   python3 -I tools/export/level_02_art.py <art pack folder> <second art order folder> <out folder>
 then
    node tools/export_swift_assets.js pack 2 sink <out>/sink
    node tools/export_swift_assets.js pack shared crossbow <out>/crossbow
-The pack is Art/Pack of the branch cursor/cuphead-pinocchio-art-pack-019b, the Grok staging the game-ready cuts of Art/Grok.
+The pack is Art/Pack of the branch cursor/cuphead-pinocchio-art-pack-019b, the second art order its game-ready cuts (gun, pickup, fx).
 World pictures are in KL about the point the painter places them at (Level02Painter.swift). Needs Pillow and numpy."""
 import json, os, shutil, sys
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter
 
-PACK, GROK, OUT = sys.argv[1:4]
+PACK, ORDER2, OUT = sys.argv[1:4]
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
 REF20 = REPO + "/Art/Reference/20-throwables-pickups-prop-sheet.png"
 REF21 = REPO + "/Art/Reference/21-platform-kit-acts-i-ii.png"
@@ -215,7 +215,7 @@ def sponges():
 
 def pegs():
     # A toothpick: the loaded bolt of the crossbow, without its speed lines.
-    bolt = trim(Image.open(GROK + "/fx/shot_bolt.png").convert("RGBA").crop((20, 0, 84, 32)))
+    bolt = trim(Image.open(ORDER2 + "/fx/shot_bolt.png").convert("RGBA").crop((20, 0, 84, 32)))
     bolt = solo(bolt)
     centred("peg", fit(bolt, 150), 150 / 0.98)
 
@@ -234,14 +234,14 @@ def bubble():
 
 def jars():
     for n in ("asleep", "awake"):
-        im = trim(Image.open(GROK + f"/pickup/toothpick_jar_{n}.png").convert("RGBA").crop((0, 0, 220, 206 if n == "asleep" else 197)))      # off its stool
+        im = trim(Image.open(ORDER2 + f"/pickup/toothpick_jar_{n}.png").convert("RGBA").crop((0, 0, 220, 206 if n == "asleep" else 197)))      # off its stool
         centred("jar_" + n, im, 220, 0)
     web = sheet("05_fx_pickups__fx_10_hush_grey_tendrils", (320, 200, 640, 560))
     a = np.asarray(web).copy(); lum = a[..., :3].mean(2)
     a[..., 3] = np.where(lum > 168, 0, np.where(lum > 140, a[..., 3] // 3, a[..., 3]))      # the sheet shows through its cells
     a[..., :3] = np.clip(np.array([250, 236, 212]) * (0.45 + lum[..., None] / 200), 0, [250, 236, 212])
     centred("jar_web", fit(trim(Image.fromarray(a)), 300), 300 / 1.9)
-    centred("zzz", Image.open(GROK + "/fx/zzz_bubbles.png").convert("RGBA"), 160)
+    centred("zzz", Image.open(ORDER2 + "/fx/zzz_bubbles.png").convert("RGBA"), 160)
 
 
 # ---------- what hurts ----------
@@ -352,7 +352,7 @@ def ladle(pipe):
     body = b.copy(); body.alpha_composite(Image.fromarray(ha))
     boss = Image.open(REF27)
     grin = Image.open(TS + "13_enemies_expanded__enm_act3_01_sponge_slime_transparent.png").convert("RGBA").crop((100, 240, 290, 420))
-    doze = Image.open(GROK + "/pickup/toothpick_jar_asleep.png").convert("RGB").crop((84, 148, 138, 176)).resize((432, 224), Image.LANCZOS)
+    doze = Image.open(ORDER2 + "/pickup/toothpick_jar_asleep.png").convert("RGB").crop((84, 148, 138, 176)).resize((432, 224), Image.LANCZOS)
     faces = {
         "slump": face(doze, [[(0, 0), (432, 0), (432, 224), (0, 224)]], 0.55, lines=True),
         "fight": face(boss.crop((262, 985, 395, 1110)), [[(2, 66), (55, 62), (60, 45), (78, 12), (100, 10), (105, 60), (98, 92), (66, 110), (20, 114), (2, 80)]], 1.6, -17),
@@ -510,10 +510,10 @@ def backdrop():
 # ---------- the crossbow, for every level that has it ----------
 def crossbow():
     for n, f in (("crossbow", "body"), ("crossbow_draw", "action_a"), ("crossbow_loose", "action_b")):
-        im = Image.open(GROK + f"/gun/crossbow_{f}.png").convert("RGBA")
+        im = Image.open(ORDER2 + f"/gun/crossbow_{f}.png").convert("RGBA")
         k = 342 / 1.5                                                # the grip (118, 85) on 0, 0
         save("held_" + n, im, -118 / k, -(im.height - 85) / k, k, "crossbow")
-    bolt = Image.open(GROK + "/fx/shot_bolt.png").convert("RGBA")
+    bolt = Image.open(ORDER2 + "/fx/shot_bolt.png").convert("RGBA")
     centred("bolt", bolt, 84 / 0.85, pack="crossbow")
     centred("splinter", fit(bolt, 168), 168 / 1.35, pack="crossbow")
     shutil.copy(WEB + "sfx/flick-shot.mp3", f"{OUT}/crossbow/audio/crossbow-shot.mp3")
