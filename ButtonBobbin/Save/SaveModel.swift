@@ -4,30 +4,11 @@ import Combine
 /// Persisted save (UserDefaults; iCloud key-value comes later). Settings are written as soon as they change.
 @MainActor
 final class SaveModel: ObservableObject {
-    enum FilmLevel: String, Codable, CaseIterable { case off, soft, full }
+    typealias FilmLevel = SaveData.FilmLevel
+    typealias Settings = SaveData.Settings
+    typealias LevelResult = SaveData.LevelResult
 
-    struct Settings: Codable, Equatable {
-        var reduceShake = false
-        var reduceFlashing = false
-        var extraHit = false
-        var autoAim = false
-        var pauseHush = false
-        var outlines = false
-        var captions = false
-        var touchPounce = true
-        var leftHanded = false
-        var haptics = true
-        var sfx = true
-        var music = true
-        var film = FilmLevel.soft
-    }
-    struct LevelResult: Codable {
-        var cogs: Int
-        var ribbons: [String]
-        var time: Double
-        var hits: Int
-    }
-
+    /// The name has been the same since version 2; the version number is inside (Core/SaveData.swift).
     private static let key = "bb.save.v2"
 
     @Published var cleared: [Int: LevelResult] = [:] { didSet { persist() } }
@@ -35,18 +16,12 @@ final class SaveModel: ObservableObject {
     @Published var seenOpening = false { didSet { persist() } }
 
     private var loading = false
-
-    private struct Snapshot: Codable {
-        var cleared: [Int: LevelResult]
-        var settings: Settings
-        var seenOpening: Bool
-    }
+    private var data = SaveData()
 
     init() {
         loading = true
-        if let d = UserDefaults.standard.data(forKey: Self.key), let s = try? JSONDecoder().decode(Snapshot.self, from: d) {
-            cleared = s.cleared; settings = s.settings; seenOpening = s.seenOpening
-        }
+        data = SaveData.read(UserDefaults.standard.data(forKey: Self.key))
+        cleared = data.cleared; settings = data.settings; seenOpening = data.seenOpening
         loading = false
         apply()
     }
@@ -67,7 +42,7 @@ final class SaveModel: ObservableObject {
 
     private func persist() {
         if loading { return }
-        let snap = Snapshot(cleared: cleared, settings: settings, seenOpening: seenOpening)
-        if let d = try? JSONEncoder().encode(snap) { UserDefaults.standard.set(d, forKey: Self.key) }
+        data.cleared = cleared; data.settings = settings; data.seenOpening = seenOpening
+        if let d = data.written() { UserDefaults.standard.set(d, forKey: Self.key) }
     }
 }

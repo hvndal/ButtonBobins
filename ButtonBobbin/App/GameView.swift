@@ -118,7 +118,8 @@ struct GameView: View {
         let s = save.settings
         var run = RunStart()
         run.options = Options(extraHit: s.extraHit, autoAim: s.autoAim, pauseHush: s.pauseHush, touchPounce: s.touchPounce,
-                              outlines: s.outlines, reduceShake: s.reduceShake, reduceFlashing: s.reduceFlashing)
+                              outlines: s.outlines, reduceShake: s.reduceShake, reduceFlashing: s.reduceFlashing,
+                              difficulty: s.difficulty)
         run.opening = debug.replayFrom == nil ? debug.level == nil || debug.opening : def.replayFromTitle
         run.seenOpening = save.seenOpening && !debug.opening
         run.startLight = debug.light
