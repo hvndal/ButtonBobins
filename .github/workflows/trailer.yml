@@ -1,0 +1,71 @@
+name: Trailer clips
+
+# Records the trailer's clips from the real app, frame by frame: docs/production/trailer/capture. The game is checked out
+# at fixed commits, so a clip stays the same whatever happens on the branch.
+on:
+  push:
+    branches: [claude/festive-noether-kynuml]
+    paths:
+      - 'docs/production/trailer/capture/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trailer-capture
+  cancel-in-progress: true
+
+jobs:
+  record:
+    name: record ${{ matrix.kind }}
+    runs-on: macos-15
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - kind: new
+            commit: 21f81e2857a41ef1e7e57dd84b232dee89460425
+          - kind: old
+            commit: 4b46ba410e66afda169547389eeb930e90b5fcc5
+    env:
+      CAPTURE: ${{ github.workspace }}/tools/docs/production/trailer/capture
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: tools
+          sparse-checkout: docs/production/trailer/capture
+      - uses: actions/checkout@v4
+        with:
+          path: game
+          ref: ${{ matrix.commit }}
+      - name: Put the recorder in
+        working-directory: game
+        run: |
+          git apply --verbose "$CAPTURE/${{ matrix.kind }}.patch"
+          cp "$CAPTURE/Recorder.swift" ButtonBobbin/Game/
+      - name: Install the tools
+        run: |
+          brew install xcodegen
+          command -v ffmpeg || brew install ffmpeg
+          python3 -m venv "$RUNNER_TEMP/py" && "$RUNNER_TEMP/py/bin/pip" install -q pillow numpy
+      - name: Build for simulator
+        working-directory: game
+        run: |
+          set -o pipefail
+          xcodegen generate
+          xcodebuild -project ButtonBobbin.xcodeproj -scheme ButtonBobbin -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath DerivedData \
+            CODE_SIGNING_ALLOWED=NO SWIFT_OPTIMIZATION_LEVEL=-O build | tee build.log | grep -E "error:|BUILD" || { tail -40 build.log; exit 1; }
+      - name: Record
+        timeout-minutes: 170
+        run: PY="$RUNNER_TEMP/py/bin/python" "$CAPTURE/record.sh" ${{ matrix.kind }} game/DerivedData/Build/Products/Debug-iphonesimulator/ButtonBobbin.app game clips
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: clips-${{ matrix.kind }}
+          path: clips
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 14
