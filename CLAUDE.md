@@ -24,6 +24,7 @@ iOS game (iPhone and iPad, landscape) built in Swift. A browser playtest in `web
 - `docs/CONVERSION.md`: what design v3 changes in the current build.
 
 ## Working rules (keep tokens low)
+- Permanent rule (Herman, Jan 2, 2027): when a usage limit cuts the work off, continue as soon as it resets, without asking. Run IDs and next steps are in `docs/production/RESUME.md`.
 - One milestone per session. When a milestone is done: update `docs/PROGRESS.md` in 5 lines or less, commit, then Herman runs `/clear`.
 - Plan with the `advisor` agent (Opus), build with `builder` (Sonnet), and hand mechanical jobs (renaming files, wiring strings, running builds, summarising errors) to `grunt` (Haiku).
 - Never paste whole docs into context. Grep for the section you need.

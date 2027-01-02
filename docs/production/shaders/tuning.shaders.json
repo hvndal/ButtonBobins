@@ -1,0 +1,54 @@
+{
+  "shaders": {
+    "note": "PLAYTEST. Game/Scene/ShaderPack.swift, by eye on stills. Draw only: the sim never reads it. Lengths ending in Pt are points on a 390-point-high screen, KL are world units. off: names of effects to leave out (drain, smoke, flood, heat, water, hit, glints, sway, iris). Without this block the whole pack is off.",
+    "off": [],
+    "drain": {
+      "strength": 0.92,
+      "softPt": 26,
+      "roughPt": 36
+    },
+    "smoke": {
+      "alpha": 0.62,
+      "softKL": 0.55,
+      "strayKL": 0.9
+    },
+    "flood": {
+      "dryS": 0.12,
+      "calmDryS": 0.5,
+      "holdS": 0.1,
+      "runS": 0.7,
+      "roughPt": 70,
+      "softPt": 22,
+      "glow": 0.5
+    },
+    "heat": {
+      "pushPt": 1.9,
+      "hz": 24,
+      "bossKL": 2.2,
+      "burnerKL": 1.5
+    },
+    "water": {
+      "pushPt": 1.3,
+      "glassKL": 8
+    },
+    "glints": {
+      "alpha": 0.32,
+      "hz": 12,
+      "fadePt": 30
+    },
+    "hit": {
+      "flashSteps": 4,
+      "gapS": 0.4,
+      "wobblePt": 4,
+      "wobbleS": 0.15
+    },
+    "sway": {
+      "lean": 0.035,
+      "breath": 0.22
+    },
+    "iris": {
+      "s": 0.4,
+      "ragged": 0.3
+    }
+  }
+}

@@ -1,0 +1,264 @@
+diff --git a/ButtonBobbin/Game/Painters/DustBunnyPainter.swift b/ButtonBobbin/Game/Painters/DustBunnyPainter.swift
+index 90779f1..d9e5809 100644
+--- a/ButtonBobbin/Game/Painters/DustBunnyPainter.swift
++++ b/ButtonBobbin/Game/Painters/DustBunnyPainter.swift
+@@ -10,6 +10,7 @@ enum DustBunnyPainter {
+         if d.e.state == .wait { return }
+         s.baked(d.key, s.bunnyPose(d.e) + (d.e.k == .dbunBig ? "_big" : ""), dx: d.cx, dy: d.e.y0, z: 12,
+               alpha: d.e.hurtF > 0 && !s.settings.reduceFlashing ? 0.6 : 1, flip: d.e.state != .nap && s.game.p.x < d.cx)
++        s.inked(d.key, d.e)
+         s.hpBar(d.key, d.e)
+     } }
+ }
+diff --git a/ButtonBobbin/Game/Painters/LadlePainter.swift b/ButtonBobbin/Game/Painters/LadlePainter.swift
+index d4f7069..5c2d4a9 100644
+--- a/ButtonBobbin/Game/Painters/LadlePainter.swift
++++ b/ButtonBobbin/Game/Painters/LadlePainter.swift
+@@ -16,6 +16,7 @@ enum LadlePainter {
+                     z: 10.9, rotation: angle)
+             s.place(d.key, bowl.texture, s.world, x: d.cx, y: cy, w: bowl.x1 - bowl.x0, h: bowl.y1 - bowl.y0, z: 11,
+                     alpha: e.hurtF > 0 && !s.settings.reduceFlashing ? 0.7 : 1, rotation: angle)
++            s.inked(d.key, e)
+             s.hpBar(d.key, e)
+         },
+         .fling: KindPainter { s, d in
+diff --git a/ButtonBobbin/Game/Painters/MothPainter.swift b/ButtonBobbin/Game/Painters/MothPainter.swift
+index 3bcd7dc..073ee57 100644
+--- a/ButtonBobbin/Game/Painters/MothPainter.swift
++++ b/ButtonBobbin/Game/Painters/MothPainter.swift
+@@ -14,6 +14,7 @@ enum MothPainter {
+             let mh = d.e.h * s.t.d("level1.dress.mothArtScale")
+             s.figure(d.key, name, cx: d.cx, feet: (d.e.y0 + d.e.y1) / 2 - mh / 2, height: mh, z: 12, flip: !dive,
+                   alpha: d.e.hurtF > 0 && !s.settings.reduceFlashing ? 0.6 : 1, rotation: down ? -1.2 : 0)
++            s.inked(d.key, d.e)
+             s.hpBar(d.key, d.e)
+         },
+     ]
+diff --git a/ButtonBobbin/Game/Painters/OldSackPainter.swift b/ButtonBobbin/Game/Painters/OldSackPainter.swift
+index 1e93f13..b588b59 100644
+--- a/ButtonBobbin/Game/Painters/OldSackPainter.swift
++++ b/ButtonBobbin/Game/Painters/OldSackPainter.swift
+@@ -42,6 +42,7 @@ extension GameScene {
+         let n = placed(d.key, name, x: d.cx, y: e.y0, z: 11, flip: !e.dead && g.p.x > e.x1, stretch: stretch)
+         n.color = Ink.cream
+         n.colorBlendFactor = e.hurtF > 0 && !e.dead && !settings.reduceFlashing ? 0.35 : 0
++        inked(d.key, e)
+         if name == "sack_hurt" {
+             placed(d.key + ".stars", "fx_stars", x: d.cx - 0.9, y: e.y1 - 0.2, z: 11.5, rotation: settings.reduceShake ? 0 : sin(now * 5) * 0.15)
+         } else if name == "sack_windup" && e.cloudT > t.d(r + "windupS") - 0.25 {
+diff --git a/ButtonBobbin/Game/Painters/SinkFoePainter.swift b/ButtonBobbin/Game/Painters/SinkFoePainter.swift
+index 2db8b1c..01c2f18 100644
+--- a/ButtonBobbin/Game/Painters/SinkFoePainter.swift
++++ b/ButtonBobbin/Game/Painters/SinkFoePainter.swift
+@@ -12,6 +12,7 @@ enum SinkFoePainter {
+             let h = e.h * s.t.d("level1.dress.mothArtScale")
+             s.figure(d.key, e.open ? "moth_torch" : (beat ? "moth_flap_2" : "moth_flap_1"), cx: d.cx, feet: e.y0 + 0.4 - h / 2, height: h, z: 12,
+                      flip: s.game.p.x < d.cx, alpha: e.hurtF > 0 && !s.settings.reduceFlashing ? 0.6 : 1)
++            s.inked(d.key, e)
+             s.hpBar(d.key, e)
+         },
+         .ubolt: KindPainter { s, d in s.baked(d.key, "sud_shot", dx: d.e.x, dy: d.e.y, z: 13) },
+diff --git a/ButtonBobbin/Game/Painters/SinkZonePainter.swift b/ButtonBobbin/Game/Painters/SinkZonePainter.swift
+index 21e4800..ba08214 100644
+--- a/ButtonBobbin/Game/Painters/SinkZonePainter.swift
++++ b/ButtonBobbin/Game/Painters/SinkZonePainter.swift
+@@ -5,7 +5,11 @@ import UIKit
+ @MainActor
+ enum SinkZonePainter {
+     static let all: [Kind: KindPainter] = [
+-        .glass: KindPainter { s, d in s.baked(d.key, "glass", dx: d.e.x0, dy: d.e.spec["floorY"].num ?? 0, z: -5) },
++        .glass: KindPainter { s, d in
++            let floor = d.e.spec["floorY"].num ?? 0
++            s.baked(d.key, "glass", dx: d.e.x0, dy: floor, z: -5)
++            s.drawGlints(d.key + ".light", x0: d.e.x0, y0: floor, x1: d.e.x1, y1: floor + 8, z: -4.9)
++        },
+         .chalk: KindPainter { s, d in if d.e.open { s.baked(d.key, "chalk", dx: d.cx, dy: d.e.spec["gy"].num ?? 0, z: 3) } },
+         .suds: KindPainter { s, d in
+             if !d.e.on { return }
+diff --git a/ButtonBobbin/Game/Painters/StovePropPainter.swift b/ButtonBobbin/Game/Painters/StovePropPainter.swift
+index f7bd428..b720971 100644
+--- a/ButtonBobbin/Game/Painters/StovePropPainter.swift
++++ b/ButtonBobbin/Game/Painters/StovePropPainter.swift
+@@ -58,6 +58,7 @@ extension GameScene {
+ 
+     /// A hit shows as it does on every other foe. Reduce flashing leaves it out.
+     func stoveFlash(_ n: SKSpriteNode, _ e: Entity) {
++        if hitInk(n, e) { return }
+         if e.hurtF > 0 && !settings.reduceFlashing { n.alpha *= 0.7 }
+     }
+ }
+diff --git a/ButtonBobbin/Game/Scene/CardLayer.swift b/ButtonBobbin/Game/Scene/CardLayer.swift
+index 04abd11..bee916b 100644
+--- a/ButtonBobbin/Game/Scene/CardLayer.swift
++++ b/ButtonBobbin/Game/Scene/CardLayer.swift
+@@ -105,6 +105,7 @@ extension GameScene {
+     }
+ 
+     private func drawFreed(_ card: Card) {
++        guard let wait = freedCardDelay(card) else { return }          // colour floods back first
+         let box = drawFrame(), h = size.height, s = hudScale
+         let a = assets.art(game.level.freedArt)
+         // World pictures give their shape in KL, sprites in pixels.
+@@ -112,6 +113,6 @@ extension GameScene {
+         let ph = Double(h) * 0.44
+         place("freed", a.texture, hud, x: box.midX, y: h * 0.53, w: ph * aw / max(0.01, ah), h: ph, z: 203)
+         lettering("t1", L("card.freed"), .display, x: box.midX, y: h * 0.825, size: 42 * s, color: Ink.gold, edge: Ink.color, z: 204, maxWidth: box.width * 0.6, maxHeight: h * 0.16)
+-        starburst("freedname", L(game.level.bossKey), x: box.midX, y: h * 0.19, width: min(box.width * 0.42, 330 * s), age: Double(card.f) / game.k.fps - 0.15, z: 205)
++        starburst("freedname", L(game.level.bossKey), x: box.midX, y: h * 0.19, width: min(box.width * 0.42, 330 * s), age: Double(card.f) / game.k.fps - wait - 0.15, z: 205)
+     }
+ }
+diff --git a/ButtonBobbin/Game/Scene/Film.swift b/ButtonBobbin/Game/Scene/Film.swift
+index 1f99f9d..0479ebe 100644
+--- a/ButtonBobbin/Game/Scene/Film.swift
++++ b/ButtonBobbin/Game/Scene/Film.swift
+@@ -96,7 +96,9 @@ enum Film {
+         func pair(_ name: String) -> SKUniform { SKUniform(name: name, vectorFloat2: vector_float2(0, 0)) }
+         func triple(_ name: String) -> SKUniform { SKUniform(name: name, vectorFloat3: vector_float3(0, 0, 0)) }
+         let scale = Double(size.height) / tuning.d("film.native.refHeightPt")
+-        let shader = SKShader(source: source(taps: look.taps))
++        let plain = source(taps: look.taps), room = ShaderPack.filmed(plain)
++        assert(room != nil, "Film.source changed: ShaderPack.filmed cannot find its two lines")
++        let shader = SKShader(source: room ?? plain)
+         shader.uniforms = [
+             SKUniform(name: "u_field", texture: field), SKUniform(name: "u_grain", texture: grain),
+             SKUniform(name: "u_size", vectorFloat2: vector_float2(Float(size.width), Float(size.height))),
+@@ -105,7 +107,7 @@ enum Film {
+             number("u_halo", look.halo), number("u_grit_amount", look.grain), number("u_vignette", look.vignette),
+             number("u_scratch", FilmLook.Frame.away),
+             pair("u_cam"), pair("u_weave"), pair("u_seed"), triple("u_boil"), triple("u_speck1"), triple("u_speck2"),
+-        ]
++        ] + ShaderPack.roomUniforms()
+         return shader
+     }
+ }
+@@ -114,6 +116,7 @@ extension GameScene {
+ 
+     /// The filter is the shader of the whole scene. What must stay crisp is in `overlay`.
+     func layoutFilm() {
++        layoutShaders()
+         if settings.film == .off { return }
+         let look = FilmLook(tuning: t, level: settings.film.rawValue, height: Double(size.height), calm: settings.reduceFlashing,
+                             still: settings.reduceShake || UIAccessibility.isReduceMotionEnabled)
+diff --git a/ButtonBobbin/Game/Scene/GameScene.swift b/ButtonBobbin/Game/Scene/GameScene.swift
+index 6343cba..fb440ba 100644
+--- a/ButtonBobbin/Game/Scene/GameScene.swift
++++ b/ButtonBobbin/Game/Scene/GameScene.swift
+@@ -39,6 +39,7 @@ final class GameScene: SKScene {
+     var hint = "", hintUntil = 0
+     var landF = -999, airWas = false, moveF = -999, throwF = -999, hurtF = -999
+     var film: FilmLook?
++    var fx: ShaderPack?
+     var runPose = "rider_run_1"
+     var lastCarry = -1
+     var marks: [String: Int] = [:]        // the frame a picture-only moment began, by name
+@@ -230,6 +231,7 @@ final class GameScene: SKScene {
+         world.position = CGPoint(x: -CGFloat(g.camX) * sc, y: -CGFloat(g.camBottom) * sc)
+ 
+         let viewL = g.camX - g.viewW * 0.5 * (1 / g.zoom - 1), viewR = g.camX + g.viewW * 0.5 * (1 + 1 / g.zoom)
++        stepShaders()
+         painter.backdrop(self, viewL, viewR)
+         for (i, e) in g.ents.enumerated() { drawEntity(i, e, viewL, viewR) }
+         drawShadows(viewL, viewR)
+@@ -239,10 +241,12 @@ final class GameScene: SKScene {
+         drawFlash()
+         drawHud()
+         drawCard()
++        drawIris(irisNow())
+ 
+         for (key, node) in pool where !used.contains(key) { node.isHidden = true }
+         for (key, node) in labels where !used.contains("L" + key) { node.isHidden = true }
+ 
++        stepRoom()
+         stepFilm()
+     }
+     /// Culls, adds the hazard outline, and hands the entity to its kind's painter. Painters are in the level's list.
+diff --git a/ButtonBobbin/Game/Scene/HushLayer.swift b/ButtonBobbin/Game/Scene/HushLayer.swift
+index 643c3ac..7994ac6 100644
+--- a/ButtonBobbin/Game/Scene/HushLayer.swift
++++ b/ButtonBobbin/Game/Scene/HushLayer.swift
+@@ -8,14 +8,16 @@ extension GameScene {
+     func drawHush() {
+         let k = Double(sc), edge = (game.hushX - game.camX) * k, c = "hush.smoke."
+         if edge <= 0 { return }
+-        let veil = assets.painted("hushveil", size: CGSize(width: 128, height: 8)) { g, size in
+-            let grey = UIColor(red: 128 / 255, green: 136 / 255, blue: 150 / 255, alpha: 1)
+-            let shades = [1, 0.8, 0].map { grey.withAlphaComponent($0).cgColor } as CFArray
+-            guard let fade = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: shades, locations: [0, 0.55, 1]) else { return }
+-            g.drawLinearGradient(fade, start: .zero, end: CGPoint(x: size.width, y: 0), options: [])
+-        }
+         let high = Double(size.height)
+-        place("hushveil", veil, front, x: edge / 2, y: high / 2, w: edge, h: high, z: 39, alpha: CGFloat(t.d(c + "veilAlpha")))
++        if !drawSmoke(edge: edge) {
++            let veil = assets.painted("hushveil", size: CGSize(width: 128, height: 8)) { g, size in
++                let grey = UIColor(red: 128 / 255, green: 136 / 255, blue: 150 / 255, alpha: 1)
++                let shades = [1, 0.8, 0].map { grey.withAlphaComponent($0).cgColor } as CFArray
++                guard let fade = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: shades, locations: [0, 0.55, 1]) else { return }
++                g.drawLinearGradient(fade, start: .zero, end: CGPoint(x: size.width, y: 0), options: [])
++            }
++            place("hushveil", veil, front, x: edge / 2, y: high / 2, w: edge, h: high, z: 39, alpha: CGFloat(t.d(c + "veilAlpha")))
++        }
+ 
+         let col = t.d(c + "colKL") * k, row = t.d(c + "rowKL") * k, tall = t.d(c + "sizeKL") * k
+         let sway = settings.reduceShake || settings.reduceFlashing ? 0 : t.d(c + "swayKL") * k, turn = 2 * .pi / t.d(c + "swayS")
+diff --git a/tuning/tuning.json b/tuning/tuning.json
+index edd0073..e506647 100644
+--- a/tuning/tuning.json
++++ b/tuning/tuning.json
+@@ -1057,5 +1057,57 @@
+       "soft": { "boilPt": 0.45, "weavePt": 0.3, "paint": 0.1, "halo": 0.16, "dust": 0.02, "scratch": 0.01 },
+       "full": { "boilPt": 0.8, "weavePt": 0.7, "paint": 0.18, "halo": 0.3, "dust": 0.08, "scratch": 0.05 }
+     }
++  },
++  "shaders": {
++    "note": "PLAYTEST. Game/Scene/ShaderPack.swift, by eye on stills. Draw only: the sim never reads it. Lengths ending in Pt are points on a 390-point-high screen, KL are world units. off: names of effects to leave out (drain, smoke, flood, heat, water, hit, glints, sway, iris). Without this block the whole pack is off.",
++    "off": [],
++    "drain": {
++      "strength": 0.92,
++      "softPt": 26,
++      "roughPt": 36
++    },
++    "smoke": {
++      "alpha": 0.62,
++      "softKL": 0.55,
++      "strayKL": 0.9
++    },
++    "flood": {
++      "dryS": 0.12,
++      "calmDryS": 0.5,
++      "holdS": 0.1,
++      "runS": 0.7,
++      "roughPt": 70,
++      "softPt": 22,
++      "glow": 0.5
++    },
++    "heat": {
++      "pushPt": 1.9,
++      "hz": 24,
++      "bossKL": 2.2,
++      "burnerKL": 1.5
++    },
++    "water": {
++      "pushPt": 1.3,
++      "glassKL": 8
++    },
++    "glints": {
++      "alpha": 0.32,
++      "hz": 12,
++      "fadePt": 30
++    },
++    "hit": {
++      "flashSteps": 4,
++      "gapS": 0.4,
++      "wobblePt": 4,
++      "wobbleS": 0.15
++    },
++    "sway": {
++      "lean": 0.035,
++      "breath": 0.22
++    },
++    "iris": {
++      "s": 0.4,
++      "ragged": 0.3
++    }
+   }
+ }

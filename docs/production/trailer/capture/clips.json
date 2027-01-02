@@ -1,0 +1,18 @@
+{
+  "new": [
+    {"id": "c01-mortars", "level": 3, "from": 10266, "to": 10806},
+    {"id": "c02-moonrun", "level": 1, "from": 3760, "to": 4240},
+    {"id": "c03-crust", "level": 2, "from": 1302, "to": 1782},
+    {"id": "c04-crossbow", "level": 2, "from": 4730, "to": 5210},
+    {"id": "c05-teacups", "level": 1, "from": 17538, "to": 18018},
+    {"id": "c07-after", "level": 1, "from": 19980, "to": 20640},
+    {"id": "c08-oldsack", "level": 1, "from": 28260, "to": 28740},
+    {"id": "c09-ladle", "level": 2, "from": 15380, "to": 15860},
+    {"id": "c10-flare", "level": 3, "from": 15785, "to": 16265},
+    {"id": "c11-whip", "level": 3, "from": 16443, "to": 16923},
+    {"id": "c12-finale", "level": 3, "from": 25193, "to": 25892}
+  ],
+  "old": [
+    {"id": "c06-before", "level": 1, "from": 19980, "to": 20640}
+  ]
+}

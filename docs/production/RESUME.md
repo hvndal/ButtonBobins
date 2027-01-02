@@ -10,6 +10,11 @@ Done: Levels 1 to 3, new interface, film look and harmoniser merged on the worki
 
 Priority (owner, 2 Jan): code and gameplay first; new sprites and design upgrades come later, as needed.
 
+Shader pack (docs/production/shaders/, not in the app yet): apply after the `look` package of the Levels 4 to 15 job, following its INTEGRATE.md.
+Before merging: cut the water glints to about a third (they read as a net over the room), compile on CI, compare before and after
+screenshots, check the vertical direction, and measure frame time on a phone. Art from the Adobe/Figma pass (docs/production/art-pass/, read the
+choice at the top of its INTEGRATE.md) goes in the same round, with the red Crackle clean-up and the moon repaint.
+
 Next, in order:
 1. Finish the running check of the merged build (simulator screenshots, review, fixes).
 2. Wire in what is already prepared and needs no new art: kitten rig (`rig/INTEGRATE.md`), lighting, faces, title and words (`tone/INTEGRATE.md`). No further art polish rounds here.
@@ -21,3 +26,7 @@ Next, in order:
 Proof before claiming anything: `swift test`, green iOS CI, and simulator screenshots that were looked at.
 
 Running jobs to resume if cut off: `wf_e9aa3fe9-7bb` (Levels 1 to 3 check and fixes) and `wf_c0ce5658-51b` (Levels 4 to 15, script `build-levels-4-15-wf_c0ce5658-51b.js`; it also covers steps 2 to 4 above). Resume each with its run id; do not start a second copy.
+
+## Waiting to be merged (added Jan 2)
+- `docs/production/moon/`: new moon and softer window beams, see its INTEGRATE.md. Same round as the shaders, art pass and red Crackle.
+- Prop wobble (cups, bowls and lids react when stood on): being built as a patch, run wf ID in the session; the cup's `ratF` in Core is set but never drawn.

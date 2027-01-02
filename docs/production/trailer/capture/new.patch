@@ -1,0 +1,97 @@
+diff --git a/ButtonBobbin/App/GameView.swift b/ButtonBobbin/App/GameView.swift
+index da7c800..319d675 100644
+--- a/ButtonBobbin/App/GameView.swift
++++ b/ButtonBobbin/App/GameView.swift
+@@ -50,6 +50,7 @@ struct GameView: View {
+         }
+         .dynamicTypeSize(...DynamicTypeSize.accessibility3)
+         .preferredColorScheme(.dark)
++        .persistentSystemOverlays(.hidden)      // trailer recorder: no home bar in the picture
+         .onChange(of: phase) { _, new in
+             if new != .active && screen == .game { setPaused(true) }
+         }
+diff --git a/ButtonBobbin/Game/Scene/EffectsLayer.swift b/ButtonBobbin/Game/Scene/EffectsLayer.swift
+index fa8e55a..3d6fdea 100644
+--- a/ButtonBobbin/Game/Scene/EffectsLayer.swift
++++ b/ButtonBobbin/Game/Scene/EffectsLayer.swift
+@@ -26,6 +26,15 @@ extension GameScene {
+         n.zPosition = z
+         n.zRotation = CGFloat(rotation)
+         world.addChild(n)
++        #if DEBUG
++        if let rec = Recorder.shared {
++            rec.play(n, each * Double(textures.count + 1)) { age in
++                let i = Int(age / each + 1e-6)
++                if i < textures.count { n.texture = textures[i] } else { n.alpha = CGFloat(1 - (age / each - Double(textures.count))) }
++            }
++            return
++        }
++        #endif
+         n.run(.sequence([.animate(with: textures, timePerFrame: each, resize: false, restore: false), .fadeOut(withDuration: each), .removeFromParent()]))
+     }
+ 
+@@ -102,6 +111,16 @@ extension GameScene {
+             puff.zPosition = 26
+             puff.zRotation = CGFloat(k) * 0.9
+             world.addChild(puff)
++            #if DEBUG
++            if let rec = Recorder.shared {
++                rec.play(puff, time) { age in
++                    let u = age / time, out = 1 - (1 - u) * (1 - u)
++                    puff.position = CGPoint(x: x + cos(way) * reach * out, y: y + sin(way) * reach * 0.8 * out)
++                    puff.alpha = CGFloat(min(1, 2 - 2 * u))
++                }
++                continue
++            }
++            #endif
+             let move = SKAction.moveBy(x: cos(way) * reach, y: sin(way) * reach * 0.8, duration: time)
+             move.timingMode = .easeOut
+             puff.run(.sequence([.group([move, .sequence([.wait(forDuration: time * 0.5), .fadeOut(withDuration: time * 0.5)])]), .removeFromParent()]))
+diff --git a/ButtonBobbin/Game/Scene/GameScene.swift b/ButtonBobbin/Game/Scene/GameScene.swift
+index 6343cba..ed9e350 100644
+--- a/ButtonBobbin/Game/Scene/GameScene.swift
++++ b/ButtonBobbin/Game/Scene/GameScene.swift
+@@ -109,6 +109,10 @@ final class GameScene: SKScene {
+             // Only the latest music change still matters: every other sound is in the past.
+             game.events.removeAll { if case .music = $0 { return false }; return true }
+         }
++        #if DEBUG
++        // A fight that is already on does not call out the boss's name again.
++        if warpLeft == 0 && Recorder.shared != nil { hudState.bossOn = game.flag("bossOn") }
++        #endif
+     }
+ 
+     // MARK: - touches
+@@ -140,7 +144,32 @@ final class GameScene: SKScene {
+ 
+     // MARK: - frame
+ 
++    #if DEBUG
++    /// Trailer recorder: exactly 2 steps a picture, and no clock but the recorded one.
++    func record(_ rec: Recorder) {
++        guard rec.wantsPicture(view?.window) else { return }
++        AudioManager.shared.sfxOn = false
++        if rec.frame > 0 {
++            for _ in 0..<2 {
++                let before = game.events.count
++                game.tick { defer { replayIndex += 1 }; return replayIndex < replay.count ? replay[replayIndex] : StepInput() }
++                rec.stepped(Array(game.events.dropFirst(before)))
++            }
++        }
++        last = rec.clock
++        framesShown += 1
++        drainEvents()
++        rec.move()
++        render()
++        controls.node.isHidden = true
++        rec.drawn(x: game.p.x, y: game.p.y, camX: game.camX, viewW: game.viewW)
++    }
++    #endif
++
+     override func update(_ now: TimeInterval) {
++        #if DEBUG
++        if let rec = Recorder.shared, warpLeft == 0, !replay.isEmpty { record(rec); return }
++        #endif
+         let dt = last == 0 ? 0 : min(t.d("physics.maxFrameS"), now - last)
+         last = now
+         watchFilm(dt)
