@@ -26,3 +26,7 @@ Next, in order:
 Proof before claiming anything: `swift test`, green iOS CI, and simulator screenshots that were looked at.
 
 Running jobs to resume if cut off: `wf_e9aa3fe9-7bb` (Levels 1 to 3 check and fixes) and `wf_c0ce5658-51b` (Levels 4 to 15, script `build-levels-4-15-wf_c0ce5658-51b.js`; it also covers steps 2 to 4 above). Resume each with its run id; do not start a second copy.
+
+## Waiting to be merged (added Jan 2)
+- `docs/production/moon/`: new moon and softer window beams, see its INTEGRATE.md. Same round as the shaders, art pass and red Crackle.
+- Prop wobble (cups, bowls and lids react when stood on): being built as a patch, run wf ID in the session; the cup's `ratF` in Core is set but never drawn.
