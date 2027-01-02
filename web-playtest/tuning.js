@@ -746,6 +746,17 @@ window.BB_TUNING = Object.freeze({
   }
  },
  "render": {
+  "art": {
+   "note": "PLAYTEST. Draw only, boxes unchanged. Act I art from the owner's pack. mothFlapS: seconds per wing frame. bunnyLandFrac: the part of each end of a bunny's hop drawn as the landing crouch. bunnyWash: how strongly the warm lint wash covers the pack's grey bunny (grey is only the Hush). crackleBobS: seconds per bounce frame of Ol' Crackle; crackleWiden: how much wider than drawn he is, to fill his 4 KL box. mortarKL: a flying toast slice's height. forkWash: the gold wash on the living fork. backdropVeil: the plum veil over a level's painted wall.",
+   "mothFlapS": 0.12,
+   "bunnyLandFrac": 0.18,
+   "bunnyWash": 0.5,
+   "crackleBobS": 0.35,
+   "crackleWiden": 1.2,
+   "mortarKL": 0.9,
+   "forkWash": 0.45,
+   "backdropVeil": 0.3
+  },
   "pickupPop": {
    "note": "PLAYTEST. Draw only, boxes unchanged. Cogs and ribbons: haloKL is how far the soft gold halo reaches past the sprite, rimKL the warm cream rim, inkKL the ink line outside it, bobKL and bobS the bob, glintKL, glintS and glintEveryS the glint.",
    "haloKL": 0.22,

@@ -794,6 +794,480 @@
     512
    ],
    "lazy": "opening"
+  },
+  {
+   "name": "bunny_nap",
+   "file": "assets/art/act1/bunny_nap.webp",
+   "w": 259,
+   "h": 177,
+   "source": "Art/Pack/transparent_sprites/02_enemies_bosses__dust_bunny_hop_squash_4f_transparent.png",
+   "commit": "2be086a",
+   "box": 1,
+   "ref": 200,
+   "ax": 127,
+   "ay": 0,
+   "frame": 1,
+   "bbox": [
+    39,
+    301,
+    294,
+    475
+   ]
+  },
+  {
+   "name": "bunny_wake",
+   "file": "assets/art/act1/bunny_wake.webp",
+   "w": 269,
+   "h": 228,
+   "source": "Art/Pack/transparent_sprites/02_enemies_bosses__dust_bunny_hop_squash_4f_transparent.png",
+   "commit": "2be086a",
+   "box": 1,
+   "ref": 200,
+   "ax": 132,
+   "ay": 0,
+   "frame": 2,
+   "bbox": [
+    332,
+    252,
+    597,
+    477
+   ]
+  },
+  {
+   "name": "bunny_hop",
+   "file": "assets/art/act1/bunny_hop.webp",
+   "w": 269,
+   "h": 200,
+   "source": "Art/Pack/transparent_sprites/02_enemies_bosses__dust_bunny_hop_squash_4f_transparent.png",
+   "commit": "2be086a",
+   "box": 1,
+   "ref": 200,
+   "ax": 133,
+   "ay": 0,
+   "frame": 3,
+   "bbox": [
+    638,
+    163,
+    903,
+    360
+   ]
+  },
+  {
+   "name": "bunny_land",
+   "file": "assets/art/act1/bunny_land.webp",
+   "w": 314,
+   "h": 127,
+   "source": "Art/Pack/transparent_sprites/02_enemies_bosses__dust_bunny_hop_squash_4f_transparent.png",
+   "commit": "2be086a",
+   "box": 1,
+   "ref": 200,
+   "ax": 127,
+   "ay": 0,
+   "frame": 4,
+   "bbox": [
+    940,
+    362,
+    1249,
+    487
+   ]
+  },
+  {
+   "name": "bunny_pop",
+   "file": "assets/art/act1/bunny_pop.webp",
+   "w": 256,
+   "h": 213,
+   "source": "Art/Pack/transparent_sprites/02_enemies_bosses__dust_bunny_puff_attack_4f_transparent.png",
+   "commit": "2be086a",
+   "box": 1,
+   "ref": 200,
+   "ax": 130,
+   "ay": 0,
+   "frame": 2,
+   "bbox": [
+    313,
+    213,
+    605,
+    456
+   ]
+  },
+  {
+   "name": "moth_flap_1",
+   "file": "assets/art/act1/moth_flap_1.webp",
+   "w": 178,
+   "h": 200,
+   "source": "Art/Pack/transparent_sprites/02_enemies_bosses__midnight_moth_flap_4f_transparent.png",
+   "commit": "2be086a",
+   "box": 1,
+   "ref": 200,
+   "ax": 85,
+   "ay": 0,
+   "frame": 1,
+   "bbox": [
+    67,
+    220,
+    276,
+    455
+   ]
+  },
+  {
+   "name": "moth_flap_2",
+   "file": "assets/art/act1/moth_flap_2.webp",
+   "w": 184,
+   "h": 202,
+   "source": "Art/Pack/transparent_sprites/02_enemies_bosses__midnight_moth_flap_4f_transparent.png",
+   "commit": "2be086a",
+   "box": 1,
+   "ref": 200,
+   "ax": 84,
+   "ay": -1,
+   "frame": 3,
+   "bbox": [
+    671,
+    225,
+    887,
+    462
+   ]
+  },
+  {
+   "name": "moth_torch",
+   "file": "assets/art/act1/moth_torch.webp",
+   "w": 274,
+   "h": 193,
+   "source": "Art/Pack/transparent_sprites/02_enemies_bosses__midnight_moth_flap_4f_transparent.png",
+   "commit": "2be086a",
+   "box": 1,
+   "ref": 200,
+   "ax": 129,
+   "ay": 4,
+   "frame": 4,
+   "bbox": [
+    951,
+    238,
+    1273,
+    465
+   ]
+  },
+  {
+   "name": "moth_dive_1",
+   "file": "assets/art/act1/moth_dive_1.webp",
+   "w": 193,
+   "h": 241,
+   "source": "Art/Pack/transparent_sprites/02_enemies_bosses__midnight_moth_swoop_dive_4f_transparent.png",
+   "commit": "2be086a",
+   "box": 1,
+   "ref": 200,
+   "ax": 86,
+   "ay": -20,
+   "frame": 2,
+   "bbox": [
+    346,
+    210,
+    578,
+    499
+   ]
+  },
+  {
+   "name": "moth_dive_2",
+   "file": "assets/art/act1/moth_dive_2.webp",
+   "w": 269,
+   "h": 247,
+   "source": "Art/Pack/transparent_sprites/02_enemies_bosses__midnight_moth_swoop_dive_4f_transparent.png",
+   "commit": "2be086a",
+   "box": 1,
+   "ref": 200,
+   "ax": 142,
+   "ay": -24,
+   "frame": 3,
+   "bbox": [
+    593,
+    203,
+    916,
+    499
+   ]
+  },
+  {
+   "name": "fork_jab",
+   "file": "assets/art/act1/fork_jab.webp",
+   "w": 133,
+   "h": 320,
+   "source": "Art/Pack/transparent_sprites/13_enemies_expanded__enm_act1_03_fork_fencer_transparent.png",
+   "commit": "2be086a",
+   "lazy": "fork",
+   "box": 1,
+   "ref": 320,
+   "ax": 64,
+   "ay": 0,
+   "frame": 4,
+   "bbox": [
+    1016,
+    95,
+    1206,
+    553
+   ]
+  },
+  {
+   "name": "crackle_1",
+   "file": "assets/art/act1/crackle_1.webp",
+   "w": 383,
+   "h": 360,
+   "source": "Art/Pack/transparent_sprites/15_canon_bosses_bonus__canon_crackle_01_idle_bounce_transparent.png",
+   "commit": "2be086a",
+   "lazy": "crackle",
+   "box": 1,
+   "ref": 357,
+   "ax": 192,
+   "ay": 0,
+   "frame": 1,
+   "bbox": [
+    29,
+    246,
+    307,
+    507
+   ]
+  },
+  {
+   "name": "crackle_2",
+   "file": "assets/art/act1/crackle_2.webp",
+   "w": 377,
+   "h": 375,
+   "source": "Art/Pack/transparent_sprites/15_canon_bosses_bonus__canon_crackle_01_idle_bounce_transparent.png",
+   "commit": "2be086a",
+   "lazy": "crackle",
+   "box": 1,
+   "ref": 357,
+   "ax": 190,
+   "ay": 1,
+   "frame": 2,
+   "bbox": [
+    345,
+    234,
+    618,
+    506
+   ]
+  },
+  {
+   "name": "crackle_glow",
+   "file": "assets/art/act1/crackle_glow.webp",
+   "w": 337,
+   "h": 360,
+   "source": "Art/Pack/transparent_sprites/15_canon_bosses_bonus__canon_crackle_03_phase2_overheat_transparent.png",
+   "commit": "2be086a",
+   "lazy": "crackle",
+   "box": 1,
+   "ref": 298,
+   "ax": 167,
+   "ay": 0,
+   "frame": 1,
+   "bbox": [
+    8,
+    185,
+    315,
+    513
+   ]
+  },
+  {
+   "name": "crackle_hot_1",
+   "file": "assets/art/act1/crackle_hot_1.webp",
+   "w": 319,
+   "h": 329,
+   "source": "Art/Pack/transparent_sprites/15_canon_bosses_bonus__canon_crackle_03_phase2_overheat_transparent.png",
+   "commit": "2be086a",
+   "lazy": "crackle",
+   "box": 1,
+   "ref": 298,
+   "ax": 158,
+   "ay": 2,
+   "frame": 2,
+   "bbox": [
+    335,
+    211,
+    626,
+    511
+   ]
+  },
+  {
+   "name": "crackle_hot_2",
+   "file": "assets/art/act1/crackle_hot_2.webp",
+   "w": 322,
+   "h": 408,
+   "source": "Art/Pack/transparent_sprites/15_canon_bosses_bonus__canon_crackle_03_phase2_overheat_transparent.png",
+   "commit": "2be086a",
+   "lazy": "crackle",
+   "box": 1,
+   "ref": 298,
+   "ax": 160,
+   "ay": 1,
+   "frame": 3,
+   "bbox": [
+    640,
+    140,
+    933,
+    512
+   ]
+  },
+  {
+   "name": "splash_1",
+   "file": "assets/art/act1/splash_1.webp",
+   "w": 92,
+   "h": 130,
+   "source": "Art/Pack/transparent_sprites/14_clocks_props_fx_expanded__mfx_04_water_splash_plume_transparent.png",
+   "commit": "2be086a",
+   "lazy": "splash",
+   "box": 1,
+   "ref": 130,
+   "ax": 46,
+   "ay": 0,
+   "frame": 3,
+   "bbox": [
+    657,
+    171,
+    907,
+    525
+   ]
+  },
+  {
+   "name": "muzzle_1",
+   "file": "assets/art/act1/muzzle_1.webp",
+   "w": 49,
+   "h": 45,
+   "source": "Art/Pack/transparent_sprites/05_fx_pickups__fx_04_throw_muzzle_pops_transparent.png",
+   "commit": "2be086a",
+   "lazy": "fx1",
+   "box": 1,
+   "ref": 110,
+   "ax": 24,
+   "ay": 27,
+   "frame": 1,
+   "bbox": [
+    92,
+    299,
+    216,
+    414
+   ]
+  },
+  {
+   "name": "muzzle_2",
+   "file": "assets/art/act1/muzzle_2.webp",
+   "w": 133,
+   "h": 110,
+   "source": "Art/Pack/transparent_sprites/05_fx_pickups__fx_04_throw_muzzle_pops_transparent.png",
+   "commit": "2be086a",
+   "lazy": "fx1",
+   "box": 1,
+   "ref": 110,
+   "ax": 66,
+   "ay": 0,
+   "frame": 2,
+   "bbox": [
+    291,
+    203,
+    630,
+    484
+   ]
+  },
+  {
+   "name": "brewster_puff",
+   "file": "assets/art/act1/brewster_puff.webp",
+   "w": 277,
+   "h": 320,
+   "source": "Art/Pack/transparent_sprites/01_characters__mrs_brewster_idle_talk_4f_transparent.png",
+   "commit": "2be086a",
+   "lazy": "opening",
+   "box": 1,
+   "ref": 320,
+   "ax": 128,
+   "ay": 0,
+   "frame": 1,
+   "bbox": [
+    39,
+    199,
+    315,
+    518
+   ]
+  },
+  {
+   "name": "brewster_doze",
+   "file": "assets/art/act1/brewster_doze.webp",
+   "w": 242,
+   "h": 303,
+   "source": "Art/Pack/transparent_sprites/12_bosses_part2__npc_04_mrs_brewster_cheer_transparent.png",
+   "commit": "2be086a",
+   "lazy": "opening",
+   "box": 1,
+   "ref": 320,
+   "ax": 115,
+   "ay": 0,
+   "frame": 2,
+   "bbox": [
+    342,
+    239,
+    588,
+    547
+   ]
+  },
+  {
+   "name": "brewster_awake",
+   "file": "assets/art/act1/brewster_awake.webp",
+   "w": 280,
+   "h": 270,
+   "source": "Art/Pack/transparent_sprites/12_bosses_part2__npc_03_mrs_brewster_pour_transparent.png",
+   "commit": "2be086a",
+   "lazy": "opening",
+   "box": 1,
+   "ref": 270,
+   "ax": 131,
+   "ay": 0,
+   "frame": 1,
+   "bbox": [
+    21,
+    196,
+    307,
+    472
+   ]
+  },
+  {
+   "name": "cream_jug",
+   "file": "assets/art/act1/cream_jug.webp",
+   "w": 387,
+   "h": 520,
+   "source": "Art/Pack/transparent_sprites/03_living_props__act1_cream_jug_kitchen_lamp_4f_transparent.png",
+   "commit": "2be086a",
+   "lazy": "opening",
+   "box": 1,
+   "ref": 520,
+   "ax": 188,
+   "ay": 0,
+   "frame": 1,
+   "bbox": [
+    36,
+    248,
+    199,
+    467
+   ]
+  },
+  {
+   "name": "toast_slice",
+   "file": "assets/art/act1/toast_slice.webp",
+   "w": 97,
+   "h": 120,
+   "source": "Art/Pack/transparent_sprites/03_living_props__act1_popping_toaster_4f_transparent.png",
+   "commit": "2be086a",
+   "lazy": "crackle",
+   "bbox": [
+    748,
+    108,
+    843,
+    226
+   ]
+  },
+  {
+   "name": "bg_stove",
+   "file": "assets/art/act1/bg_stove.webp",
+   "w": 960,
+   "h": 540,
+   "source": "Art/Pack/07_pinocchio_levels_part1/p_act1_01_multiplane_far.png",
+   "commit": "2be086a",
+   "lazy": "bg3"
   }
  ]
 }

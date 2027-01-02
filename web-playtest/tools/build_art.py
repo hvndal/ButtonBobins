@@ -26,7 +26,8 @@ MANIFESTS = [
 # Button and Bobbin, cut from the owner's art pack (slice_c.py). These replace the kitten frames of the two sheet manifests.
 PACK = os.path.join(HERE, 'art_manifest_c.json')
 REPLACED = ('rider_', 'button_', 'bobbin_', 'pair_')
-EXTRA = ('ref', 'ax', 'ay', 'lazy')   # frame metrics and the load group, copied through to art.js
+REPLACED_NAMES = ('bunny_idle', 'bunny_puff', 'moth_flap', 'moth_dive')   # redrawn from the pack (slice_act1.py)
+EXTRA = ('ref', 'ax', 'ay', 'lazy', 'box')   # frame metrics and the load group, copied through to art.js
 OUT = os.path.join(WEB, 'art.js')
 
 
@@ -46,7 +47,7 @@ def main():
         if manifest == PACK:
             rows = rows['sprites']
         else:
-            rows = [r for r in rows if not r['name'].startswith(REPLACED)]
+            rows = [r for r in rows if not r['name'].startswith(REPLACED) and r['name'] not in REPLACED_NAMES]
         for row in rows:
             name = row['name']
             if name in entries:

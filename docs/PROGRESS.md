@@ -332,3 +332,7 @@
 ## 2027-01-02 · Kitten sprites from the owner's art pack
 - 45 frames cut/resized from pack commit 2be086a (`tools/slice_c.py`): idle, fidget, run, panic, jump, dash, throw, carry, flutter, dazed, results dance, opening beats. Draw only; old kitten frames no longer shipped.
 - Left: Bobbin-leading cycle, wall/ledge (pack frames have props drawn in), pounce, skid without the second thimble (SPEC "Sprite life").
+
+## 2027-01-02 · Act I dressed from the art pack (levels 1-3)
+- Bunnies, Moth Ushers, fork, Ol' Crackle, toast, splash, muzzle burst, Brewster, cream jug, L3 stove wall (`tools/slice_act1.py`). Draw only; 195/195.
+- Left: Old Sack, Ladle, teapot, cups, shaker, pickups, burners, L1/L2 walls (no fitting art; SPEC "Act I art"); the TV filter.

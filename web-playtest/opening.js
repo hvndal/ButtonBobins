@@ -2,7 +2,8 @@
 // night-room backdrop (props you could touch are inked, the backdrop is not). PLACEHOLDER ART: there is no art yet for Mother,
 // the cream jug, the teapot, the Count or Old Tock, so they are drawn here with canvas paths; the kittens use the real sprites
 // (the pair, Button and Bobbin frames cut from the art pack) through o.sprite. No text is drawn here: captions are catalog strings
-// drawn by game.js. Grey appears only as the Hush's wisp (beat 5).
+// drawn by game.js. Grey appears only as the Hush's wisp (beat 5). The cream jug and Mrs. Brewster are the art pack's; their painted
+// stand-ins show only until those frames load.
 //
 // BB_OPENING.paint(g, W, H, beat, bu, o) draws one frame at CSS size W x H.
 //   beat 0..5, bu 0..1 the progress inside the beat, o.t seconds since the opening began,
@@ -119,8 +120,9 @@
   }
 
   // The cream jug, h tall standing on y = fy, its left rim at x = left. Returns its half width.
-  function jug(g, left, fy, h) {
+  function jug(g, left, fy, h, o) {
     var w = h * 0.62, cx = left + w * 0.55;
+    if (o.sprite('cream_jug', cx, fy, h, 1, 1)) return w * 0.58;   // the pack's living jug; the painted one until it loads
     g.save();
     g.beginPath(); g.moveTo(cx - w * 0.28, fy);
     g.bezierCurveTo(cx - w * 0.56, fy - h * 0.04, cx - w * 0.58, fy - h * 0.55, cx - w * 0.2, fy - h * 0.72);
@@ -270,7 +272,7 @@
     if (beat === 0) {
       // Tiptoe past Mother: she sleeps in her basket, the pair cross the foreground on their toes.
       windowArch(g, W * 0.82, H * 0.3, W * 0.17, H * 0.42);
-      jug(g, W * 0.9, fy + 4, H * 0.4);
+      jug(g, W * 0.9, fy + 4, H * 0.4, o);
       basket(g, bx, fy, bw, bh);
       mother(g, bx, rim + 4, H / 380 * 0.95, o);
       basketFront(g, bx, fy, bw, bh);
@@ -314,7 +316,7 @@
       var pairH = H * 0.27 * sv, pairX = W * 0.36;
       var licks = o.still ? 0 : Math.abs(Math.sin(bu * Math.PI * 12 * 0.999)) * (bu < 0.95 ? 1 : 0);   // twelve strokes
       var jugH = (H * 0.42) / sv;
-      jug(g, pairX + W * 0.07 + licks * 0, fy + 4, jugH);
+      jug(g, pairX + W * 0.07, fy + 4, jugH, o);
       kitten(g, o, licks > 0.5 ? 'rider_idle_4' : PAIR, pairX + licks * W * 0.012, FL, pairH, 1 + squash * 0.3, 1 - squash * 0.28);
       if (popAt >= 0 && !o.still) { var pd = span(bu, pops[popAt], pops[popAt] + 0.09); burst(g, pairX, FL - pairH * 0.55, H * (0.04 + 0.08 * pd)); }
       focus = { x: pairX, y: FL - pairH * 0.5 };
@@ -322,7 +324,9 @@
       // The teapot on the shelf opens an eye; the Count, on a thread past the attic window, bows with the key.
       windowArch(g, W * 0.76, H * 0.3, W * 0.2, H * 0.5);
       shelf(g, W * 0.08, W * 0.56, H * 0.46, H * 0.04);
-      teapot(g, W * 0.3, H * 0.46, H * 0.36, 0, o.still ? 1 : span(bu, 0.1, 0.4), false);
+      // Mrs. Brewster dozes on the shelf, then opens her eyes.
+      var eye = o.still ? 1 : span(bu, 0.1, 0.4);
+      if (!o.sprite(eye < 0.5 ? 'brewster_doze' : 'brewster_awake', W * 0.3, H * 0.46, H * 0.36, 1, 1)) teapot(g, W * 0.3, H * 0.46, H * 0.36, 0, eye, false);
       var drop = o.still ? H * 0.34 : span(bu, 0.3, 0.6) * H * 0.34, bow = o.still ? 1 : span(bu, 0.62, 0.8) * (1 - span(bu, 0.9, 1) * 0.5);
       count(g, W * 0.76, 0, drop, H * 0.2, bow, o);
       kitten(g, o, PAIR, W * 0.5, FL, H * 0.2, 1, 1);
@@ -339,7 +343,8 @@
       windowArch(g, W * 0.76, H * 0.3, W * 0.2, H * 0.5);
       shelf(g, W * 0.08, W * 0.56, H * 0.46, H * 0.04);
       var up = o.still ? 1 : span(bu, 0.4, 0.62);
-      var tp = teapot(g, W * 0.3, H * 0.46, H * 0.36, up, 1, true);
+      // Her spout is on the right in the pack's drawing: the steam leaves from there (fractions of her height, measured on the frame).
+      var tp = o.sprite('brewster_puff', W * 0.3, H * 0.46, H * 0.36, 1, 1) ? { tipX: W * 0.3 + H * 0.36 * 0.36, tipY: H * 0.46 - H * 0.36 * 0.8 } : teapot(g, W * 0.3, H * 0.46, H * 0.36, up, 1, true);
       var rise = o.still ? 0.7 : span(bu, 0.4, 1), keyY = lerp(tp.tipY - H * 0.08, H * 0.12, rise), keyA = o.still ? 1 : span(bu, 0.42, 0.55) * (1 - span(bu, 0.93, 1));
       // a trail of puffs from the spout's tip up to the key, which is steam too (pale aqua, never white)
       if (rise > 0.02) for (var q = 0; q < 4; q++) { var qu = (q + 1) / 5; g.save(); g.globalAlpha = 0.9 * keyA * (1 - qu * 0.4); puff(g, tp.tipX + Math.sin(q * 1.7) * 6, lerp(tp.tipY, keyY, qu), H * 0.018 + q * 1.5); g.restore(); }

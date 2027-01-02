@@ -126,6 +126,30 @@
   // The ink halo Hazard Outlines puts behind an enemy sprite: its own silhouette in ink, a little larger.
   function haloBox(box, grow) { return { x0: box.x0 - grow, x1: box.x1 + grow, y0: box.y0 - grow * 0.5, y1: box.y1 + grow * 1.5 }; }
 
+  // The pack's Dust Bunny (grey in the art, washed warm here: grey is only ever the Hush). The pose follows the sim: napping, just woken, and
+  // while hopping a crouch at each end of the hop. Level 2 and 3's bunnies wear the same.
+  var ART = TU.render.art;
+  function bunnyPose(E, nap, woke, t, hopS) {
+    if (nap) return 'bunny_nap';
+    if (woke) return 'bunny_wake';
+    var u = (t / hopS) % 1;
+    return (u < ART.bunnyLandFrac || u > 1 - ART.bunnyLandFrac) ? 'bunny_land' : 'bunny_hop';
+  }
+  function bunnyArt(g, E, name, box, flip, sc, big, hurt) {
+    if (!E.spriteRect(name, box)) return false;
+    mirrored(g, (box.x0 + box.x1) / 2, flip, function () {
+      if (E.option('outlines')) E.spriteTint(name, haloBox(box, 0.07 * sc), '#1c1a2b', 1, 1);
+      // Always on, thin: a 2 px ink halo so the fluff reads against the curtain (draw only).
+      E.spriteTint(name, haloBox(box, E.inkPx(2)), '#1c1a2b', 1, 1); E.noteDraw('bunny:halo');
+      E.sprite(name, box);
+      E.spriteTint(name, box, '#d9a96a', 0.75, ART.bunnyWash);   // a warm lint-beige wash over the fluff
+      if (big) E.spriteTint(name, box, '#a98fd6', 0.32, 1);
+      if (hurt) { E.spriteTint(name, box, '#fff2f0', 1, 0.85); E.noteDraw('flash:bunny'); }
+    });
+    return true;
+  }
+  window.BB_ACT1 = { bunnyArt: bunnyArt, bunnyPose: bunnyPose };
+
   // ---------- kinds ----------
   // Dust Bunny: naps until it is shot or the pair comes within wakeKL, then hops toward them. A wave bunny (e.wave) is not
   // there until 20 s after the Pepper Mill is in hand and the pair is near, and then it arrives from the right. A room bunny
@@ -177,28 +201,9 @@
         var breath = (nap && !calm) ? 1 + 0.03 * Math.sin(2 * Math.PI * t / 1.6) : 1;
         var H = (e.y1 - e.y0) * DR.bunnyArtScale * (nap ? 0.9 : 1) * breath;
         var box = { x0: e.x0, x1: e.x1, y0: e.y0 + hopY, y1: e.y0 + hopY + H };
-        var R = E.spriteRect('bunny_idle', box), top = box.y1;
-        if (R) {
-          var flip = !nap && E.player().x < cx;
-          mirrored(g, cx, flip, function () {
-            if (E.option('outlines')) E.spriteTint('bunny_idle', haloBox(box, 0.07 * sc), '#1c1a2b', 1, 1);
-            // Always on, thin: a 2 px ink halo so the grey-lilac fluff reads against the curtain (draw only).
-            E.spriteTint('bunny_idle', haloBox(box, E.inkPx(2)), '#1c1a2b', 1, 1); E.noteDraw('bunny:halo');
-            E.sprite('bunny_idle', box);
-            E.spriteTint('bunny_idle', box, '#d9b98a', 0.18, 0.28);   // a warm lint-beige wash over the fluff
-            if (big) E.spriteTint('bunny_idle', box, '#a98fd6', 0.32, 1);
-            if (flash(e, E)) { E.spriteTint('bunny_idle', box, '#fff2f0', 1, 0.85); E.noteDraw('flash:bunny'); }
-            if (nap) {   // eyes shut: two inked lids over the big eyes (about x 0.51 and 0.68 of the art, 0.52 down from the top)
-              var rw = R.x1 - R.x0, rh = R.y1 - R.y0, ey = R.y1 - rh * 0.52;
-              g.fillStyle = '#9c8566'; ink(g, 0.035 * sc);
-              for (var k = 0; k < 2; k++) {
-                var ex = R.x0 + rw * (k ? 0.685 : 0.505);
-                g.beginPath(); g.ellipse(ex, ey, rw * 0.095, rh * 0.125, 0, 0, Math.PI * 2); g.fill();
-                g.beginPath(); g.arc(ex, ey + rh * 0.02, rw * 0.075, 1.15 * Math.PI, 1.85 * Math.PI); g.stroke();
-              }
-            }
-          });
-          top = R.y1;
+        var name = bunnyPose(E, nap, su >= 0, e.t, big ? HV.hopS : EN_.dustBunny.hopS), top = box.y1;
+        if (bunnyArt(g, E, name, box, !nap && E.player().x < cx, sc, big, flash(e, E))) {
+          top = E.spriteRect(name, box).y1;
           E.noteDraw(nap ? 'bunny:nap' : (su >= 0 ? 'bunny:startle' : 'bunny:hop'));
         } else {   // the art has not loaded: the old inked blob
           var sz = (nap ? 0.9 : 1) * sc;
@@ -299,8 +304,9 @@
       if (e.hidden || e.state === 'idle' || e.state === 'wait') return;
       var cx = (e.x0 + e.x1) / 2, calm = E.option('reduceShake');
       var down = e.state === 'knocked' || e.state === 'stunned';
-      // The pose follows the path: moth_dive on the way down to the pair (0.4 to 4.2 KL into the swoop), moth_flap at the spawn and on the climb away.
-      var dd = e.sx - e.x, dive = !down && dd > 0.4 && dd <= 4.2, name = dive ? 'moth_dive' : 'moth_flap';
+      // The pose follows the path: the dive frames on the way down to the pair (0.4 to 4.2 KL into the swoop), the wing beat at the spawn and on the climb away.
+      var dd = e.sx - e.x, dive = !down && dd > 0.4 && dd <= 4.2;
+      var name = dive ? (dd < 1.4 ? 'moth_dive_1' : 'moth_dive_2') : (calm || down || Math.floor(e.t / ART.mothFlapS) % 2 === 0 ? 'moth_flap_1' : 'moth_flap_2');
       var H = e.h * DR.mothArtScale, bob = (dive || calm || down) ? 0 : 0.04 * Math.sin(2 * Math.PI * 6 * e.t);
       var cy = (e.y0 + e.y1) / 2 + bob, box = { x0: e.x0, x1: e.x1, y0: cy - H * 0.5, y1: cy + H * 0.5 };
       // Knocked: tipped over (a slow tumble on the way down, still when Reduce shake is on), flat while stunned, with stars over it.
@@ -308,7 +314,7 @@
       if (e.state === 'stunned') drawStunStars(g, cx, e.y1 + EN_.moth.knock.starsKL, e.kt, calm);
       if (tilt) { g.save(); g.translate(cx, cy); g.rotate(-tilt); g.translate(-cx, -cy); }
       if (E.spriteRect(name, box)) {
-        mirrored(g, cx, true, function () {   // the art faces right and the moth flies left
+        mirrored(g, cx, !dive, function () {   // the moth flies left: the wing frames face right, the dive frames left already
           if (E.option('outlines')) E.spriteTint(name, haloBox(box, 0.07), '#1c1a2b', 1, 1);
           E.sprite(name, box);
           if (flash(e, E)) { E.spriteTint(name, box, '#fffbe8', 1, 0.85); E.noteDraw('flash:moth'); }
@@ -347,7 +353,7 @@
           var pu = age / DR.puffS, ph = b.h * DR.puffScale * (0.9 + 0.2 * pu);
           var pbox = { x0: b.cx - ph, x1: b.cx + ph, y0: cy - ph * 0.5, y1: cy + ph * 0.5 };
           g.save(); g.globalAlpha = 1 - 0.5 * pu;
-          if (E.sprite('bunny_puff', pbox)) E.noteDraw('bunny:puff');
+          if (E.sprite('bunny_pop', pbox)) { E.spriteTint('bunny_pop', pbox, '#d9a96a', 0.75, ART.bunnyWash); E.noteDraw('bunny:puff'); }
           g.restore();
         }
         var pep = b.pepper, dur = pep ? DR.burstPepperS : DR.burstFlickS;

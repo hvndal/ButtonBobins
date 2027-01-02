@@ -718,6 +718,7 @@
   }
   function levelRegistered(id) { return !!(window.BB_LEVELS && window.BB_LEVELS[id]); }
 
+  function actOne() { return !!S && S.L.id <= 3; }
   function buildRun(levelId, opts) {
     var L = window.BB_LEVELS && window.BB_LEVELS[levelId];
     if (!L) throw new Error('no level ' + levelId);
@@ -767,6 +768,10 @@
     var standing = testMode && opts && isFinite(opts.startX);   // a test standing part-way along skips every card
     loadGroup('level');   // the fidget and victory frames come with the first level started, not with the title
     if (isFinite(S.chaseX)) loadGroup('chase');   // panic frames only for a level with a marked chase
+    // The art of what this level holds (a kind's artGroup), its own backdrop, and Act I's muzzle pops.
+    S.ents.forEach(function (e) { if (K[e.k] && K[e.k].artGroup) loadGroup(K[e.k].artGroup); });
+    if (L.backdropArt && ART.list[L.backdropArt]) loadGroup(ART.list[L.backdropArt].lazy);
+    if (actOne()) loadGroup('fx1');
     if (S.L.opening) {
       loadGroup('opening');
       if ((!testMode || (opts && opts.opening === true)) && !standing) {
@@ -2517,9 +2522,10 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   // h is the drawn source height. A pack frame also carries ref (source pixels per body height), ax and ay (its anchor column and
   // foot line), so every frame draws at one scale; lazy names the group that loads it.
   function artEntry(name, m) {
-    return { img: new Image(), src: m.src, w: m.w, h: SPRITE_CROP[name] || m.h, ref: m.ref, ax: m.ax, ay: m.ay, lazy: m.lazy, ok: false };
+    return { img: new Image(), src: m.src, w: m.w, h: SPRITE_CROP[name] || m.h, ref: m.ref, ax: m.ax, ay: m.ay, box: m.box, lazy: m.lazy, ok: false };
   }
-  // A lazy group ('level': any level's extra poses, 'opening': Level 1's opening), asked for once; the title gate never waits for it.
+  // A lazy group ('level': any level's extra poses, 'opening': Level 1's opening, and the art of one enemy, boss or backdrop), asked for once when a level
+  // that uses it starts; the title gate never waits for it.
   var ART_GROUPS = {};
   function loadGroup(group) {
     if (!ART_GROUPS[group]) {
@@ -2572,7 +2578,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     var H = box.y1 - box.y0, cx = (box.x0 + box.x1) * 0.5;
     if (!(H > 0)) return null;
     if (a.ref) {
-      var k = BODY_H / a.ref;
+      var k = (a.box ? H : BODY_H) / a.ref;   // a box frame fills the box it is drawn on; a kitten frame keeps the body's scale
       return { x0: cx - a.ax * k, x1: cx + (a.w - a.ax) * k, y0: box.y0 + a.ay * k, y1: box.y0 + (a.ay + a.h) * k };
     }
     var W = a.w * H / a.h;
@@ -2606,7 +2612,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       cg.globalAlpha = tintA;
       cg.fillStyle = color;
       cg.fillRect(0, 0, a.w, a.h);
-      t = TINTED[key] = { img: c, w: a.w, h: a.h, ref: a.ref, ax: a.ax, ay: a.ay, ok: true };
+      t = TINTED[key] = { img: c, w: a.w, h: a.h, ref: a.ref, ax: a.ax, ay: a.ay, box: a.box, ok: true };
     }
     return t;
   }
@@ -2826,8 +2832,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   var TILES = { key: '' };
   // A level with L.backdropPanel {kind(i, wKL), paint(cg, kind, img, tw, th, pxPerKL, floorY)} paints its own wall: kind names the
   // tile (a name starting 'panel' is wall with no window) and paint draws it, screen px.
-  function backdropTile(kind, a, pn, tw, th) {
-    var key = Math.ceil(tw) + '|' + th + '|' + (pn ? S.L.id : '');
+  function backdropTile(kind, a, pn, tw, th, own) {
+    var key = Math.ceil(tw) + '|' + th + '|' + (pn ? S.L.id : own);
     if (TILES.key !== key) TILES = { key: key };
     if (TILES[kind]) return TILES[kind];
     var c = document.createElement('canvas');
@@ -2836,10 +2842,13 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     if (pn) pn.paint(cg, kind, a.img, tw, th, view.sc, th * (1 - GROUND_FRAC));
     else if (kind === 'mirror') { cg.translate(tw + 1, 0); cg.scale(-1, 1); cg.drawImage(a.img, 0, 0, tw + 1, th); }
     else cg.drawImage(a.img, 0, 0, tw + 1, th);
+    if (own) { cg.setTransform(1, 0, 0, 1, 0, 0); cg.fillStyle = 'rgba(40,28,58,' + TU.render.art.backdropVeil + ')'; cg.fillRect(0, 0, c.width, th); }   // quieter than anything touchable
     return (TILES[kind] = c);
   }
   function drawWindowBackdrop() {
-    var a = ART.list.bg_window;
+    // A level's own painted wall (L.backdropArt) once it has loaded; the window until then and everywhere else.
+    var own = S && S.screen !== 'title' && S.L.backdropArt && artOk(S.L.backdropArt) ? S.L.backdropArt : '';
+    var a = ART.list[own || 'bg_window'];
     var al = backdropAlpha();
     LAY.draws.push('window:' + al.toFixed(2));   // for the drawer test
     if (!a || !a.ok || al <= 0) return;
@@ -2848,7 +2857,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     for (var i = Math.floor(-off / tw); off + i * tw < view.w; i++) {
       var x = Math.round(off + i * tw), kind = pn ? pn.kind(i, wKL, view.vw) : (i & 1 ? 'mirror' : 'window');
       if (kind.indexOf('panel') === 0) LAY.draws.push('panel');
-      g.drawImage(backdropTile(kind, a, pn, tw, th), x, 0);
+      g.drawImage(backdropTile(kind, a, pn, tw, th, own), x, 0);
       // What a level fixes to its wall (L.paintWallTile(g, E, {i, kind, wKL, X})): KL units, y up, the origin at the tile's left edge
       // on the resting floor line, so it never slides against the wall. X is the world x the tile's centre is anchored to.
       if (L && L.paintWallTile) {
@@ -3240,8 +3249,11 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     var mf = TU.fx.muzzle, mAge = S.frame - P.muzzleF;
     if (mAge >= 0 && mAge < mf.frames) {
       var mu = 1 - mAge / mf.frames, mr = mf.radiusKL * (0.55 + 0.45 * mu);
+      var pop = mAge < mf.frames / 2 ? 'muzzle_2' : 'muzzle_1';   // the pack's burst, then its puff
       g.save();
       g.translate(P.muzzleX, P.muzzleY); g.rotate(P.muzzleDeg * Math.PI / 180);
+      if (actOne() && drawSprite(pop, { x0: -mr, x1: mr, y0: -mr, y1: mr })) { g.restore(); LAY.draws.push('muzzle:' + mu.toFixed(2)); }
+      else {
       g.globalAlpha = mu; g.fillStyle = '#ffe9a8'; g.strokeStyle = '#1c1a2b'; g.lineWidth = 0.025; g.lineJoin = 'round';
       g.beginPath();
       for (var i = 0; i < 8; i++) {
@@ -3252,6 +3264,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       g.closePath(); g.fill(); g.stroke();
       g.restore();
       LAY.draws.push('muzzle:' + mu.toFixed(2));
+      }
     }
     var df = TU.fx.dust, dAge = S.frame - P.dustF;
     if (dAge >= 0 && dAge < df.frames && !O.reduceShake) {
@@ -4169,7 +4182,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
   function openSprite(name, cx, bottom, h, sx, sy) {
     var a = ART.list[name];
     if (!a || !a.ok) return false;
-    var k = h / (a.ref || a.h), ax = a.ref ? a.ax : a.w / 2, ay = a.ay || 0;   // h is the body height for a pack frame
+    var k = h / (a.ref || a.h), ax = a.ref ? a.ax : a.w / 2, ay = a.ay || 0;   // h is the body height for a kitten frame, the figure's own for a box frame
     g.save(); g.translate(cx, bottom); g.scale(sx || 1, sy || 1);
     g.drawImage(a.img, 0, 0, a.w, a.h, -ax * k, -(a.h + ay) * k, a.w * k, a.h * k); g.restore();
     return true;
