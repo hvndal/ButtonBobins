@@ -1,0 +1,515 @@
+{
+  "total": 83,
+  "batches": {
+    "batch1": [
+      {
+        "file": "Art/Grok/batch1/mill_a.png",
+        "width": 240,
+        "height": 140,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch1/mill_b.png",
+        "width": 240,
+        "height": 140,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch1/mill_empty.png",
+        "width": 240,
+        "height": 140,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch1/mill_full.png",
+        "width": 240,
+        "height": 140,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch1/mill_half.png",
+        "width": 240,
+        "height": 140,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch1/mill_pickup.png",
+        "width": 220,
+        "height": 260,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch1/mill_tossed.png",
+        "width": 240,
+        "height": 140,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch1/rider_aim_down.png",
+        "width": 512,
+        "height": 512,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch1/rider_aim_downfwd.png",
+        "width": 512,
+        "height": 512,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch1/rider_aim_fwd.png",
+        "width": 512,
+        "height": 512,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch1/rider_aim_up.png",
+        "width": 512,
+        "height": 512,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch1/rider_aim_upfwd.png",
+        "width": 512,
+        "height": 512,
+        "mode": "RGBA"
+      }
+    ],
+    "batch2": [
+      {
+        "file": "Art/Grok/batch2/button_shot_lv2.png",
+        "width": 128,
+        "height": 128,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch2/button_shot_lv3.png",
+        "width": 128,
+        "height": 128,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch2/flash_lv2.png",
+        "width": 256,
+        "height": 256,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch2/flash_lv3.png",
+        "width": 256,
+        "height": 256,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch2/mill_lv2.png",
+        "width": 240,
+        "height": 140,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch2/mill_lv3.png",
+        "width": 240,
+        "height": 140,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch2/pepper_shot_lv2.png",
+        "width": 128,
+        "height": 128,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch2/pepper_shot_lv3.png",
+        "width": 128,
+        "height": 128,
+        "mode": "RGBA"
+      }
+    ],
+    "batch3": [
+      {
+        "file": "Art/Grok/batch3/sack_freed.png",
+        "width": 1120,
+        "height": 1240,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch3/sack_hurt.png",
+        "width": 1120,
+        "height": 1240,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch3/sack_idle_1.png",
+        "width": 1120,
+        "height": 1240,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch3/sack_idle_2.png",
+        "width": 1120,
+        "height": 1240,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch3/sack_slam.png",
+        "width": 1120,
+        "height": 1240,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch3/sack_slump.png",
+        "width": 1120,
+        "height": 1240,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch3/sack_windup.png",
+        "width": 1120,
+        "height": 1240,
+        "mode": "RGBA"
+      }
+    ],
+    "batch4": [
+      {
+        "file": "Art/Grok/batch4/purr_0.png",
+        "width": 128,
+        "height": 128,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch4/purr_1.png",
+        "width": 128,
+        "height": 128,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch4/purr_2.png",
+        "width": 128,
+        "height": 128,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch4/purr_3.png",
+        "width": 128,
+        "height": 128,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch4/purr_4.png",
+        "width": 128,
+        "height": 128,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch4/purr_5.png",
+        "width": 128,
+        "height": 128,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch4/purr_full_a.png",
+        "width": 128,
+        "height": 128,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch4/purr_full_b.png",
+        "width": 128,
+        "height": 128,
+        "mode": "RGBA"
+      }
+    ],
+    "batch5": [
+      {
+        "file": "Art/Grok/batch5/drawer_interior.png",
+        "width": 2048,
+        "height": 780,
+        "mode": "RGB"
+      },
+      {
+        "file": "Art/Grok/batch5/drawer_lip.png",
+        "width": 300,
+        "height": 780,
+        "mode": "RGB"
+      },
+      {
+        "file": "Art/Grok/batch5/menu_button.png",
+        "width": 1040,
+        "height": 220,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch5/menu_button_pressed.png",
+        "width": 1040,
+        "height": 220,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch5/name_burst.png",
+        "width": 720,
+        "height": 280,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch5/pour_1.png",
+        "width": 180,
+        "height": 800,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch5/pour_2.png",
+        "width": 180,
+        "height": 800,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch5/pour_3.png",
+        "width": 180,
+        "height": 800,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch5/rope_knot.png",
+        "width": 128,
+        "height": 128,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch5/rope_segment.png",
+        "width": 64,
+        "height": 512,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch5/teapot_lid_off.png",
+        "width": 1400,
+        "height": 1040,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch5/teapot_lid_on.png",
+        "width": 1400,
+        "height": 1040,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch5/teapot_pouring.png",
+        "width": 1400,
+        "height": 1040,
+        "mode": "RGBA"
+      }
+    ],
+    "batch6": [
+      {
+        "file": "Art/Grok/batch6/crossbow_action_a.png",
+        "width": 240,
+        "height": 140,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch6/crossbow_action_b.png",
+        "width": 240,
+        "height": 140,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch6/crossbow_body.png",
+        "width": 240,
+        "height": 140,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch6/crossbow_pickup.png",
+        "width": 220,
+        "height": 260,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch6/firefly_action_a.png",
+        "width": 240,
+        "height": 140,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch6/firefly_action_b.png",
+        "width": 240,
+        "height": 140,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch6/firefly_body.png",
+        "width": 240,
+        "height": 140,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch6/firefly_pickup.png",
+        "width": 220,
+        "height": 260,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch6/hatpin_action_a.png",
+        "width": 240,
+        "height": 140,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch6/hatpin_action_b.png",
+        "width": 240,
+        "height": 140,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch6/hatpin_body.png",
+        "width": 240,
+        "height": 140,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch6/hatpin_pickup.png",
+        "width": 220,
+        "height": 260,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch6/mag_action_a.png",
+        "width": 240,
+        "height": 140,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch6/mag_action_b.png",
+        "width": 240,
+        "height": 140,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch6/mag_beam_1.png",
+        "width": 512,
+        "height": 160,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch6/mag_beam_2.png",
+        "width": 512,
+        "height": 160,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch6/mag_body.png",
+        "width": 240,
+        "height": 140,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch6/mag_pickup.png",
+        "width": 220,
+        "height": 260,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch6/pintin_action_a.png",
+        "width": 240,
+        "height": 140,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch6/pintin_action_b.png",
+        "width": 240,
+        "height": 140,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch6/pintin_body.png",
+        "width": 240,
+        "height": 140,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch6/pintin_pickup.png",
+        "width": 220,
+        "height": 260,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch6/popgun_action_a.png",
+        "width": 240,
+        "height": 140,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch6/popgun_action_b.png",
+        "width": 240,
+        "height": 140,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch6/popgun_body.png",
+        "width": 240,
+        "height": 140,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch6/popgun_pickup.png",
+        "width": 220,
+        "height": 260,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch6/prop_butter_pat.png",
+        "width": 256,
+        "height": 180,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch6/prop_dressmaker_form.png",
+        "width": 384,
+        "height": 640,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch6/prop_kitchen_timer.png",
+        "width": 320,
+        "height": 360,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch6/prop_mortar.png",
+        "width": 384,
+        "height": 384,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch6/prop_tray.png",
+        "width": 512,
+        "height": 180,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch6/prop_whisk.png",
+        "width": 220,
+        "height": 512,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch6/ricochet_bead.png",
+        "width": 128,
+        "height": 128,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch6/toothpick_jar_asleep.png",
+        "width": 220,
+        "height": 260,
+        "mode": "RGBA"
+      },
+      {
+        "file": "Art/Grok/batch6/toothpick_jar_awake.png",
+        "width": 220,
+        "height": 260,
+        "mode": "RGBA"
+      }
+    ]
+  }
+}
