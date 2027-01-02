@@ -1,0 +1,12 @@
+{
+  "note": "What tools/harmonise/harmonise.py aims for. reference: measured on the shipped kitten frames (python3 tools/harmonise/harmonise.py --measure <files>). skip: pictures by name that are never touched; pictures without transparency (walls, drawers, the painted opening) are always left alone. kittens: the reference itself, only cleaned of its pale fringe. warmGrey false for names in keepGrey: the Hush is the one grey thing. Changing a number here makes every picture be made again from its original.",
+  "skip": "^(hud_|touch_|panel_|button_9|strip_|icon_|plaque_|room_|pocket_|frame_|title_|menu_|name_burst|purr_|opening_|shadow_)",
+  "kittens": "^(rider_|bobbin_|button_(walk|carry|dare|hang))",
+  "keepGrey": "(hush|fog)",
+  "reference": { "ink": [35, 21, 12], "black": 0.013, "white": 0.95, "lightest": [0.985, 0.965, 0.93], "lightBlueOverRed": 0.84, "saturation": 0.7, "grain": 0.006, "edge": 1.9 },
+  "fringePx": 3,
+  "inkStrength": 0.85,
+  "warmStrength": 0.6,
+  "leastSaturationGain": 0.85,
+  "flatMottle": 0.011
+}
