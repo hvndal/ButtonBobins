@@ -7,6 +7,7 @@ import Foundation
 ///   -bbStory <id>                             open that story card of the level's file (Levels 4 to 15)
 ///   -bbReplay <step>                          play the recorded browser route, starting at that step
 ///   -bbCogs <n>                               start with the gun and this many cogs, for the gun levels
+///   -bbHush <KL>                              with -bbReplay: put the Hush this far behind the pair
 ///   -bbFilm off|soft|full, -bbStay            force the film level; freeze after the replay step
 ///   -bbLang handled by the system: -AppleLanguages "(ja)"
 struct DebugLaunch {
@@ -17,6 +18,7 @@ struct DebugLaunch {
     var replayFrom: Int?
     var film: String?
     var cogs: Int?
+    var hush: Double?
     var stay = false
     var opening = false
     var landscape = false
@@ -36,6 +38,7 @@ struct DebugLaunch {
         d.replayFrom = value("-bbReplay").flatMap { Int($0) }
         d.film = value("-bbFilm")
         d.cogs = value("-bbCogs").flatMap { Int($0) }
+        d.hush = value("-bbHush").flatMap { Double($0) }
         d.stay = a.contains("-bbStay")
         d.opening = a.contains("-bbOpening")
         d.landscape = a.contains("-bbLandscape")

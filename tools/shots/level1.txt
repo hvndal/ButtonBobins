@@ -28,3 +28,6 @@ world-drawer-end 2 -bbLevel 1 -bbReplay 2100 -bbStay
 world-teabath 2 -bbLevel 1 -bbReplay 17800 -bbStay
 world-pot 2 -bbLevel 1 -bbReplay 19300 -bbStay
 world-pours 2 -bbLevel 1 -bbReplay 20100 -bbStay
+# the Hush close behind
+hush-1 2 -bbLevel 1 -bbReplay 9240 -bbStay -bbHush 2
+hush-2 2 -bbLevel 1 -bbReplay 17800 -bbStay -bbHush 1.2

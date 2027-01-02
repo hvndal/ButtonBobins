@@ -130,7 +130,10 @@ struct GameView: View {
         // A recorded route stays in step only without the gun levels' damage.
         let numbers = debug.replayFrom == nil ? Tuning(tuning) : Tuning(tuning).withoutGunBonus()
         let game = Game(level: def, layout: layout, tuning: numbers, start: run)
-        if let cogs = debug.cogs { game.cogs = cogs; game.giveGun() }
+        if let cogs = debug.cogs {
+            game.cogs = cogs
+            if debug.replayFrom == nil { game.giveGun() }          // the route finds its own, and stays in step
+        }
         if let story = debug.story { game.openStory(story) }
         paused = false
         results = nil

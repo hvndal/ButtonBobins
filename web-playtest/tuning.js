@@ -240,6 +240,84 @@ window.BB_TUNING = Object.freeze({
   "assistBells": 4,
   "note": "Design v3 'Health': three silver bells on Bobbin's scarf; each hit knocks one off and gives 1.2 s of safety; lose all three and restart at the last night-light. The Extra hit assist adds a fourth bell. The old tumble and dazed separation is gone (Bobbin Breakaway is NOT built)."
  },
+ "moves": {
+  "note": "The moves of Levels 4 to 15 (design v3 'How it moves', docs/production/acts/shared.md 1.3). Levels 1 to 3 keep their own numbers above until they are retuned on purpose. Distances in pt, 1 KL = 185.19 pt. The jump, run, dash and fall are the same as in Levels 1 to 3. After a change: BB_WRITE_MOVES=1 swift test --filter MovesTests, then tools/levels/test_levels.py on all twelve layouts.",
+  "pounce": {
+   "heldPt": 380,
+   "freePt": 260
+  },
+  "rise": {
+   "pt": 220
+  },
+  "flutter": {
+   "pt": 120,
+   "s": 0.45
+  },
+  "tailspin": {
+   "heightFrac": 0.6
+  },
+  "wall": {
+   "upPtS": 1784,
+   "awayPtS": 805,
+   "lockS": 0.14,
+   "reachPt": 30,
+   "slideFromPtS": 90,
+   "slideToPtS": 240,
+   "slideS": 0.6,
+   "note": "upPtS reaches 320 pt; awayPtS for lockS, then hands off, ends 300 pt away. One wall side can be kicked once until the pair touches ground, a ledge, a rope, a pounce or the other wall."
+  },
+  "mantle": {
+   "withinPt": 70,
+   "s": 0.22
+  },
+  "scramble": {
+   "ptS": 240,
+   "slipPtS": 120,
+   "holdDrain": 0.25,
+   "tiredFrac": 0.25,
+   "letGoPt": 250
+  },
+  "rope": {
+   "upPtS": 280,
+   "downPtS": 360,
+   "letGoPt": 250,
+   "swingMaxPtS": 700,
+   "swingPushPtS2": 1500,
+   "swingDamp": 0.6,
+   "againS": 0.3,
+   "reachPt": 30
+  },
+  "zip": {
+   "fromPtS": 600,
+   "toPtS": 832,
+   "overS": 0.8,
+   "letGoPt": 250
+  },
+  "carrierCapPtS": 832,
+  "heavyMult": 0.8,
+  "gravityEaseS": 0.5,
+  "pushCapPtS": 210,
+  "toss": {
+   "pt": 420,
+   "climbS": 0.5,
+   "againS": 0.6,
+   "widthPt": 80,
+   "heightPt": 110,
+   "reachPt": 40,
+   "minPt": 100
+  },
+  "breakaway": {
+   "s": 3,
+   "strikes": 6,
+   "damage": 20,
+   "finish": 40,
+   "reachKL": 9,
+   "fastS": 10,
+   "fastMult": 2,
+   "tapS": 0.3
+  },
+  "bossDashS": 1.5
+ },
  "difficulty": {
   "note": "Levels 4 to 15. The rules every boss and every level share (docs/production/acts/BUILD.md F8); a level file adds only its own numbers. Tells are the same in Story and Regular; tellS is Expert's flat tell, 0 means as the boss says. hushMult: rising Hush and wind. restartAtPhase 1: a boss restarts at the phase, mid-bosses too.",
   "story": {
@@ -373,6 +451,17 @@ window.BB_TUNING = Object.freeze({
    0.2
   ],
   "hissWithinKL": 8,
+  "smoke": {
+   "colKL": 1.9,
+   "rowKL": 1.5,
+   "sizeKL": 2.5,
+   "frontAlpha": 0.95,
+   "backAlpha": 0.6,
+   "veilAlpha": 0.6,
+   "swayKL": 0.12,
+   "swayS": 2.6,
+   "note": "How the app draws the Hush: drawn curls of smoke from its edge back to the screen's left, over a grey veil. The browser draws the bands above."
+  },
   "note": "MANUAL MOVEMENT: the Hush is a slow advancing wall that punishes dawdling gently, not a constant chase. Read by web-playtest/game.js since the Movement task (creepKLs was 4.2). creepKLs 2.0: standing still gives 15 s from the 30 KL start gap to contact, 6 s with the front in frame (12 KL behind the player), 4 s of hiss (hissWithinKL 8); at a typical manual pace of about 4 KL/s it catches up only if you stand for more than about 10 s. maxBehindKL is a leash: the front is never more than this far behind the player, so the gentle punishment holds everywhere and not only at the start. The leash gap is maxBehindKL plus any Purr Dash push still banked (a dash pushes the front back hushPushKL and the leash with it, so the push is not undone at once; a night-light respawn and a restart clear it). Pause Hush freezes the creep and the leash together. nightLightPushKL: lighting a night-light sets hush.x = min(hush.x, nightLightX - nightLightPushKL), a full reset back to the leash. startBehindKL 30 is the gap at the level start and at every night-light respawn. chaseKLs applies ONLY in a marked chase set piece (Level 1 from x 625: chaseLastKL 175 before the end, 12 KL gap, camera 50/50). 4.8 is 0.2 KL/s under top speed 5.0, so a player holding run is never caught and gains about 7 KL over the 175 KL stretch; a thumb that walks (under 0.5) is caught in about 5 s; fall back to 4.5 if Level 1 deaths per checkpoint pass 0.5. creepKLs, maxBehindKL, nightLightPushKL and chaseKLs are PROPOSALS from the advisor spec, not from the audit, and nothing here has been played."
  },
  "bunny": {
@@ -444,7 +533,7 @@ window.BB_TUNING = Object.freeze({
  "touch": {
   "note": "V1 controls (design v3). All sizes are CSS px (a reading of the v3 point sizes, see docs/CONVERSION.md): 1 pt = 1 CSS px, 78 pt = 1 cm in the 1920x1080 frame. A floating stick on the left (its ring appears where the thumb lands: ringRadiusPx 64, deadPx 10 which is the 0.15 dead zone of input.deadzone, knobRadiusPx 22) and exactly four brass discs in a right-hand arc, each at opacity 0.4. centerRight and centerBottom are the disc centre's distance from the right and bottom edges (mirrored for the left-handed layout). No swipes: a drag on the right does nothing. Down on the stick in the air is the pounce; the stick up or down when Throw is pressed is the lob or the drop. Purr Dash has no disc: hold Swap, or Swap with Special.",
   "opacity": 0.4,
-  "artOpacity": 0.85,
+  "artOpacity": 0.6,
   "declutter": {
    "note": "PLAYTEST, layout only. A disc whose move is not in this level (Special while Button leads and the Headbutt is not learnt) is drawn at inertOpacity so it stops competing with the playfield; every other disc keeps opacity. If two discs ever overlap, offsets are first pulled toward the corner by at most nudgeMaxPx, then the discs shrink (never below short.minDiscPx).",
    "inertOpacity": 0.2,

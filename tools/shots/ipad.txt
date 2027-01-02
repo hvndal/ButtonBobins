@@ -12,3 +12,4 @@
 50-ipad-l3-burners 4 -bbLevel 3 -bbReplay 24300 -bbStay
 51-ipad-l3-cut 4 -bbLevel 3 -bbReplay 27040 -bbStay
 52-ipad-results 4 -bbScreen results
+53-ipad-l1-sack-right 4 -bbLevel 1 -bbReplay 30320 -bbStay

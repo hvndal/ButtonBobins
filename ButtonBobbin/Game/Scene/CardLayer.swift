@@ -95,7 +95,7 @@ extension GameScene {
     }
 
     private func pocketX(_ i: Int, of n: Int) -> CGFloat {
-        let step = min(124, 250 / CGFloat(max(1, n - 1))) * hudScale
+        let step = min(124, 184 / CGFloat(max(1, n - 1))) * hudScale
         return size.width / 2 + (CGFloat(i) - CGFloat(n - 1) / 2) * step
     }
 

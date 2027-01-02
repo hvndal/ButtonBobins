@@ -2,13 +2,16 @@
 01-title 2
 02-levels 2 -bbScreen levels
 03-options 2 -bbScreen options
-ui-opening-1 2 -bbLevel 1 -bbOpening
-ui-opening-3 16 -bbLevel 1 -bbOpening
-ui-opening-4 24 -bbLevel 1 -bbOpening
-ui-opening-6 35 -bbLevel 1 -bbOpening
-ui-titlecard 43 -bbLevel 1 -bbOpening
+ui-opening-02s 2 -bbLevel 1 -bbOpening
+ui-opening-07s 7 -bbLevel 1 -bbOpening
+ui-opening-10s 10 -bbLevel 1 -bbOpening
+ui-opening-14s 14 -bbLevel 1 -bbOpening
+ui-opening-18s 18 -bbLevel 1 -bbOpening
+ui-opening-22s 22 -bbLevel 1 -bbOpening
+ui-opening-26s 26 -bbLevel 1 -bbOpening
+ui-opening-30s 30 -bbLevel 1 -bbOpening
+ui-titlecard 44 -bbLevel 1 -bbOpening
 ui-credits 2 -bbScreen credits
-ui-opening-5 30 -bbLevel 1 -bbOpening
 ui-results 2 -bbScreen results
 ui-title-de 2 -AppleLanguages (de)
 ui-title-ja 2 -AppleLanguages (ja)
