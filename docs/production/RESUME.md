@@ -32,3 +32,4 @@ Running jobs to resume if cut off: `wf_e9aa3fe9-7bb` (Levels 1 to 3 check and fi
 - Prop wobble (cups, bowls and lids react when stood on): being built as a patch, run wf ID in the session; the cup's `ratF` in Core is set but never drawn.
 - `docs/production/crackle-red/`: the three red toaster pictures, copy over, no code.
 - Prop wobble is run wf_aceda084-ed1, environment overhaul is run wf_96806dc7-ec7 (both staged as patches).
+- `docs/production/textures/`: wall bays for Acts II to V (Stage and Boss levels), velvet menu panels and cards (these two cards replace the ones in `art-pass/`). Stock originals never go in the repo. Climb levels still need their own walls.
