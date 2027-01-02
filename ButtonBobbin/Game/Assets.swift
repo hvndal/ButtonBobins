@@ -16,6 +16,8 @@ final class Assets {
         var x0 = 0.0, x1 = 0.0, y0 = 0.0, y1 = 0.0
         /// Sprite frames: pixel size and, for kitten frames, the anchor (ref is the body height in pixels).
         var w = 0.0, h = 0.0, ref = 0.0, ax = 0.0, ay = 0.0
+        /// A point on the picture, KL from its anchor: the grip of an aim frame, the muzzle of a gun.
+        var gx = 0.0, gy = 0.0
         /// The frame is scaled to the box it is drawn on, not to the kitten body.
         var box = false
     }
@@ -78,6 +80,7 @@ final class Assets {
         var a = Art(texture: texture)
         a.x0 = e["x0"].num ?? 0; a.x1 = e["x1"].num ?? 0; a.y0 = e["y0"].num ?? 0; a.y1 = e["y1"].num ?? 0
         a.w = e["w"].num ?? 0; a.h = e["h"].num ?? 0; a.ref = e["ref"].num ?? 0; a.ax = e["ax"].num ?? 0; a.ay = e["ay"].num ?? 0
+        a.gx = e["gx"].num ?? 0; a.gy = e["gy"].num ?? 0
         a.box = (e["box"].num ?? 0) != 0
         cache[name] = a
         return a

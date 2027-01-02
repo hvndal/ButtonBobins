@@ -39,6 +39,8 @@ struct Tuning: Sendable {
     let flickDmg, flickSpeed, flickLife, flickRadius, exButtonDmg, exButtonSpeed, exButtonSpread: Double
     let flickGap, exButtons, ppGap, ppMag, ppPellets, exTap: Int
     let ppDmg, ppFan, ppSpeed, ppRange, ppClose, ppFar, ppRadius, ppRefill, ppBossMult, ppHome: Double
+    let gunCogs: [Int]                       // cogs to reach gun level 2, 3
+    private(set) var gunBonus, gunBossBonus: [Double]     // what levels 2, 3 add to its damage
     let cloudDmg, cloudW, cloudH, cloudStall, cloudLife, cubeDmg: Double
     // assists
     let aimSnap, aimCone, aimMinStick, autoCone, autoRange: Double
@@ -46,6 +48,14 @@ struct Tuning: Sendable {
     let scaleZoom, camLockBlend: Double
     let shakeHurt, shakeKill: Double
     let shakeFrames: Int
+
+    /// For the recorded routes: the gun rises but hits no harder, as in the browser build they were recorded in, so they
+    /// stay in step.
+    func withoutGunBonus() -> Tuning {
+        var copy = self
+        copy.gunBonus = gunBonus.map { _ in 0 }; copy.gunBossBonus = copy.gunBonus
+        return copy
+    }
 
     init(_ t: JSONValue) {
         raw = t
@@ -141,6 +151,9 @@ struct Tuning: Sendable {
         ppFan = t.d("combat.pepper.fanDeg"); ppSpeed = t.d("combat.pepper.speedPtS"); ppRange = t.d("combat.pepper.rangePt")
         ppClose = t.d("combat.pepper.closePt"); ppFar = t.d("combat.pepper.farFrac"); ppRadius = t.d("combat.pepper.radiusPt")
         ppRefill = t.d("combat.pepper.refillFrac"); ppBossMult = t.d("combat.pepper.bossMult"); ppHome = t.d("combat.pepper.homeMult")
+        func steps(_ key: String) -> [Double] { t["combat.pepper.levels." + key].list.compactMap(\.num) }
+        gunCogs = steps("cogs").map { Int($0) }; gunBonus = steps("damage"); gunBossBonus = steps("bossDamage")
+        precondition(!gunCogs.isEmpty && gunCogs.count == gunBonus.count && gunCogs.count == gunBossBonus.count, "combat.pepper.levels")
         cloudDmg = t.d("combat.pepper.cloud.damage"); cloudW = t.d("combat.pepper.cloud.widthPt")
         cloudH = t.d("combat.pepper.cloud.heightPt"); cloudStall = t.d("combat.pepper.cloud.stallS")
         cloudLife = t.d("combat.pepper.cloud.lifeS"); cubeDmg = t.d("combat.cube.damage")

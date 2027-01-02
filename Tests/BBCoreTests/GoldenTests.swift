@@ -29,7 +29,7 @@ final class GoldenTests: XCTestCase {
     /// The route, and with `restartAtLights` a death 60 ticks after each night-light (the route then runs on out of
     /// step with the level, which is fine: it only has to be the same every time).
     static func record(restartAtLights: Bool) throws -> [String] {
-        let game = try RouteTests.newGame()
+        let game = try RouteTests.newGame(onRoute: true)
         let inputs = try RouteTests.route()
         var fed = 0, ticks = 0, rows: [String] = [], events = FNV(), light = game.currentCheckpoint, dieAt = -1
         while game.screen == .play && ticks < 40000 {
@@ -55,6 +55,8 @@ final class GoldenTests: XCTestCase {
         case .cog(let x, let y): return "cog \(q(x)) \(q(y))"
         case .hit(let bells): return "hit \(bells)"
         case .hint(let id, let key): return "hint \(id) \(key)"
+        case .impact(let k, let x, let y, let on, let kill): return "impact \(k.rawValue) \(q(x)) \(q(y)) \(on) \(kill)"
+        case .gunLevel(let n): return "gunLevel \(n)"
         case .checkpoint: return "checkpoint"
         case .cleared: return "cleared"
         }

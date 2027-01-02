@@ -34,7 +34,7 @@ final class WorldArtTests: XCTestCase {
                       "set_bowl", "set_bowl_cracked", "set_tin", "set_tin_open", "set_shaker", "set_shaker_asleep",
                       "seesaw_flat", "seesaw_left", "seesaw_right"]
         wanted += (1...3).map { "tea_stream_\($0)" } + (0..<7).map { "drawer_\($0)" }
-        wanted += ["slump", "fight", "turned", "dazed", "freed"].map { "sack_" + $0 }
+        wanted += ["slump", "idle_1", "idle_2", "windup", "slam", "hurt", "freed"].map { "sack_" + $0 }
         for e in try RouteTests.load("ButtonBobbin/Resources/Level1/level1.json")["entities"].list {
             let id = e["id"].str ?? "", kind = e["k"].str ?? ""
             if kind == "swingCup" { wanted.append("hung_" + id) }

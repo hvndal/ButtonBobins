@@ -4,6 +4,7 @@ import Foundation
 ///   -bbScreen title|levels|options|results    open a menu
 ///   -bbLevel <n>                              start that level, cleared the one before or not
 ///   -bbReplay <step>                          play the recorded browser route, starting at that step
+///   -bbCogs <n>                               start with the gun and this many cogs, for the gun levels
 ///   -bbFilm off|soft|full, -bbStay            force the film level; freeze after the replay step
 ///   -bbLang handled by the system: -AppleLanguages "(ja)"
 struct DebugLaunch {
@@ -11,6 +12,7 @@ struct DebugLaunch {
     var level: Int?
     var replayFrom: Int?
     var film: String?
+    var cogs: Int?
     var stay = false
     var opening = false
     var landscape = false
@@ -27,6 +29,7 @@ struct DebugLaunch {
         d.level = value("-bbLevel").flatMap { Int($0) }
         d.replayFrom = value("-bbReplay").flatMap { Int($0) }
         d.film = value("-bbFilm")
+        d.cogs = value("-bbCogs").flatMap { Int($0) }
         d.stay = a.contains("-bbStay")
         d.opening = a.contains("-bbOpening")
         d.landscape = a.contains("-bbLandscape")

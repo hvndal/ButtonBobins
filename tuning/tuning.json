@@ -620,6 +620,28 @@
     }
   },
   "render": {
+    "hero": {
+      "note": "PLAYTEST. Draw only, Swift only. aimHoldS: how long Bobbin keeps pointing where the last shot went before he levels the gun again; flickHoldS the same for his paws when he has no gun. shotEaseFrames: a fresh shot is drawn from the muzzle and slides onto its real path over this many steps. gunTurnDeg: how far the gun turns from its drawn pose to the true angle, down and up, for the level and the diagonal pose. dustS, levelUpS: length of the landing dust and of the gun's level-up burst. twosHz: drawings a second of anything animated on twos.",
+      "aimHoldS": 0.35,
+      "flickHoldS": 0.3,
+      "shotEaseFrames": 12,
+      "gunTurnDeg": {"levelDown": -4, "levelUp": 12, "diagonalDown": 38, "diagonalUp": 70},
+      "dustS": 0.28,
+      "levelUpS": 0.5,
+      "levelUpPop": 0.35,
+      "twosHz": 12
+    },
+    "sack": {
+      "note": "PLAYTEST. Draw only, Swift only. Old Sack's drawings: fists up windupS before a flour cloud, slamS after it, mouth open turnS after he rips; breathS and breath the idle squash and stretch, beatS a change of idle drawing; slamSquash and hitSquash how low he goes.",
+      "windupS": 0.5,
+      "slamS": 0.35,
+      "turnS": 0.7,
+      "beatS": 0.5,
+      "breathS": 1.6,
+      "breath": 0.018,
+      "slamSquash": 0.1,
+      "hitSquash": 0.03
+    },
     "art": {
       "note": "PLAYTEST. Draw only, boxes unchanged. Act I art from the owner's pack. mothFlapS: seconds per wing frame. bunnyLandFrac: the part of each end of a bunny's hop drawn as the landing crouch. bunnyWash: how strongly the warm lint wash covers the pack's grey bunny (grey is only the Hush). crackleBobS: seconds per bounce frame of Ol' Crackle; crackleWiden: how much wider than drawn he is, to fill his 4 KL box. mortarKL: a flying toast slice's height. forkWash: the gold wash on the living fork. backdropVeil: the plum veil over a level's painted wall.",
       "mothFlapS": 0.12,
@@ -773,6 +795,12 @@
         "lifeS": 0.6,
         "knocksMoths": true,
         "knocksMothsNote": "PLAYTEST: true means a cloud knocks a moth in its swoop out of the arc (combat.enemy.moth.knock) instead of doing cloud damage to it; false keeps the old kill."
+      },
+      "levels": {
+        "cogs": [25, 50],
+        "damage": [0.15, 0.30],
+        "bossDamage": [0.07, 0.15],
+        "note": "PLAYTEST. The held gun rises to level 2 and 3 when the pair has collected this many cogs in the level: cogs are counted from 0 at the start of the level, and a retry goes back to the cogs of its night-light. damage and bossDamage are what each level adds to the gun's pellets and its Sneeze Cloud against common enemies and against bosses (kinds marked boss in Core); the endless flick does not rise. Swift only, the browser build does not read it."
       },
       "arrivesAfterS": 1.0,
       "bunniesAfterS": 20,

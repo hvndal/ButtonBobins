@@ -34,6 +34,77 @@ extension GameScene {
         return "rider_run_\(Int(p.phase) % 4 + 1)"
     }
 
+    // MARK: - aiming
+
+    /// The pair's frame with Bobbin's paws out: "aim_<pose>_<aim>". The legs are those of the pose, so they keep running.
+    struct Aimed { var frame = "", aim = "fwd", side = 1.0, recent = false }
+
+    /// How the pair aims in this pose, or nil when it does not: hurt, dashing, carrying, throwing, fluttering.
+    func aimed(_ name: String) -> Aimed? {
+        let p = game.p, since = Double(game.frame - p.recoilF) / game.k.fps
+        let gun = game.gunAmmo != nil && game.wake == nil
+        let recent = since >= 0 && since < t.d(gun ? "render.hero.aimHoldS" : "render.hero.flickHoldS")
+        guard (gun || recent) && p.carry < 0 && name.hasPrefix("rider_") else { return nil }
+        var pose = String(name.dropFirst(6))
+        if pose.hasPrefix("fidget") || pose == "idle_3" { pose = "idle_1" }
+        var a = Aimed(side: p.facing, recent: recent)
+        if recent {
+            let deg = p.aimRel * 180 / .pi
+            if deg > 72.5 { a.aim = "up" }
+            else if deg > 27.5 { a.aim = "upfwd" }
+            else if p.grounded || deg > -22.5 { a.aim = "fwd" }
+            else { a.aim = deg > -70 ? "downfwd" : "down" }
+            // A pair standing still turns to what the aim assist found behind it.
+            if abs(p.vx) < 1e-6 { a.side = p.aimSide }
+        }
+        // Falling, Bobbin leans so far over Button that only the level aim clears both faces: the others use the rise.
+        if pose == "jump_3" && a.aim != "fwd" { pose = "jump_2" }
+        a.frame = "aim_\(pose)_\(a.aim)"
+        return assets.has(a.frame) ? a : nil
+    }
+
+    /// The gun's drawn elevation, radians: the true angle as far as the arms allow.
+    private func gunAngle(_ a: Aimed) -> Double {
+        let turn = "render.hero.gunTurnDeg."
+        let deg = game.p.aimRel * 180 / .pi
+        let drawn: Double
+        switch a.aim {
+        case "up": drawn = 90
+        case "upfwd": drawn = min(t.d(turn + "diagonalUp"), max(t.d(turn + "diagonalDown"), deg))
+        case "downfwd": drawn = -62
+        case "down": drawn = -90
+        default: drawn = a.recent ? min(t.d(turn + "levelUp"), max(t.d(turn + "levelDown"), deg)) : 0
+        }
+        return drawn * .pi / 180
+    }
+
+    /// The gun between the paws and their fingers, and where its muzzle is. Without a gun the paws are the muzzle.
+    private func drawAim(_ a: Aimed, x: Double, y: Double, squash: Double) {
+        let g = game, p = g.p, frame = assets.art(a.frame)
+        let gx = x + a.side * frame.gx * (2 - squash), gy = y + frame.gy * squash
+        let up = gunAngle(a), dx = a.side * cos(up), dy = sin(up)
+        var reach = 0.1
+        if let ammo = g.gunAmmo, g.wake == nil {
+            let recoil = g.frame - p.recoilF, frames = Int(t.d("fx.recoil.frames"))
+            let kick = !settings.reduceShake && recoil >= 0 && recoil < frames ? (1 - Double(recoil) / Double(frames)) * t.d("fx.recoil.distKL") : 0
+            // The crank goes round with the volleys.
+            let name = "mill_lv\(g.gunLevel)_\(Int(ammo) % 2 == 0 ? "a" : "b")"
+            var pop = 1.0
+            let age = Double(g.frame - (marks["gunLevel"] ?? -999_999)) / g.k.fps / t.d("render.hero.levelUpS")
+            if age >= 0 && age < 1 {
+                if !settings.reduceShake { pop += t.d("render.hero.levelUpPop") * (1 - age) }
+                let n = settings.reduceFlashing ? 4 : 1 + Int(age * 4)
+                placed("levelup", "fx_collect_\(n)", x: gx + dx * 0.2, y: gy + dy * 0.2, z: 26, scale: 1.5, alpha: CGFloat(min(1, 2 * (1 - age))))
+            }
+            placed("gun", name, x: gx - dx * kick, y: gy - dy * kick, z: 20.4, rotation: a.side * up, flip: a.side < 0, scale: pop)
+            placed("paws", "aim_paws_" + a.aim, x: gx - dx * kick, y: gy - dy * kick, z: 20.6, flip: a.side < 0)
+            reach = assets.art(name).gx * pop
+        }
+        spots["muzzle"] = CGPoint(x: gx + dx * reach, y: gy + dy * reach)
+    }
+
+    // MARK: - the pair
+
     func drawPlayer() {
         let g = game, p = g.p, body = g.k.bodyH
         if p.grounded && abs(p.vx) >= 1e-6 { moveF = g.frame; runPose = "rider_run_\(Int(p.phase) % 4 + 1)" }
@@ -41,17 +112,18 @@ extension GameScene {
         // The sneeze carries the pair off; soft sugar sinks the feet.
         let x = p.x + g.sneezeU * t.d("combat.sack.sneeze.carryKL")
         let y = p.y - g.sink * g.k.pt + sin(g.sneezeU * .pi) * 1.2
-        let flip = p.facing < 0
-        let name = pose()
+        let plain = pose(), aim = aimed(plain)
+        let name = aim?.frame ?? plain, side = aim?.side ?? p.facing
+        let flip = side < 0
         var squash = 1.0
         if !settings.reduceShake && p.grounded {
             let since = Double(g.frame - landF) / g.k.fps / t.d("render.anim.squashLandS")
             if since >= 0 && since < 1 { squash = 1 + (t.d("render.anim.squashLandY") - 1) * (1 - since) * (1 - since) }
         }
-        if p.leader == .bobbin && name.hasPrefix("rider_") {
+        if p.leader == .bobbin && plain.hasPrefix("rider_") {
             // Who leads is a warm halo behind Bobbin's head.
             place("lead", assets.disc("lead", fill: Ink.rgb(0xffecbe, 0.55), ink: 0), world,
-                  x: x - p.facing * 0.2, y: y + body * 0.85, w: 0.9, h: 0.9, z: 19)
+                  x: x - side * 0.2, y: y + body * 0.85, w: 0.9, h: 0.9, z: 19)
         }
         if name.hasPrefix("bobbin_flutter") {
             figure("partner", "button_hang", cx: x + 0.08, feet: y, height: body, z: 19.5, flip: flip)
@@ -69,21 +141,23 @@ extension GameScene {
             n.xScale *= CGFloat(2 - squash)
         }
         for b in 0..<g.bells {
-            let bx = x - p.facing * 0.32 + (Double(b) - Double(g.bells - 1) / 2) * 0.17
-            place("bell\(b)", assets.disc("bell", fill: Ink.rgb(0xd7dde6), ink: 0.2), world, x: bx, y: y + body * 0.74 * squash, w: 0.15, h: 0.15, z: 21)
+            let bx = x - side * 0.32 + (Double(b) - Double(g.bells - 1) / 2) * 0.15
+            placed("bell\(b)", "hero_bell", x: bx, y: y + body * 0.74 * squash, z: 21)
+        }
+        if g.purr.dashLeft > 0 {
+            let n = settings.reduceShake ? 2 : 1 + Int(g.simT * t.d("render.hero.twosHz")) % 4
+            placed("dash", "fx_dash_\(n)", x: x - side * 0.55, y: y + body * 0.45, z: 19.8, flip: flip)
         }
         // The Pepper Mill: tossed by the shaker, then held in Bobbin's paws.
-        let mill = assets.art("mill")
-        let paws = (x: x + p.facing * 0.4, y: y + body * 0.62)
+        spots["muzzle"] = nil
         if let w = g.wake, let shaker = g.byId("shaker") {
             let u = 1 - Double(w.left) / Double(w.total), e = u * u * (3 - 2 * u)
-            let sx = (shaker.x0 + shaker.x1) / 2, sy = shaker.y1
-            place("mill", mill.texture, world, x: sx + (paws.x - sx) * e, y: sy + (paws.y - sy) * e + 1.7 * sin(.pi * u),
-                  w: 1.4, h: 1.4, z: 22, rotation: settings.reduceShake ? 0 : -u * 4 * .pi)
-        } else if g.gunAmmo != nil && p.carry < 0 {
-            let recoil = g.frame - p.recoilF, frames = Int(t.d("fx.recoil.frames"))
-            let kick = !settings.reduceShake && recoil >= 0 && recoil < frames ? (1 - Double(recoil) / Double(frames)) * t.d("fx.recoil.distKL") : 0
-            baked("gun", "heldgun", dx: paws.x - p.facing * kick, dy: paws.y, z: 22, flip: flip)
+            let to = assets.art("aim_idle_1_fwd")
+            let tx = x + side * to.gx, ty = y + to.gy, sx = (shaker.x0 + shaker.x1) / 2, sy = shaker.y1
+            placed("gun", "mill_lv\(g.gunLevel)_a", x: sx + (tx - sx) * e, y: sy + (ty - sy) * e + 1.7 * sin(.pi * u), z: 22,
+                   rotation: settings.reduceShake ? 0 : -side * u * 4 * .pi, flip: flip, scale: 1 + 0.4 * (1 - u))
+        } else if let aim {
+            drawAim(aim, x: x, y: y, squash: squash)
         }
     }
 }

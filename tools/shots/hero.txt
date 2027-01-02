@@ -1,0 +1,13 @@
+# The pair aiming, gun levels and Old Sack's drawings (name seconds arguments)
+hero-01-flick-run 2 -bbLevel 1 -bbReplay 38 -bbStay
+hero-02-flick-up-run 2 -bbLevel 1 -bbReplay 22195 -bbStay
+hero-03-flick-air 2 -bbLevel 1 -bbReplay 1280 -bbStay
+hero-04-mill1-run 2 -bbLevel 1 -bbReplay 7206 -bbStay
+hero-05-mill1-air 2 -bbLevel 1 -bbReplay 7126 -bbStay
+hero-06-mill1-up-run 2 -bbLevel 1 -bbReplay 11116 -bbStay
+hero-07-mill2-run 2 -bbLevel 1 -bbReplay 23922 -bbStay
+hero-08-mill2-up 2 -bbLevel 1 -bbReplay 23290 -bbStay
+hero-09-mill3 2 -bbLevel 1 -bbCogs 50
+hero-10-sack-windup 2 -bbLevel 1 -bbReplay 28540 -bbStay
+hero-11-sack-slam 2 -bbLevel 1 -bbReplay 28560 -bbStay
+hero-12-sack-stall 2 -bbLevel 1 -bbReplay 28600 -bbStay

@@ -16,16 +16,20 @@ struct Player {
     var pounceReact = false, pounceX0 = 0.0, pounceY0 = 0.0, touchArm = false
     // picture only
     var muzzleF = -1_000_000_000, muzzleX = 0.0, muzzleY = 0.0, recoilF = -1_000_000_000, dustF = -1_000_000_000, stepF = -1_000_000_000
+    /// The last shot: which side it left on (1 right, -1 left) and its elevation in radians, before the fan.
+    var aimSide = 1.0, aimRel = 0.0
 }
 
 struct Headbutt { var ph = 0, left = 0, rec = 0, age = 0, serial = 0, hold = false, speed = 0.0, dir = 1.0 }
 
 struct Shot {
-    enum Kind: String { case flick, pepper, button }
+    enum Kind: String, Sendable { case flick, pepper, button }
     let kind: Kind
     var x, y: Double
     let x0, vx, vy, dmg, r: Double
     var life: Int
+    // picture only
+    let born: Int, level: Int
 }
 
 struct Cloud { let x0, x1, y0, y1: Double; let until: Int }

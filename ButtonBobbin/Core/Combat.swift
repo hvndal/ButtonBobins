@@ -140,8 +140,18 @@ extension Game {
     private func spawnShot(_ kind: Shot.Kind, _ aim: Aim, _ speedPt: Double, _ dmg: Double, _ lifeS: Double, _ rPt: Double, _ relOff: Double = 0) {
         let o = gunMuzzle(aim.s), rel = aim.rel + relOff
         shots.append(Shot(kind: kind, x: o.x, y: o.y, x0: o.x, vx: cos(rel) * aim.s * (speedPt * k.pt), vy: sin(rel) * (speedPt * k.pt),
-                          dmg: dmg, r: rPt * k.pt, life: max(1, Int((lifeS * k.fps).rounded()))))
+                          dmg: dmg, r: rPt * k.pt, life: max(1, Int((lifeS * k.fps).rounded())), born: frame, level: kind == .pepper ? gunLevel : 1))
+        p.aimSide = aim.s; p.aimRel = aim.rel
         p.muzzleF = frame; p.muzzleX = o.x + cos(rel) * aim.s * 0.3; p.muzzleY = o.y + sin(rel) * 0.3
+    }
+
+    /// 1 to 3, from the cogs collected so far: back to 1 with them at a level start, back with them on a retry.
+    var gunLevel: Int { 1 + k.gunCogs.filter { cogs >= $0 }.count }
+
+    /// What the held gun's level multiplies its damage by against this enemy.
+    func gunLevelMult(_ e: Entity) -> Double {
+        let n = gunLevel
+        return n < 2 ? 1 : 1 + (e.def.boss ? k.gunBossBonus : k.gunBonus)[n - 2]
     }
 
     func giveGun() {
@@ -220,7 +230,7 @@ extension Game {
             let stall = frame + Int((k.cloudStall * k.fps).rounded())
             for e in ents where e.hp > 0 && !e.dead && !e.hidden && enemyHit(e, cl.x0, cl.x1, cl.y0, cl.y1) {
                 if onSneezeKnock(e) { continue }
-                damage(e, k.cloudDmg, "ex", noPips: true)
+                damage(e, k.cloudDmg * gunLevelMult(e), "ex", noPips: true)
                 if !e.dead { e.stallUntil = max(e.stallUntil, stall) }
             }
             sfx("sneeze-cloud")
@@ -268,12 +278,14 @@ extension Game {
                 if s.kind == .pepper {
                     let d = abs(s.x - s.x0)
                     if d > close { n *= 1 - (1 - k.ppFar) * min(1, (d - close) / max(1e-6, range - close)) }
+                    n *= gunLevelMult(e)
                 }
                 e.nudgeF = frame; e.nudgeDx = s.vx >= 0 ? 1 : -1
                 damage(e, n, s.kind == .button ? "ex" : s.kind.rawValue, noPips: s.kind == .button)
+                events.append(.impact(s.kind, x: s.x, y: s.y, on: true, kill: e.dead))
                 dead = true
             }
-            if !dead && solidAt(s.x, s.y) { dead = true }
+            if !dead && solidAt(s.x, s.y) { dead = true; events.append(.impact(s.kind, x: s.x, y: s.y, on: false, kill: false)) }
             if dead { shots.remove(at: i) } else { shots[i] = s }
             i -= 1
         }

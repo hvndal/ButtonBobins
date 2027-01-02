@@ -14,7 +14,7 @@ enum OldSackKinds {
     static let all = [
         KindDef(.flour, hazard: true, make: { $0.flourMake($1) }, step: { $0.flourStep($1) }, touch: { g, _, _ in g.hit() }),
         KindDef(.dune, make: { _, e in e.on = false }, step: { $0.duneStep($1) }),
-        KindDef(.sack, make: { $0.sackMake($1) }, step: { $0.sackStep($1) },
+        KindDef(.sack, boss: true, make: { $0.sackMake($1) }, step: { $0.sackStep($1) },
                 onDamage: { $0.sackHurt($1, $2) }, onKill: { g, _, _ in g.sackKill() }),
         KindDef(.sackFar),
         KindDef(.sleeper),
