@@ -12,7 +12,8 @@ Priority (owner, 2 Jan): code and gameplay first; new sprites and design upgrade
 
 Shader pack (docs/production/shaders/, not in the app yet): apply after the `look` package of the Levels 4 to 15 job, following its INTEGRATE.md.
 Before merging: cut the water glints to about a third (they read as a net over the room), compile on CI, compare before and after
-screenshots, check the vertical direction, and measure frame time on a phone. Art from the Adobe/Figma pass goes in the same round.
+screenshots, check the vertical direction, and measure frame time on a phone. Art from the Adobe/Figma pass (docs/production/art-pass/, read the
+choice at the top of its INTEGRATE.md) goes in the same round, with the red Crackle clean-up and the moon repaint.
 
 Next, in order:
 1. Finish the running check of the merged build (simulator screenshots, review, fixes).
