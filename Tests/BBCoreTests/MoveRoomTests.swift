@@ -2,18 +2,19 @@ import Foundation
 import XCTest
 @testable import BBCore
 
-private extension Kind { static let rope = Kind(rawValue: "rope"), zip = Kind(rawValue: "zip"), cloth = Kind(rawValue: "cloth"), belt = Kind(rawValue: "belt"), fan = Kind(rawValue: "fan"), coralTarget = Kind(rawValue: "coralTarget"), foe = Kind(rawValue: "foe") }
+/// The kinds of these rooms, by name only: the real families add their own constants to Kind.
+private func kind(_ name: String) -> Kind { Kind(rawValue: name) }
 
 /// One small room for each move of Levels 4 to 15, in the real simulation.
 final class MoveRoomTests: XCTestCase {
     static let kinds: [KindDef] = [
-        KindDef(.rope, make: { $0.ropeMake($1) }, step: { $0.ropeStep($1) }, touch: { g, e, _ in g.ropeTouch(e) }, hold: { $0.ropeHold($1, $2) }),
-        KindDef(.zip, make: { $0.zipMake($1) }, touch: { g, e, _ in g.zipTouch(e) }, hold: { $0.zipHold($1, $2) }),
-        KindDef(.cloth, solid: true),
-        KindDef(.belt, solid: true, steady: false, step: { g, e in e.dx = e.spec.d("v") * g.k.pt * g.k.dt; e.x0 += e.dx; e.x1 += e.dx }),
-        KindDef(.fan, step: { g, e in g.air.pushX += e.spec.d("v") * g.k.pt }),
-        KindDef(.coralTarget, make: { g, e in g.centreBox(e, e.x, e.y) }),
-        KindDef(.foe, make: { _, e in e.hp = e.spec["hp"].num ?? 300; e.maxHp = e.hp }),
+        KindDef(kind("rope"), make: { $0.ropeMake($1) }, step: { $0.ropeStep($1) }, touch: { g, e, _ in g.ropeTouch(e) }, hold: { $0.ropeHold($1, $2) }),
+        KindDef(kind("zip"), make: { $0.zipMake($1) }, touch: { g, e, _ in g.zipTouch(e) }, hold: { $0.zipHold($1, $2) }),
+        KindDef(kind("cloth"), solid: true),
+        KindDef(kind("belt"), solid: true, steady: false, step: { g, e in e.dx = e.spec.d("v") * g.k.pt * g.k.dt; e.x0 += e.dx; e.x1 += e.dx }),
+        KindDef(kind("fan"), step: { g, e in g.air.pushX += e.spec.d("v") * g.k.pt }),
+        KindDef(kind("coralTarget"), make: { g, e in g.centreBox(e, e.x, e.y) }),
+        KindDef(kind("foe"), make: { _, e in e.hp = e.spec["hp"].num ?? 300; e.maxHp = e.hp }),
     ]
     typealias M = MovesTests
     static let pt = MovesTests.PT

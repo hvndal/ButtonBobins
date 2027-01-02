@@ -47,7 +47,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [level1, hero, level2, level3, ui, ipad]
+        part: [level1, hero, level2, level3, ui, ipad, gym]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

@@ -2,6 +2,8 @@
 
 For the builder agents. Written 2 January 2027 against repo HEAD `2dac202`. Gameplay authority: `docs/design-v3.md` (V). Level scripts: `act2.md` to `act5.md`, rules and numbers: `shared.md`, layouts: `level04.json` to `level15.json`, all in this folder.
 
+**Step 1 is done** (packages D, E1, E2, and the save file's version). The shipped layouts are `ButtonBobbin/Resources/LevelN/levelN.json`, format `SCHEMA.md`, engine calls `docs/ARCHITECTURE.md` "Levels 4 to 15: the engine", checker `tools/levels/check`. Section 2 D, E1 and E2 below are history.
+
 **State of the data.** All 12 files pass `check/check_level.py` with 0 errors (rerun today). Nothing has been played; every duration is an estimate. No art is needed to start: each act page names an existing file for every entity. `grok-order-2.md` is for later and blocks nothing.
 
 **Before anyone starts**

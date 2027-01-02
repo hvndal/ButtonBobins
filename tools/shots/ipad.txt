@@ -13,3 +13,6 @@
 51-ipad-l3-cut 4 -bbLevel 3 -bbReplay 27040 -bbStay
 52-ipad-results 4 -bbScreen results
 53-ipad-l1-sack-right 4 -bbLevel 1 -bbReplay 30320 -bbStay
+ipad-gym-climb 2 -bbGym climb -bbAt 5,12.2
+ipad-gym-boss 2 -bbGym boss -bbAt 21.5,0
+ipad-gym-stage 2 -bbGym stage

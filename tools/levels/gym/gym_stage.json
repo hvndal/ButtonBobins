@@ -1,0 +1,220 @@
+{
+"schema": 2,
+"level": 15,
+"id": "GYM",
+"type": "stage",
+"act": 5,
+"titleKey": "level.15",
+"bpm": 120,
+"music": "",
+"lengthKL": 110,
+"pitY": -6,
+"start": {
+"x": 2,
+"y": 0,
+"facing": 1,
+"leader": "button"
+},
+"exit": {
+"x0": 107,
+"x1": 110,
+"y0": -1,
+"y1": 4,
+"gatedBy": "kill:boss"
+},
+"hush": {
+"mode": "off"
+},
+"moves": [
+"pounce",
+"mantle",
+"swap",
+"dash",
+"tailspin",
+"flutter",
+"rise",
+"kick",
+"sponge",
+"zip",
+"heavy",
+"scramble",
+"rope",
+"carrier",
+"toss",
+"wind",
+"breakaway"
+],
+"camera": {
+"mode": "stage",
+"screens": [
+{
+"id": "fight",
+"x0": 90,
+"y0": -0.9
+}
+]
+},
+"pitRules": [
+{
+"x0": 20,
+"x1": 68,
+"mode": "bell",
+"putBack": "lastGround",
+"safeS": 1.2
+}
+],
+"boss": {
+"phases": [
+{
+"id": "one"
+},
+{
+"id": "two"
+}
+],
+"arena": {
+"x0": 90,
+"x1": 100.3
+}
+},
+"entities": [
+{
+"k": "floor",
+"x0": -5,
+"x1": 20,
+"y0": -20,
+"y1": 0,
+"id": "g0"
+},
+{
+"k": "nl",
+"x0": 3.5,
+"x1": 4.5,
+"y0": 0,
+"y1": 1.3,
+"x": 4,
+"idx": 0,
+"id": "nl0"
+},
+{
+"k": "wall",
+"x0": 12,
+"x1": 12.6,
+"y0": 0.8639775365840489,
+"y1": 9,
+"id": "g2"
+},
+{
+"k": "gate",
+"x0": 17,
+"x1": 17.4,
+"y0": 0,
+"y1": 9,
+"opensBy": "dash",
+"id": "g3"
+},
+{
+"k": "zip",
+"x0": 19,
+"x1": 31,
+"y0": 2.6,
+"y1": 1.9,
+"id": "g4"
+},
+{
+"k": "floor",
+"x0": 30,
+"x1": 60,
+"y0": -20,
+"y1": 0,
+"id": "g5"
+},
+{
+"k": "cloth",
+"x0": 38,
+"x1": 40,
+"y0": 0,
+"y1": 3.6,
+"id": "g6"
+},
+{
+"k": "ledge",
+"x0": 40,
+"x1": 52,
+"y0": 3.3,
+"y1": 3.6,
+"oneWay": true,
+"id": "g7"
+},
+{
+"k": "fan",
+"x0": 41,
+"x1": 50,
+"y0": 3.6,
+"y1": 9,
+"pxPtS": -150,
+"id": "g8"
+},
+{
+"k": "mover",
+"x0": 60,
+"x1": 62,
+"y0": -0.3,
+"y1": 0,
+"far": 5,
+"beats": 8,
+"id": "g9"
+},
+{
+"k": "floor",
+"x0": 68,
+"x1": 120,
+"y0": -20,
+"y1": 0,
+"id": "g10"
+},
+{
+"k": "nl",
+"x0": 69.5,
+"x1": 70.5,
+"y0": 0,
+"y1": 1.3,
+"x": 70,
+"idx": 1,
+"id": "nl1"
+},
+{
+"k": "ledge",
+"x0": 74,
+"x1": 79,
+"y0": 1.9679410335331282,
+"y1": 2.2679410335331283,
+"oneWay": true,
+"id": "g12"
+},
+{
+"k": "coralTarget",
+"x": 82,
+"y": 4,
+"id": "g13"
+},
+{
+"k": "dummy",
+"x0": 96,
+"x1": 98.6,
+"y0": 0,
+"y1": 3.2,
+"id": "boss",
+"hp": 400
+},
+{
+"k": "gate",
+"x0": 104,
+"x1": 104.4,
+"y0": 0,
+"y1": 9,
+"opensBy": "kill:boss",
+"id": "g15"
+}
+]
+}

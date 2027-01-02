@@ -2,17 +2,15 @@ import Foundation
 import XCTest
 @testable import BBCore
 
-private extension Kind { static let dummy = Kind(rawValue: "dummy"), lever = Kind(rawValue: "lever"), raft = Kind(rawValue: "raft") }
-
 /// Conditions, phases, falls, lights, story cards, awards, camera and the exit of levels with a header (LevelRun.swift).
 final class LevelRunTests: XCTestCase {
     static let kinds: [KindDef] = [
-        KindDef(.dummy, boss: true, make: { _, e in e.hp = 40; e.maxHp = 40 }),
-        KindDef(.lever, onStrike: { g, e, deed in
+        KindDef(Kind(rawValue: "dummy"), boss: true, make: { _, e in e.hp = 40; e.maxHp = 40 }),
+        KindDef(Kind(rawValue: "lever"), onStrike: { g, e, deed in
             if deed != "gun:flick" && deed != "dash" { return false }
             g.announce("switch:" + e.id); return true
         }),
-        KindDef(.raft, solid: true, steady: false),
+        KindDef(Kind(rawValue: "raft"), solid: true, steady: false),
     ]
     static let boss = #"{"k": "dummy", "id": "b", "x0": 24, "x1": 26, "y0": 0, "y1": 2}"#
     static let gate = #"{"k": "ledge", "id": "gate", "x0": 30, "x1": 30.5, "y0": 0, "y1": 9, "opensBy": "kill:b"}"#

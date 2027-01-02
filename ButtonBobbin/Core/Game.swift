@@ -72,6 +72,7 @@ struct RunStart {
     var cleared: Set<Int> = []     // the levels cleared so far
     var startX = 0.0               // debug: start part-way along
     var startLight: Int?           // debug: start at this night-light (levels with a header)
+    var startAt: (x: Double, y: Double)?   // debug: or right here
 }
 
 /// One run of a level at a fixed 120 Hz, a port of web-playtest/game.js. Deterministic: no random, no wall clock.
@@ -187,7 +188,8 @@ final class Game {
         findGates()
         let light = start.startLight.flatMap { n in ents.first { $0.k == .nl && $0.idx == n } }
         let sx = light?.x ?? (start.startX > 0 ? max(0, min(start.startX, lengthKL - 1)) : head.startX), sy = light?.y0 ?? head.startY
-        resetPlayer(sx, sy)
+        resetPlayer(start.startAt?.x ?? sx, start.startAt?.y ?? sy)
+        if start.startAt != nil { p.grounded = false }
         if head.own { p.facing = head.startFacing; p.leader = head.startLeader }
         stand = Stand(x: sx, y: sy)
         if head.own { beginMoves() }

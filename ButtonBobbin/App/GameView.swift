@@ -93,7 +93,7 @@ struct GameView: View {
             screen = .results
         default: break
         }
-        if let level = debug.level { start(level, debug: debug) }
+        if let level = debug.level ?? (debug.gym == nil ? nil : 15) { start(level, debug: debug) }
         else { Task { try? await Task.sleep(for: .seconds(1)); DebugLaunch.markReady() } }
         #if DEBUG
         // A simulator boots its iPad upright and cannot be turned from a script.
@@ -108,10 +108,14 @@ struct GameView: View {
     private func start(_ level: Int, debug: DebugLaunch = DebugLaunch()) {
         let cleared = Set(save.cleared.keys)
         // The debug launch argument opens any built level; the menus keep the order.
-        guard let def = Levels.def(level), def.built, debug.level != nil || Levels.isOpen(level, cleared: cleared) else { return }
+        var chosen = Levels.def(level), file = Assets.layout(level: level)
+        #if DEBUG
+        if let gym = debug.gym { chosen = Gym.def; file = Assets.gym(gym) }
+        #endif
+        guard let def = chosen, def.built, debug.level != nil || debug.gym != nil || Levels.isOpen(level, cleared: cleared) else { return }
         guard let tuningURL = Bundle.main.url(forResource: "tuning", withExtension: "json"),
               let tuning = try? JSONValue.load(tuningURL),
-              let layout = Assets.layout(level: level) else {
+              let layout = file else {
             assertionFailure("the level data is not in the bundle")
             return
         }
@@ -120,11 +124,12 @@ struct GameView: View {
         run.options = Options(extraHit: s.extraHit, autoAim: s.autoAim, pauseHush: s.pauseHush, touchPounce: s.touchPounce,
                               outlines: s.outlines, reduceShake: s.reduceShake, reduceFlashing: s.reduceFlashing,
                               difficulty: s.difficulty)
-        run.opening = debug.replayFrom == nil ? debug.level == nil || debug.opening : def.replayFromTitle
+        run.opening = debug.replayFrom == nil ? (debug.level == nil && debug.gym == nil) || debug.opening : def.replayFromTitle
         run.seenOpening = save.seenOpening && !debug.opening
         run.startLight = debug.light
+        run.startAt = debug.at
         run.cleared = debug.level == nil ? cleared : cleared.union(1..<level)
-        if debug.level == nil { save.seenOpening = true }
+        if debug.level == nil && debug.gym == nil { save.seenOpening = true }
         UIArt.drop()
         Assets.shared.open(level: level)
         // A recorded route stays in step only without the gun levels' damage.
@@ -134,6 +139,7 @@ struct GameView: View {
             game.cogs = cogs
             if debug.replayFrom == nil { game.giveGun() }          // the route finds its own, and stays in step
         }
+        if let phase = debug.phase { game.setBossPhase(phase) }
         if let story = debug.story { game.openStory(story) }
         paused = false
         results = nil

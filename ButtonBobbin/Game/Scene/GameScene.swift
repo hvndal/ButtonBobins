@@ -57,7 +57,11 @@ final class GameScene: SKScene {
         self.onClear = onClear
         self.onPause = onPause
         t = game.k.raw
+        #if DEBUG
+        painter = debug.gym == nil ? LevelPainter.of(game.level.id) : GymPainter.painter
+        #else
         painter = LevelPainter.of(game.level.id)
+        #endif
         controls = Controls(tuning: game.k.raw)
         controls.upJumps = !game.head.own
         super.init(size: CGSize(width: 844, height: 390))
@@ -169,7 +173,7 @@ final class GameScene: SKScene {
             if !replay.isEmpty {
                 game.tick { defer { replayIndex += 1 }; return replayIndex < replay.count ? replay[replayIndex] : StepInput() }
             } else {
-                let input = controls.read()
+                let input = debug.hold ?? controls.read()
                 game.touchSource = controls.usingTouch
                 game.tick({
                     controls.pending = 0

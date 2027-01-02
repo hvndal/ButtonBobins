@@ -56,6 +56,13 @@ final class Assets {
         return try? JSONValue.load(base.appendingPathComponent("Level\(level)/level\(level).json"))
     }
 
+    #if DEBUG
+    /// A greybox level (tools/levels/gym); the screenshot script copies them into its copy of the app.
+    static func gym(_ name: String) -> JSONValue? {
+        Bundle.main.url(forResource: "gym_" + name, withExtension: "json").flatMap { try? JSONValue.load($0) }
+    }
+    #endif
+
     func sound(_ name: String) -> URL? {
         folders.reversed().map { $0.appendingPathComponent("audio/\(name).mp3") }.first { FileManager.default.fileExists(atPath: $0.path) }
     }

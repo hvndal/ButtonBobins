@@ -7,14 +7,17 @@ Native iOS, Swift 6, SpriteKit for the game, SwiftUI for menus. iOS 17+, iPhone 
 ButtonBobbin/
   Core/            the simulation, Foundation only, tested on Linux (`swift test`)
     Game.swift     one run of a level: state, step order, cards, camera, Hush, health, hit-stop
+    LevelRun.swift conditions and gates, boss phases, falls, beat clock, story cards, awards, exit   LevelCamera.swift
+    Moves.swift    the moves of Levels 4 to 15   Holds.swift ropes, zip lines, the hold hook   Brothers.swift Toss, Breakaway
+    SaveData.swift the save file: version number, lenient reading
     Player.swift   movement      Combat.swift   carry, guns, damage      Entity.swift, Tuning.swift, Input.swift, Events.swift
     Kinds/         Kind.swift (names, KindDef hooks), KindEngine.swift (runs them, shared tools), CommonKinds.swift (every level),
                    then one file a family: DustBunny, MothUsher, CounterProps, TeaSet, Teapot, LockRoom, OldSack
-    Levels/        LevelDef.swift (LevelDef, Levels.all), Level01.swift to Level15.swift (one definition each)
+    Levels/        LevelHeader.swift (what a level file says of the whole level), LevelDef.swift (LevelDef, Levels.all), Level01.swift to Level15.swift (one definition each)
   Game/
     Scene/         GameScene.swift (frame loop, touches, events, culling), NodePool (sprite, place, fill, baked, figure, label),
                    WorldSurfaces (wall, counter, repeated strips), ShadowLayer (contact shadows), HeroLayer (the pair, held gun), EffectsLayer (shots, puffs, rings, dust),
-                   HushLayer (Hush, pickup flash), HudLayer, CardLayer, Lettering (words, nine-part frames, HudState), Film, OverlayScene
+                   HushLayer (Hush, pickup flash), HudLayer, CardLayer, Lettering (words, nine-part frames, HudState), MovesLayer (the brothers in the moves of Levels 4 to 15), Film, OverlayScene
     Painters/      LevelPainter.swift (KindPainter, LevelPainter, the level list), CommonPainter, one file a kind family
     LevelPainters/ Level01Painter.swift to Level15Painter.swift (families and backdrop of each level)
     Assets.swift (art and sound lookup, Ink colours), Controls.swift (touch, controllers), Captions.swift, DebugLaunch.swift
@@ -24,6 +27,29 @@ ButtonBobbin/
 tools/export_swift_assets.js, tools/export/ (lib, page_kit, shared, level_NN plug-ins)
 Tests/BBCoreTests/ RouteTests, GoldenTests, LevelTests, Fixtures/
 ```
+
+## Levels 4 to 15: the engine
+A level file with `"schema": 2` (docs/production/acts/SCHEMA.md) switches the newer engine on: `game.head.own`. Levels 1 to 3 have none and run exactly as before; never let new code touch them without that check. Kinds of the newer levels use:
+
+| For | Call |
+|---|---|
+| Something has happened | `announce("room:roomA")`, `"switch:<id>"`, `"event:<name>"`; `forGood: true` survives a restart (a boss's `kill:` does by itself). `happened(_)` asks. `kill:<id>` and `pounce:<id>` are announced by the engine |
+| A gate | nothing: `opensBy`, `appearsBy`, `inPhase` of the file work for every kind. Hooks: `onOpen` (left out: it vanishes), `onShow`, `onStrike` (a shot, dash, Rise, Toss or thrown thing hit it) |
+| A deed of your own | `strike(e, by: "carry:cork")`: opens it if its `opensBy` says so, else asks `onStrike` |
+| The boss | `setBossPhase(id)`, `checkpointHere(x:y:)` as the fight begins (Story: each phase), `warn(until: frame)` during a tell, `rule("bossHp")` and the other shared rules (tuning `difficulty`), `levelRule("wind")` for the file's own |
+| Time | `beat` (in beats) and `clock` (seconds): both go back with a restart, so move by them and never by `frame`. `setTempo(_:over:)` |
+| A landing arena | `holdView(floorY: e.y0)` while it runs, `nil` after. Check `happened("room:" + e.id)` first: with `keepCleared` it stays won if you announced it `forGood` |
+| Carrying the pair | set `e.dx`, `e.dy` every step (also a belt that does not move itself), and `steady: false` in the KindDef. Jumping off keeps the speed |
+| Wind, pull, lift, water | in `step`: `air.pushX += ...` (KL a second, capped at 210 pt), `air.lift`, `air.fallCap`, `air.throwMult` |
+| Throwing it up | `launchPair(pt:)` |
+| Holding it | `grab(e, move: "rope")` from `touch`; KindDef `hold` then sets `p.x`, `p.y` each step; `letGo(height:vx:)`. Rope and zip are ready: `ropeMake`, `ropeStep`, `ropeTouch`, `ropeHold`, `zipMake`, `zipTouch`, `zipHold` |
+| Gravity | sections of the file, or `setGravity(1.3)`, `setGravity(nil)` |
+| A picture that stops play | `openStory(id)` from the file's `cards`; the picture is `story_<level>_<id>` or `story_<id>` |
+| Levels with two Pocket guns | `givesPocket: ["cork", "firefly"]`; a boss who is not freed: `noFreedCard: true` |
+
+Moves: `can("rise")` asks what the level has taught. `solo` is Button alone until `reunite()`. Numbers: tuning `moves`. `MovesTests` holds the jump tables of the checker equal to the real simulation: if it fails, movement has changed, and all twelve layouts must be checked again.
+
+Trying things: `-bbLight n`, `-bbAt x,y`, `-bbPhase id`, `-bbStory id`, `-bbHold mask,x,y` with `-bbLevel`; the greybox level `-bbGym stage|climb|boss` (tools/levels/gym, pictures in tools/shots/gym.txt). Tests build small rooms with `TestLevel`.
 
 ## The pair and the gun
 `pose()` picks the frame for the legs; `aimed()` swaps it for `aim_<pose>_<aim>`, the same legs with Bobbin's paws out, while he holds a gun or has just shot. The gun is its own sprite between that frame and `aim_paws_<aim>`, on the frame's `gx`, `gy`. Shots are drawn from the drawn muzzle and slide onto their real path; the simulation does not know. A new gun needs pictures `<gun>_lvN_a`, `_b` with the grip at their origin and the muzzle at `gx`. The pictures are made by `tools/art/build_hero_pack.py`. Gun levels come from `cogs` (`Game.gunLevel`, `combat.pepper.levels`); mark every boss kind `boss: true` or it takes the full bonus.
@@ -55,11 +81,12 @@ The film look, and the step that harmonises sprites at export (run `node tools/e
    - Methods of `extension Game` and `extension GameScene` share one namespace, so start their names with the family.
    - Numbers go in `tuning/tuning.json`. No randomness and no clock in Core: use `frame` and `simT`.
 4. **Levels.** Level N owns: `Core/Levels/LevelNN.swift`, `Game/LevelPainters/LevelNNPainter.swift`, `Resources/LevelN/`, `tools/export/level_NN.js`, its own tests and `tools/shots/levelN.txt`. All are in place as stubs; `project.yml` already lists the folders.
-   - Put the layout in `Resources/LevelN/levelN.json` (`lengthKL`, `entities`), fill in the definition and set `built: true`.
+   - The layouts of Levels 4 to 15 are in `Resources/LevelN/levelN.json`. Edit them there, then `python3 tools/levels/test_levels.py`. Fill in the definition and set `built: true`. An empty `titleCardKey` shows the level's own title.
+   - New words: your own `localization/fragments/<name>.json`, never the strings files (tools/levels/strings.py).
    - Wall pictures are `wall_0`, `wall_1`, ... and scroll at half speed; anything else goes in the level's `backdrop`.
    - Level numbers, card titles, boss names and music come from `LevelDef`. Nothing outside a level's files may name a level.
    - Screenshots: lines of `name seconds arguments` in `tools/shots/levelN.txt`, for example `l02-start 2 -bbLevel 2`. Add a new list to the `part` matrix in `.github/workflows/ios-build.yml`. Replays use `web-playtest/tests/routeN.json`.
-5. **Owned by one integrator at a time:** `Core/Game.swift`, `Player.swift`, `Combat.swift`, `Entity.swift`, `Kinds/Kind.swift`, `KindEngine.swift`, `GameScene.swift`, `NodePool.swift`, `project.yml`, `tuning.json`, the string files.
+5. **Owned by one integrator at a time:** `Core/Game.swift`, `LevelRun.swift`, `LevelCamera.swift`, `Moves.swift`, `Holds.swift`, `Brothers.swift`, `LevelHeader.swift`, `SaveData.swift`, `Player.swift`, `Combat.swift`, `Entity.swift`, `Kinds/Kind.swift`, `KindEngine.swift`, `GameScene.swift`, `NodePool.swift`, `project.yml`, `tuning.json`, the string files.
 6. **Goldens.** `GoldenTests` hashes the whole state along the Level 1 route. If it fails after a change that should not alter behaviour, the change is wrong. After an intended change: `BB_WRITE_GOLDENS=1 swift test --filter GoldenTests`, and say why in the commit.
 
 ## Concurrency and the step

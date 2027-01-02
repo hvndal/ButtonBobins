@@ -7,7 +7,7 @@ set -u
 APP="$1"; OUT="$2"; PART="$3"; ID=com.hermanify.buttonbobbin
 mkdir -p "$OUT"
 trap 'cp ~/Library/Logs/DiagnosticReports/ButtonBobbin*.ips "$OUT/" 2>/dev/null' EXIT
-cp web-playtest/tests/route*.json "$APP/"   # only in this test copy of the app
+cp web-playtest/tests/route*.json tools/levels/gym/gym_*.json "$APP/"   # only in this test copy of the app
 
 pick() { xcrun simctl list devices available -j | python3 -c "
 import json,sys
