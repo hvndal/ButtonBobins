@@ -10,7 +10,7 @@ enum TeapotPainter {
             s.baked(d.key, "teabed", z: 6)                                  // in front of the cup and the raft: they float
             for (n, x) in [0.9, 4.6, 6.7].enumerated() {
                 let drift = s.settings.reduceShake ? 0.5 : (s.game.simT / 3.2 + Double(n) * 0.37).truncatingRemainder(dividingBy: 1)
-                s.baked("\(d.key).s\(n)", "tea_steam", dx: d.e.x0 + x, dy: -0.35 + drift * 0.9, z: 4, alpha: CGFloat(0.55 * sin(.pi * drift)), flip: n % 2 == 1)
+                s.baked("\(d.key).s\(n)", "tea_steam", dx: d.e.x0 + x, dy: -0.35 + drift * 0.9, z: 4, alpha: CGFloat(0.8 * sin(.pi * drift)), flip: n % 2 == 1)
             }
         },
         .raft: KindPainter { s, d in
@@ -38,16 +38,16 @@ extension GameScene {
         let top = t.d("render.teapot.pourTopKL")
         // The rope's picture starts at the top of the handle, the one point of the pot that never moves.
         let rope = assets.art("tea_rope"), len = rope.y1 - rope.y0 - 0.01, sky = game.camBottom + game.k.viewH / game.zoom + 1
-        for n in 0..<4 where rope.y0 + Double(n) * len < sky { baked("\(d.key).r\(n)", "tea_rope", dx: x, dy: Double(n) * len, z: 3.9, flip: flip) }
-        baked(d.key, on ? "pour_on" : (drip ? "pour_drip" : "pour_off"), dx: x, z: 4, flip: flip)
+        for n in 0..<4 where rope.y0 + Double(n) * len < sky { baked("\(d.key).r\(n)", "tea_rope", dx: x, dy: Double(n) * len, z: 12.8, flip: flip) }
+        baked(d.key, on ? "pour_on" : (drip ? "pour_drip" : "pour_off"), dx: x, z: 13, flip: flip)
         if drip {
             let u = still ? 0.15 : Double(game.frame % 54) / 54
-            baked(d.key + ".d", "tea_drop", dx: x, dy: (top - 0.45) * (1 - u * u), z: 13)
+            baked(d.key + ".d", "tea_drop", dx: x, dy: (top - 0.45) * (1 - u * u), z: 12.9)
         }
         if on {
             let step = still ? 0 : game.frame / 10
-            baked(d.key + ".s", "tea_stream_\(step % 3 + 1)", dx: x, z: 12.9)
-            baked(d.key + ".c", "tea_splash_\(step % 2 + 1)", dx: x, z: 13)
+            baked(d.key + ".s", "tea_stream_\(step % 3 + 1)", dx: x, z: 12.9)   // out of the spout, so behind it
+            baked(d.key + ".c", "tea_splash_\(step % 2 + 1)", dx: x, z: 13.1)
         }
     }
 }

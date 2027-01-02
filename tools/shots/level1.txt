@@ -1,0 +1,6 @@
+# world art: the end of the drawer, a far Old Sack, the tea bath, the great pot, the tipping pots
+world-drawer-end 2 -bbLevel 1 -bbReplay 2100 -bbStay
+world-tin 2 -bbLevel 1 -bbReplay 17100 -bbStay
+world-teabath 2 -bbLevel 1 -bbReplay 17800 -bbStay
+world-pot 2 -bbLevel 1 -bbReplay 19300 -bbStay
+world-pours 2 -bbLevel 1 -bbReplay 20100 -bbStay

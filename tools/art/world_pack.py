@@ -99,7 +99,26 @@ G0, SET = A.plates, A.set
 # --- wall, drawer, ledges, gate: accepted as they are ------------------------------------------------------------------
 WALL = dict(x0=0, x1=5.363636, y0=-.879164, y1=4.9572)
 for i in range(16): put('level', f'wall_{i}', load(f'{G0}/wall/wall_{i:02d}.png'), **WALL)
-for i in range(7): put('level', f'drawer_{i}', load(f'{G0}/drawer/drawer_{i}.png'), -6 + 8 * i, 2 + 8 * i, -.87916, 4.9572)
+# The inside of the drawer: the drawn back repeats every 1024 px, with its own two ends; the right one stops at x 46.
+DP = 140; XR = 46 - 300 / DP; XL = XR - (776 + 6 * 1024) / DP; X0 = XL - 300 / DP
+dw = Image.new('RGBA', (round((46 - X0) * DP), 780)); inner = load(f'{SET}/drawer_interior.png').crop((0, 0, 1024, 780))
+for i in range(-1, 8): paste(dw, inner, 300 - 124 + 1024 * i, 0)
+dw.paste(load(f'{SET}/drawer_end_left.png'), (0, 0)); dw.paste(load(f'{SET}/drawer_end_right.png'), (dw.width - 300, 0))
+dw = grade(dw.filter(ImageFilter.GaussianBlur(1)), .75, .68, (60, 40, 28), .15)
+kit = load(f'{A.kit}/21-platform-kit-acts-i-ii.png')
+spoon = trim(key(kit.crop((70, 262, 296, 352)), 14, 24)).rotate(-22, expand=True, resample=Image.BICUBIC)
+def one(im):
+    """Only the biggest piece of a cut-out."""
+    a = arr(im); lab, n = nd.label(a[..., 3] > 90); big_ = np.argmax(np.bincount(lab.ravel())[1:]) + 1
+    a[..., 3] *= nd.binary_dilation(lab == big_, iterations=2); return trim(img(a))
+fork = one(key(kit.crop((338, 222, 450, 345)), 14, 24)); fork = fit(fork, fork.width * 1.3, fork.height * 1.3).rotate(-62, expand=True, resample=Image.BICUBIC)
+for i, x in enumerate((-2.4, 3.1, 9.2, 13.6, 21.4, 25.6, 41.2)):    # cutlery lying at the back of it, clear of the seesaw
+    c = trim((spoon, fork, spoon)[i % 3]); c = fit(c, c.width * DP / 185, c.height * DP / 185); c = c.transpose(Image.FLIP_LEFT_RIGHT) if i % 2 else c
+    c = grade(c, .8, .74, (60, 40, 28), .12); px_, py_ = round((x - X0) * DP), 697 - c.height + 1
+    sh = Image.new('RGBA', dw.size); ImageDraw.Draw(sh).ellipse((px_ - 4, 687, px_ + c.width + 4, 703), fill=(10, 8, 12, 150)); dw.alpha_composite(sh.filter(ImageFilter.GaussianBlur(4))); dw.alpha_composite(c, (px_, py_))
+for i in range(7):
+    a_ = round(i * 8 * DP); b_ = min(dw.width, a_ + 8 * DP)
+    put('level', f'drawer_{i}', dw.crop((a_, 0, b_, 780)), X0 + a_ / DP, X0 + b_ / DP, -83 / DP, 697 / DP)
 put('level', 'ledge_saucerA', load(f'{G0}/ledge_saucerA.png'), -.05, 4.05, -.05263, 1)
 put('level', 'ledge_saucerB', load(f'{G0}/ledge_saucerB.png'), -.05, 6.05, -.05263, 1.1)
 put('level', 'ledge_dresser', load(f'{G0}/ledge_dresser.png'), -.05, 8.05526, -.05263, .7)
@@ -303,26 +322,31 @@ for y in range(src.shape[0]):
     if len(xs) < 20: continue
     lab, n = nd.label(nd.binary_closing(blue, iterations=3)); big_ = np.argmax(np.bincount(lab)[1:]) + 1; xs = np.where(lab == big_)[0]
     L, R = xs[0] - 3, xs[-1] + 3; secs.append([np.interp(np.linspace(L, R, RW - 12), np.arange(200), src[y, :, i]) for i in range(3)])
-secs = np.array(secs).transpose(0, 2, 1); secs = nd.gaussian_filter(secs, (6, .6, 0))
-secs = secs / secs.mean(axis=(1, 2), keepdims=True) * 150; secs = np.clip(128 + (secs - 128) * 1.45, 0, 250)
+secs = np.array(secs).transpose(0, 2, 1); secs = nd.gaussian_filter(secs, (34, .8, 0))
+secs = secs / secs.mean(axis=(1, 2), keepdims=True) * 150; secs = np.clip(128 + (secs - 128) * 1.9 + 2, 0, 250)
 H = 800; loop = np.concatenate([secs, secs[::-1]])
 def stream(ph):
     o = np.zeros((H, RW + 24, 4)); yy = np.arange(H); t = yy / H
-    wid = .74 + .26 * t + .035 * np.sin(2 * np.pi * (t * 3 + ph)); mid = (RW + 24) / 2 + 3 * np.sin(2 * np.pi * (t * 2 - ph))
-    rowsrc = nd.map_coordinates(loop, np.stack(np.meshgrid((yy / H * 2.2 + ph) % 1 * (len(loop) - 1), np.arange(RW - 12), np.arange(3), indexing='ij')), order=1)
+    wid = .5 + .44 * np.clip(t * 2.2, 0, 1) ** .6 + .06 * t + .035 * np.sin(2 * np.pi * (t * 3 + ph)); mid = (RW + 24) / 2 + 3 * np.sin(2 * np.pi * (t * 2 - ph))
+    rowsrc = nd.map_coordinates(loop, np.stack(np.meshgrid((yy / H + ph) % 1 * (len(loop) - 1), np.arange(RW - 12), np.arange(3), indexing='ij')), order=1)
     for y in range(H):
         w = wid[y] * RW / 2; x = np.arange(RW + 24); u = (x - mid[y]) / w
         inside = (1 - np.abs(u)) * w; pos = (u + 1) / 2 * (RW - 13)
         for i in range(3): o[y, :, i] = np.interp(pos, np.arange(RW - 12), rowsrc[y, :, i])
         line = np.clip(5.2 + 1.3 * np.sin(y / 37. + ph * 6) - inside, 0, 1)
         o[y, :, :3] = o[y, :, :3] * (1 - line[:, None]) + np.array([8, 6, 14]) * line[:, None]; o[y, :, 3] = np.clip(inside + .5, 0, 1) * 255
-    return grain(ramp(img(o), TEA), .6)
-for i in range(3): put('level', f'tea_stream_{i + 1}', stream(i / 3), -.28, .28, .05, TOP + .06)
+    im = ramp(img(o), TEA); hl = Image.new('RGBA', im.size); dr_ = ImageDraw.Draw(hl)
+    for i, (u0, off, n, w) in enumerate(((.04, -.42, 150, 5), (.3, .34, 190, 4), (.42, -.3, 120, 6), (.62, .1, 90, 4), (.74, -.44, 150, 5), (.88, .36, 80, 4))):
+        y0 = ((u0 + ph / 1.0) % 1) * H; c_ = lambda y: np.interp(y, yy, mid) + off * np.interp(y, yy, wid) * RW / 2
+        ys = [y for y in np.linspace(y0, y0 + n, 24)]; f = lambda y: w * math.sin(math.pi * (y - y0) / n) ** .7 / 2 if y0 < y < y0 + n else 0
+        dr_.polygon([(c_(y) - f(y), y) for y in ys] + [(c_(y) + f(y), y) for y in ys[::-1]], fill=(255, 236, 176, 215))
+    im.alpha_composite(hl.filter(ImageFilter.GaussianBlur(.7))); return grain(im, .25)
+for i in range(3): put('level', f'tea_stream_{i + 1}', stream(i / 3), -.28, .28, .0, TOP + .03)
 sp = key(tap.crop((1034, 392, 1262, 540)), 14, 30)
 sp = ramp(sp, TEA); 
 def hole(im):
     """Without the drop that hangs over the splash: the stream stands there."""
-    a = arr(im); yy, xx = np.mgrid[:im.height, :im.width]; a[..., 3] *= ~((np.abs(xx - 104) < 31) & (yy < 104)); return img(a)
+    a = arr(im); yy, xx = np.mgrid[:im.height, :im.width]; a[..., 3] *= ~((np.abs(xx - 104) < 29 - np.clip(yy - 84, 0, 20)) & (yy < 104)); return img(a)
 sp = hole(sp); sp = trim(sp.crop((14, 0, sp.width, sp.height))); w = 1.5
 for i, im in enumerate((sp, sp.transpose(Image.FLIP_LEFT_RIGHT))): put('level', f'tea_splash_{i + 1}', im, -w / 2, w / 2, -.16, -.16 + w * im.height / im.width)
 dr = ramp(trim(key(tap.crop((190, 362, 292, 530)), 14, 30)).crop((0, 24, 90, 149)), TEA); put('level', 'tea_drop', dr, -.14, .14, 0, .28 * dr.height / dr.width)
@@ -411,12 +435,10 @@ def heap(w, h, spots):
     return c
 fl = heap(480, 260, [(60, 160, .8, 0), (420, 160, .8, 1), (130, 142, 1.05, 1), (350, 144, 1.05, 0), (240, 130, 1.2, 0), (185, 172, .9, 0), (300, 172, .95, 1), (240, 182, .8, 1)])
 fl = trim(fl); put('level', 'flour', fl, -1.03, 1.03, -.1, .7)
-DW = 1100; ds = []
-for i in range(17):
-    u = (i + .5) / 17; h = math.sin(math.pi * u) ** .7; ds.append((40 + u * (DW - 80), 150 - h * 62, .55 + .5 * h, i % 2))
-for i in range(13):
-    u = (i + .5) / 13; h = math.sin(math.pi * u) ** .7; ds.append((70 + u * (DW - 140), 160 - h * 26, .6 + .35 * h, (i + 1) % 2))
-du = heap(DW, 190, ds).crop((0, 0, DW, 168)); put('level', 'dune', du, 518.9, 525.1, -.1, .86)
+DW = 1100; ds = []                                            # the heap the pair wades through: a shade darker than Bobbin
+for i in range(10): u = (i + .5) / 10; h = math.sin(math.pi * u) ** .7; ds.append((60 + u * (DW - 120), 170 - h * 62, .8 + .8 * h, i % 2))
+for i in range(8): u = (i + .5) / 8; h = math.sin(math.pi * u) ** .7; ds.append((90 + u * (DW - 180), 196 - h * 34, .8 + .6 * h, (i + 1) % 2))
+du = grade(heap(DW, 220, ds).crop((0, 0, DW, 188)), 1.15, .88); put('level', 'dune', du, 518.9, 525.1, -.1, .96)
 cat = trim(key(load(f'{A.pack}/npc_05_sleeping_mother_cat.png').crop((6, 185, 322, 498)), 12, 30)); k = 1.5 / cat.width
 put('level', 'sleeper', cat, -.75, .75, -.04, cat.height * k - .04)
 
