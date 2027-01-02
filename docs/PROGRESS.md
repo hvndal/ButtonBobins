@@ -354,3 +354,8 @@
 - Scene, painters, menus and kinds are one file per area; levels are definitions (`Core/Levels`) with their own resources, painter and export plug-in. Map and rules: `docs/ARCHITECTURE.md`.
 - HUD, cards and touch buttons are outside the film filter. Golden state hashes of the Level 1 route guard the simulation.
 - Left: Levels 2 to 15 are stubs.
+
+## 2027-01-02 · Act I in Swift: world, hero, interface, film, Levels 2 and 3 merged
+- Levels 1 to 3 run from title to results on drawn art: aimed guns with three levels, Old Sack, the Ladle, Ol' Crackle, a drawn Hush, new menus and typefaces, film look, every sprite harmonised.
+- CI builds, tests and photographs the app in six parallel parts (`tools/shots/`), on a phone and an iPad.
+- Left: nothing played on a device (feel, sound, frame rate); stand-ins (Ladle, burners, level 3 mill); on an iPad a boss can be cut by the edge of the screen; translations need native review.
