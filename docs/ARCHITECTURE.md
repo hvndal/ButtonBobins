@@ -13,7 +13,7 @@ ButtonBobbin/
     Levels/        LevelDef.swift (LevelDef, Levels.all), Level01.swift to Level15.swift (one definition each)
   Game/
     Scene/         GameScene.swift (frame loop, touches, events, culling), NodePool (sprite, place, fill, baked, figure, label),
-                   WorldSurfaces (wall, floor), HeroLayer (the pair, held gun), EffectsLayer (shots, puffs, rings, dust),
+                   WorldSurfaces (wall, counter, repeated strips), ShadowLayer (contact shadows), HeroLayer (the pair, held gun), EffectsLayer (shots, puffs, rings, dust),
                    HushLayer (Hush, pickup flash), HudLayer, CardLayer, Film, OverlayScene
     Painters/      LevelPainter.swift (KindPainter, LevelPainter, the level list), CommonPainter, one file a kind family
     LevelPainters/ Level01Painter.swift to Level15Painter.swift (families and backdrop of each level)
@@ -36,6 +36,8 @@ Tests/BBCoreTests/ RouteTests, GoldenTests, LevelTests, Fixtures/
    - A package replaces a picture by using the same name. Order: Shared, its packages, the level, its packages; the last one wins, packages in name order.
    - Used by more than one level or a menu: `shared`. Otherwise the level. Draw it with `assets.art("name")`, `baked`, `figure` or `place`. Never edit `art.json` of Shared or LevelN by hand: the export rewrites it.
    - A level's own sounds need names no other level uses.
+   - Level 1's world art (wall, drawer, counter, set pieces) is the package `world`, its shared part (counter, gate, shadows, sugar cube) the shared package `world`, and Old Sack `a-sack`. `tools/art/world_pack.py` built all three from the accepted drawings; the sources are not in this branch.
+   - Floors: `drawFloor` repeats `counter_strip`, `counter_under` and the two caps; a level with another floor puts its own pictures under those names, or calls `tiled`. Things that stand get a soft shadow with `KindPainter(shadow: ContactShadow(width: ...))`.
 3. **Kinds.** A new family is two new files: `Core/Kinds/<Family>.swift` (its `Kind` and `Phase` names in extensions, `enum <Family>Kinds { static let all: [KindDef] }`, its methods in `extension Game`) and `Game/Painters/<Family>Painter.swift` (`static let all: [Kind: KindPainter]`).
    - A level lists the families it uses in `LevelNN.swift` and `LevelNNPainter.swift`. A kind missing from the first traps when the level loads; one missing from the second is not drawn.
    - State only one kind needs goes in `e.num["name"]`; settings from the level JSON are in `e.spec["name"]`. Do not add fields to `Entity`, `Game` or `Player`: ask the engine owner.

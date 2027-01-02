@@ -14,10 +14,13 @@ struct Drawn {
 struct KindPainter {
     /// Drawn even when its box is off screen.
     var everywhere = false
+    /// The soft shadow on the ground under it.
+    var shadow: ContactShadow?
     let draw: @MainActor (GameScene, Drawn) -> Void
 
-    init(everywhere: Bool = false, _ draw: @escaping @MainActor (GameScene, Drawn) -> Void) {
+    init(everywhere: Bool = false, shadow: ContactShadow? = nil, _ draw: @escaping @MainActor (GameScene, Drawn) -> Void) {
         self.everywhere = everywhere
+        self.shadow = shadow
         self.draw = draw
     }
 }

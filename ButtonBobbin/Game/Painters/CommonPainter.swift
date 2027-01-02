@@ -5,7 +5,7 @@ import UIKit
 @MainActor
 enum CommonPainter {
     static let all: [Kind: KindPainter] = [
-        .floor: KindPainter { s, d in s.drawFloor(d.i, d.e, d.viewL, d.viewR) },
+        .floor: KindPainter { s, d in s.drawFloor(d.key, d.e, from: d.e.x0, d.viewL, d.viewR) },
         .ledge: KindPainter { s, d in if d.e.art.isEmpty { s.baked(d.key, "ledge_" + d.e.id, dx: d.e.x0, z: 5) } else { s.baked(d.key, "pot_" + d.e.id, z: 5) } },
         .wall: KindPainter { s, d in s.door(d.key, d.e) },
         .roomWall: KindPainter { s, d in s.baked(d.key, "wall", dx: d.e.x0, z: 9) },
@@ -18,23 +18,18 @@ enum CommonPainter {
             if d.e.done || (!d.e.gate.isEmpty && !s.game.flag(d.e.gate)) { return }
             s.figure(d.key, "ribbon", cx: d.e.x, feet: d.e.y - 0.36, height: 0.72, z: 15)
         },
-        .nl: KindPainter { s, d in s.figure(d.key, d.e.lit ? "nightlight_lit" : "nightlight_off", cx: d.cx, feet: d.e.y0, height: d.e.y1 - d.e.y0, z: 6) },
-        .box: KindPainter { s, d in s.baked(d.key, "cube", dx: d.e.x0, dy: d.e.y0, z: d.e.state == .carried ? 22 : 14) },
+        .nl: KindPainter(shadow: ContactShadow(width: 1.1)) { s, d in s.figure(d.key, d.e.lit ? "nightlight_lit" : "nightlight_off", cx: d.cx, feet: d.e.y0, height: d.e.y1 - d.e.y0, z: 6) },
+        .box: KindPainter(shadow: ContactShadow(width: 1.15, z: 11, moves: true)) { s, d in s.baked(d.key, "cube", dx: d.e.x0, dy: d.e.y0, z: d.e.state == .carried ? 22 : 14) },
     ]
 }
 
 extension GameScene {
 
-    /// The end gate: a tall dresser door, framed panels and brass knobs (game.js drawDresserDoor).
+    /// The end gate: a tall chest of drawers that belongs to the counter. The picture is a little deeper than the wall it
+    /// stands for and ends in its own shadow, both behind the gate where nobody gets.
     func door(_ key: String, _ e: Entity) {
-        let w = e.x1 - e.x0, h = e.y1 - e.y0, n = max(1, Int((h / 1.6).rounded())), ph = h / Double(n)
-        fill(key + ".d0", Ink.color, world, x0: e.x0 - 0.05, y0: e.y0, x1: e.x1 + 0.05, y1: e.y1 + 0.05, z: 4)
-        fill(key + ".d1", Ink.rgb(0xa9714f), world, x0: e.x0, y0: e.y0, x1: e.x1, y1: e.y1, z: 4.1)
-        for i in 0..<n {
-            let y = e.y0 + ph * Double(i)
-            fill("\(key).p\(i)", Ink.rgb(0xc4895f), world, x0: e.x0 + w * 0.14, y0: y + ph * 0.1, x1: e.x0 + w * 0.86, y1: y + ph * 0.9, z: 4.2)
-            place("\(key).k\(i)", assets.disc("knob", fill: Ink.rgb(0xe8b95a)), world, x: e.x0 + w * 0.3, y: y + ph * 0.5, w: 0.2, h: 0.2, z: 4.3)
-        }
+        let a = assets.art("gate_door"), k = (e.y1 - e.y0) / (a.y1 - a.y0)
+        place(key, a.texture, world, x: e.x0 + (a.x0 + a.x1) / 2 * k, y: (e.y0 + e.y1) / 2, w: (a.x1 - a.x0) * k, h: e.y1 - e.y0, z: 4)
     }
 
     func hpBar(_ key: String, _ e: Entity) {
