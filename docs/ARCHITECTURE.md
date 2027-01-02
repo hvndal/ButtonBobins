@@ -26,6 +26,8 @@ Tests/BBCoreTests/ RouteTests, GoldenTests, LevelTests, Fixtures/
 ```
 
 ## Two scenes
+The film look, and the step that harmonises sprites at export (run `node tools/export_swift_assets.js harmonise` after adding art): docs/film-look.md.
+
 `GameScene` holds what is filmed: the world, the Hush, the pickup flash, the painted opening. The film filter is its shader. `GameScene.overlay` is a clear scene laid on top by `GameView`: HUD, captions, hints, cards, touch controls. It is never filtered and takes no touches (they go to `GameScene`). Draw HUD things into `hud`, world things into `world` (KL, y up), full-screen filmed things into `front` (points). The filter is not an `SKEffectNode`: that renders the bounds of its children, which overhang the screen, and the shader needs a screen-sized picture.
 
 ## Rules for working side by side
