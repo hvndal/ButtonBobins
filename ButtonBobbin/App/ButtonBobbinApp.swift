@@ -7,6 +7,7 @@ struct ButtonBobbinApp: App {
             GameView()
                 .ignoresSafeArea()
                 .persistentSystemOverlays(.hidden)
+                .statusBarHidden()
         }
     }
 }

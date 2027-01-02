@@ -24,9 +24,17 @@ targets:
     platform: iOS
     sources:
       - path: ButtonBobbin
-    resources:
+        excludes:
+          - "Resources/**"
+          - "Store/ButtonBobbin.storekit"
+      # Folder reference: the art and audio keep their sub-folders in the app (tools/export_swift_assets.js).
+      - path: ButtonBobbin/Resources/Level1
+        type: folder
+        buildPhase: resources
+      - path: tuning/tuning.json
+        buildPhase: resources
       - path: localization/Localizable.xcstrings
-      - path: ButtonBobbin/Store/ButtonBobbin.storekit
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.hermanify.buttonbobbin

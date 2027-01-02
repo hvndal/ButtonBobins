@@ -1,35 +1,60 @@
-import SpriteKit
 import AVFoundation
 
-/// Music and sfx. Track ids mirror `web-playtest/levels-meta.js` and docs/art-and-audio.md;
-/// files live in Audio/Music and Audio/SFX (converted by tools/convert_audio.sh). Missing
-/// files are skipped silently so the game runs before the audio pass lands.
+/// Music and sound effects, from the browser build's MP3s. A missing file or a device with no audio is silent.
 @MainActor
 final class AudioManager {
     static let shared = AudioManager()
-    private var musicNode: SKAudioNode?
-    private var currentTrack = ""
 
-    func playMusic(_ track: String, in scene: SKScene) {
-        guard track != currentTrack else { return }
-        currentTrack = track
-        musicNode?.removeFromParent()
-        guard let url = Bundle.main.url(forResource: track, withExtension: "mp3") else { return }
-        let node = SKAudioNode(url: url)
-        node.isPositional = false
-        node.autoplayLoop = true
-        scene.addChild(node)
-        musicNode = node
+    var musicOn = true { didSet { music?.volume = musicOn ? 0.6 : 0 } }
+    var sfxOn = true
+
+    private var music: AVAudioPlayer?
+    private var track = ""
+    private var voices: [String: [AVAudioPlayer]] = [:]
+
+    private init() {
+        // Ambient: obeys the ring/silent switch and mixes with the player's own music.
+        try? AVAudioSession.sharedInstance().setCategory(.ambient)
+        try? AVAudioSession.sharedInstance().setActive(true)
+    }
+
+    private func player(_ name: String) -> AVAudioPlayer? {
+        guard let url = Assets.url("audio/\(name).mp3") else { return nil }
+        return try? AVAudioPlayer(contentsOf: url)
+    }
+
+    func playMusic(_ name: String, loop: Bool) {
+        if name == track, music?.isPlaying == true { return }
+        music?.stop()
+        track = name
+        music = player(name)
+        music?.numberOfLoops = loop ? -1 : 0
+        music?.volume = musicOn ? 0.6 : 0
+        music?.play()
+    }
+
+    func pauseMusic(_ paused: Bool) {
+        if paused { music?.pause() } else { music?.play() }
     }
 
     func stopMusic() {
-        musicNode?.removeFromParent()
-        musicNode = nil
-        currentTrack = ""
+        music?.stop()
+        music = nil
+        track = ""
     }
 
-    func playSfx(_ name: String, in scene: SKScene) {
-        guard Bundle.main.url(forResource: name, withExtension: "mp3") != nil else { return }
-        scene.run(SKAction.playSoundFileNamed(name + ".mp3", waitForCompletion: false))
+    /// Up to two voices a sound, like the browser build, so rapid shots do not pile up.
+    func playSfx(_ name: String) {
+        guard sfxOn else { return }
+        var list = voices[name] ?? []
+        if let free = list.first(where: { !$0.isPlaying }) { free.currentTime = 0; free.play(); return }
+        if list.count < 2, let p = player(name) {
+            p.play()
+            list.append(p)
+            voices[name] = list
+        } else if let first = list.first {
+            first.currentTime = 0
+            first.play()
+        }
     }
 }

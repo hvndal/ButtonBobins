@@ -1,0 +1,47 @@
+import Foundation
+
+/// Launch arguments for screenshots and CI. Only in DEBUG builds; Release ignores them all.
+///   -bbScreen title|levels|options|results    open a menu
+///   -bbLevel 1                                start the level (through the same unlock guard as the menus)
+///   -bbReplay <step>                          play the recorded browser route, starting at that step
+///   -bbFilm off|soft|full, -bbStay            force the film level; freeze after the replay step
+///   -bbLang handled by the system: -AppleLanguages "(ja)"
+struct DebugLaunch {
+    var screen: String?
+    var level: Int?
+    var replayFrom: Int?
+    var film: String?
+    var stay = false
+    var opening = false
+
+    static var current: DebugLaunch {
+        var d = DebugLaunch()
+        #if DEBUG
+        let a = ProcessInfo.processInfo.arguments
+        func value(_ key: String) -> String? {
+            guard let i = a.firstIndex(of: key), i + 1 < a.count else { return nil }
+            return a[i + 1]
+        }
+        d.screen = value("-bbScreen")
+        d.level = value("-bbLevel").flatMap { Int($0) }
+        d.replayFrom = value("-bbReplay").flatMap { Int($0) }
+        d.film = value("-bbFilm")
+        d.stay = a.contains("-bbStay")
+        d.opening = a.contains("-bbOpening")
+        #endif
+        return d
+    }
+
+    /// The recorded route, copied into the app bundle by the CI workflow (never part of a shipped build).
+    static func route() -> [StepInput] {
+        #if DEBUG
+        guard let url = Bundle.main.url(forResource: "route1", withExtension: "json"), let json = try? JSONValue.load(url) else { return [] }
+        return json["steps"].list.map { s in
+            let v = s.list.map { $0.num ?? 0 }
+            return StepInput(mask: Int(v[0]), axisX: v[1] / 1000, axisY: v[2] / 1000, throwDir: Int(v[3]))
+        }
+        #else
+        return []
+        #endif
+    }
+}
