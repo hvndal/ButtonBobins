@@ -1,5 +1,5 @@
 # The pair aiming, gun levels and Old Sack's drawings (name seconds arguments)
-hero-01-flick-run 2 -bbLevel 1 -bbReplay 40 -bbStay
+hero-01-flick-run 2 -bbLevel 1 -bbReplay 38 -bbStay
 hero-02-flick-up-run 2 -bbLevel 1 -bbReplay 22195 -bbStay
 hero-03-flick-air 2 -bbLevel 1 -bbReplay 1280 -bbStay
 hero-04-mill1-run 2 -bbLevel 1 -bbReplay 7206 -bbStay

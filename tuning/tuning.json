@@ -625,7 +625,7 @@
       "aimHoldS": 0.35,
       "flickHoldS": 0.3,
       "shotEaseFrames": 12,
-      "gunTurnDeg": {"levelDown": -4, "levelUp": 20, "diagonalDown": 38, "diagonalUp": 70},
+      "gunTurnDeg": {"levelDown": -4, "levelUp": 12, "diagonalDown": 38, "diagonalUp": 70},
       "dustS": 0.28,
       "levelUpS": 0.5,
       "levelUpPop": 0.35,

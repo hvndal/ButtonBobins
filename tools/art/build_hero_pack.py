@@ -64,9 +64,9 @@ EDGE=[(142,134),(141.5,139),(138,146),(129,149.5),(121,146)]
 # head and scarf to lay back over an arm that goes behind them
 HEAD=[(78,0),(206,0),(206,98),(196,104),(183,104),(172,106),(163,107),(157,112),(155,121),(146,126),(138,126),(128,121),(117,111),(108,113),(100,117),(84,117),(84,104),(92,96),(100,92),(78,60)]
 FR={ # dx, dy of the torso, dx, dy of the head, belly tweak
- 'rider_run_1':dict(t=(0,0),h=(0,0)),'rider_run_2':dict(t=(-15,-5),h=(-12,-1)),'rider_run_3':dict(t=(8,-5),h=(11,-1)),'rider_run_4':dict(t=(-7,-3),h=(-7,0)),
- 'rider_idle_1':dict(t=(-22,1),h=(-33,0)),'rider_idle_4':dict(t=(-29,3),h=(-35,-1)),'rider_jump_1':dict(t=(-19,-12),h=(-24,-3)),
- 'rider_skid':dict(t=(-29,-15),h=(-29,-3),fwd=dict(o=(-1,8),s=1.0,r=5,head=True,sx=1.3),upfwd=dict(o=(2,12),s=1.1,r=12,head=True,sx=1.6)),
+ 'rider_run_1':dict(t=(0,0),h=(0,0)),'rider_run_2':dict(t=(-15,-5),h=(-12,-1)),'rider_run_3':dict(t=(8,-5),h=(11,-1),far=[(150,119),(163,116),(169,122),(169,136),(160,139),(150,132)]),'rider_run_4':dict(t=(-7,-3),h=(-7,0),far=[(139,121),(150,119),(159,122),(162,137),(150,141),(138,134)]),
+ 'rider_idle_1':dict(t=(-22,1),h=(-33,0),fwd=dict(o=(-3,-7),s=1.0,r=3,head=True,sx=1.4)),'rider_idle_4':dict(t=(-29,3),h=(-35,-1),fwd=dict(o=(-3,-7),s=1.0,r=3,head=True,sx=1.4)),'rider_jump_1':dict(t=(-19,-12),h=(-24,-3),fwd=dict(o=(-3,-7),s=1.0,r=3,head=True,sx=1.4)),
+ 'rider_skid':dict(t=(-29,-15),h=(-29,-3),fwd=dict(o=(-1,6),s=1.0,r=6,head=True,sx=1.42),upfwd=dict(o=(2,12),s=1.1,r=12,head=True,sx=1.6)),
 }
 
 def reink(img,r=3):
@@ -107,6 +107,7 @@ def disarm(n):
         rgb={'teal':(38,78,78),'cream':(238,219,189),'orange':(209,92,34)}[col]
         m=polymask(c.size,sh(pts,o),K*.35)
         c.paste(textured(c.size,rgb,k),(0,0),m)
+    if 'far' in f: c.paste(textured(c.size,(38,78,78),9),(0,0),polymask(c.size,sh(f['far'],(0,0)),K*.35))      # the far paw
     d=ImageDraw.Draw(c)
     for e in edge:
         p=smooth(sh(e,o))
@@ -119,7 +120,7 @@ def smooth(p,n=160):
 
 ROOT=(121,124)           # shoulder, in rider_run_1 pixels
 POSE={ # dst root offset, scale over the order's size, rotation, behind the head?
- 'fwd':dict(o=(-3,-3),s=1.0,r=3,head=True,sx=1.33),
+ 'fwd':dict(o=(-3,-3),s=1.0,r=3,head=True,sx=1.43),
  'upfwd':dict(o=(0,5),s=1.1,r=8,head=True,sx=1.54),
  'up':dict(o=(28,2),s=1.3,r=-16,head=True),
  'down':dict(o=(0,4),s=.95,r=0,head=True),
@@ -150,7 +151,7 @@ PW={'fwd':(28,26,30,26),'upfwd':(26,26,28,26),'up':(28,26,28,26),'down':(36,26,3
 POSE['downfwd']=dict(o=(-6,4),s=.95,r=6,head=True); ARMS['downfwd']=ARMS['down']; ARM['downfwd']=ARM['down'];
 FR['rider_jump_2']=dict(t=(-22,-4),h=(-20,-3),root=(101,121),
   fills=[('orange',[(109,127),(114,124),(127,126),(131,132),(129,141),(121,148),(112,147),(108,144)]),('cream',[(93,120),(99,114),(109,116),(110,128),(110,142),(104,145),(96,143),(91,134)])],
-  edge=[[(111,128),(110,140),(106,145),(97,146)]], fwd=dict(o=(-4,0),s=1.0,r=3,head=True,sx=1.42), upfwd=dict(o=(-2,5),s=1.0,r=8,head=True,sx=1.6))
+  edge=[[(111,128),(110,140),(106,145),(97,146)]], fwd=dict(o=(-4,-1),s=1.0,r=5,head=True,sx=1.45), upfwd=dict(o=(-2,5),s=1.0,r=8,head=True,sx=1.6))
 FR['rider_jump_3']=dict(t=(0,0),h=(0,0),root=(122,124),
   fills=[('orange',[(117,138),(126,132),(146,137),(150,150),(145,161),(128,164),(118,157)]),('cream',[(106,108),(121,97),(129,109),(135,126),(133,136),(122,141),(112,134)])],
   edge=[[(135.5,130),(134,135),(127,141),(116,140)]],

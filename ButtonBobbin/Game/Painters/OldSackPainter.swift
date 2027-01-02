@@ -29,7 +29,7 @@ extension GameScene {
         if e.dead { name = "sack_freed" }
         else if e.state == .slump { name = "sack_slump" }
         else if e.stallUntil > g.frame || sinceTurn < t.d(r + "turnS") { name = "sack_hurt" }
-        else if sinceCloud < t.d(r + "slamS") {
+        else if sinceCloud >= 0 && sinceCloud < t.d(r + "slamS") {       // negative for a moment when he rips
             name = "sack_slam"
             let u = Double(Int(sinceCloud * hz)) / hz / t.d(r + "slamS")
             stretch = 1 - t.d(r + "slamSquash") * max(0, 1 - u * 1.6)
