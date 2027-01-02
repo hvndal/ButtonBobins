@@ -1,6 +1,6 @@
 """The full-bleed title picture, from Art/Reference/10-title-screen.png as cleaned for the app (title_screen_*.png).
 
-usage: python3 tools/ui_art/title.py <folder with title_screen_en.png, title_screen_nosub.png, title_overlay.png, panel_9.png> <out folder>
+usage: python3 tools/ui_art/title.py <folder with title_screen_en.png, title_screen_nosub.png, title_overlay.png> <out folder>
 
 The source is a framed 1936 x 1152 picture. A phone is wider than that and an iPad squarer, so the corner pieces and the
 side rails go, the stage gets darker leg curtains on both sides, and the top and bottom rails run on. Everything added is
@@ -41,6 +41,19 @@ def no_plaque(a):
     wide = np.concatenate([strip[:, ::-1], strip] * 3, 1)[:, :x1 - x0]
     b[wood_top:1016, x0:x1] = wide
     return feather(a, b, x0 + 6, x1 - 6, y0 + 4, y1 - 4, 4)
+
+
+def calm_sky(a, x0=496, x1=1504, y0=356, y1=508):
+    """The sky behind the words: the mirrored patch there becomes plain night, from the dark pixels round it."""
+    dark = ((a.mean(2) < 62) & (a[..., 2] >= a[..., 0]) & (a[..., 2] > 24)).astype(np.float32)
+    def soft(x):
+        k = np.hanning(121); k /= k.sum()
+        x = np.apply_along_axis(np.convolve, 1, x[y0 - 130:y1 + 130], k, 'same')
+        out = np.zeros(a.shape[:2]); out[y0 - 130:y1 + 130] = np.apply_along_axis(np.convolve, 0, x, k, 'same'); return out
+    w = soft(dark) + 1e-3
+    sky = np.stack([soft(a[..., i] * dark) / w for i in range(3)], -1)
+    sky += np.random.default_rng(5).normal(0, 3.5, sky.shape[:2])[..., None]
+    return feather(a, sky, x0 + 12, x1 - 12, y0 + 10, y1 - 10, 10)
 
 
 def leg(a, width, h):
@@ -101,17 +114,8 @@ def stage(a):
 def main():
     en = load('title_screen_en.png')
     nosub = load('title_screen_nosub.png')
-    # the other languages: a plate for the words, then the wordmark and the ears back over it
-    plate = Image.open(f'{SRC}/panel_9.png').convert('RGBA')
-    c, tw, th = 86, 1018, 162
-    k = th / 300 / 1.0
-    big = Image.new('RGBA', (int(tw / k), 300))
-    for x in range(c, big.width - c, 300 - 2 * c):
-        big.paste(plate.crop((c, 0, 300 - c, 300)), (x, 0))
-    big.paste(plate.crop((0, 0, c, 300)), (0, 0)); big.paste(plate.crop((300 - c, 0, 300, 300)), (big.width - c, 0))
-    strip = big.resize((tw, th), Image.LANCZOS)
-    im = Image.fromarray(nosub.astype(np.uint8)).convert('RGBA')
-    im.alpha_composite(strip, (1009 - tw // 2, 437 - th // 2))
+    # the other languages: no words in the picture, TitleView letters them with an ink edge as on the English one
+    im = Image.fromarray(calm_sky(nosub).clip(0, 255).astype(np.uint8)).convert('RGBA')
     im.alpha_composite(Image.open(f'{SRC}/title_overlay.png').convert('RGBA'), (470, 340))
     for name, a in (('title_scene_en', en), ('title_scene', np.asarray(im.convert('RGB')).astype(np.float32))):
         Image.fromarray(stage(a).clip(0, 255).astype(np.uint8)).save(f'{OUT}/{name}.jpg', quality=90, subsampling=0)

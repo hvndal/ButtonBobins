@@ -82,7 +82,7 @@ struct Brass: ButtonStyle {
         @Environment(\.isEnabled) private var enabled
         var body: some View {
             configuration.label
-                .font(primary ? BBFont.font(.display, 21 * k, relativeTo: .title3) : BBFont.font(.body, 17 * k, relativeTo: .body))
+                .font(primary ? BBFont.font(.display, 21 * k, relativeTo: .title3) : BBFont.font(BBFont.button, 17 * k, relativeTo: .body))
                 .multilineTextAlignment(.center)
                 .foregroundStyle(primary ? Palette.velvet : Palette.ink)
                 .padding(.horizontal, 20).padding(.vertical, 8)
@@ -110,18 +110,31 @@ struct Heading: View {
     }
 }
 
-/// The brass frame of the title screen around the whole screen: clear of the notch on both sides alike, black beyond it.
+/// Words with an inked edge and a drop of ink below, like the lettering of the title.
+struct InkText: View {
+    let text: String
+    let font: Font
+    let color: Color
+    let edge: CGFloat
+    var body: some View {
+        let word = Text(text).font(font).lineLimit(1).minimumScaleFactor(0.4)
+        ZStack {
+            ForEach(0..<16, id: \.self) { i in
+                let turn = Double(i) / 16 * 2 * .pi
+                word.foregroundStyle(Palette.film).offset(x: edge * CGFloat(cos(turn)), y: edge * CGFloat(sin(turn) + 0.5))
+            }
+            word.foregroundStyle(color)
+        }
+    }
+}
+
+/// The brass frame of the title screen around the whole screen: clear of the notch on both sides alike.
 struct ScreenFrame: View {
     let size: CGSize                 // the whole screen
     let side: CGFloat                // the larger of the two side insets
     var body: some View {
         let scale = 280 / (max(1, size.height) * 0.2)
         ZStack(alignment: .top) {
-            HStack(spacing: 0) {
-                Palette.film.frame(width: side)
-                Spacer(minLength: 0)
-                Palette.film.frame(width: side)
-            }
             if let image = UIArt.image("ui_frame", scale: scale) {
                 Image(uiImage: image)
                     .resizable(capInsets: EdgeInsets(top: 280 / scale, leading: 208 / scale, bottom: 280 / scale, trailing: 208 / scale), resizingMode: .stretch)
@@ -143,15 +156,37 @@ extension GeometryProxy {
     var side: CGFloat { max(safeAreaInsets.leading, safeAreaInsets.trailing) }
 }
 
-/// Centred while it fits, scrolling when it does not.
+/// Centred while it fits, scrolling when it does not. An edge with more behind it fades out, so nothing ends in a hard cut.
 struct FittingScroll<Content: View>: View {
     var opensAt = UnitPoint.top
+    var fade: CGFloat = 30
     @ViewBuilder var content: Content
+    @State private var above = false
+    @State private var below = false
+
     var body: some View {
         GeometryReader { geo in
-            ScrollView { content.frame(maxWidth: .infinity, minHeight: geo.size.height) }
-                .scrollBounceBehavior(.basedOnSize)
-                .defaultScrollAnchor(opensAt)
+            ScrollView {
+                content.frame(maxWidth: .infinity, minHeight: geo.size.height)
+                    .background {
+                        GeometryReader { page in
+                            let box = page.frame(in: .named("page"))
+                            Color.clear
+                                .onChange(of: box.minY < -3, initial: true) { _, now in above = now }
+                                .onChange(of: box.maxY > geo.size.height + 3, initial: true) { _, now in below = now }
+                        }
+                    }
+            }
+            .coordinateSpace(name: "page")
+            .scrollBounceBehavior(.basedOnSize)
+            .defaultScrollAnchor(opensAt)
+            .mask {
+                VStack(spacing: 0) {
+                    LinearGradient(colors: [.black.opacity(above ? 0 : 1), .black], startPoint: .top, endPoint: .bottom).frame(height: fade)
+                    Color.black
+                    LinearGradient(colors: [.black, .black.opacity(below ? 0 : 1)], startPoint: .top, endPoint: .bottom).frame(height: fade)
+                }
+            }
         }
     }
 }
@@ -162,6 +197,8 @@ struct MenuScreen<Content: View, Footer: View>: View {
     var maxWidth: CGFloat = 860
     var dim = 0.62
     var opensAt = UnitPoint.top      // where a long page starts
+    var fade: CGFloat = 30
+    var backdrop = "bg_window"
     @ViewBuilder var content: Content
     @ViewBuilder var footer: Footer
 
@@ -171,7 +208,7 @@ struct MenuScreen<Content: View, Footer: View>: View {
             ZStack {
                 VStack(spacing: 6) {
                     Heading(text: title)
-                    FittingScroll(opensAt: opensAt) { content.frame(maxWidth: maxWidth) }
+                    FittingScroll(opensAt: opensAt, fade: fade) { content.frame(maxWidth: maxWidth) }
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: 14) { footer }
                         VStack(spacing: 6) { footer }
@@ -185,7 +222,7 @@ struct MenuScreen<Content: View, Footer: View>: View {
             .background {
                 ZStack {
                     Palette.night
-                    if let image = UIArt.image("bg_window") {
+                    if let image = UIArt.image(backdrop) {
                         Image(uiImage: image).resizable().scaledToFill().frame(width: screen.width, height: screen.height).clipped()
                     }
                     Palette.night.opacity(dim)

@@ -1,6 +1,10 @@
 /// Sound captions: the catalog key for each effect (game.js SFX_CAPTION).
 enum Captions {
     static func key(_ sfx: String) -> String? { table[sfx] }
+    /// The sounds that announce an attack.
+    static func warns(_ sfx: String) -> Bool { warnings.contains(sfx) }
+
+    private static let warnings: Set<String> = ["boss-telegraph", "tap-open", "toast-mortar", "cord-whip", "burner-on", "crumb-tray"]
 
     private static let table: [String: String] = [
         "kitten-jump": "caption.sfx.jump", "throw": "caption.sfx.throw", "pounce-land": "caption.sfx.land",

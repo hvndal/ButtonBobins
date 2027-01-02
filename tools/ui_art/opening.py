@@ -1,6 +1,6 @@
 """The six stills of the opening, put together from finished drawings: no shape is drawn here but soft shadows and light.
 
-usage: python3 tools/ui_art/opening.py <art pack folder (Art/Pack)> <out folder>
+usage: python3 tools/ui_art/opening.py <art pack folder (Art/Pack)> <out folder> [one still, as shrink]
 
 A still is 1560 x 720. A phone shows all of it, an iPad the middle 960, so everyone stays between x 300 and 1260, and
 feet stay above y 560, where the caption plate begins on a phone. Order and story: docs/design-v3.md "The opening".
@@ -143,9 +143,9 @@ def dare():
 
 def shrink():
     # the painted jug of the counter picture, from very close: a white cliff
-    s = Still(P1 + 'p_act1_05_midground_counter.png', box=(250, 168, 1000, 514), light=1.12)
-    s.put(shared('button_walk_1'), 690, 556, 84, flip=True)
-    s.put(shared('bobbin_hop'), 796, 552, 70, flip=True)
+    s = Still(P1 + 'p_act1_05_midground_counter.png', box=(320, 221, 920, 498), light=1.12)
+    s.put(shared('button_walk_1'), 690, 556, 148, flip=True)          # a fifth of the picture, as in the game
+    s.put(shared('bobbin_hop'), 846, 552, 122, flip=True)
     s.save('opening_2')
 
 
@@ -179,4 +179,5 @@ def steam_key():
     s.save('opening_5')
 
 
-for f in (tiptoe, dare, shrink, the_key, first_hush, steam_key): f()
+for f in (tiptoe, dare, shrink, the_key, first_hush, steam_key):
+    if len(sys.argv) < 4 or f.__name__ == sys.argv[3]: f()

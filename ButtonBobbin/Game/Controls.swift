@@ -64,7 +64,17 @@ final class Controls {
         node.addChild(ring); node.addChild(knob)
     }
 
-    private var restAlpha: CGFloat { CGFloat(tuning.d("touch.artOpacity")) }
+    private var restAlpha: CGFloat { CGFloat(tuning.d("touch.opacity")) }
+
+    /// How much of each side of the screen the notch and the buttons cover, in points.
+    var cover: (left: CGFloat, right: CGFloat) {
+        guard usingTouch else { return (safe.left, safe.right) }
+        let reach = discs.map { (lefty ? $0.node.position.x : size.width - $0.node.position.x) + $0.radius }.max() ?? 0
+        return lefty ? (max(safe.left, reach), safe.right) : (safe.left, max(safe.right, reach))
+    }
+
+    /// The free space at the top of the screen ends here, at the pause button.
+    var topRight: CGPoint { CGPoint(x: pause.position.x - pause.size.width / 2, y: pause.position.y) }
 
     private func picture(_ name: String, _ side: CGFloat) -> SKSpriteNode {
         SKSpriteNode(texture: Assets.shared.art("ui_touch_" + name).texture, size: CGSize(width: side, height: side))

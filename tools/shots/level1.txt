@@ -31,3 +31,7 @@ world-pours 2 -bbLevel 1 -bbReplay 20100 -bbStay
 # the Hush close behind
 hush-1 2 -bbLevel 1 -bbReplay 9240 -bbStay -bbHush 2
 hush-2 2 -bbLevel 1 -bbReplay 17800 -bbStay -bbHush 1.2
+# the film on a boss, and Hazard Outlines round his cloud
+24-sack-film-off 2 -bbLevel 1 -bbReplay 28560 -bbStay -bbFilm off
+25-sack-film-full 2 -bbLevel 1 -bbReplay 28560 -bbStay -bbFilm full
+26-sack-outlines 2 -bbLevel 1 -bbReplay 28600 -bbStay -bbOutlines

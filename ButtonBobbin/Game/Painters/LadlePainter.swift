@@ -16,7 +16,6 @@ enum LadlePainter {
                     z: 10.9, rotation: angle)
             s.place(d.key, bowl.texture, s.world, x: d.cx, y: cy, w: bowl.x1 - bowl.x0, h: bowl.y1 - bowl.y0, z: 11,
                     alpha: e.hurtF > 0 && !s.settings.reduceFlashing ? 0.7 : 1, rotation: angle)
-            s.hpBar(d.key, e)
         },
         .fling: KindPainter { s, d in
             let a = s.assets.art("fling")

@@ -8,7 +8,7 @@ struct ResultsView: View {
     let onLevels: () -> Void
 
     var body: some View {
-        MenuScreen(title: L("results.title"), maxWidth: 620) {
+        MenuScreen(title: L("results.title"), maxWidth: 620, dim: 0.15, backdrop: "card_curtain") {
             HStack(spacing: 18) {
                 ArtIcon(name: "rider_victory_2", height: 150)
                 VStack(spacing: 2) {
@@ -16,7 +16,7 @@ struct ResultsView: View {
                         .multilineTextAlignment(.center)
                     row("ui_cog", "results.cogs", "\(results.cogs) / \(results.cogTotal)")
                     row("ui_ribbon", "results.ribbons", String(format: L("results.ribbons_count"), results.ribbons))
-                    row(nil, "results.time", results.time)
+                    row("ui_time", "results.time", results.time)
                     row("ui_bell", "results.hits", "\(results.hits)")
                     if results.best {
                         Text(L("results.new_best")).font(BBFont.font(.display, 19, relativeTo: .headline)).foregroundStyle(Palette.coral)
@@ -33,9 +33,9 @@ struct ResultsView: View {
         }
     }
 
-    private func row(_ icon: String?, _ key: String, _ value: String) -> some View {
+    private func row(_ icon: String, _ key: String, _ value: String) -> some View {
         HStack(spacing: 10) {
-            ZStack { if let icon { ArtIcon(name: icon, height: 25) } }.frame(width: 30)
+            ArtIcon(name: icon, height: 25).frame(width: 30)
             Text(L(key))
             Spacer(minLength: 12)
             Text(value).monospacedDigit()

@@ -5,7 +5,15 @@ import UIKit
 @MainActor
 enum OldSackPainter {
     static let all: [Kind: KindPainter] = [
-        .flour: KindPainter { s, d in s.baked(d.key, "flour", dx: d.cx, dy: d.e.y0, z: 13) },
+        .flour: KindPainter { s, d in
+            // It puffs up and down on twos, so that it does not read as scenery.
+            let puff = s.settings.reduceShake || Int(s.game.simT * s.t.d("render.hero.twosHz") / 2) % 2 == 0 ? 1.0 : 1.12
+            if s.settings.outlines {
+                let n = s.placed(d.key + ".k", "flour", x: d.cx, y: d.e.y0 - 0.04, z: 12.9, scale: puff * 1.08)
+                n.color = Ink.color; n.colorBlendFactor = 1
+            }
+            s.placed(d.key, "flour", x: d.cx, y: d.e.y0, z: 13, scale: puff)
+        },
         .dune: KindPainter { s, d in if d.e.on && d.e.rise > 0 { s.baked(d.key, "dune", z: 7, yScale: d.e.rise) } },
         .sleeper: KindPainter(shadow: ContactShadow(width: 1.2)) { s, d in s.baked(d.key, "sleeper", dx: d.cx, z: 6) },
         .sack: KindPainter(shadow: ContactShadow(width: 0.55)) { s, d in s.drawSack(d) },
@@ -47,7 +55,6 @@ extension GameScene {
         } else if name == "sack_windup" && e.cloudT > t.d(r + "windupS") - 0.25 {
             placed(d.key + ".tell", "fx_tell", x: d.cx - 1.15, y: e.y1 - 0.3, z: 11.5)
         }
-        hpBar(d.key, e)
     }
 
     /// How clearly Old Sack shows, slumped on the painted shelves, before the pair reaches him (draw only). 0 is not at all.

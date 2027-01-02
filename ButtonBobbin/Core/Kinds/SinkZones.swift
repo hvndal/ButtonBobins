@@ -52,7 +52,9 @@ extension Game {
 
     func sudsTouch(_ e: Entity) {
         if !e.on { return }
+        let lives = restarts
         hit()
+        if restarts != lives { return }          // that was the last bell: the night-light has them
         if frame >= e.fGone { e.fGone = frame + Int((0.5 * k.fps).rounded()); sinkLaunch(l2("suds.pushUpPt") * k.pt) }
     }
 

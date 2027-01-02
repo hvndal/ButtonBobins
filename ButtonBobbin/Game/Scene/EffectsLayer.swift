@@ -43,8 +43,10 @@ extension GameScene {
         for (i, s) in game.shots.enumerated() {
             let u = max(0, 1 - Double(game.frame - s.born) / ease)
             if s.kind == .crossbow || s.kind == .splinter { drawBolt(i, s, dx: Double(shift.x) * u, dy: Double(shift.y) * u); continue }
-            let name = s.kind == .pepper ? "shot_pepper_\(s.level)" : "shot_\(s.kind.rawValue)_\(1 + (game.frame - s.born) / 4 % 4)"
-            placed("shot\(i)", name, x: s.x + Double(shift.x) * u, y: s.y + Double(shift.y) * u, z: 24, rotation: atan2(s.vy, s.vx))
+            // At gun level 1 the pellet has the trail of the next one, smaller: a bare dot is lost on the painted wall.
+            let first = s.kind == .pepper && s.level == 1
+            let name = s.kind == .pepper ? "shot_pepper_\(first ? 2 : s.level)" : "shot_\(s.kind.rawValue)_\(1 + (game.frame - s.born) / 4 % 4)"
+            placed("shot\(i)", name, x: s.x + Double(shift.x) * u, y: s.y + Double(shift.y) * u, z: 24, rotation: atan2(s.vy, s.vx), scale: first ? 0.75 : 1)
         }
 
         for (i, c) in game.clouds.enumerated() {
@@ -70,7 +72,7 @@ extension GameScene {
         if p.dustF > 0 && marks["dust"] != p.dustF { marks["dust"] = p.dustF; spots["dust"] = CGPoint(x: p.x, y: p.y) }
         let du = Double(game.frame - p.dustF) / game.k.fps / t.d("render.hero.dustS")
         if !settings.reduceShake && du >= 0 && du < 1, let at = spots["dust"] {
-            placed("dust", "fx_dust_\(1 + Int(du * 4))", x: Double(at.x), y: Double(at.y), z: 19)
+            placed("dust", "fx_dust_\(1 + Int(du * 4))", x: Double(at.x), y: Double(at.y), z: 19, scale: 0.6)
         }
     }
 

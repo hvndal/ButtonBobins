@@ -143,6 +143,9 @@ final class Game {
     var camMode = "", camHold: Double?, camGround = 0.0, camBase = 0.0, camSlip = 0.0, camZoom = 1.0
     var camX = 0.0, camBottom = 0.0, camLead = 0.0, camFacing = 1.0, faceHold = 0, leadS = 0.4, lockBlend = 0.0
     var zoom = 1.0
+    /// What covers the sides of the picture, in KL: the notch, and the thumb's buttons. A boss is framed clear of them.
+    var coverLeft = 0.0, coverRight = 0.0
+    private var bossBlend = 0.0, bossX = 0.0
 
     private var checkpointState: Snapshot?
     private(set) var currentCheckpoint = -1
@@ -447,6 +450,12 @@ final class Game {
         events.append(.music("level-clear-jingle", loop: false))
     }
 
+    /// Options changed on the pause screen that count at once. Extra Hit, Auto-Aim and Pause the Hush wait for the next start.
+    func take(reduceShake: Bool, reduceFlashing: Bool, touchPounce: Bool, autoBreakaway: Bool = true) {
+        options.autoBreakaway = autoBreakaway
+        options.reduceShake = reduceShake; options.reduceFlashing = reduceFlashing; options.touchPounce = touchPounce
+    }
+
     // MARK: - camera
 
     func resetCamera() {
@@ -455,6 +464,7 @@ final class Game {
         camLead = camTargetLead()
         camX = p.x - camLead * viewW
         camLockStep(snap: true)
+        bossFrameStep(snap: true)
         let base = -k.groundFrac * k.viewH, top = base + (1 - k.vertFree) * k.viewH
         camBottom = p.y + k.bodyH > top ? p.y + k.bodyH - (1 - k.vertFree) * k.viewH : base
         if level.climb { camBottom = max(base, p.y - climbCam("feetFrac") * k.viewH) }
@@ -478,6 +488,32 @@ final class Game {
         }
     }
 
+    /// The boss that is awake, or nil.
+    var fightBoss: Entity? {
+        ents.first { $0.def.boss && $0.k != .l3tray && !$0.dead && !$0.hidden && $0.state != .slump && $0.state != .crSleep }
+    }
+
+    /// How far left and right that boss reaches.
+    private func bossReach() -> (x0: Double, x1: Double)? {
+        guard let e = fightBoss else { return nil }
+        if e.k == .ladle { let r = ladle("swingAmpKL") + e.w / 2; return (e.cx - r, e.cx + r) }      // its whole swing, so the picture hangs still
+        return (e.x0, e.x1)
+    }
+
+    /// In a fight the whole boss stands in the picture, clear of the buttons, as far as the pair is still in it too.
+    private func bossFrameStep(snap: Bool) {
+        let pad = k.raw.d("camera.boss.padKL"), edge = k.raw.d("camera.boss.pairEdgeKL")
+        var on = false
+        if let b = bossReach(), b.x0 - p.x < viewW {
+            on = true
+            var x = min(b.x1 + pad + coverRight - viewW, b.x0 - pad, p.x - edge - coverLeft)
+            if let lk = flags["camLockX"] { x = max(x, lk - coverLeft) }          // not past the near end of the arena
+            bossX = max(x, p.x + edge + coverRight - viewW)
+        }
+        bossBlend = snap ? (on ? 1 : 0) : min(1, max(0, bossBlend + (on ? k.camLockBlend : -k.camLockBlend)))
+        if bossBlend > 0 { camX += (bossX - camX) * bossBlend * bossBlend * (3 - 2 * bossBlend) }
+    }
+
     private func updateCamera() {
         if head.own { levelCameraStep(); return }
         if p.facing == camFacing { faceHold = 0 }
@@ -489,6 +525,7 @@ final class Game {
         camLead += (camTargetLead() - camLead) * ease
         camX = p.x - camLead * viewW
         camLockStep(snap: false)
+        bossFrameStep(snap: false)
         let base = -k.groundFrac * k.viewH
         var want = base
         let topLimit = base + (1 - k.vertFree) * k.viewH

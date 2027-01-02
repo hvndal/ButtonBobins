@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The title: the brothers in their teacup, filling every screen. The name is part of the picture; so is the English
-/// subtitle. Other languages have an empty plate there, with the words from the catalog.
+/// subtitle. Other languages have free sky there, with the words from the catalog lettered the same way.
 struct TitleView: View {
     /// A save exists: the first button goes on with it.
     let canContinue: Bool
@@ -25,12 +25,9 @@ struct TitleView: View {
                         .accessibilityAddTraits(.isHeader)
                 }
                 if !english {
-                    Text(L("app.subtitle"))
-                        .font(.custom(BBFont.name(.display), fixedSize: 82 * art.scale))
-                        .foregroundStyle(Palette.coral)
-                        .lineLimit(1).minimumScaleFactor(0.4)
-                        .frame(width: 880 * art.scale, height: 120 * art.scale)
-                        .position(x: art.x + 1439 * art.scale, y: art.y + 440 * art.scale)
+                    InkText(text: L("app.subtitle"), font: .custom(BBFont.name(.display), fixedSize: 92 * art.scale), color: Palette.coral, edge: 7 * art.scale)
+                        .frame(width: 940 * art.scale, height: 120 * art.scale)
+                        .position(x: art.x + 1439 * art.scale, y: art.y + 432 * art.scale)
                         .accessibilityHidden(true)
                 }
                 FittingScroll { menu(large: geo.screen.height > 600) }

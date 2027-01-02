@@ -6,9 +6,10 @@ struct LevelSelectView: View {
     let onPick: (Int) -> Void
     let onBack: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.verticalSizeClass) private var heightClass
 
     var body: some View {
-        MenuScreen(title: L("menu.level_select"), opensAt: UnitPoint(x: 0.5, y: 1 - Double(act - 1) / 4)) {
+        MenuScreen(title: L("menu.level_select"), opensAt: UnitPoint(x: 0.5, y: Double(min(5 - act, 5 - floors)) / Double(5 - floors)), fade: 6) {
             VStack(spacing: 8) {
                 ForEach(Levels.acts.reversed(), id: \.self) { floor($0) }
             }
@@ -22,11 +23,12 @@ struct LevelSelectView: View {
         }
     }
 
+    /// As many whole floors as fit, so that no heading is cut when the list opens.
+    private var floors: Int { heightClass == .compact ? 2 : 3 }
+
     /// The act being played: the list opens at its floor.
     private var act: Int {
-        let cleared = Set(save.cleared.keys)
-        let next = Levels.all.last { Levels.isOpen($0.id, cleared: cleared) }?.id ?? 1
-        return min(5, (next - 1) / 3 + 1)
+        min(5, (Levels.next(cleared: Set(save.cleared.keys)) - 1) / 3 + 1)
     }
 
     private func floor(_ act: Int) -> some View {
@@ -44,14 +46,15 @@ struct LevelSelectView: View {
                 HStack(spacing: 10) { ForEach(rooms, id: \.self) { room($0) } }
             }
         }
-        .padding(12)
-        .frame(maxWidth: .infinity, minHeight: 132, alignment: .leading)
+        .padding(.horizontal, 12).padding(.vertical, 8)
+        .frame(maxWidth: .infinity, maxHeight: typeSize.isAccessibilitySize ? nil : .infinity, alignment: .leading)
+        .modifier(FloorHeight(floors: typeSize.isAccessibilitySize ? 0 : floors))
         .background {
             GeometryReader { geo in
                 if let image = UIArt.image("ui_floor_\(act)") {
                     Image(uiImage: image).resizable().scaledToFill().frame(width: geo.size.width, height: geo.size.height).clipped()
                 }
-                LinearGradient(colors: [Palette.ink.opacity(0.62), Palette.ink.opacity(0.1)], startPoint: .top, endPoint: .center)
+                Palette.ink.opacity(0.5)             // the picture is quiet under the words
             }
             .overlay(Rectangle().strokeBorder(Palette.ink, lineWidth: 3))
             .accessibilityHidden(true)
@@ -60,7 +63,7 @@ struct LevelSelectView: View {
     }
 
     private func room(_ id: Int) -> some View {
-        let open = Levels.isOpen(id, cleared: Set(save.cleared.keys))
+        let open = Levels.isBuilt(id)
         let result = save.cleared[id]
         return Button { AudioManager.shared.playSfx("ui-tap"); onPick(id) } label: {
             HStack(spacing: 6) {
@@ -73,12 +76,11 @@ struct LevelSelectView: View {
                             ArtIcon(name: "ui_cog", height: 17).padding(.leading, 4)
                             Text(verbatim: "\(result.cogs)").font(BBFont.font(.body, 13, relativeTo: .caption))
                         }
-                    } else if !Levels.isBuilt(id) {
+                    } else if !open {
                         Text(L("levels.soon")).font(BBFont.font(.body, 12, relativeTo: .caption))
                     }
                 }
                 Spacer(minLength: 0)
-                if !open { ArtIcon(name: "ui_key", height: 24) }
             }
             .padding(.horizontal, 15).padding(.vertical, 9)
             .frame(maxWidth: .infinity, minHeight: 58, alignment: .leading)
@@ -96,6 +98,16 @@ struct LevelSelectView: View {
         if let r = save.cleared[id] {
             return "\(L("levels.cleared")), \(L("results.ribbons")) \(String(format: L("results.ribbons_count"), r.ribbons.count)), \(L("hud.cogs")) \(r.cogs)"
         }
-        return open ? "" : L(Levels.isBuilt(id) ? "levels.locked" : "levels.soon")
+        return open ? "" : L("levels.soon")
+    }
+}
+
+/// A floor takes an equal part of the page, never less than its rooms need.
+private struct FloorHeight: ViewModifier {
+    let floors: Int
+    func body(content: Content) -> some View {
+        if floors == 0 { content } else {
+            content.containerRelativeFrame(.vertical) { page, _ in max(112, (page - 8 * CGFloat(floors - 1)) / CGFloat(floors)) }
+        }
     }
 }

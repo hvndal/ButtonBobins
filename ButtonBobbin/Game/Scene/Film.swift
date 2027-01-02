@@ -25,12 +25,12 @@ enum Film {
         float body = texture2D(u_field, fract(cell * 0.73)).b - 0.5;
         col *= 1.0 + body * u_paint;
 
-        // A matte print: lifted blacks, a soft S, cool shadows and warm lights. Grey takes little of it (the Hush must
+        // A matte print: blacks stay where the paint has them, a soft S, cool shadows and warm lights. Grey takes little of it (the Hush must
         // read grey) and pale aqua takes no warmth (Bobbin must stand off water and steam).
         float L = dot(col, grey);
         float sat = max(col.r, max(col.g, col.b)) - min(col.r, min(col.g, col.b));
         float cool = clamp((col.b - col.r) * 6.0, 0.0, 1.0) * smoothstep(0.65, 0.8, L);
-        float lift = 0.055 * u_grade;
+        float lift = 0.012 * u_grade;
         col = col * (1.0 - lift - 0.02 * u_grade) + lift;
         col = clamp(col + 0.16 * u_grade * (col - 0.5) * (1.0 - abs(2.0 * col - 1.0)), 0.0, 1.0);
         L = dot(col, grey);
@@ -114,7 +114,7 @@ extension GameScene {
 
     /// The filter is the shader of the whole scene. What must stay crisp is in `overlay`.
     func layoutFilm() {
-        if settings.film == .off { return }
+        if settings.film == .off { film = nil; shader = nil; shouldEnableEffects = false; return }
         let look = FilmLook(tuning: t, level: settings.film.rawValue, height: Double(size.height), calm: settings.reduceFlashing,
                             still: settings.reduceShake || UIAccessibility.isReduceMotionEnabled)
         film = look

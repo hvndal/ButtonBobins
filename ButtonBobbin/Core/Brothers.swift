@@ -57,7 +57,7 @@ extension Game {
             } else if let top = ledge(t, from: was) {
                 t.ph = .climb; t.f = 0; t.fromX = p.x; t.fromY = p.y; t.toX = top.x; t.toY = top.y; t.x = top.x; t.y = top.y
                 p.grounded = false; p.rideEnt = -1
-                sfx("bobbin-tug")
+                sfx("bobbin-happy-chirp")
             } else if t.vy <= 0 { t.ph = .back }
         case .back:
             // He flutters down to his brother, wherever that one has been carried.
@@ -168,7 +168,8 @@ extension Game {
 
     private func leap() -> Bool {
         guard p.held < 0, toss == nil, let i = awayTarget() else { return false }
-        if p.leader == .bobbin { swapLeader() }
+        // The first tap of a double tap may just have put Bobbin in front: he swaps back without waiting.
+        if p.leader == .bobbin { p.swapCool = 0; swapLeader() }
         scarf = 0
         p.m.low = false
         away = Away(left: mv.awayF, x: p.x, y: p.y + k.bodyH * 0.7, target: i)

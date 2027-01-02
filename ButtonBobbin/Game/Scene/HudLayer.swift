@@ -2,32 +2,71 @@ import SpriteKit
 import UIKit
 
 /// Cogs, ribbons and the Purr meter, sound captions, hints and the name of a boss, outside the film filter. Inked pictures
-/// straight on the scene, each on a soft shadow, no boxes. Health is the bells on Bobbin's scarf.
+/// straight on the scene, no boxes. Health is the bells on Bobbin's scarf.
 extension GameScene {
 
     func drawHud() {
         let g = game, w = size.width, h = size.height
         if let c = g.card, c.kind == .opening || c.kind == .title || c.kind == .freed { return }
         let s = hudScale, left = max(safe.left, 8) + 8, top = h - safe.top - 8
-        let pad = assets.art("ui_pad").texture
-        place("pad", pad, hud, x: left + 84 * s, y: top - 33 * s, w: 270 * s, h: 118 * s, z: 99, alpha: 0.85)
-
         icon("cog", "ui_cog", x: left + 15 * s, y: top - 17 * s, height: 29 * s, z: 101)
         lettering("cogs", "\(g.cogs) / \(g.cogTotal)", x: left + 34 * s, y: top - 17 * s, size: 19 * s, color: Ink.cream, edge: Ink.color, z: 102, align: .left)
         for r in 0..<3 {
             icon("rib\(r)", r < g.ribbons ? "ui_ribbon" : "ui_ribbon_dim", x: left + (15 + Double(r) * 27) * s, y: top - 49 * s, height: 25 * s, z: 101)
         }
         drawPurr(x: left + 143 * s, y: top - 33 * s, side: 66 * s)
+        clearCorner(right: left + 180 * s, bottom: top - 72 * s)
         if framesShown % 30 == 0 { speakHud() }
+        let barH = drawBossBar(top: top)
 
         let plate = min(s * BBFont.textScale, w * 0.62 / 440)
         if g.frame < captionUntil && !caption.isEmpty {
-            strip("cap", "ui_strip_caption", L(caption), x: w / 2, y: h - safe.top - 8 - 24 * plate, scale: plate, font: 17)
+            strip("cap", "ui_strip_caption", L(caption), x: w / 2, y: h - safe.top - 8 - barH - 24 * plate, scale: plate, font: 17)
         }
         drawBossName()
         if g.frame < hintUntil && !hint.isEmpty && g.card == nil {
             strip("hint", "ui_strip_hint", L(hint), x: w / 2, y: h * 0.71, scale: plate, font: 17)
         }
+    }
+
+    /// The pair shows through the corner when a jump takes it behind the cogs and the purr face.
+    private func clearCorner(right: CGFloat, bottom: CGFloat) {
+        let x = CGFloat(game.p.x - game.camX) * sc, head = CGFloat(game.p.y + game.k.bodyH * 1.25 - game.camBottom) * sc
+        let want = x < right && head > bottom ? 0.3 : 1
+        hudState.clear += (want - hudState.clear) * (framesShown < 2 ? 1 : 0.15)
+        let a = CGFloat(hudState.clear)
+        for key in ["cog", "rib0", "rib1", "rib2", "purr"] { pool[key]?.alpha = a }
+        for key in ["cogs", "cogs.edge"] { labels[key]?.alpha = a }
+    }
+
+    /// A boss's hit points: one place for every boss, at the top beside the pause button. Gives the height it takes.
+    private func drawBossBar(top: CGFloat) -> CGFloat {
+        let g = game
+        guard g.card == nil, let e = g.fightBoss, e.maxHp > 0, e.x0 < g.camX + g.viewW + 1, e.x1 > g.camX - 1 else { return 0 }
+        let s = hudScale, w = min(size.width * 0.34, 330 * s), h = w * 60 / 640, x = controls.topRight.x - 10 * s - w / 2, y = top - h / 2 - 2 * s
+        bar("bossbar", "ui_hp_big", hud, x: x, y: y, w: w, h: h, share: e.hp / e.maxHp, z: 101)
+        if e.k == .crackle {                              // a slice of toast where each of his phases ends
+            for (i, at) in ["phase2Frac", "phase3Frac"].enumerated() where e.hp > e.maxHp * t.d("combat.crackle." + at) {
+                let at = Double(x) + barRoom(w, h) * (t.d("combat.crackle." + at) - 0.5)
+                place("bossmark\(i)", assets.art("bar_mark").texture, hud, x: at, y: y, w: h * 1.05, h: h * 1.1, z: 103)
+            }
+        }
+        speak("bossbar.0", "\(L(g.level.bossKey)), " + String(format: L("a11y.of"), Int(max(0, e.hp).rounded(.up)), Int(e.maxHp)))
+        return h + 6 * s
+    }
+
+    /// The room inside a bar's frame.
+    func barRoom(_ w: Double, _ h: Double) -> Double { w - h * 0.5 }
+
+    /// A bar: the inked frame, and the painted fill in three pieces, so that its ends keep their shape at any length.
+    func bar(_ key: String, _ frame: String, _ parent: SKNode, x: Double, y: Double, w: Double, h: Double, share: Double, z: CGFloat) {
+        place(key + ".0", assets.art(frame).texture, parent, x: x, y: y, w: w, h: h, z: z)
+        let room = barRoom(w, h), tall = h * 0.62, cap = tall / 2, long = room * min(1, max(0, share))
+        if long <= 0 { return }
+        let end = min(cap, long / 2), left = x - room / 2
+        place(key + ".l", assets.art("ui_hp_fill_l").texture, parent, x: left + end / 2, y: y, w: end, h: tall, z: z + 1)
+        place(key + ".r", assets.art("ui_hp_fill_r").texture, parent, x: left + long - end / 2, y: y, w: end, h: tall, z: z + 1)
+        if long > 2 * end { place(key + ".m", assets.art("ui_hp_fill").texture, parent, x: left + long / 2, y: y, w: long - 2 * end + h * 0.01, h: tall, z: z + 1) }
     }
 
     /// A plate of the title's brass and black with words on it. The plates are drawn at two pixels a point.
@@ -95,6 +134,7 @@ extension GameScene {
     func apply(_ new: SaveModel.Settings) {
         let refilm = settings.film != new.film || settings.reduceFlashing != new.reduceFlashing || settings.reduceShake != new.reduceShake
         settings = new
+        game.take(reduceShake: new.reduceShake, reduceFlashing: new.reduceFlashing, touchPounce: new.touchPounce, autoBreakaway: new.autoBreakaway)
         controls.layout(size: size, safe: safe, leftHanded: new.leftHanded)
         if refilm { film = nil; shader = nil; layoutFilm() }
     }

@@ -15,3 +15,4 @@ l3-knots 2 -bbLevel 3 -bbReplay 25620 -bbStay
 l3-freed 2 -bbLevel 3 -bbReplay 25760 -bbStay
 l3-slice 2 -bbLevel 3 -bbReplay 26700 -bbStay
 l3-cut 2 -bbLevel 3 -bbReplay 27040 -bbStay
+l3-title-ko 3 -bbLevel 3 -bbOpening -AppleLanguages (ko)

@@ -315,8 +315,8 @@
   "recipe": "9eb0e59a1d1efa4e"
  },
  "Level1/packs/world/art/teabed.png": {
-  "in": "a3feaa92b1b1521f",
-  "out": "81950334a406ec81",
+  "in": "cba808b03da7f3b2",
+  "out": "7aa3e34f858a1a9e",
   "recipe": "9eb0e59a1d1efa4e"
  },
  "Level1/packs/world/art/teacup.png": {
@@ -515,13 +515,13 @@
   "recipe": "9eb0e59a1d1efa4e"
  },
  "Level3/packs/stove/art/blast_1.png": {
-  "in": "9aa2c1956fd2efd4",
-  "out": "9b31b9e44a95d891",
+  "in": "abb590d9d59cc07a",
+  "out": "665f3347fa603a61",
   "recipe": "9eb0e59a1d1efa4e"
  },
  "Level3/packs/stove/art/blast_2.png": {
-  "in": "04cc7953945a3e5e",
-  "out": "4b64b40926cb48ed",
+  "in": "f159d3d9bd2f743a",
+  "out": "2c9bbb88687aaf6c",
   "recipe": "9eb0e59a1d1efa4e"
  },
  "Level3/packs/stove/art/bowl3.png": {
@@ -570,8 +570,8 @@
   "recipe": "9eb0e59a1d1efa4e"
  },
  "Level3/packs/stove/art/crackle_dazed.png": {
-  "in": "d8f8c5e05942d486",
-  "out": "96d1eaba975c00b0",
+  "in": "d7d2f8c56adedc35",
+  "out": "dcb77819edc3807f",
   "recipe": "9eb0e59a1d1efa4e"
  },
  "Level3/packs/stove/art/crackle_fight_1.png": {
@@ -600,13 +600,13 @@
   "recipe": "9eb0e59a1d1efa4e"
  },
  "Level3/packs/stove/art/crackle_hot_1.png": {
-  "in": "ef8b0a4b56330afd",
-  "out": "12d7118420c66128",
+  "in": "f00c0df5cbd43fdf",
+  "out": "1018d2d1c95ac0eb",
   "recipe": "9eb0e59a1d1efa4e"
  },
  "Level3/packs/stove/art/crackle_hot_2.png": {
-  "in": "8f48b9484679af60",
-  "out": "cdabb9026222fa50",
+  "in": "7ab58a43310ad032",
+  "out": "272651bfef26dd8c",
   "recipe": "9eb0e59a1d1efa4e"
  },
  "Level3/packs/stove/art/crackle_load.png": {
@@ -615,8 +615,8 @@
   "recipe": "9eb0e59a1d1efa4e"
  },
  "Level3/packs/stove/art/crackle_roar.png": {
-  "in": "9061b262792e6d9a",
-  "out": "a02552d943d90843",
+  "in": "10fa1fcd912dd375",
+  "out": "706d06b1ad04d9fb",
   "recipe": "9eb0e59a1d1efa4e"
  },
  "Level3/packs/stove/art/crackle_wait.png": {
@@ -710,8 +710,8 @@
   "recipe": "9eb0e59a1d1efa4e"
  },
  "Level3/packs/stove/art/web.png": {
-  "in": "7f35c1e8163f868d",
-  "out": "a4c2b38544f20f77",
+  "in": "666cdceb188d3f4c",
+  "out": "10fce772b7cc4f92",
   "recipe": "9eb0e59a1d1efa4e"
  },
  "Level3/packs/stove/art/whip_active.png": {

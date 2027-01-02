@@ -20,6 +20,7 @@ struct SaveData: Codable, Equatable, Sendable {
         var outlines = false
         var captions = false
         var touchPounce = true
+        var autoBreakaway = true
         var leftHanded = false
         var haptics = true
         var sfx = true
@@ -102,6 +103,7 @@ extension SaveData.Settings {
         reduceShake = bool(.reduceShake, reduceShake); reduceFlashing = bool(.reduceFlashing, reduceFlashing)
         extraHit = bool(.extraHit, extraHit); autoAim = bool(.autoAim, autoAim); pauseHush = bool(.pauseHush, pauseHush)
         outlines = bool(.outlines, outlines); captions = bool(.captions, captions); touchPounce = bool(.touchPounce, touchPounce)
+        autoBreakaway = bool(.autoBreakaway, autoBreakaway)
         leftHanded = bool(.leftHanded, leftHanded); haptics = bool(.haptics, haptics); sfx = bool(.sfx, sfx); music = bool(.music, music)
         film = (try? c.decode(SaveData.FilmLevel.self, forKey: .film)) ?? film
         difficulty = (try? c.decode(Difficulty.self, forKey: .difficulty)) ?? difficulty
