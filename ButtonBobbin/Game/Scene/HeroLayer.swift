@@ -107,6 +107,17 @@ extension GameScene {
 
     // MARK: - the pair
 
+    /// Lamplight: bright in the middle, gone at the edge.
+    private var glow: SKTexture {
+        assets.painted("glow", size: CGSize(width: 96, height: 96)) { c, size in
+            let warm = Ink.rgb(0xffdc96)
+            let shades = [0.6, 0.34, 0.1, 0].map { warm.withAlphaComponent($0).cgColor } as CFArray
+            guard let fade = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: shades, locations: [0, 0.35, 0.7, 1]) else { return }
+            let middle = CGPoint(x: size.width / 2, y: size.height / 2)
+            c.drawRadialGradient(fade, startCenter: middle, startRadius: 0, endCenter: middle, endRadius: size.width / 2, options: [])
+        }
+    }
+
     func drawPlayer() {
         let g = game, p = g.p, body = g.k.bodyH
         if p.grounded && abs(p.vx) >= 1e-6 { moveF = g.frame; runPose = "rider_run_\(Int(p.phase) % 4 + 1)" }
@@ -123,9 +134,8 @@ extension GameScene {
             if since >= 0 && since < 1 { squash = 1 + (t.d("render.anim.squashLandY") - 1) * (1 - since) * (1 - since) }
         }
         if p.leader == .bobbin && plain.hasPrefix("rider_") {
-            // Who leads is a warm halo behind Bobbin's head.
-            place("lead", assets.disc("lead", fill: Ink.rgb(0xffecbe, 0.55), ink: 0), world,
-                  x: x - side * 0.2, y: y + body * 0.85, w: 0.9, h: 0.9, z: 19)
+            // Who leads is a warm glow behind Bobbin's head.
+            place("lead", glow, world, x: x - side * 0.2, y: y + body * 0.85, w: 1.5, h: 1.5, z: 19)
         }
         if name.hasPrefix("bobbin_flutter") {
             figure("partner", "button_hang", cx: x + 0.08, feet: y, height: body, z: 19.5, flip: flip)

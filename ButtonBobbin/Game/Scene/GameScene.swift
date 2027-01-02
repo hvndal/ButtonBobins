@@ -146,6 +146,7 @@ final class GameScene: SKScene {
         watchFilm(dt)
         if warpLeft > 0 {
             warp()
+            if let gap = debug.hush, warpLeft == 0 { game.hushX = game.p.x - gap }
         } else {
             if !halted && !(debug.stay && debug.replayFrom != nil) { advance(dt) }
             framesShown += 1

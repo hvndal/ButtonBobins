@@ -284,6 +284,17 @@
       0.2
     ],
     "hissWithinKL": 8,
+    "smoke": {
+      "colKL": 1.9,
+      "rowKL": 1.5,
+      "sizeKL": 2.5,
+      "frontAlpha": 0.95,
+      "backAlpha": 0.6,
+      "veilAlpha": 0.6,
+      "swayKL": 0.12,
+      "swayS": 2.6,
+      "note": "How the app draws the Hush: drawn curls of smoke from its edge back to the screen's left, over a grey veil. The browser draws the bands above."
+    },
     "note": "MANUAL MOVEMENT: the Hush is a slow advancing wall that punishes dawdling gently, not a constant chase. Read by web-playtest/game.js since the Movement task (creepKLs was 4.2). creepKLs 2.0: standing still gives 15 s from the 30 KL start gap to contact, 6 s with the front in frame (12 KL behind the player), 4 s of hiss (hissWithinKL 8); at a typical manual pace of about 4 KL/s it catches up only if you stand for more than about 10 s. maxBehindKL is a leash: the front is never more than this far behind the player, so the gentle punishment holds everywhere and not only at the start. The leash gap is maxBehindKL plus any Purr Dash push still banked (a dash pushes the front back hushPushKL and the leash with it, so the push is not undone at once; a night-light respawn and a restart clear it). Pause Hush freezes the creep and the leash together. nightLightPushKL: lighting a night-light sets hush.x = min(hush.x, nightLightX - nightLightPushKL), a full reset back to the leash. startBehindKL 30 is the gap at the level start and at every night-light respawn. chaseKLs applies ONLY in a marked chase set piece (Level 1 from x 625: chaseLastKL 175 before the end, 12 KL gap, camera 50/50). 4.8 is 0.2 KL/s under top speed 5.0, so a player holding run is never caught and gains about 7 KL over the 175 KL stretch; a thumb that walks (under 0.5) is caught in about 5 s; fall back to 4.5 if Level 1 deaths per checkpoint pass 0.5. creepKLs, maxBehindKL, nightLightPushKL and chaseKLs are PROPOSALS from the advisor spec, not from the audit, and nothing here has been played."
   },
   "bunny": {
@@ -355,7 +366,7 @@
   "touch": {
     "note": "V1 controls (design v3). All sizes are CSS px (a reading of the v3 point sizes, see docs/CONVERSION.md): 1 pt = 1 CSS px, 78 pt = 1 cm in the 1920x1080 frame. A floating stick on the left (its ring appears where the thumb lands: ringRadiusPx 64, deadPx 10 which is the 0.15 dead zone of input.deadzone, knobRadiusPx 22) and exactly four brass discs in a right-hand arc, each at opacity 0.4. centerRight and centerBottom are the disc centre's distance from the right and bottom edges (mirrored for the left-handed layout). No swipes: a drag on the right does nothing. Down on the stick in the air is the pounce; the stick up or down when Throw is pressed is the lob or the drop. Purr Dash has no disc: hold Swap, or Swap with Special.",
     "opacity": 0.4,
-    "artOpacity": 0.85,
+    "artOpacity": 0.6,
     "declutter": {
       "note": "PLAYTEST, layout only. A disc whose move is not in this level (Special while Button leads and the Headbutt is not learnt) is drawn at inertOpacity so it stops competing with the playfield; every other disc keeps opacity. If two discs ever overlap, offsets are first pulled toward the corner by at most nudgeMaxPx, then the discs shrink (never below short.minDiscPx).",
       "inertOpacity": 0.2,

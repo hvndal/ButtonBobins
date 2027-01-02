@@ -6,6 +6,7 @@
 set -u
 APP="$1"; OUT="$2"; PART="$3"; ID=com.hermanify.buttonbobbin
 mkdir -p "$OUT"
+trap 'cp ~/Library/Logs/DiagnosticReports/ButtonBobbin*.ips "$OUT/" 2>/dev/null' EXIT
 cp web-playtest/tests/route*.json "$APP/"   # only in this test copy of the app
 
 pick() { xcrun simctl list devices available -j | python3 -c "
@@ -58,7 +59,6 @@ while read -r name wait rest <&3; do
 done 3< "tools/shots/$PART.txt"
 xcrun simctl shutdown "$DEVICE"
 
-cp ~/Library/Logs/DiagnosticReports/ButtonBobbin*.ips "$OUT/" 2>/dev/null
 # a simulator stays upright, so its landscape picture is stored on its side
 for f in "$OUT"/*.png; do [ "$(sips -g pixelHeight "$f" | awk 'END{print $2}')" -gt "$(sips -g pixelWidth "$f" | awk 'END{print $2}')" ] && sips -r 270 "$f" >/dev/null; done
 for f in "$OUT"/*.png; do sips -Z 1400 "$f" >/dev/null; done

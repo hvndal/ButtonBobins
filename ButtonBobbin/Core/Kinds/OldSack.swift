@@ -32,6 +32,7 @@ extension Game {
             if p.x >= wakeX && p.x <= wakeX + sack("arena.bandKL") {
                 e.state = .fight; sfx("boss-telegraph"); flags["bossOn"] = 1
                 reveal("arenaL"); reveal("arenaR"); flags["camLockX"] = lockX
+                flags["camLockX1"] = sack("arena.rightX1")          // a narrow screen follows the pair inside the arena
             }
             return
         }

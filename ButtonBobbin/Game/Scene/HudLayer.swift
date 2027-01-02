@@ -70,7 +70,7 @@ extension GameScene {
     /// The boss's name in a burst as his fight begins (the level sets the flag "bossOn").
     private func drawBossName() {
         let g = game, on = g.flag("bossOn")
-        if on && !hudState.bossOn && warpLeft == 0 { hudState.bossF = g.frame }
+        if on && !hudState.bossOn && warpLeft == 0 && !debug.stay { hudState.bossF = g.frame }
         hudState.bossOn = on
         let age = Double(g.frame - hudState.bossF) / g.k.fps, hold = t.d("ui.bossNameS")
         guard age >= 0, age < hold, g.card == nil, !g.level.bossKey.isEmpty else { return }

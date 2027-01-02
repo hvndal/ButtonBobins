@@ -32,7 +32,7 @@ final class Level3Tests: XCTestCase {
     func testBrowserRouteFreesCrackleTheSameWay() throws {
         var start = RunStart()
         start.opening = true
-        start.cleared = [1]                                    // the route picks the Pepper Mill on the title card
+        start.cleared = [1, 2]                                    // the route picks the Pepper Mill on the title card
         let g = try RouteTests.newGame(start, level: Level03.def, onRoute: true)
         XCTAssertEqual(g.card?.kind, .title)
         let steps = try RouteTests.load("web-playtest/tests/route3.json")["steps"].list.map { s in

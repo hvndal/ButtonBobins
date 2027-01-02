@@ -58,7 +58,7 @@ The film look, and the step that harmonises sprites at export (run `node tools/e
    - Put the layout in `Resources/LevelN/levelN.json` (`lengthKL`, `entities`), fill in the definition and set `built: true`.
    - Wall pictures are `wall_0`, `wall_1`, ... and scroll at half speed; anything else goes in the level's `backdrop`.
    - Level numbers, card titles, boss names and music come from `LevelDef`. Nothing outside a level's files may name a level.
-   - Screenshots: lines of `name seconds arguments` in `tools/shots/levelN.txt`, for example `l02-start 2 -bbLevel 2`. Replays use `web-playtest/tests/routeN.json`.
+   - Screenshots: lines of `name seconds arguments` in `tools/shots/levelN.txt`, for example `l02-start 2 -bbLevel 2`. Add a new list to the `part` matrix in `.github/workflows/ios-build.yml`. Replays use `web-playtest/tests/routeN.json`.
 5. **Owned by one integrator at a time:** `Core/Game.swift`, `Player.swift`, `Combat.swift`, `Entity.swift`, `Kinds/Kind.swift`, `KindEngine.swift`, `GameScene.swift`, `NodePool.swift`, `project.yml`, `tuning.json`, the string files.
 6. **Goldens.** `GoldenTests` hashes the whole state along the Level 1 route. If it fails after a change that should not alter behaviour, the change is wrong. After an intended change: `BB_WRITE_GOLDENS=1 swift test --filter GoldenTests`, and say why in the commit.
 
@@ -67,4 +67,4 @@ The film look, and the step that harmonises sprites at export (run `node tools/e
 - The simulation runs at a fixed 120 Hz from `update(_:)`; the picture reads it and never writes to it (except `viewW`).
 
 ## CI
-GitHub Actions (`.github/workflows/ios-build.yml`, macOS) builds, runs `swift test` and photographs the app in the simulator (artifact `screenshots`). Look at the pictures: a green run does not prove the screen is right. A push cancels the run before it on the same branch.
+GitHub Actions (`.github/workflows/ios-build.yml`, macOS) builds, runs `swift test` and photographs the app in the simulator, one parallel job for each list in `tools/shots/` (artifacts `screenshots-<part>`). Look at the pictures: a green run does not prove the screen is right. A push cancels the run before it on the same branch.

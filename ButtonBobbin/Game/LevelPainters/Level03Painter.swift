@@ -18,11 +18,17 @@ enum Level03Painter {
 extension GameScene {
 
     func drawKitchenBays() {
-        let h = Double(size.height), perKL = h / game.k.viewH
+        let h = Double(size.height), perKL = h / game.k.viewH, n = Level03Painter.bays.count
+        func bay(_ i: Int) -> String { Level03Painter.bays[(i % n + n) % n] }
         var x = -game.camX * perKL * 0.5, i = 0
+        while x > 0 {                                               // the camera starts left of the first bay
+            i -= 1
+            let a = assets.art("wall3_" + bay(i))
+            x -= (a.x1 - a.x0) * perKL
+        }
         let post = assets.art("wall3_post"), pw = (post.x1 - post.x0) * perKL
         while x < Double(size.width) {
-            let a = assets.art("wall3_" + Level03Painter.bays[i % Level03Painter.bays.count]), w = (a.x1 - a.x0) * perKL
+            let a = assets.art("wall3_" + bay(i)), w = (a.x1 - a.x0) * perKL
             if x + w > 0 {
                 place("bay\(i)", a.texture, back, x: x + w / 2, y: h / 2, w: w + 1, h: h, z: -30)
                 place("post\(i)", post.texture, back, x: x + w, y: h / 2, w: pw, h: h, z: -29)       // over the join

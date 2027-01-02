@@ -14,9 +14,9 @@ extension GameScene {
         var count = 1
         while assets.has("wall_\(count)") { count += 1 }
         let off = -game.camX * Double(sc) * 0.5
-        var i = max(0, Int(floor(-off / tw)))
+        var i = Int(floor(-off / tw))                       // below 0 where the camera starts left of the wall
         while off + Double(i) * tw < Double(size.width) {
-            place("wall\(i)", assets.art("wall_\(i % count)").texture, back, x: off + Double(i) * tw + tw / 2, y: Double(size.height) / 2,
+            place("wall\(i)", assets.art("wall_\((i % count + count) % count)").texture, back, x: off + Double(i) * tw + tw / 2, y: Double(size.height) / 2,
                   w: tw + 1, h: Double(size.height), z: -30)
             each?(i, off + Double(i) * tw, tw)
             i += 1

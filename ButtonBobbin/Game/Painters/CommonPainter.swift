@@ -34,9 +34,10 @@ extension GameScene {
 
     func hpBar(_ key: String, _ e: Entity) {
         if e.dead || !(e.hp > 0) || e.hp >= e.maxHp { return }
-        let bw = max(0.8, min(3, e.x1 - e.x0)), x = (e.x0 + e.x1) * 0.5 - bw * 0.5, y = e.y1 + 0.12
-        fill(key + ".hp0", Ink.color, world, x0: x - 0.04, y0: y - 0.04, x1: x + bw + 0.04, y1: y + 0.16, z: 25)
-        fill(key + ".hp1", Ink.rgb(0xf2b233), world, x0: x, y0: y, x1: x + bw * e.hp / e.maxHp, y1: y + 0.12, z: 26)
-        fill(key + ".hp2", Ink.cream, world, x0: x, y0: y, x1: x + 0.06, y1: y + 0.12, z: 27)
+        let boss = e.def.boss, w = boss ? 3.2 : max(0.85, min(1.4, e.x1 - e.x0)), h = boss ? 0.3 : 0.2
+        let x = (e.x0 + e.x1) * 0.5, y = e.y1 + 0.12 + h / 2
+        place(key + ".hp0", assets.art(boss ? "ui_hp_big" : "ui_hp_small").texture, world, x: x, y: y, w: w, h: h, z: 25)
+        let room = w - h * 0.5, left = room * e.hp / e.maxHp
+        place(key + ".hp1", assets.art("ui_hp_fill").texture, world, x: x - room / 2 + left / 2, y: y, w: left, h: h * 0.56, z: 26)
     }
 }

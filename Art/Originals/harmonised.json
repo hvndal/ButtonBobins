@@ -1439,6 +1439,16 @@
   "out": "7d84a7765f321dbe",
   "recipe": "9eb0e59a1d1efa4e"
  },
+ "Shared/packs/hush/art/hush_1.png": {
+  "in": "18f23cba46a0f230",
+  "out": "d567103f2d51f28a",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hush/art/hush_2.png": {
+  "in": "356a9cbb85c57f3b",
+  "out": "53850901027b9dd1",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
  "Shared/packs/world/art/counter_cap_left.png": {
   "in": "355677ad8574e7f0",
   "out": "95de56dc476e29e5",
