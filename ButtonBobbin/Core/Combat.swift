@@ -100,7 +100,7 @@ extension Game {
 
     // MARK: aim and fire
 
-    private struct Aim { var s: Double; var rel: Double }
+    struct Aim { var s: Double; var rel: Double }
 
     private func aimDir() -> Aim {
         let ax = input.axisX, ay = (input.mask & Buttons.up) != 0 ? -1.0 : input.axisY
@@ -137,27 +137,33 @@ extension Game {
         return auto ? autoAimed(a) : a
     }
 
-    private func spawnShot(_ kind: Shot.Kind, _ aim: Aim, _ speedPt: Double, _ dmg: Double, _ lifeS: Double, _ rPt: Double, _ relOff: Double = 0) {
+    func spawnShot(_ kind: Shot.Kind, _ aim: Aim, _ speedPt: Double, _ dmg: Double, _ lifeS: Double, _ rPt: Double, _ relOff: Double = 0, pierce: Int = 1) {
         let o = gunMuzzle(aim.s), rel = aim.rel + relOff
         shots.append(Shot(kind: kind, x: o.x, y: o.y, x0: o.x, vx: cos(rel) * aim.s * (speedPt * k.pt), vy: sin(rel) * (speedPt * k.pt),
-                          dmg: dmg, r: rPt * k.pt, life: max(1, Int((lifeS * k.fps).rounded()))))
+                          dmg: dmg, r: rPt * k.pt, life: max(1, Int((lifeS * k.fps).rounded())), pierce: pierce))
         p.muzzleF = frame; p.muzzleX = o.x + cos(rel) * aim.s * 0.3; p.muzzleY = o.y + sin(rel) * 0.3
     }
 
-    func giveGun() {
-        gunAmmo = Double(k.ppMag)
-        millEver = true
+    /// A full gun in the paws. The crossbow is in Crossbow.swift.
+    func giveGun(_ id: String = "pepper") {
+        gunId = id
+        gunAmmo = gunMagazine
+        if id == "pepper" { millEver = true }
     }
+
+    private var gunMagazine: Double { gunId == "crossbow" ? crossbowMagazine : Double(k.ppMag) }
 
     func refillGun() {
         guard let a = gunAmmo else { return }
-        gunAmmo = min(Double(k.ppMag), a + Double(k.ppMag) * k.ppRefill)
+        gunAmmo = min(gunMagazine, a + gunMagazine * (gunId == "crossbow" ? k.raw.d("combat.crossbow.refillFrac") : k.ppRefill))
     }
 
     func tryFire() {
         if p.carry >= 0 || frame < fireAt || p.hb.ph != 0 || p.pounce != 0 || purr.dashLeft > 0 { return }
         let base = aimNow()
-        if let ammo = gunAmmo {
+        if let ammo = gunAmmo, gunId == "crossbow" {
+            fireCrossbow(ammo, base)
+        } else if let ammo = gunAmmo {
             fireAt = frame + k.ppGap
             let n = k.ppPellets, fan = k.ppFan * Double.pi / 180
             for i in 0..<n {
@@ -187,6 +193,7 @@ extension Game {
         var n = amount
         if why == "flick" && e.flickMult != 0 { n *= e.flickMult }
         else if why == "pepper" && e.pepperMult != 0 { n *= e.pepperMult }
+        else if why == "crossbow" || why == "splinter", let mult = e.num["crossbowMult"] { n *= mult }
         let real = min(n, e.hp)
         e.hp -= n
         e.hurtF = 6
@@ -212,7 +219,9 @@ extension Game {
         if purr.dashLeft > 0 || purr.banked < k.exCost || p.carry >= 0 { return false }
         purr.banked -= k.exCost
         let ea = aimNow()
-        if gunAmmo != nil {
+        if gunAmmo != nil && gunId == "crossbow" {
+            splinterBolt(ea)
+        } else if gunAmmo != nil {
             let cw = k.cloudW * k.pt, ch = k.cloudH * k.pt
             let cx0 = ea.s > 0 ? p.x + k.bodyW * 0.4 : p.x - k.bodyW * 0.4 - cw
             let cl = Cloud(x0: cx0, x1: cx0 + cw, y0: p.y - ch * 0.15, y1: p.y - ch * 0.15 + ch, until: frame + Int((k.cloudLife * k.fps).rounded()))
@@ -248,8 +257,8 @@ extension Game {
         }
     }
 
-    private func solidAt(_ x: Double, _ y: Double) -> Bool {
-        ents.contains { $0.solid && !$0.hidden && !$0.oneWay && x > $0.x0 && x < $0.x1 && y > $0.y0 && y < $0.y1 }
+    private func solidAt(_ x: Double, _ y: Double) -> Entity? {
+        ents.first { $0.solid && !$0.hidden && !$0.oneWay && x > $0.x0 && x < $0.x1 && y > $0.y0 && y < $0.y1 }
     }
 
     func shotsTick() {
@@ -261,19 +270,24 @@ extension Game {
             var dead = s.life <= 0 || s.y < -2
             var j = 0
             while j < ents.count && !dead {
-                let e = ents[j]
+                let e = ents[j], place = j
                 j += 1
-                if !enemyHit(e, s.x - s.r, s.x + s.r, s.y - s.r, s.y + s.r) { continue }
+                if !enemyHit(e, s.x - s.r, s.x + s.r, s.y - s.r, s.y + s.r) || s.struck.contains(place) { continue }
                 var n = s.dmg
                 if s.kind == .pepper {
                     let d = abs(s.x - s.x0)
                     if d > close { n *= 1 - (1 - k.ppFar) * min(1, (d - close) / max(1e-6, range - close)) }
                 }
                 e.nudgeF = frame; e.nudgeDx = s.vx >= 0 ? 1 : -1
-                damage(e, n, s.kind == .button ? "ex" : s.kind.rawValue, noPips: s.kind == .button)
-                dead = true
+                damage(e, n, s.kind == .button ? "ex" : s.kind.rawValue, noPips: s.kind == .button || s.kind == .splinter)
+                s.struck.append(place)
+                s.pierce -= 1
+                dead = s.pierce <= 0
             }
-            if !dead && solidAt(s.x, s.y) { dead = true }
+            if !dead, let wall = solidAt(s.x, s.y) {
+                dead = true
+                if s.kind == .crossbow || s.kind == .splinter { wall.def.onBolt?(self, wall, s) }
+            }
             if dead { shots.remove(at: i) } else { shots[i] = s }
             i -= 1
         }
