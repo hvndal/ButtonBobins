@@ -22,7 +22,7 @@ Units: KL, y up. 1 KL = 185.19 pt. Times in seconds.
 | `moves` | what the pair can do here (and the guns it may know, for the checker). A section may override it |
 | `sections` | `{id, beat, x0..y1, dwellS}` and, for that box, `moves`, `gravity` (0.7, 1, 1.3), `carryHeavy` |
 | `camera` | `mode`: `stage` (follows, as today, and keeps to the ground the pair walks on), `climb` (shaft `x0` to `x1`), `fixed` (a boss level; outside its screens it is a stage) |
-| `camera.screens` | pinned pictures `{id, phase?, x0, y0}`, always 10.37 x 5.83 KL, on while the pair is inside and the phase runs. `zoom` (Level 9 only), `y1` and `feetAt`: follows the pair up to there (Level 15) |
+| `camera.screens` | pinned pictures `{id, phase?, x0, y0}`, always 10.37 x 5.83 KL, on while the pair is inside and the phase runs. `zoom` (Level 9 only), `y1`: follows the pair up to there, its feet `feetAt` up the picture (0.3 if left out; Level 15) |
 | `camera.zones` | `{id, x0, x1, y0, y1}` with one of: `bottom` (the lowest line of the picture), `followY` (keeps the feet in a band, as a Climb), `leadPt` (looks further ahead), `holdS` (a one-time pull-back), `orbit` (Level 8, its boss draws it) |
 | | landing arenas (`arena`) hold the picture's height by themselves while they run |
 | `hush` | `off`, `dress` (scenery), `rise` (Level 8, kind `riser`) |

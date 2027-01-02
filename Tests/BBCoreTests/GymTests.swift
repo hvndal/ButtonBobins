@@ -12,4 +12,17 @@ final class GymTests: XCTestCase {
             XCTAssertEqual(g.screen, .clear, name)
         }
     }
+
+    /// The steps at which tools/shots/gym.txt freezes the picture show the move it is there for.
+    func testGymShotsCatchTheMove() throws {
+        func play(_ at: (Double, Double), hold: StepInput, after: Int, stop: Int) throws -> Game {
+            var run = RunStart(); run.startAt = at
+            let g = Game(level: Gym.def, layout: try RouteTests.load("tools/levels/gym/gym_stage.json"), tuning: MovesTests.tuning, start: run)
+            while g.frame < stop { let i = g.frame < after ? StepInput() : hold; g.tick({ i }, held: { i.mask }) }
+            return g
+        }
+        XCTAssertEqual(try play((19.6, 1.2), hold: StepInput(), after: 0, stop: 60).p.m.act, .zip)
+        let toss = try play((76, 0.1), hold: StepInput(mask: 128, axisX: 0, axisY: -1, throwDir: 1), after: 50, stop: 130)
+        XCTAssertEqual(toss.toss?.ph, .climb)
+    }
 }

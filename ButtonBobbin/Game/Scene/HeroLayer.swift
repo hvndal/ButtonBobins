@@ -155,8 +155,11 @@ extension GameScene {
             n.yScale = CGFloat(squash)
             n.xScale *= CGFloat(2 - squash)
         }
+        // On a wall or a rope Bobbin hangs further back: the bells go with him, off Button's face.
+        let hung = moved && g.toss == nil && !g.solo && g.away == nil
+        let bellX = x - (moved ? p.facing : side) * (hung ? 0.75 : 0.32)
         for b in 0..<g.bells {
-            let bx = x - side * 0.32 + (Double(b) - Double(g.bells - 1) / 2) * 0.15
+            let bx = bellX + (Double(b) - Double(g.bells - 1) / 2) * 0.15
             placed("bell\(b)", "hero_bell", x: bx, y: y + body * 0.74 * squash, z: 21)
         }
         if g.purr.dashLeft > 0 {

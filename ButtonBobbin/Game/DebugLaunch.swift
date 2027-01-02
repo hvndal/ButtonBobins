@@ -6,7 +6,7 @@ import Foundation
 ///   -bbLight <n>                              start at that night-light (Levels 4 to 15)
 ///   -bbAt <x>,<y>                             start there, in KL (Levels 4 to 15)
 ///   -bbPhase <id>                             with the boss in that phase (Levels 4 to 15)
-///   -bbHold <mask>,<x>,<y>[,<after>]          an input held all the time (from that step on): Buttons bits, stick (y up is negative)
+///   -bbHold <mask>,<x>,<y>[,<after>[,<stop>]] an input held all the time (from that step on; the game freezes at the last one): Buttons bits, stick (y up is negative)
 ///   -bbGym stage|climb|boss                   a greybox level with every move in it (tools/levels/gym)
 ///   -bbStory <id>                             open that story card of the level's file (Levels 4 to 15)
 ///   -bbReplay <step>                          play the recorded browser route, starting at that step
@@ -22,7 +22,7 @@ struct DebugLaunch {
     var at: (x: Double, y: Double)?
     var phase: String?
     var hold: StepInput?
-    var holdAfter = 0
+    var holdAfter = 0, holdStop = Int.max
     var gym: String?
     var replayFrom: Int?
     var film: String?
@@ -50,6 +50,7 @@ struct DebugLaunch {
         if case let at = numbers("-bbAt"), at.count == 2 { d.at = (at[0], at[1]) }
         if case let h = numbers("-bbHold"), h.count >= 3 {
             d.holdAfter = h.count > 3 ? Int(h[3]) : 0
+            d.holdStop = h.count > 4 ? Int(h[4]) : .max
             d.hold = StepInput(mask: Int(h[0]), axisX: h[1], axisY: h[2], throwDir: h[2] < -0.5 ? 1 : h[2] > 0.5 ? 2 : 0)
         }
         d.replayFrom = value("-bbReplay").flatMap { Int($0) }

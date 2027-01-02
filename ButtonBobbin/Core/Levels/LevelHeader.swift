@@ -71,7 +71,7 @@ struct LevelHeader: Sendable {
         }
         screens = !own ? [] : cam["screens"].list.map { s in
             let y0 = s.d("y0")
-            return Screen(id: s["id"].str ?? "", phase: s["phase"].str ?? "", x0: s.d("x0"), y0: y0, y1: s["y1"].num ?? y0, zoom: s["zoom"].num ?? 1, feetAt: s["feetAt"].num ?? 0)
+            return Screen(id: s["id"].str ?? "", phase: s["phase"].str ?? "", x0: s.d("x0"), y0: y0, y1: s["y1"].num ?? y0, zoom: s["zoom"].num ?? 1, feetAt: s["feetAt"].num ?? 0.3)
         }
         zones = !own ? [] : cam["zones"].list.map { z in
             Zone(id: z["id"].str ?? "", area: Area(z), bottom: z["bottom"].num, followY: z["followY"].flag, leadPt: z["leadPt"].num, holdS: z["holdS"].num)

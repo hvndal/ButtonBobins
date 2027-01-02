@@ -1,9 +1,9 @@
-# The engine of Levels 4 to 15 in greybox (tools/levels/gym): moves, cameras, phases. Input: mask,x,y[,after]; 16 jump, 32 special, 64 throw, 128 swap.
+# The engine of Levels 4 to 15 in greybox (tools/levels/gym): moves, cameras, phases. Input: mask,x,y[,after[,stop]]; 16 jump, 32 special, 64 throw, 128 swap.
 gym-stage 2 -bbGym stage
 gym-cling 1 -bbGym stage -bbAt 37.4,1 -bbHold 64,1,0
 gym-climbing 0.6 -bbGym stage -bbAt 37.4,0.4 -bbHold 0,1,-1
-gym-zip 0.2 -bbGym stage -bbAt 19.6,1.2 -bbHold 0,0,0
-gym-toss 0 -bbGym stage -bbAt 76,0.1 -bbHold 128,0,-1,50
+gym-zip 0.2 -bbGym stage -bbAt 19.6,1.2 -bbHold 0,0,0,0,60
+gym-toss 0 -bbGym stage -bbAt 76,0.1 -bbHold 128,0,-1,50,130
 gym-fight 2 -bbGym stage -bbAt 92,0 -bbHold 64,0,0
 gym-climb 2 -bbGym climb
 gym-rope 1 -bbGym climb -bbAt 5,2.5 -bbHold 64,0.9,0

@@ -170,6 +170,7 @@ final class GameScene: SKScene {
         acc += dt
         while acc >= game.k.dt {
             acc -= game.k.dt
+            if game.frame >= debug.holdStop { continue }
             if !replay.isEmpty {
                 game.tick { defer { replayIndex += 1 }; return replayIndex < replay.count ? replay[replayIndex] : StepInput() }
             } else {

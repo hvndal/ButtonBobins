@@ -49,7 +49,7 @@ A level file with `"schema": 2` (docs/production/acts/SCHEMA.md) switches the ne
 
 Moves: `can("rise")` asks what the level has taught. `solo` is Button alone until `reunite()`. Numbers: tuning `moves`. `MovesTests` holds the jump tables of the checker equal to the real simulation: if it fails, movement has changed, and all twelve layouts must be checked again.
 
-Trying things: `-bbLight n`, `-bbAt x,y`, `-bbPhase id`, `-bbStory id`, `-bbHold mask,x,y` with `-bbLevel`; the greybox level `-bbGym stage|climb|boss` (tools/levels/gym, pictures in tools/shots/gym.txt). Tests build small rooms with `TestLevel`.
+Trying things: `-bbLight n`, `-bbAt x,y`, `-bbPhase id`, `-bbStory id`, `-bbHold mask,x,y[,after[,stop]]` with `-bbLevel`; the greybox level `-bbGym stage|climb|boss` (tools/levels/gym, pictures in tools/shots/gym.txt). Tests build small rooms with `TestLevel`.
 
 ## The pair and the gun
 `pose()` picks the frame for the legs; `aimed()` swaps it for `aim_<pose>_<aim>`, the same legs with Bobbin's paws out, while he holds a gun or has just shot. The gun is its own sprite between that frame and `aim_paws_<aim>`, on the frame's `gx`, `gy`. Shots are drawn from the drawn muzzle and slide onto their real path; the simulation does not know. A new gun needs pictures `<gun>_lvN_a`, `_b` with the grip at their origin and the muzzle at `gx`. The pictures are made by `tools/art/build_hero_pack.py`. Gun levels come from `cogs` (`Game.gunLevel`, `combat.pepper.levels`); mark every boss kind `boss: true` or it takes the full bonus.
