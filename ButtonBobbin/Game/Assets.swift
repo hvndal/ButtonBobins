@@ -66,6 +66,9 @@ final class Assets {
 
     func has(_ name: String) -> Bool { info[name] != nil }
 
+    /// Lets go of a large picture that will not be shown again soon.
+    func forget(_ name: String) { cache[name] = nil }
+
     func art(_ name: String) -> Art {
         if let a = cache[name] { return a }
         let e = info[name]?.entry ?? .null

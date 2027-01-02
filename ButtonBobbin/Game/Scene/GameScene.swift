@@ -10,7 +10,8 @@ import UIKit
 @MainActor
 final class GameScene: SKScene {
     let game: Game
-    let settings: SaveModel.Settings
+    var settings: SaveModel.Settings  // replaced by apply(_:) after the pause screen
+    let hudState = HudState()
     let debug: DebugLaunch
     let assets = Assets.shared
     let controls: Controls
@@ -113,9 +114,8 @@ final class GameScene: SKScene {
         for touch in touches {
             let p = touch.location(in: self)
             if let card = game.card {
-                if card.kind == .title && card.options.count > 1 && abs(p.y - size.height * 0.28) < 30 {
-                    controls.pending |= p.x < size.width / 2 ? Buttons.left : Buttons.right
-                } else if card.kind == .opening { game.skipCard() }
+                if card.kind == .title { controls.pending |= titleCardTap(p) }
+                else if card.kind == .opening { game.skipCard() }
                 else { controls.pending |= Buttons.jump }
                 continue
             }

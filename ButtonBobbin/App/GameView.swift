@@ -14,34 +14,41 @@ struct GameView: View {
     @State private var results: Results?
     @Environment(\.scenePhase) private var phase
 
-    enum Screen { case title, levels, options, game, results }
+    enum Screen { case title, levels, options, credits, game, results }
 
     var body: some View {
         ZStack {
             switch screen {
             case .title:
-                TitleView(onStart: { start(Levels.all[0].id) }, onLevels: { screen = .levels }, onOptions: { screen = .options })
+                TitleView(canContinue: !save.cleared.isEmpty, onPlay: { start(nextLevel) }, onLevels: { screen = .levels },
+                          onOptions: { screen = .options }, onCredits: { screen = .credits })
             case .levels:
                 LevelSelectView(save: save, onPick: { start($0) }, onBack: { screen = .title })
             case .options:
                 OptionsView(save: save, onBack: { screen = .title })
+            case .credits:
+                CreditsView(onBack: { screen = .title })
             case .game:
                 if let scene {
                     SpriteView(scene: scene, preferredFramesPerSecond: 120).ignoresSafeArea().id(ObjectIdentifier(scene))
+                        .accessibilityHidden(paused)
                     // HUD, cards and touch buttons, clear of the film filter. Touches go through to the scene below.
                     SpriteView(scene: scene.overlay, preferredFramesPerSecond: 120, options: [.allowsTransparency])
                         .ignoresSafeArea().allowsHitTesting(false).id(ObjectIdentifier(scene.overlay))
+                        .accessibilityHidden(paused)
+                        // The two-finger double tap of VoiceOver pauses.
+                        .accessibilityAction(.magicTap) { setPaused(!paused) }
                 }
                 if paused {
                     PauseView(save: save, onResume: { setPaused(false) }, onRestart: { if let scene { start(scene.game.level.id) } }, onLeave: { leave(.levels) })
                 }
             case .results:
                 if let results {
-                    ResultsView(results: results, onRetry: { start(results.level) }, onLevels: { screen = .levels })
+                    ResultsView(results: results, onNext: next(after: results.level), onRetry: { start(results.level) }, onLevels: { screen = .levels })
                 }
             }
         }
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility3)
         .preferredColorScheme(.dark)
         .onChange(of: phase) { _, new in
             if new != .active && screen == .game { setPaused(true) }
@@ -51,8 +58,20 @@ struct GameView: View {
 
     private func setPaused(_ value: Bool) {
         paused = value
+        if !value, let scene, scene.settings != save.settings { scene.apply(save.settings) }
         scene?.halted = value
         AudioManager.shared.pauseMusic(value)
+    }
+
+    /// The first open room not cleared yet, or the first of all.
+    private var nextLevel: Int {
+        let cleared = Set(save.cleared.keys)
+        return Levels.all.first { Levels.isOpen($0.id, cleared: cleared) && !cleared.contains($0.id) }?.id ?? Levels.all[0].id
+    }
+
+    private func next(after level: Int) -> (() -> Void)? {
+        guard Levels.isOpen(level + 1, cleared: Set(save.cleared.keys)) else { return nil }
+        return { start(level + 1) }
     }
 
     private func leave(_ to: Screen) {
@@ -68,6 +87,7 @@ struct GameView: View {
         switch debug.screen {
         case "levels": screen = .levels
         case "options": screen = .options
+        case "credits": screen = .credits
         case "results":
             results = Results(level: 1, cogs: 49, cogTotal: 76, ribbons: 2, hits: 1, time: "4:35", best: true)
             screen = .results
@@ -103,6 +123,7 @@ struct GameView: View {
         run.seenOpening = save.seenOpening && !debug.opening
         run.cleared = cleared
         if debug.level == nil { save.seenOpening = true }
+        UIArt.drop()
         Assets.shared.open(level: level)
         let game = Game(level: def, layout: layout, tuning: Tuning(tuning), start: run)
         paused = false

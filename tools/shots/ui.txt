@@ -1,0 +1,18 @@
+# Interface: the opening's six stills, and menus in the languages with the longest words and other typefaces
+ui-opening-1 2 -bbLevel 1 -bbOpening
+ui-opening-2 9 -bbLevel 1 -bbOpening
+ui-opening-3 16 -bbLevel 1 -bbOpening
+ui-opening-4 24 -bbLevel 1 -bbOpening
+ui-opening-5 30 -bbLevel 1 -bbOpening
+ui-opening-6 35 -bbLevel 1 -bbOpening
+ui-titlecard 43 -bbLevel 1 -bbOpening
+ui-credits 2 -bbScreen credits
+ui-results 2 -bbScreen results
+ui-title-de 2 -AppleLanguages (de)
+ui-title-ja 2 -AppleLanguages (ja)
+ui-title-ko 2 -AppleLanguages (ko)
+ui-options-de 2 -bbScreen options -AppleLanguages (de)
+ui-levels-ja 2 -bbScreen levels -AppleLanguages (ja)
+ui-levels-pt 2 -bbScreen levels -AppleLanguages (pt-BR)
+ui-results-ko 2 -bbScreen results -AppleLanguages (ko)
+ui-play-ja 3 -bbLevel 1 -bbReplay 1500 -bbStay -AppleLanguages (ja)

@@ -2,25 +2,47 @@ import SwiftUI
 
 struct ResultsView: View {
     let results: GameView.Results
+    /// nil when there is no next level to play yet.
+    let onNext: (() -> Void)?
     let onRetry: () -> Void
     let onLevels: () -> Void
+
     var body: some View {
-        MenuCard(dim: 0.8) {
-            Heading(text: L("results.title"))
-            Text(L("level.\(results.level)")).font(.title2).foregroundStyle(Palette.gold)
-            Grid(alignment: .leading, horizontalSpacing: 40, verticalSpacing: 8) {
-                GridRow { Text(L("results.cogs")); Text("\(results.cogs) / \(results.cogTotal)") }
-                GridRow { Text(L("results.ribbons")); Text(String(format: L("results.ribbons_count"), results.ribbons)) }
-                GridRow { Text(L("results.time")); Text(results.time) }
-                GridRow { Text(L("results.hits")); Text("\(results.hits)") }
+        MenuScreen(title: L("results.title"), maxWidth: 620) {
+            HStack(spacing: 18) {
+                ArtIcon(name: "rider_victory_2", height: 150)
+                VStack(spacing: 2) {
+                    Text(L("level.\(results.level)")).font(BBFont.font(.display, 19, relativeTo: .headline)).foregroundStyle(Palette.gold)
+                        .multilineTextAlignment(.center)
+                    row("ui_cog", "results.cogs", "\(results.cogs) / \(results.cogTotal)")
+                    row("ui_ribbon", "results.ribbons", String(format: L("results.ribbons_count"), results.ribbons))
+                    row(nil, "results.time", results.time)
+                    row("ui_bell", "results.hits", "\(results.hits)")
+                    if results.best {
+                        Text(L("results.new_best")).font(BBFont.font(.display, 19, relativeTo: .headline)).foregroundStyle(Palette.coral)
+                    }
+                }
+                .padding(.horizontal, 30).padding(.vertical, 18)
+                .frame(maxWidth: .infinity)
+                .background { Plate(.panel) }
             }
-            .font(.system(.title3, design: .rounded, weight: .bold))
-            .foregroundStyle(Palette.butter)
-            if results.best { Text(L("results.new_best")).font(.headline).foregroundStyle(Palette.coral) }
-            HStack(spacing: 16) {
-                Button(L("results.retry"), action: onRetry).buttonStyle(Brass())
-                Button(L("menu.level_select"), action: onLevels).buttonStyle(Brass())
-            }
+        } footer: {
+            if let onNext { Button(L("results.next"), action: onNext).buttonStyle(Brass(primary: true)) }
+            Button(L("results.retry"), action: onRetry).buttonStyle(Brass())
+            Button(L("menu.level_select"), action: onLevels).buttonStyle(Brass())
         }
+    }
+
+    private func row(_ icon: String?, _ key: String, _ value: String) -> some View {
+        HStack(spacing: 10) {
+            ZStack { if let icon { ArtIcon(name: icon, height: 25) } }.frame(width: 30)
+            Text(L(key))
+            Spacer(minLength: 12)
+            Text(value).monospacedDigit()
+        }
+        .font(BBFont.font(.body, 18))
+        .frame(minHeight: 30)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "\(L(key)), \(value)"))
     }
 }
