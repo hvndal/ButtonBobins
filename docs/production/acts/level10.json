@@ -124,7 +124,7 @@
     {"k": "cog", "id": "cog21", "x": 212.836, "y": 4.3, "skin": "cog"},
     {"k": "cog", "id": "cog22", "x": 213.84, "y": 4.3, "skin": "cog"},
     {"k": "usher", "id": "usher4", "x": 210.924, "y": 5.4, "skin": "mothUsher"},
-    {"k": "sinkKey", "id": "keysGrey2", "x0": 214.04, "x1": 218.252, "y0": 2.4, "y1": 3.0, "skin": "greyKeys", "surf": "porcelain", "n": {"keyPt": 260, "sinkPt": 40, "keys": 3, "dipPt": 110, "dipEvery": 2, "dipOn": 0}, "note": "the piano plays itself: on every beat every second key goes down 110 pt for that beat, then the others. Glow on the key half a beat before. Nothing here drops away"},
+    {"k": "sinkKey", "id": "keysGrey2", "x0": 214.04, "x1": 218.252, "y0": 2.4, "y1": 3.0, "skin": "greyKeys", "surf": "porcelain", "n": {"keyPt": 260, "sinkPt": 40, "keys": 3, "dipPt": 110, "dipEvery": 2, "dipOn": 1}, "note": "the piano plays itself: on every beat every second key goes down 110 pt for that beat, then the others. Glow on the key half a beat before. Nothing here drops away"},
     {"k": "cog", "id": "cog23", "x": 218.452, "y": 4.3, "skin": "cog"},
     {"k": "cog", "id": "cog24", "x": 219.456, "y": 4.3, "skin": "cog"},
     {"k": "soldier", "id": "soldier17", "x": 216.54, "y": 3.0, "skin": "tinSoldier"},

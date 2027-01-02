@@ -219,7 +219,7 @@ Three boxes in a 10.3 KL arena. He smiles the whole time and never blinks. He is
 | All lids open (50%) | wallBounce | 2 | 0.7 | 2.0 | 1.2 | 1 | yes | as before, both gaps | as before |
 
 - **The lunge** (spring punch, double punch): he goes off like a mousetrap, glove first, along the floor to the wall. The spring stays out 0.2 s, so nobody dashes through it.
-- **Turn at 50% (arena):** all lids open, two decoys. Only the real box **jingles and shakes its bells** in the tell, drawn and captioned, so it reads without sound. A decoy hit gives confetti and no damage.
+- **Turn at 50% (arena):** all lids open, two decoys. Only the real box **jingles and shakes its bells** in the tell, drawn and captioned, so it reads without sound. A decoy hit gives a puff of sawdust and no damage.
 - **Weak:** a cork jams the lid, he knocks from inside for 2 s with the key showing. Fireflies settle on the real box.
 - **Freed:** he bows, folds himself in and holds the lid open as a spring: 1,500 pt straight up.
 

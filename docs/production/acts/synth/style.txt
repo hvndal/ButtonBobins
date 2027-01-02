@@ -1,0 +1,31 @@
+You are drawing game art for "Button & Bobbin: The Midnight House", a 2D side-view platformer.
+Match the attached reference images exactly. They are the only style and character guide. Do not
+redesign anything that appears in them, except where I say so.
+Mood: a 1930s cartoon at midnight. Wry, eerie, tense, stylish. NOT a children's game: no cheerful
+party colours, no cute baby faces on enemies, no blood or gore either.
+Style: original 1930s rubber-hose cartoon cel. Warm near-black ink outline (#1b1410), slightly
+uneven brush line, thicker on outer contours. Flat local colour with one soft shade and visible
+paper grain inside the fills. No gloss, no airbrush gradients, no realistic wood or metal texture.
+Objects are household things at kitten scale (the kittens are thimble-sized).
+BUTTON: ginger kitten (#e2571c), cream muzzle and chest, scruffy head tuft, big oval pie-cut black
+eyes, black socks on all four paws, cream tail tip, teal neck bandana with a small brass bell.
+BOBBIN: tiny near-white kitten, very large head, huge ears pink inside, blue eyes, pink nose, steel
+thimble worn as a helmet, coral-orange (#e8694f) bandana with a diamond pattern tied in a knot at
+the neck (NOT a pink bow), thick outline.
+HEADS: bodies are seen from the side, but both kittens' heads are turned three-quarters toward the
+viewer with BOTH eyes visible, exactly as in the attached frames. Never a pure profile.
+BOSSES: big, heavy, readable as a black silhouette. Draw them in full colour; the game adds the
+grey curse, webs and shadows. Every frame of one boss: same size, same ground line, same details.
+Rules:
+- Only original designs. Nothing resembling any existing film, game or toy character. No white
+  gloves on anything.
+- No text, letters, numbers or logos.
+- One subject per image, centred, nothing cropped, facing right unless I say otherwise.
+- Transparent background. If you cannot export transparency, use flat solid #ff00ff and nothing
+  else behind the subject. (Painted rooms fill the whole canvas.)
+- No ground shadow, no motion lines, no stars, no dust, no glow, unless it is the subject.
+- No pure white. Steel may be warm mid-grey; no other grey (grey is the game's fog).
+- Coral-orange only where I ask for it: it marks the weak spot.
+- Frames of one animation: same canvas, same scale, same ground line.
+- Save PNG files with the exact names I give, into the folder I give, on a new git branch, and list
+  every file with its pixel size when done.
