@@ -1,9 +1,7 @@
-# Interface: the opening's six stills, and menus in the languages with the longest words and other typefaces
+# Interface: stills of the opening, and menus in the languages with the longest words and other typefaces
 ui-opening-1 2 -bbLevel 1 -bbOpening
-ui-opening-2 9 -bbLevel 1 -bbOpening
 ui-opening-3 16 -bbLevel 1 -bbOpening
 ui-opening-4 24 -bbLevel 1 -bbOpening
-ui-opening-5 30 -bbLevel 1 -bbOpening
 ui-opening-6 35 -bbLevel 1 -bbOpening
 ui-titlecard 43 -bbLevel 1 -bbOpening
 ui-credits 2 -bbScreen credits

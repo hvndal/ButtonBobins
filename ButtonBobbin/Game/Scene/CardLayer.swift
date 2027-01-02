@@ -108,9 +108,9 @@ extension GameScene {
         let a = assets.art(game.level.freedArt)
         // World pictures give their shape in KL, sprites in pixels.
         let aw = a.x1 > a.x0 ? a.x1 - a.x0 : a.w, ah = a.y1 > a.y0 ? a.y1 - a.y0 : a.h
-        let ph = Double(h) * 0.5
-        place("freed", a.texture, hud, x: box.midX, y: h * 0.5, w: ph * aw / max(0.01, ah), h: ph, z: 203)
+        let ph = Double(h) * 0.44
+        place("freed", a.texture, hud, x: box.midX, y: h * 0.53, w: ph * aw / max(0.01, ah), h: ph, z: 203)
         lettering("t1", L("card.freed"), .display, x: box.midX, y: h * 0.825, size: 42 * s, color: Ink.gold, edge: Ink.color, z: 204, maxWidth: box.width * 0.6, maxHeight: h * 0.16)
-        starburst("freedname", L(game.level.bossKey), x: box.midX, y: h * 0.2, width: min(box.width * 0.46, 350 * s), age: Double(card.f) / game.k.fps - 0.15, z: 205)
+        starburst("freedname", L(game.level.bossKey), x: box.midX, y: h * 0.19, width: min(box.width * 0.42, 330 * s), age: Double(card.f) / game.k.fps - 0.15, z: 205)
     }
 }

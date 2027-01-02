@@ -40,8 +40,11 @@ os.makedirs(OUT + '/art')
 art = {}
 for name, src in FILES.items():
     file = f'art/{name}{os.path.splitext(src)[1]}'
-    shutil.copyfile(src, f'{OUT}/{file}')
-    w, h = Image.open(src).size
+    if name == 'ui_ribbon_dim':            # lighter than in the art folder, to be seen on a night wall
+        r, g, b, a = Image.open(src).convert('RGBA').resize((93, 97), Image.LANCZOS).split()
+        Image.merge('RGBA', (r.point(lambda v: min(255, int(v * 1.75))), g.point(lambda v: int(v * 1.45)), b.point(lambda v: int(v * 1.6)), a)).save(f'{OUT}/{file}')
+    else: shutil.copyfile(src, f'{OUT}/{file}')
+    w, h = Image.open(f'{OUT}/{file}').size
     art[name] = {'file': file, 'w': w, 'h': h, 'ref': 0, 'ax': 0, 'ay': 0, 'box': 0}
 json.dump(art, open(OUT + '/art.json', 'w'))
 print(len(art), 'pictures')

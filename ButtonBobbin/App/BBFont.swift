@@ -31,9 +31,12 @@ enum BBFont {
 
     static func name(_ face: Face) -> String { face == .display ? names.display : names.body }
 
+    /// Menus are set larger on an iPad.
+    @MainActor private static let menuScale: CGFloat = UIDevice.current.userInterfaceIdiom == .pad ? 1.22 : 1
+
     /// For SwiftUI: follows the system text size.
-    static func font(_ face: Face, _ size: CGFloat, relativeTo style: Font.TextStyle = .body) -> Font {
-        .custom(name(face), size: size * trim, relativeTo: style)
+    @MainActor static func font(_ face: Face, _ size: CGFloat, relativeTo style: Font.TextStyle = .body) -> Font {
+        .custom(name(face), size: size * trim * menuScale, relativeTo: style)
     }
 
     /// For SpriteKit, which does not follow the system text size by itself: see textScale.

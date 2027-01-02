@@ -8,18 +8,25 @@ struct LevelSelectView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        MenuScreen(title: L("menu.level_select")) {
+        MenuScreen(title: L("menu.level_select"), opensAt: UnitPoint(x: 0.5, y: 1 - Double(act - 1) / 4)) {
             VStack(spacing: 8) {
-                HStack(spacing: 8) {
-                    ArtIcon(name: "ui_ribbon", height: 22)
-                    Text(String(format: L("map.ribbons_total"), save.cleared.values.reduce(0) { $0 + $1.ribbons.count }))
-                        .font(BBFont.font(.body, 15)).foregroundStyle(Palette.gold)
-                }
                 ForEach(Levels.acts.reversed(), id: \.self) { floor($0) }
             }
         } footer: {
             Button(L("menu.back"), action: onBack).buttonStyle(Brass())
+            HStack(spacing: 8) {
+                ArtIcon(name: "ui_ribbon", height: 22)
+                Text(String(format: L("map.ribbons_total"), save.cleared.values.reduce(0) { $0 + $1.ribbons.count }))
+                    .font(BBFont.font(.body, 15)).foregroundStyle(Palette.gold)
+            }
         }
+    }
+
+    /// The act being played: the list opens at its floor.
+    private var act: Int {
+        let cleared = Set(save.cleared.keys)
+        let next = Levels.all.last { Levels.isOpen($0.id, cleared: cleared) }?.id ?? 1
+        return min(5, (next - 1) / 3 + 1)
     }
 
     private func floor(_ act: Int) -> some View {

@@ -73,19 +73,20 @@ struct Plate: View {
 struct Brass: ButtonStyle {
     var primary = false
     var fill = false                 // as wide as it may be
-    func makeBody(configuration: Configuration) -> some View { Face(configuration: configuration, primary: primary, fill: fill) }
+    var large = false                // on the title of an iPad
+    func makeBody(configuration: Configuration) -> some View { Face(configuration: configuration, primary: primary, fill: fill, k: large ? 1.15 : 1) }
 
     private struct Face: View {
         let configuration: ButtonStyleConfiguration
-        let primary: Bool, fill: Bool
+        let primary: Bool, fill: Bool, k: CGFloat
         @Environment(\.isEnabled) private var enabled
         var body: some View {
             configuration.label
-                .font(primary ? BBFont.font(.display, 21, relativeTo: .title3) : BBFont.font(.body, 17, relativeTo: .body))
+                .font(primary ? BBFont.font(.display, 21 * k, relativeTo: .title3) : BBFont.font(.body, 17 * k, relativeTo: .body))
                 .multilineTextAlignment(.center)
                 .foregroundStyle(primary ? Palette.velvet : Palette.ink)
                 .padding(.horizontal, 20).padding(.vertical, 8)
-                .frame(minWidth: 120, maxWidth: fill ? .infinity : nil, minHeight: primary ? 50 : 44)
+                .frame(minWidth: 120, maxWidth: fill ? .infinity : nil, minHeight: (primary ? 50 : 44) * k)
                 .background { Plate(configuration.isPressed ? .pressed : .button) }
                 .opacity(enabled ? 1 : 0.5)
                 .offset(y: configuration.isPressed ? 2 : 0)
@@ -144,11 +145,13 @@ extension GeometryProxy {
 
 /// Centred while it fits, scrolling when it does not.
 struct FittingScroll<Content: View>: View {
+    var opensAt = UnitPoint.top
     @ViewBuilder var content: Content
     var body: some View {
         GeometryReader { geo in
             ScrollView { content.frame(maxWidth: .infinity, minHeight: geo.size.height) }
                 .scrollBounceBehavior(.basedOnSize)
+                .defaultScrollAnchor(opensAt)
         }
     }
 }
@@ -158,6 +161,7 @@ struct MenuScreen<Content: View, Footer: View>: View {
     let title: String
     var maxWidth: CGFloat = 860
     var dim = 0.62
+    var opensAt = UnitPoint.top      // where a long page starts
     @ViewBuilder var content: Content
     @ViewBuilder var footer: Footer
 
@@ -167,7 +171,7 @@ struct MenuScreen<Content: View, Footer: View>: View {
             ZStack {
                 VStack(spacing: 6) {
                     Heading(text: title)
-                    FittingScroll { content.frame(maxWidth: maxWidth) }
+                    FittingScroll(opensAt: opensAt) { content.frame(maxWidth: maxWidth) }
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: 14) { footer }
                         VStack(spacing: 6) { footer }

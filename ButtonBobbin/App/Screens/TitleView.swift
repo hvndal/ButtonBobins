@@ -33,7 +33,7 @@ struct TitleView: View {
                         .position(x: art.x + 1439 * art.scale, y: art.y + 440 * art.scale)
                         .accessibilityHidden(true)
                 }
-                FittingScroll { menu }
+                FittingScroll { menu(large: geo.screen.height > 600) }
                 .frame(width: art.menu.width, height: art.menu.height)
                 .offset(x: art.menu.minX, y: art.menu.minY)
             }
@@ -44,12 +44,12 @@ struct TitleView: View {
         .background(Palette.film.ignoresSafeArea())
     }
 
-    private var menu: some View {
-        VStack(spacing: 6) {
-            Button(L(canContinue ? "menu.continue" : "menu.play"), action: onPlay).buttonStyle(Brass(primary: true, fill: true))
-            Button(L("menu.level_select"), action: onLevels).buttonStyle(Brass(fill: true))
-            Button(L("menu.settings"), action: onOptions).buttonStyle(Brass(fill: true))
-            Button(L("menu.credits"), action: onCredits).buttonStyle(Brass(fill: true))
+    private func menu(large: Bool) -> some View {
+        VStack(spacing: large ? 12 : 6) {
+            Button(L(canContinue ? "menu.continue" : "menu.play"), action: onPlay).buttonStyle(Brass(primary: true, fill: true, large: large))
+            Button(L("menu.level_select"), action: onLevels).buttonStyle(Brass(fill: true, large: large))
+            Button(L("menu.settings"), action: onOptions).buttonStyle(Brass(fill: true, large: large))
+            Button(L("menu.credits"), action: onCredits).buttonStyle(Brass(fill: true, large: large))
         }
     }
 }

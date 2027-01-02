@@ -66,7 +66,7 @@ struct SettingsList: View {
             Text(L(key)).font(BBFont.font(.display, 18, relativeTo: .headline)).foregroundStyle(Palette.gold).accessibilityAddTraits(.isHeader)
             content()
         }
-        .padding(.horizontal, 20).padding(.vertical, 16)
+        .padding(.horizontal, 28).padding(.vertical, 22)
         .frame(maxWidth: .infinity, minHeight: 90, alignment: .leading)
         .background { Plate(.panel) }
     }
