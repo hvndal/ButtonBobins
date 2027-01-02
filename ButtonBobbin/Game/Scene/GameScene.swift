@@ -35,7 +35,7 @@ final class GameScene: SKScene {
     var acc = 0.0
     var last = 0.0
     var clearSent = false
-    var caption = "", captionUntil = 0
+    var caption = "", captionUntil = 0, warningUntil = 0
     var hint = "", hintUntil = 0
     var landF = -999, airWas = false, moveF = -999, throwF = -999, hurtF = -999
     var film: FilmLook?
@@ -99,7 +99,15 @@ final class GameScene: SKScene {
         sc = size.height / CGFloat(game.k.viewH)
         game.viewW = Double(size.width / sc)
         controls.layout(size: size, safe: safe, leftHanded: settings.leftHanded)
+        shareCover()
         layoutFilm()
+    }
+
+    /// Tells the camera what the notch and the buttons hide, so that a boss stands clear of them.
+    private func shareCover() {
+        guard sc > 0 else { return }
+        let c = controls.cover
+        game.coverLeft = Double(c.left / sc); game.coverRight = Double(c.right / sc)
     }
 
     // MARK: - debug replay
@@ -158,6 +166,7 @@ final class GameScene: SKScene {
             if framesShown == 20 { DebugLaunch.markReady() }
         }
         drainEvents()
+        shareCover()
         if !halted { AudioManager.shared.resumeAfterJingle() }
         render()
         if game.screen == .clear && !clearSent {
@@ -188,7 +197,12 @@ final class GameScene: SKScene {
             switch event {
             case .sfx(let name):
                 AudioManager.shared.playSfx(name)
-                if settings.captions, let key = Captions.key(name) { caption = key; captionUntil = game.frame + Int(t.d("ui.captionS") * game.k.fps) }
+                // A warning keeps its place for its whole time: a step or a shot may not push it out.
+                let warns = Captions.warns(name)
+                if settings.captions, let key = Captions.key(name), warns || game.frame >= warningUntil {
+                    caption = key; captionUntil = game.frame + Int(t.d("ui.captionS") * game.k.fps)
+                    if warns { warningUntil = captionUntil }
+                }
                 if name == "throw" { throwF = game.frame }
             case .music(let name, let loop): AudioManager.shared.playMusic(name, loop: loop)
             case .burst(let x, let y, let h, let pepper, let big): burst(x, y + h / 2, pepper: pepper, big: big)

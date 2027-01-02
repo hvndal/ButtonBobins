@@ -77,18 +77,6 @@ extension GameScene {
             stoveArt(key + ".l", "lever", x: e.x0 + 0.5, y: 2.6, z: 10, rotation: 0.635)
             stoveArt(key + ".w", "web", x: e.x0 - 2.7, y: 2.9, z: 10.5, alpha: 0.9)
         }
-        if e.state != .crSleep { crackleBar(key, e) }
-    }
-
-    /// His hit points: butter along a brass tray, with a slice of toast where each phase ends.
-    private func crackleBar(_ key: String, _ e: Entity) {
-        let y = CrackleStage.bodyH + 1.05, x = e.x0 + 0.2, w = CrackleStage.bodyW - 0.4
-        stoveArt(key + ".h0", "timer_top", x: e.x0 + CrackleStage.bodyW / 2, y: y, scale: 0.84, z: 25)
-        let left = w * max(0, e.hp) / e.maxHp, fill = assets.art("bar_fill")
-        if left > 0 { place(key + ".h1", fill.texture, world, x: x + left / 2, y: y + 0.07, w: left, h: 0.16, z: 26) }
-        for (i, at) in ["phase2Frac", "phase3Frac"].enumerated() where e.hp > e.maxHp * t.d("combat.crackle." + at) {
-            stoveArt("\(key).m\(i)", "bar_mark", x: x + w * t.d("combat.crackle." + at), y: y + 0.1, z: 27)
-        }
     }
 
     /// The slice in the air on its flame, the spot it comes down on marked all the way, then the burst.

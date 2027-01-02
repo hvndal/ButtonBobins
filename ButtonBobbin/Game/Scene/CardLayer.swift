@@ -48,16 +48,12 @@ extension GameScene {
 
     // MARK: the framed cards
 
-    /// A night-blue scrim and the brass frame, clear of the notch; the strips beside it are black, like the edge of a film.
-    private func drawFrame() -> CGRect {
+    /// A painted ground that hides the level, and the brass frame, clear of the notch. The picture goes on beside the frame.
+    private func drawFrame(_ ground: String = "card_curtain") -> CGRect {
         let w = size.width, h = size.height, side = max(safe.left, safe.right)
-        fill("cardbg", Ink.rgb(0x101a3c), hud, x0: 0, y0: 0, x1: w, y1: h, z: 200, alpha: 0.8)
+        let p = assets.art(ground), cover = max(Double(w) / p.w, Double(h) / p.h)
+        place("cardbg", p.texture, hud, x: w / 2, y: h / 2, w: p.w * cover, h: p.h * cover, z: 200)
         let box = CGRect(x: side, y: 0, width: w - 2 * side, height: h)
-        if side > 0 {
-            let edge = Ink.rgb(0x08080c)
-            fill("cardl", edge, hud, x0: 0, y0: 0, x1: side + 1, y1: h, z: 200.5)
-            fill("cardr", edge, hud, x0: w - side - 1, y0: 0, x1: w, y1: h, z: 200.5)
-        }
         let k = h * 0.2 / 280
         ninePatch("frame", "ui_frame", box, inset: CGSize(width: 208, height: 280), k: k, z: 201)
         let fan = h * 0.095
@@ -66,7 +62,7 @@ extension GameScene {
     }
 
     private func drawTitleCard(_ card: Card) {
-        let box = drawFrame(), s = hudScale, big = s * min(BBFont.textScale, 1.2)
+        let box = drawFrame(game.level.id == 3 ? "card_boss" : "card_curtain"), s = hudScale, big = s * min(BBFont.textScale, 1.2)
         let pick = card.options.count > 1, x = box.midX, h = size.height
         // A level without a film title of its own shows its plain title, large.
         let film = game.level.titleCardKey
@@ -83,7 +79,7 @@ extension GameScene {
                 let art = "ui_pocket_" + gun
                 if assets.has(art) {
                     let a = assets.art(art), long = a.w > a.h * 1.3
-                    icon("gun\(i)", art, x: gx, y: y - 2 * s, height: (long ? 24 : 36) * s, z: 203, alpha: on ? 1 : 0.7, rotation: long ? 0.6 : 0)
+                    icon("gun\(i)", art, x: gx, y: y - 2 * s, height: (long ? 24 : 36) * s, z: 203, rotation: long ? 0.6 : 0)
                 }
                 lettering("gunname\(i)", L("gun." + gun), x: gx, y: y - ph * 0.37, size: 13 * s, color: on ? Ink.gold : Ink.cream, z: 203,
                           maxWidth: pw * 0.9 / CGFloat(card.options.count), maxHeight: ph * 0.2)

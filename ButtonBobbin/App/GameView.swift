@@ -84,6 +84,7 @@ struct GameView: View {
     private func launch() {
         let debug = DebugLaunch.current
         if let film = debug.film.flatMap({ SaveModel.FilmLevel(rawValue: $0) }) { save.settings.film = film }
+        if debug.outlines { save.settings.outlines = true }
         switch debug.screen {
         case "levels": screen = .levels
         case "options": screen = .options
@@ -123,7 +124,7 @@ struct GameView: View {
         var run = RunStart()
         run.options = Options(extraHit: s.extraHit, autoAim: s.autoAim, pauseHush: s.pauseHush, touchPounce: s.touchPounce,
                               outlines: s.outlines, reduceShake: s.reduceShake, reduceFlashing: s.reduceFlashing,
-                              difficulty: s.difficulty)
+                              difficulty: s.difficulty, autoBreakaway: s.autoBreakaway)
         run.opening = debug.replayFrom == nil ? (debug.level == nil && debug.gym == nil) || debug.opening : def.replayFromTitle
         run.seenOpening = save.seenOpening && !debug.opening
         run.startLight = debug.light

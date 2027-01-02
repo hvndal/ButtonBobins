@@ -22,7 +22,7 @@ extension Game {
         p.grounded = false; p.rideEnt = -1; p.airKind = .none; p.jumpedSince = true; p.flut = 0; p.lockUntil = 0; p.easeF = 0
         p.vx = 0; p.vy = 0
         cancelHeadbutt()
-        sfx("bobbin-tug")
+        sfx("bobbin-happy-chirp")
         return true
     }
 

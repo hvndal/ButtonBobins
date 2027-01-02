@@ -538,7 +538,6 @@ window.BB_TUNING = Object.freeze({
  "touch": {
   "note": "V1 controls (design v3). All sizes are CSS px (a reading of the v3 point sizes, see docs/CONVERSION.md): 1 pt = 1 CSS px, 78 pt = 1 cm in the 1920x1080 frame. A floating stick on the left (its ring appears where the thumb lands: ringRadiusPx 64, deadPx 10 which is the 0.15 dead zone of input.deadzone, knobRadiusPx 22) and exactly four brass discs in a right-hand arc, each at opacity 0.4. centerRight and centerBottom are the disc centre's distance from the right and bottom edges (mirrored for the left-handed layout). No swipes: a drag on the right does nothing. Down on the stick in the air is the pounce; the stick up or down when Throw is pressed is the lob or the drop. Purr Dash has no disc: hold Swap, or Swap with Special.",
   "opacity": 0.4,
-  "artOpacity": 0.6,
   "declutter": {
    "note": "PLAYTEST, layout only. A disc whose move is not in this level (Special while Button leads and the Headbutt is not learnt) is drawn at inertOpacity so it stops competing with the playfield; every other disc keeps opacity. If two discs ever overlap, offsets are first pulled toward the corner by at most nudgeMaxPx, then the discs shrink (never below short.minDiscPx).",
    "inertOpacity": 0.2,
@@ -1349,7 +1348,7 @@ window.BB_TUNING = Object.freeze({
    "vignette": 0.4,
    "chroma": 0.3,
    "halo": 0.35,
-   "grain": 0.4,
+   "grain": 0.55,
    "dust": 2,
    "scratch": 0.08,
    "weavePx": 0.6,
@@ -1377,7 +1376,7 @@ window.BB_TUNING = Object.freeze({
    "soft": {
     "boilPt": 0.45,
     "weavePt": 0.3,
-    "paint": 0.1,
+    "paint": 0.14,
     "halo": 0.16,
     "dust": 0.02,
     "scratch": 0.01

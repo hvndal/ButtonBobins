@@ -1,6 +1,7 @@
 """Builds the bundled typefaces, and checks that they hold every character of the strings.
 
 usage: python3 tools/ui_art/fonts.py <folder with the originals from github.com/google/fonts>   writes ButtonBobbin/Resources/Shared/fonts
+       python3 tools/ui_art/fonts.py brackets                                                   only the Korean brackets, needs no originals
        python3 tools/ui_art/fonts.py check                                                      after changing strings
 Needs fontTools. All five are SIL Open Font License 1.1 with no Reserved Font Name, so cutting one weight and dropping
 unused characters is allowed; the licence files go into the app with them. Japanese keeps the whole JIS level 1 set and
@@ -74,6 +75,20 @@ def build(src):
     for l in LICENCES: shutil.copyfile(f'{src}/OFL-{l}.txt', f'{OUT}/OFL-{l}.txt')
 
 
+def brackets():
+    """The Korean display face has no corner brackets, which the boss cards use: they come from the Japanese one (same em, same licence)."""
+    path = f'{OUT}/BBDisplayKR-ExtraBold.ttf'; font, give = TTFont(path), TTFont(f'{OUT}/KaiseiDecol-Bold.ttf')
+    for c in (0x300c, 0x300d):
+        name, at = give.getBestCmap()[c], f'uni{c:04X}'
+        if c in font.getBestCmap(): continue
+        font.setGlyphOrder(font.getGlyphOrder() + [at])
+        font['glyf'][at] = give['glyf'][name]; font['hmtx'][at] = give['hmtx'][name]
+        if 'vmtx' in font: font['vmtx'][at] = give['vmtx'][name] if 'vmtx' in give else (1000, 0)
+        for t in font['cmap'].tables:
+            if t.isUnicode(): t.cmap[c] = at
+    font.save(path)
+
+
 def check():
     bad = 0
     for file, _, _, _, _, langs in FACES:
@@ -83,5 +98,6 @@ def check():
     print('fonts checked,', bad, 'with gaps')
 
 
-if sys.argv[1] != 'check': build(sys.argv[1])
+if sys.argv[1] not in ('check', 'brackets'): build(sys.argv[1])
+if sys.argv[1] != 'check': brackets()
 check()

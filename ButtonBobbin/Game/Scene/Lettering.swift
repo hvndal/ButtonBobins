@@ -9,6 +9,7 @@ final class HudState {
     var purr = 0, purrF = -9999
     var bossOn = false, bossF = -9999
     var openingShown = false
+    var clear = 1.0                  // the corner fades while the pair is behind it
 }
 
 /// Words in the game's typefaces, and plates cut in nine, for the HUD and the cards.

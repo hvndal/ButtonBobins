@@ -67,7 +67,21 @@ extension GameScene {
         let lw = l.w / l.h * h, rw = r.w / r.h * h, y = (d.e.y0 + d.e.y1) / 2
         place(d.key + ".l", l.texture, world, x: x0 + lw / 2, y: y, w: lw, h: h, z: 5)
         place(d.key + ".r", r.texture, world, x: d.e.x1 - rw / 2, y: y, w: rw, h: h, z: 5.1)
-        tiled(d.key, "tea_counter", x0: x0 + lw, x1: d.e.x1 - rw + 0.02, top: d.e.y1, h: h, z: 5, viewL: d.viewL - 1, viewR: d.viewR + 1)
+        // Two cabinets to a dresser, then its end and the next one's: one picture over and over would show.
+        let a = assets.art("tea_counter"), tw = a.w / a.h * h, last = d.e.x1 - rw + 0.02
+        var x = x0 + lw, n = 0
+        while x < last - 0.01 {
+            if n % 3 == 1 && last - x > rw + lw + tw / 2 {
+                place("\(d.key).e\(n)", r.texture, world, x: x + rw / 2, y: y, w: rw + 0.01, h: h, z: 5.1)
+                place("\(d.key).b\(n)", l.texture, world, x: x + rw + lw / 2, y: y, w: lw + 0.01, h: h, z: 5.05)
+                x += rw + lw
+            } else {
+                let end = min(x + tw, last)
+                tiled("\(d.key).t\(n)", "tea_counter", x0: x, x1: end, top: d.e.y1, h: h, z: 5, viewL: d.viewL - 1, viewR: d.viewR + 1)
+                x = end
+            }
+            n += 1
+        }
         let pot = assets.art("tea_pot_far")
         baked(d.key + ".p", "tea_pot_far", dx: d.e.x1 - 1 - pot.x1, dy: d.e.y1, z: 1)
     }

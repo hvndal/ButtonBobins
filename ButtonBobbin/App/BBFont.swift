@@ -29,6 +29,9 @@ enum BBFont {
     /// Japanese and Korean letters fill their square, so they are set a little smaller.
     private static let trim: CGFloat = ["ja", "ko"].contains(String(language.prefix(2))) ? 0.92 : 1
 
+    /// The face of every button. Japanese and Korean keep to one weight: their two faces differ too much side by side.
+    static let button: Face = trim < 1 ? .display : .body
+
     static func name(_ face: Face) -> String { face == .display ? names.display : names.body }
 
     /// Menus are set larger on an iPad.

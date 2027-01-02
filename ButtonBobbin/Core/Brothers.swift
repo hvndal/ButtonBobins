@@ -57,7 +57,7 @@ extension Game {
             } else if let top = ledge(t, from: was) {
                 t.ph = .climb; t.f = 0; t.fromX = p.x; t.fromY = p.y; t.toX = top.x; t.toY = top.y; t.x = top.x; t.y = top.y
                 p.grounded = false; p.rideEnt = -1
-                sfx("bobbin-tug")
+                sfx("bobbin-happy-chirp")
             } else if t.vy <= 0 { t.ph = .back }
         case .back:
             // He flutters down to his brother, wherever that one has been carried.

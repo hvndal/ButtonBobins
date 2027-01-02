@@ -33,8 +33,10 @@ FILES = {
     'ui_room_locked': f'{G2}/room_9_locked.png', 'ui_key': f'{G2}/icon_lock.png', 'ui_bell': f'{G2}/icon_hits.png',
     'ui_title_en': f'{MADE}/title_scene_en.jpg', 'ui_title': f'{MADE}/title_scene.jpg',
     **{f'ui_floor_{i}': f'{MADE}/floor_{i}.jpg' for i in range(1, 6)},
+    **{f'card_{n}': f'docs/production/art-pass/card_{n}.jpg' for n in ('curtain', 'boss')},
     **{f'opening_{i}': f'{MADE}/opening_{i}.jpg' for i in range(6)},
 }
+# Not from here: ui_hp_* (tools/art/health_bar.py, then tools/art/regrade.py) and ui_time (the Grok kitchen timer, 110 px high).
 shutil.rmtree(OUT, ignore_errors=True)
 os.makedirs(OUT + '/art')
 art = {}

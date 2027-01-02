@@ -33,11 +33,8 @@ extension GameScene {
     }
 
     func hpBar(_ key: String, _ e: Entity) {
-        if e.dead || !(e.hp > 0) || e.hp >= e.maxHp { return }
-        let boss = e.def.boss, w = boss ? 3.2 : max(0.85, min(1.4, e.x1 - e.x0)), h = boss ? 0.3 : 0.2
-        let x = (e.x0 + e.x1) * 0.5, y = e.y1 + 0.12 + h / 2
-        place(key + ".hp0", assets.art(boss ? "ui_hp_big" : "ui_hp_small").texture, world, x: x, y: y, w: w, h: h, z: 25)
-        let room = w - h * 0.5, left = room * e.hp / e.maxHp
-        place(key + ".hp1", assets.art("ui_hp_fill").texture, world, x: x - room / 2 + left / 2, y: y, w: left, h: h * 0.56, z: 26)
+        if e.def.boss || e.dead || !(e.hp > 0) || e.hp >= e.maxHp { return }          // a boss has his bar at the top: drawBossBar
+        let w = max(0.85, min(1.4, e.x1 - e.x0)), h = 0.24
+        bar(key + ".hp", "ui_hp_small", world, x: (e.x0 + e.x1) * 0.5, y: e.y1 + 0.12 + h / 2, w: w, h: h, share: e.hp / e.maxHp, z: 25)
     }
 }

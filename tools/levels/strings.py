@@ -39,12 +39,17 @@ def main(check):
             for l in units:                                                     # a text that a native reader has signed off stays signed off
                 if old.get(l, {}).get('stringUnit', {}).get('value') == units[l]['stringUnit']['value']: units[l] = old[l]
             cat['strings'][key] = {'comment': r['context'] + (f' Max {r["max_chars"]} characters.' if 'max_chars' in r else ''), 'extractionState': 'manual', 'localizations': units}
+    for key, r in row.items():                                                  # the JSON files are the source: the catalog says what they say
+        have = cat['strings'].setdefault(key, {'comment': r['context'] + (f' Max {r["max_chars"]} characters.' if 'max_chars' in r else ''), 'extractionState': 'manual', 'localizations': {}})['localizations']
+        for l in ['en'] + LANGS:
+            want = r['en'] if l == 'en' else by[l].get(key)
+            if want and have.get(l, {}).get('stringUnit', {}).get('value') != want: have[l] = {'stringUnit': {'state': 'translated' if l == 'en' else 'needs_review', 'value': want}}
     after = {n: text(v) for n, v in [('strings-en.json', en), ('Localizable.xcstrings', cat)] + [(f'strings-{l}.json', by[l]) for l in LANGS]}
     changed = [n for n in after if after[n] != before[n]]
     for b in bad: print('FAIL', b)
     if bad: return 1
     if check:
-        if changed: print('FAIL a fragment is not merged yet: run tools/levels/strings.py'); return 1
+        if changed: print('FAIL the catalog is behind the JSON files or a fragment is not merged yet: run tools/levels/strings.py'); return 1
         print(f'ok: {len(seen)} keys in fragments, all merged'); return 0
     for n in changed:
         with open(os.path.join(LOC, n), 'w', encoding='utf-8') as f: f.write(after[n])

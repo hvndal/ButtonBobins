@@ -13,6 +13,7 @@ import Foundation
 ///   -bbCogs <n>                               start with the gun and this many cogs, for the gun levels
 ///   -bbHush <KL>                              with -bbReplay: put the Hush this far behind the pair
 ///   -bbFilm off|soft|full, -bbStay            force the film level; freeze after the replay step
+///   -bbOutlines                               Hazard Outlines on
 ///   -bbLang handled by the system: -AppleLanguages "(ja)"
 struct DebugLaunch {
     var screen: String?
@@ -29,6 +30,7 @@ struct DebugLaunch {
     var cogs: Int?
     var hush: Double?
     var stay = false
+    var outlines = false
     var opening = false
     var landscape = false
 
@@ -58,6 +60,7 @@ struct DebugLaunch {
         d.hush = value("-bbHush").flatMap { Double($0) }
         d.stay = a.contains("-bbStay")
         d.opening = a.contains("-bbOpening")
+        d.outlines = a.contains("-bbOutlines")
         d.landscape = a.contains("-bbLandscape")
         #endif
         return d

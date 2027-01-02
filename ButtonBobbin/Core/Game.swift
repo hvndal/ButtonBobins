@@ -451,7 +451,8 @@ final class Game {
     }
 
     /// Options changed on the pause screen that count at once. Extra Hit, Auto-Aim and Pause the Hush wait for the next start.
-    func take(reduceShake: Bool, reduceFlashing: Bool, touchPounce: Bool) {
+    func take(reduceShake: Bool, reduceFlashing: Bool, touchPounce: Bool, autoBreakaway: Bool = true) {
+        options.autoBreakaway = autoBreakaway
         options.reduceShake = reduceShake; options.reduceFlashing = reduceFlashing; options.touchPounce = touchPounce
     }
 
@@ -487,9 +488,14 @@ final class Game {
         }
     }
 
-    /// How far left and right a boss that is awake reaches, or nil.
+    /// The boss that is awake, or nil.
+    var fightBoss: Entity? {
+        ents.first { $0.def.boss && $0.k != .l3tray && !$0.dead && !$0.hidden && $0.state != .slump && $0.state != .crSleep }
+    }
+
+    /// How far left and right that boss reaches.
     private func bossReach() -> (x0: Double, x1: Double)? {
-        guard let e = ents.first(where: { $0.def.boss && $0.k != .l3tray && !$0.dead && !$0.hidden && $0.state != .slump && $0.state != .crSleep }) else { return nil }
+        guard let e = fightBoss else { return nil }
         if e.k == .ladle { let r = ladle("swingAmpKL") + e.w / 2; return (e.cx - r, e.cx + r) }      // its whole swing, so the picture hangs still
         return (e.x0, e.x1)
     }

@@ -38,7 +38,9 @@ extension GameScene {
         let top = t.d("render.teapot.pourTopKL")
         // The rope's picture starts at the top of the handle, the one point of the pot that never moves.
         let rope = assets.art("tea_rope"), len = rope.y1 - rope.y0 - 0.01, sky = game.camBottom + game.k.viewH / game.zoom + 1
-        for n in 0..<4 where rope.y0 + Double(n) * len < sky { baked("\(d.key).r\(n)", "tea_rope", dx: x, dy: Double(n) * len, z: 12.8, flip: flip) }
+        for n in 0..<4 where rope.y0 + Double(n) * len < sky {
+            baked("\(d.key).r\(n)", "tea_rope", dx: x, dy: Double(n) * len, z: 12.8, flip: flip).xScale *= 1.8        // as stout as the cups' ropes look
+        }
         baked(d.key, on ? "pour_on" : (drip ? "pour_drip" : "pour_off"), dx: x, z: 13, flip: flip)
         if drip {
             let u = still ? 0.15 : Double(game.frame % 54) / 54

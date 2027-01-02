@@ -5,7 +5,10 @@ import UIKit
 @MainActor
 enum StovePropPainter {
     static let all: [Kind: KindPainter] = [
-        .l3gate: KindPainter { s, d in s.baked(d.key, "gate3", dx: d.cx, dy: d.e.y0, z: 9) },
+        .l3gate: KindPainter { s, d in
+            let n = s.baked(d.key, "gate3", dx: d.cx, dy: d.e.y0, z: 9)
+            n.color = Ink.color; n.colorBlendFactor = 0.45          // a post of the dark room, not a bright plank
+        },
         .l3slice: KindPainter { s, d in
             s.baked(d.key, "slice3", dx: d.e.x0, dy: d.e.y1, z: 3)
             s.baked(d.key + ".b", "slice_butter", dx: d.cx, dy: d.e.y1, z: 3.5)

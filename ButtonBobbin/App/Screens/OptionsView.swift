@@ -41,6 +41,7 @@ struct SettingsList: View {
                 card("settings.controls") {
                     row("settings.left_handed", $save.settings.leftHanded)
                     row("settings.touch_pounce", $save.settings.touchPounce)
+                    row("settings.auto_breakaway", $save.settings.autoBreakaway)
                 }
                 card("settings.film") {
                     HStack(spacing: 8) {

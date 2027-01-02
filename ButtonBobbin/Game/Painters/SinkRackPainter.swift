@@ -7,6 +7,11 @@ enum SinkRackPainter {
     static let all: [Kind: KindPainter] = [
         .pad: KindPainter { s, d in
             s.sinkLedge(d, "slab", x0: d.e.x0, x1: d.e.x1, top: d.e.y1)
+            // A long one is the top of a dresser: its drawers go down out of the picture.
+            if d.e.x1 - d.e.x0 > 9 {
+                s.drawUnder(d.key, x0: d.e.x0 + 0.12, x1: d.e.x1 - 0.12, top: d.e.y1 - 0.38, viewL: d.viewL - 1, viewR: d.viewR + 1)
+                return
+            }
             s.baked(d.key + ".bl", "bracket_l", dx: d.e.x0 + 0.7, dy: d.e.y1 - 0.26, z: 4)
             s.baked(d.key + ".br", "bracket_r", dx: d.e.x1 - 0.7, dy: d.e.y1 - 0.26, z: 4)
         },
@@ -14,6 +19,10 @@ enum SinkRackPainter {
             // It rings: a short shiver after the pair lands on it.
             let ring = s.settings.reduceShake ? 0 : sin(Double(d.e.n) * 1.4) * Double(d.e.n) / 14 * 0.05
             s.sinkLedge(d, "rail", x0: d.e.x0, x1: d.e.x1, top: d.e.y1 - abs(ring))
+            // It hangs on two brackets, and its shadow lies on the wall.
+            s.baked(d.key + ".bl", "bracket_l", dx: d.e.x0 + 0.5, dy: d.e.y1 - 0.3, z: 4)
+            s.baked(d.key + ".br", "bracket_r", dx: d.e.x1 - 0.5, dy: d.e.y1 - 0.3, z: 4)
+            s.place(d.key + ".sh", s.assets.art("ui_pad").texture, s.world, x: d.cx + 0.12, y: d.e.y1 - 0.62, w: (d.e.x1 - d.e.x0) * 1.12, h: 0.85, z: 3.5, alpha: 0.6)
         },
         .rack: KindPainter { s, d in
             let a = s.assets.art("post_m"), n = max(1, Int(((d.e.y1 - d.e.y0) / (a.y1 - a.y0)).rounded())), h = (d.e.y1 - d.e.y0) / Double(n)
