@@ -643,6 +643,24 @@
     "max_chars": 10
   },
   {
+    "key": "settings.film",
+    "en": "Film",
+    "context": "Option label: the old cartoon film filter over the picture (grain, warm colour, dust). Film as in cinema film, not a movie to watch. Max 14 characters.",
+    "max_chars": 14
+  },
+  {
+    "key": "settings.film_soft",
+    "en": "Soft",
+    "context": "Value of the Film option: a gentle filter. Max 10 characters.",
+    "max_chars": 10
+  },
+  {
+    "key": "settings.film_full",
+    "en": "Full",
+    "context": "Value of the Film option: the strongest filter (\"full\" means strength, not complete or packed). Max 10 characters.",
+    "max_chars": 10
+  },
+  {
     "key": "caption.hush",
     "en": "[the Hush hisses]",
     "context": "Sound caption for deaf players, shown in square brackets."

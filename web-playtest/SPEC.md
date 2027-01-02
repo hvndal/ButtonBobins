@@ -965,3 +965,15 @@ Recorded when the engine stopped being an auto-runner. Each one is open and none
 
 ### Old Sack readability (render only, test 185)
 `paintSack` in `level1.js` draws him in burlap brown (`#a9794a`, darker `#8f6840` after the turn) with a 1.5x ink outline, a darker stitched patch, a lighter face oval, web strands in `#e6dcc6` over a dark edge line, a curved inked rip after the turn and a floor shadow ellipse. The hurt flash mixes the fill 30 percent toward warm `#ffecc8` (`#c39c70` for the plain body) and stays off with Reduce flashing. Flour clouds and sneeze puffs are tan (`#d9c08f`) with a `#4a3a2a` edge, so nothing on him is white like Bobbin. Hit boxes, hp, phases and timings are untouched; no route re-recorded.
+
+## Film filter (render only, test 207)
+`film.js` draws the finished game picture through a 1930s cel shader (from `Art/Pack/06_filter/cel_filter_webgl.glsl`, pack commit 2be086a): chroma fringe, lifted blacks, warm split tone, halation, grain, dust, scratches, gate weave, vignette. Numbers: `tuning.json` `film`. Option Film: Off, Soft (default), Full. The overlay sits straight after the game canvas, under the touch discs and menus. Reduce flashing freezes grain and dust (no new scratches); Reduce shake stops the weave. Grey pixels take only `neutralTint` of the split tone (the Hush stays grey) and pale aqua takes no highlight warmth (white Bobbin stands off tea and water).
+CSS filter and vignette instead of WebGL when: the canvas is tainted (`file://`), no WebGL, context lost, a software renderer, or most frames run over `slowFrameMs`. The film is off in test mode and under browser automation; `BB.film('soft')` forces it for a test and returns the path used.
+Frame time, headless Chromium, SwiftShader software GL, 844x390, CPU throttled 4x (no GPU here, so not a phone figure): mean ms per frame (p95). Real hardware is unmeasured.
+
+| device scale | Film off | Soft or Full, WebGL forced | Soft or Full, CSS fallback |
+|---|---|---|---|
+| 1 | 17.6 (16.8) | 56.5 to 56.9 (67) | 16.8 to 17.5 (17 to 33) |
+| 2 | 37.6 (50) | 130 to 137 (150 to 167) | 36 to 40 (50) |
+
+Software GL cannot carry the WebGL overlay without dropping frames, even as a plain passthrough (28 ms at scale 1), which is why a software renderer and slow GPUs get the CSS path. Already cut: 3 bloom taps per ring, overlay capped at 1.25x CSS size.

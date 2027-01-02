@@ -8738,6 +8738,89 @@ async function t206(browser) {
   return checkAll(items);
 }
 
+// 207. The film filter: off in test mode, on when asked: the WebGL overlay over http, the CSS fallback over file://, Reduce flashing and
+// Reduce shake, the three-way option, the Hush still grey and no console errors.
+async function t207(browser) {
+  const items = [];
+  const rec = (ok, msg) => items.push({ ok, msg });
+  const srv = require('http').createServer((req, res) => {
+    const file = path.join(PLAYTEST_DIR, decodeURIComponent(req.url.split('?')[0]));
+    if (req.url === '/favicon.ico') { res.statusCode = 204; res.end(); return; }
+    fs.readFile(file, (err, data) => {
+      if (err) { res.statusCode = 404; res.end(); return; }
+      res.setHeader('content-type', { '.html': 'text/html', '.js': 'text/javascript', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg' }[path.extname(file)] || 'application/octet-stream');
+      res.end(data);
+    });
+  });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  try {
+    const dom = () => { const g = document.getElementById('game'), o = g.nextElementSibling; return { next: o.tagName, css: g.style.filter, z: o.style.zIndex, events: o.style.pointerEvents }; };
+    for (const size of [{ width: 844, height: 390 }, { width: 1280, height: 600 }]) {
+      const { page, errors } = await newGame(browser, { viewport: size, start: false });
+      await load(page, '');
+      await page.goto(`http://127.0.0.1:${srv.address().port}/index.html`, { waitUntil: 'load' });
+      await page.waitForFunction(() => window.BB_BOOTED && document.getElementById('screen-loading').hidden, null, { timeout: 60000 });
+      const off = await page.evaluate(() => { BB.start(1, { testMode: true, startX: 70 }); BB.advance(30); return { film: BB.film(), option: BB.options().film }; });
+      rec(off.film.path === 'off' && off.option === 'soft', `test mode draws no film (${off.film.path}), the option defaults to ${off.option}`);
+      const on = await page.evaluate(() => {
+        BB.options({ reduceFlashing: true, reduceShake: true });
+        const a = BB.film('soft'); BB.advance(60); const b = BB.film('soft');
+        BB.options({ reduceFlashing: false, reduceShake: false });
+        const c = BB.film('soft'); BB.advance(60); const d = BB.film('soft');
+        return { a, b, c, d };
+      });
+      rec(on.a.path === 'webgl', `over http the overlay is WebGL (${on.a.path}, ${on.a.width}x${on.a.height})`);
+      rec(on.a.grainFrame === on.b.grainFrame && on.b.weave[0] === 0 && on.b.weave[1] === 0, 'Reduce flashing freezes the grain and dust, Reduce shake stops the weave');
+      rec(on.c.grainFrame !== on.d.grainFrame && (on.d.weave[0] !== 0 || on.d.weave[1] !== 0), `without them the grain follows the sim clock (${on.c.grainFrame} > ${on.d.grainFrame}) and the gate weaves`);
+      const el = await page.evaluate(dom);
+      rec(el.next === 'CANVAS' && el.z === '' && el.events === 'none' && el.css === '', 'the overlay sits straight over the game canvas, under the discs and menus, and takes no touches');
+      // The Hush grey through the shader, on a flat patch.
+      const grey = await page.evaluate(() => {
+        const src = document.createElement('canvas'); src.width = 844; src.height = 390;
+        const g = src.getContext('2d'); g.fillStyle = '#7f8796'; g.fillRect(0, 0, 844, 390);
+        const over = document.getElementById('game').nextElementSibling;
+        BB.film('full');
+        const t = document.createElement('canvas'); t.width = 844; t.height = 390;
+        const tg = t.getContext('2d');
+        // A flat Hush-grey patch run through the same overlay.
+        document.body.appendChild(src);
+        window.BB_FILM.draw(src, 'full', 0, { freeze: true, still: true, force: true });
+        tg.drawImage(over, 0, 0, 844, 390);
+        src.remove();
+        const d = tg.getImageData(402, 175, 40, 40).data, sum = [0, 0, 0];
+        for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) sum[k] += d[i + k];
+        return sum.map((v) => Math.round(v / (d.length / 4)));
+      });
+      rec(Math.max(...grey) - Math.min(...grey) <= 26, `the Hush grey stays grey under Full (${grey.join(',')})`);
+      await page.evaluate(() => { BB.options({ reduceFlashing: true, reduceShake: true }); BB.film('soft'); });
+      const shots = [];
+      await shotTo(page, `film-${size.width}`, shots);
+      const cycle = await page.evaluate(() => {
+        BB.film(null); BB.setInput({ pause: true }); BB.advance(1); BB.setInput({}); BB.advance(1);
+        document.querySelector('[data-testid="btn-options"]').click();
+        const b = document.querySelector('[data-testid="opt-film"]'), seen = [b.textContent];
+        for (let i = 0; i < 3; i++) { document.querySelector('[data-testid="opt-film"]').click(); seen.push(document.querySelector('[data-testid="opt-film"]').textContent); }
+        const want = ['soft', 'full', 'off', 'soft'].map((k) => BB_t('settings.film') + BB_t(k === 'off' ? 'settings.off' : 'settings.film_' + k));
+        return { seen, want };
+      });
+      rec(cycle.seen.join('|') === cycle.want.join('|'), `the Film option cycles ${cycle.seen.join(', ')}`);
+      rec(errors.length === 0, `no console errors over http (${errors.slice(0, 2).join(' ; ')})`);
+    }
+    const f = await newGame(browser, {});
+    const file = await f.page.evaluate(async () => {
+      await new Promise((r) => setTimeout(r, 1500));
+      BB.advance(30);
+      const a = BB.film('soft');
+      return { a, filter: document.getElementById('game').style.filter, vignette: document.getElementById('game').nextElementSibling.style.background };
+    });
+    rec(file.a.path === 'css' && file.filter !== '' && /radial-gradient/.test(file.vignette), `over file:// the CSS filter and vignette stand in (${file.a.path}, "${file.filter}")`);
+    rec(f.errors.length === 0, `no console errors over file:// (${f.errors.slice(0, 2).join(' ; ')})`);
+  } finally {
+    srv.close();
+  }
+  return checkAll(items);
+}
+
 const TESTS = [
   { n: 1, name: 'Loads from file:// with no console errors; title is BB_t text', run: t01 },
   { n: 2, name: 'Speed: run 5.0 and walk 2.5 after 0.5 s; no input stands still', run: t02 },
@@ -8934,6 +9017,7 @@ const TESTS = [
   { n: 204, name: 'Levels 6-15 all register, match meta, carry bosses where designed, and clear at their exits', run: t204 },
   { n: 205, name: 'Boss fights: 3 phases per boss, telegraphed attacks per skin, freed on kill', run: t205 },
   { n: 206, name: 'Boss arena: walls shut on wake, exit blocked until the boss is freed, then the level clears', run: t206 },
+  { n: 207, name: 'Film filter: off in test mode; WebGL overlay over http, CSS fallback on file://; flashing and shake settings; Options cycle', run: t207 },
 ];
 // Tests that replay the whole route (or several) get a longer limit than the default.
 for (const t of TESTS) if ([9, 10, 11, 12, 17, 18, 20, 21, 25, 46, 47, 70, 79, 80, 81, 82, 83, 122, 123, 129, 197].includes(t.n)) t.timeoutMs = ROUTE_TIMEOUT_MS;

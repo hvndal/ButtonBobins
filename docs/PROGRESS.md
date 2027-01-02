@@ -340,3 +340,7 @@
 ## 2027-01-02 · Acts II-V dressed from the art pack (levels 4-15)
 - Pincushion, Snip and Snap, Mangle, gramophone, Count Cobweb and a wall per level (`tools/slice_acts.py`). Draw only; lazy per level; 195/195.
 - Left: Dress Form, unbuilt mid-bosses and act enemies, jars, pads, attacks (SPEC "Acts II to V art"); the TV filter.
+
+## 2027-01-02 · Film filter (browser playtest)
+- `web-playtest/film.js`: old-cartoon WebGL overlay from the pack shader, Options Film Off/Soft/Full (7 languages), CSS fallback (file://, software GL, slow frames). Render only; test 207.
+- Left: frame time on a real phone GPU (only software GL measured); Swift app untouched.

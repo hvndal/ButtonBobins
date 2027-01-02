@@ -109,7 +109,8 @@ def main(pack):
             rows.append(row)
     rows += slice_act1.rows(pack, WEB, COMMIT)
     rows += slice_acts.rows(pack, WEB, COMMIT)
-    manifest = {'branch': BRANCH, 'commit': COMMIT, 'sprites': rows}
+    shaders = [{'file': 'film.js', 'source': 'Art/Pack/06_filter/cel_filter_webgl.glsl', 'commit': COMMIT}]
+    manifest = {'branch': BRANCH, 'commit': COMMIT, 'shaders': shaders, 'sprites': rows}
     with open(os.path.join(HERE, 'art_manifest_c.json'), 'w', encoding='utf-8') as f:
         json.dump(manifest, f, indent=1)
         f.write('\n')

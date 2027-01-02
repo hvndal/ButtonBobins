@@ -1,6 +1,13 @@
 {
  "branch": "cursor/cuphead-pinocchio-art-pack-019b",
  "commit": "2be086a",
+ "shaders": [
+  {
+   "file": "film.js",
+   "source": "Art/Pack/06_filter/cel_filter_webgl.glsl",
+   "commit": "2be086a"
+  }
+ ],
  "sprites": [
   {
    "name": "rider_run_1",
