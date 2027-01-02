@@ -13,6 +13,7 @@ iOS game (iPhone and iPad, landscape) built in Swift. A browser playtest in `web
 - Browser playtest (`web-playtest/`, vanilla JS) is a prototype and tuning tool, auto-published to GitHub Pages. It is not the shipping product.
 
 ## Where things are (read only what the task needs)
+- `docs/ARCHITECTURE.md`: the Swift file map and the rules for adding art, kinds and levels. Read it before Swift work.
 - `docs/design.md`: the full design: story, characters, moves, look, sound, all 15 level scripts. Search it, don't read it whole.
 - `docs/variable-audit.md`: 170 checked numbers (jump arcs, coyote time, camera, difficulty). Use these values; they are the spec.
 - `docs/art-and-audio.md`: every image, music track and sound made so far, with where it plays.

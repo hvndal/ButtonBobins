@@ -58,3 +58,20 @@ enum Film {
         return s
     }
 }
+
+extension GameScene {
+
+    /// The filter is the shader of the whole scene. What must stay crisp is in `overlay`.
+    func layoutFilm() {
+        if settings.film == .off { return }
+        shader = Film.shader(size: size, tuning: t, level: settings.film.rawValue)
+        shouldEnableEffects = true
+    }
+
+    /// New grain a few times a second; still with Reduce flashing.
+    func stepFilm() {
+        guard let film = shader else { return }
+        let fps = t.d("film.grainFps")
+        film.uniformNamed("u_frame")?.floatValue = settings.reduceFlashing ? 0 : Float(floor(last * fps).truncatingRemainder(dividingBy: 97))
+    }
+}

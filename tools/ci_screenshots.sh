@@ -4,7 +4,7 @@
 set -u
 APP="$1"; OUT="$2"; ID=com.hermanify.buttonbobbin
 mkdir -p "$OUT"
-cp web-playtest/tests/route1.json "$APP/route1.json"   # only in this test copy of the app
+cp web-playtest/tests/route*.json "$APP/"   # only in this test copy of the app
 
 pick() { xcrun simctl list devices available -j | python3 -c "
 import json,sys
@@ -47,6 +47,15 @@ done
 shoot "$PHONE" 20-film-off 2 -bbLevel 1 -bbReplay 7080 -bbStay -bbFilm off
 shoot "$PHONE" 21-film-full 2 -bbLevel 1 -bbReplay 7080 -bbStay -bbFilm full
 shoot "$PHONE" 22-live 5 -bbLevel 1 -bbReplay 1500
+# shots of a level or package live in their own files: one a line, "name seconds arguments..."
+for list in tools/shots/*.txt; do
+  [ -f "$list" ] || continue
+  while read -r name wait rest <&3; do
+    case "$name" in ''|'#'*) continue;; esac
+    # shellcheck disable=SC2086
+    shoot "$PHONE" "$name" "$wait" $rest
+  done 3< "$list"
+done
 shoot "$PHONE" 23-japanese 2 -bbScreen options -AppleLanguages "(ja)"
 shoot "$PHONE" 30-results 14 -bbLevel 1 -bbReplay 32600
 xcrun simctl shutdown "$PHONE"

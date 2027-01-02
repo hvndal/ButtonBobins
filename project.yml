@@ -27,8 +27,55 @@ targets:
         excludes:
           - "Resources/**"
           - "Store/ButtonBobbin.storekit"
-      # Folder reference: the art and audio keep their sub-folders in the app (tools/export_swift_assets.js).
+      # Folder references: art and audio keep their sub-folders in the app (tools/export_swift_assets.js). One a level,
+      # all listed from the start so that a new level does not touch this file. (Not one reference to Resources: an iOS
+      # app may not have a folder of that name.)
+      - path: ButtonBobbin/Resources/Shared
+        type: folder
+        buildPhase: resources
       - path: ButtonBobbin/Resources/Level1
+        type: folder
+        buildPhase: resources
+      - path: ButtonBobbin/Resources/Level2
+        type: folder
+        buildPhase: resources
+      - path: ButtonBobbin/Resources/Level3
+        type: folder
+        buildPhase: resources
+      - path: ButtonBobbin/Resources/Level4
+        type: folder
+        buildPhase: resources
+      - path: ButtonBobbin/Resources/Level5
+        type: folder
+        buildPhase: resources
+      - path: ButtonBobbin/Resources/Level6
+        type: folder
+        buildPhase: resources
+      - path: ButtonBobbin/Resources/Level7
+        type: folder
+        buildPhase: resources
+      - path: ButtonBobbin/Resources/Level8
+        type: folder
+        buildPhase: resources
+      - path: ButtonBobbin/Resources/Level9
+        type: folder
+        buildPhase: resources
+      - path: ButtonBobbin/Resources/Level10
+        type: folder
+        buildPhase: resources
+      - path: ButtonBobbin/Resources/Level11
+        type: folder
+        buildPhase: resources
+      - path: ButtonBobbin/Resources/Level12
+        type: folder
+        buildPhase: resources
+      - path: ButtonBobbin/Resources/Level13
+        type: folder
+        buildPhase: resources
+      - path: ButtonBobbin/Resources/Level14
+        type: folder
+        buildPhase: resources
+      - path: ButtonBobbin/Resources/Level15
         type: folder
         buildPhase: resources
       - path: tuning/tuning.json

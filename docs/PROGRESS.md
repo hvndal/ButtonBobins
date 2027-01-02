@@ -349,3 +349,8 @@
 - ButtonBobbin/Core replays the browser route step for step (`swift test`); art and audio come from `node tools/export_swift_assets.js`.
 - CI builds, tests and photographs the app (artifact `screenshots`). Paid upfront: no locks; StoreKit files unused.
 - Left: Levels 2 to 15, on-device feel, sound and haptics unheard, iPad check on hardware, Game Center and iCloud.
+
+## 2027-01-02 · Swift split for parallel work (no behaviour change)
+- Scene, painters, menus and kinds are one file per area; levels are definitions (`Core/Levels`) with their own resources, painter and export plug-in. Map and rules: `docs/ARCHITECTURE.md`.
+- HUD, cards and touch buttons are outside the film filter. Golden state hashes of the Level 1 route guard the simulation.
+- Left: Levels 2 to 15 are stubs.

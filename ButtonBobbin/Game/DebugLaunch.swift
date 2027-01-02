@@ -2,7 +2,7 @@ import Foundation
 
 /// Launch arguments for screenshots and CI. Only in DEBUG builds; Release ignores them all.
 ///   -bbScreen title|levels|options|results    open a menu
-///   -bbLevel 1                                start the level (through the same unlock guard as the menus)
+///   -bbLevel <n>                              start that level, cleared the one before or not
 ///   -bbReplay <step>                          play the recorded browser route, starting at that step
 ///   -bbFilm off|soft|full, -bbStay            force the film level; freeze after the replay step
 ///   -bbLang handled by the system: -AppleLanguages "(ja)"
@@ -43,9 +43,9 @@ struct DebugLaunch {
     }
 
     /// The recorded route, copied into the app bundle by the CI workflow (never part of a shipped build).
-    static func route() -> [StepInput] {
+    static func route(level: Int) -> [StepInput] {
         #if DEBUG
-        guard let url = Bundle.main.url(forResource: "route1", withExtension: "json"), let json = try? JSONValue.load(url) else { return [] }
+        guard let url = Bundle.main.url(forResource: "route\(level)", withExtension: "json"), let json = try? JSONValue.load(url) else { return [] }
         return json["steps"].list.map { s in
             let v = s.list.map { $0.num ?? 0 }
             return StepInput(mask: Int(v[0]), axisX: v[1] / 1000, axisY: v[2] / 1000, throwDir: Int(v[3]))

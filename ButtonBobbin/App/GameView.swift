@@ -1,11 +1,11 @@
 import SpriteKit
 import SwiftUI
 
-/// Root view: a small screen state machine. Menus are SwiftUI (Menus.swift); play is a SpriteKit GameScene over the
-/// Foundation-only simulation in Core. Level 1 is built; the others show as coming soon. The game is paid up front, so
+/// Root view: a small screen state machine. Menus are SwiftUI (Screens/); play is a SpriteKit GameScene over the
+/// Foundation-only simulation in Core. A level is chosen by its number (Core/Levels); those not built show as coming soon. The game is paid up front, so
 /// nothing is locked behind a purchase.
 struct GameView: View {
-    struct Results { let cogs, cogTotal, ribbons, hits: Int; let time: String; let best: Bool }
+    struct Results { let level, cogs, cogTotal, ribbons, hits: Int; let time: String; let best: Bool }
 
     @StateObject private var save = SaveModel()
     @State private var screen = Screen.title
@@ -20,7 +20,7 @@ struct GameView: View {
         ZStack {
             switch screen {
             case .title:
-                TitleView(onStart: { start(1) }, onLevels: { screen = .levels }, onOptions: { screen = .options })
+                TitleView(onStart: { start(Levels.all[0].id) }, onLevels: { screen = .levels }, onOptions: { screen = .options })
             case .levels:
                 LevelSelectView(save: save, onPick: { start($0) }, onBack: { screen = .title })
             case .options:
@@ -28,13 +28,16 @@ struct GameView: View {
             case .game:
                 if let scene {
                     SpriteView(scene: scene, preferredFramesPerSecond: 120).ignoresSafeArea().id(ObjectIdentifier(scene))
+                    // HUD, cards and touch buttons, clear of the film filter. Touches go through to the scene below.
+                    SpriteView(scene: scene.overlay, preferredFramesPerSecond: 120, options: [.allowsTransparency])
+                        .ignoresSafeArea().allowsHitTesting(false).id(ObjectIdentifier(scene.overlay))
                 }
                 if paused {
-                    PauseView(save: save, onResume: { setPaused(false) }, onRestart: { start(1) }, onLeave: { leave(.levels) })
+                    PauseView(save: save, onResume: { setPaused(false) }, onRestart: { if let scene { start(scene.game.level.id) } }, onLeave: { leave(.levels) })
                 }
             case .results:
                 if let results {
-                    ResultsView(results: results, onRetry: { start(1) }, onLevels: { screen = .levels })
+                    ResultsView(results: results, onRetry: { start(results.level) }, onLevels: { screen = .levels })
                 }
             }
         }
@@ -66,7 +69,7 @@ struct GameView: View {
         case "levels": screen = .levels
         case "options": screen = .options
         case "results":
-            results = Results(cogs: 49, cogTotal: 76, ribbons: 2, hits: 1, time: "4:35", best: true)
+            results = Results(level: 1, cogs: 49, cogTotal: 76, ribbons: 2, hits: 1, time: "4:35", best: true)
             screen = .results
         default: break
         }
@@ -83,11 +86,12 @@ struct GameView: View {
     }
 
     private func start(_ level: Int, debug: DebugLaunch = DebugLaunch()) {
-        guard Levels.isBuilt(level), level == 1 || save.cleared[level - 1] != nil else { return }
+        let cleared = Set(save.cleared.keys)
+        // The debug launch argument opens any built level; the menus keep the order.
+        guard let def = Levels.def(level), def.built, debug.level != nil || Levels.isOpen(level, cleared: cleared) else { return }
         guard let tuningURL = Bundle.main.url(forResource: "tuning", withExtension: "json"),
               let tuning = try? JSONValue.load(tuningURL),
-              let levelURL = Assets.url("level1.json"),
-              let layout = try? JSONValue.load(levelURL) else {
+              let layout = Assets.layout(level: level) else {
             assertionFailure("the level data is not in the bundle")
             return
         }
@@ -97,16 +101,16 @@ struct GameView: View {
                               outlines: s.outlines, reduceShake: s.reduceShake, reduceFlashing: s.reduceFlashing)
         run.opening = debug.replayFrom == nil && (debug.level == nil || debug.opening)
         run.seenOpening = save.seenOpening && !debug.opening
-        run.spiceRack = save.cleared[2] != nil
-        if save.cleared[1] != nil { run.pockets.append("pepper") }
+        run.cleared = cleared
         if debug.level == nil { save.seenOpening = true }
-        let game = Game(level: layout, tuning: Tuning(tuning), start: run)
+        Assets.shared.open(level: level)
+        let game = Game(level: def, layout: layout, tuning: Tuning(tuning), start: run)
         paused = false
         results = nil
         scene = GameScene(game: game, settings: s, debug: debug, onClear: {
             let time = Int(game.simT)
-            let best = save.record(1, cogs: game.cogs, ribbons: game.ribbonIds, time: game.simT, hits: game.hits)
-            results = Results(cogs: game.cogs, cogTotal: game.cogTotal, ribbons: game.ribbons, hits: game.hits,
+            let best = save.record(level, cogs: game.cogs, ribbons: game.ribbonIds, time: game.simT, hits: game.hits)
+            results = Results(level: level, cogs: game.cogs, cogTotal: game.cogTotal, ribbons: game.ribbons, hits: game.hits,
                               time: String(format: "%d:%02d", time / 60, time % 60), best: best)
             // The clear jingle plays on over the results.
             screen = .results

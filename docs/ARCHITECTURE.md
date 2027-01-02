@@ -1,37 +1,57 @@
 # Architecture: Button & Bobbin
 
-Native iOS, Swift 6, SpriteKit for the game, SwiftUI for menus. iOS 17+, iPhone and iPad, landscape only. No third-party engine.
+Native iOS, Swift 6, SpriteKit for the game, SwiftUI for menus. iOS 17+, iPhone and iPad, landscape only. No third-party engine. `project.yml` (XcodeGen) generates the project; it is not committed.
 
-## Targets and layout
-- `project.yml` (XcodeGen) generates `ButtonBobbin.xcodeproj`. The generated project is not committed.
-- `ButtonBobbin/App/`: SwiftUI `App` shell, hosts `GameView` (a `SpriteView`), menu routing.
-- `ButtonBobbin/Game/Scenes/`: `SKScene` subclasses: title, level, pause, results.
-- `ButtonBobbin/Game/Entities/`: Button, Bobbin, enemies, props, the Hush. Each entity is a node plus small components (movement, input, hazard, collectible).
-- `ButtonBobbin/Game/Physics/`: tuning constants from `docs/variable-audit.md`, one `enum` per section (movement, jump, camera, Hush, difficulty). No magic numbers in scenes.
-- `ButtonBobbin/Game/Levels/`: level loader that reads JSON from the bundle (format decided in M7). One file per level.
-- `ButtonBobbin/Input/`: one `InputSource` protocol. Touch (a floating stick plus three buttons: Jump, Special, Swap), GameController and keyboard implement it and emit the same intents: a move vector (the stick walks below 0.5 and runs from 0.5; keyboard and d-pad are digital and always run), jump (press and hold), special (Headbutt, Flutter or throw, chosen by the leader and by whether an object is held), swap (hold for the Purr Dash when the meter is full), purr dash and pause. A pounce is the move vector crossing into the down zone in the air. The game is manual, not an auto-runner; see `docs/BROWSER-TO-SWIFT.md` section 12. Game code never reads touches directly.
-- `ButtonBobbin/Audio/`: `AudioManager` owning `AVAudioEngine` buses for music, sound and voice. Caption text comes from the String Catalog.
-- `ButtonBobbin/Haptics/`: Core Haptics wrapper, no-op when unsupported.
-- `ButtonBobbin/Save/`: `SaveStore` protocol. Local JSON file, mirrored to `NSUbiquitousKeyValueStore` (iCloud key-value). Last write wins.
-- `ButtonBobbin/Store/`: StoreKit 2 wrapper. One non-consumable `com.hermanify.buttonbobbin.unlock`. Holds `Transaction.updates` in a stored `Task`.
-- `ButtonBobbin/Localization/`: `localization/Localizable.xcstrings` (7 languages). All player-facing text by key, never literals.
-- `ButtonBobbin/Resources/`: texture atlases per act, audio, level JSON.
+## Where things are
+```
+ButtonBobbin/
+  Core/            the simulation, Foundation only, tested on Linux (`swift test`)
+    Game.swift     one run of a level: state, step order, cards, camera, Hush, health, hit-stop
+    Player.swift   movement      Combat.swift   carry, guns, damage      Entity.swift, Tuning.swift, Input.swift, Events.swift
+    Kinds/         Kind.swift (names, KindDef hooks), KindEngine.swift (runs them, shared tools), CommonKinds.swift (every level),
+                   then one file a family: DustBunny, MothUsher, CounterProps, TeaSet, Teapot, LockRoom, OldSack
+    Levels/        LevelDef.swift (LevelDef, Levels.all), Level01.swift to Level15.swift (one definition each)
+  Game/
+    Scene/         GameScene.swift (frame loop, touches, events, culling), NodePool (sprite, place, fill, baked, figure, label),
+                   WorldSurfaces (wall, floor), HeroLayer (the pair, held gun), EffectsLayer (shots, puffs, rings, dust),
+                   HushLayer (Hush, pickup flash), HudLayer, CardLayer, Film, OverlayScene
+    Painters/      LevelPainter.swift (KindPainter, LevelPainter, the level list), CommonPainter, one file a kind family
+    LevelPainters/ Level01Painter.swift to Level15Painter.swift (families and backdrop of each level)
+    Assets.swift (art and sound lookup, Ink colours), Controls.swift (touch, controllers), Captions.swift, DebugLaunch.swift
+  App/             ButtonBobbinApp, GameView (screen state machine), Strings.swift (L), Screens/ (MenuKit, one file a screen)
+  Audio/ Save/ Store/
+  Resources/       Shared/ and Level1/ to Level15/, each: art.json, art/, baked/, audio/, packs/<name>/; LevelN/levelN.json
+tools/export_swift_assets.js, tools/export/ (lib, page_kit, shared, level_NN plug-ins)
+Tests/BBCoreTests/ RouteTests, GoldenTests, LevelTests, Fixtures/
+```
 
-## Concurrency
-- Swift 6 strict concurrency. Scenes, the audio manager, the store and any UI state are `@MainActor`.
-- Simulation runs in `update(_:)` on the main thread at a fixed 60 Hz step (accumulator). Rendering interpolates nothing; keep it simple.
-- No `DispatchQueue` game loops. Async work (StoreKit, iCloud, asset loading) hops back to the main actor before touching nodes.
+## Two scenes
+`GameScene` holds what is filmed: the world, the Hush, the pickup flash, the painted opening. The film filter is its shader. `GameScene.overlay` is a clear scene laid on top by `GameView`: HUD, captions, hints, cards, touch controls. It is never filtered and takes no touches (they go to `GameScene`). Draw HUD things into `hud`, world things into `world` (KL, y up), full-screen filmed things into `front` (points). The filter is not an `SKEffectNode`: that renders the bounds of its children, which overhang the screen, and the shader needs a screen-sized picture.
 
-## Frame budget
-- 60 fps on iPhone 12. No per-frame allocations in `update`. Pool particles and hazard sprites.
-- One texture atlas per act, loaded when the act starts and released when it ends.
-- Shaders only for the Hush (colour drain) and colour-return. Test each with the performance overlay (M6).
+## Rules for working side by side
+1. File names are unique in the whole app target. Put `ButtonBobbin/**` code only where the map above says; no list needs editing to add a file.
+2. **Art.** Finished art comes as a package: a folder with `art.json` and the pictures it names.
+   - Entry: `"name": {"file": "art/x.png", "w": px, "h": px, "ref": 0, "ax": 0, "ay": 0, "box": 0}` for a sprite (`ref` is the kitten's body height in pixels, `ax`, `ay` its anchor), or `{"file", "x0", "x1", "y0", "y1"}` in KL for a picture that covers a world box.
+   - Add it with `node tools/export_swift_assets.js pack <level|shared> <name> <folder>`. It lands in `packs/<name>/`; re-running the plain export never touches it.
+   - A package replaces a picture by using the same name. Order: Shared, its packages, the level, its packages; the last one wins, packages in name order.
+   - Used by more than one level or a menu: `shared`. Otherwise the level. Draw it with `assets.art("name")`, `baked`, `figure` or `place`. Never edit `art.json` of Shared or LevelN by hand: the export rewrites it.
+   - A level's own sounds need names no other level uses.
+3. **Kinds.** A new family is two new files: `Core/Kinds/<Family>.swift` (its `Kind` and `Phase` names in extensions, `enum <Family>Kinds { static let all: [KindDef] }`, its methods in `extension Game`) and `Game/Painters/<Family>Painter.swift` (`static let all: [Kind: KindPainter]`).
+   - A level lists the families it uses in `LevelNN.swift` and `LevelNNPainter.swift`. A kind missing from the first traps when the level loads; one missing from the second is not drawn.
+   - State only one kind needs goes in `e.num["name"]`; settings from the level JSON are in `e.spec["name"]`. Do not add fields to `Entity`, `Game` or `Player`: ask the engine owner.
+   - Methods of `extension Game` and `extension GameScene` share one namespace, so start their names with the family.
+   - Numbers go in `tuning/tuning.json`. No randomness and no clock in Core: use `frame` and `simT`.
+4. **Levels.** Level N owns: `Core/Levels/LevelNN.swift`, `Game/LevelPainters/LevelNNPainter.swift`, `Resources/LevelN/`, `tools/export/level_NN.js`, its own tests and `tools/shots/levelN.txt`. All are in place as stubs; `project.yml` already lists the folders.
+   - Put the layout in `Resources/LevelN/levelN.json` (`lengthKL`, `entities`), fill in the definition and set `built: true`.
+   - Wall pictures are `wall_0`, `wall_1`, ... and scroll at half speed; anything else goes in the level's `backdrop`.
+   - Level numbers, card titles, boss names and music come from `LevelDef`. Nothing outside a level's files may name a level.
+   - Screenshots: lines of `name seconds arguments` in `tools/shots/levelN.txt`, for example `l02-start 2 -bbLevel 2`. Replays use `web-playtest/tests/routeN.json`.
+5. **Owned by one integrator at a time:** `Core/Game.swift`, `Player.swift`, `Combat.swift`, `Entity.swift`, `Kinds/Kind.swift`, `KindEngine.swift`, `GameScene.swift`, `NodePool.swift`, `project.yml`, `tuning.json`, the string files.
+6. **Goldens.** `GoldenTests` hashes the whole state along the Level 1 route. If it fails after a change that should not alter behaviour, the change is wrong. After an intended change: `BB_WRITE_GOLDENS=1 swift test --filter GoldenTests`, and say why in the commit.
 
-## Tests
-- Pure logic (physics constants, level parsing, save merge, input mapping) gets XCTest unit tests in `ButtonBobbinTests`.
-- CI runs the build; tests run on the same job once they exist.
+## Concurrency and the step
+- Swift 6 strict concurrency. Scenes, painters, audio, save and the store are `@MainActor`; kind hooks are `@Sendable` and hold no state.
+- The simulation runs at a fixed 120 Hz from `update(_:)`; the picture reads it and never writes to it (except `viewW`).
 
-## Shipping
-- GitHub Actions on `macos-15` builds on every push (`.github/workflows/ios-build.yml`).
-- Release builds and TestFlight upload come later (M16) and need Apple developer signing secrets from the owner.
-- Expo Go does not apply: it runs only JavaScript bundles, not SpriteKit.
+## CI
+GitHub Actions (`.github/workflows/ios-build.yml`, macOS) builds, runs `swift test` and photographs the app in the simulator (artifact `screenshots`). Look at the pictures: a green run does not prove the screen is right. A push cancels the run before it on the same branch.

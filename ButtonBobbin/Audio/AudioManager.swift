@@ -20,7 +20,7 @@ final class AudioManager {
     }
 
     private func player(_ name: String) -> AVAudioPlayer? {
-        guard let url = Assets.url("audio/\(name).mp3") else { return nil }
+        guard let url = Assets.shared.sound(name) else { return nil }
         return try? AVAudioPlayer(contentsOf: url)
     }
 

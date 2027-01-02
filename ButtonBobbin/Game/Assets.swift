@@ -1,7 +1,11 @@
 import SpriteKit
 import UIKit
 
-/// The art exported from the browser build (tools/export_swift_assets.js), loaded from the Level1 folder in the bundle.
+/// Pictures and sounds from the bundle: the Shared folder, and over it the folder of the level being played.
+/// A folder has art.json (name -> file and size), the pictures it names and audio/. It may also hold packages,
+/// packs/<name>/ with the same inside. Names in a level win over Shared, names in a package win over the folder it is
+/// in, and a later package (by name) wins over an earlier one, so new art replaces old by taking its name.
+/// Written by tools/export_swift_assets.js.
 @MainActor
 final class Assets {
     static let shared = Assets()
@@ -16,26 +20,57 @@ final class Assets {
         var box = false
     }
 
-    private var info: JSONValue = .null
+    private var folders: [URL] = []                                 // searched from the last to the first
+    private var info: [String: (folder: URL, entry: JSONValue)] = [:]
     private var cache: [String: Art] = [:]
+    private var level = 0
 
-    private init() {
-        if let url = Self.url("art.json"), let json = try? JSONValue.load(url) { info = json }
+    private init() { index(["Shared"]) }
+
+    /// Makes a level's art and sounds findable and lets go of the last level's textures.
+    func open(level: Int) {
+        if level == self.level { return }
+        self.level = level
+        index(["Shared", "Level\(level)"])
     }
 
-    nonisolated static func url(_ path: String) -> URL? {
-        guard let base = Bundle.main.resourceURL?.appendingPathComponent("Level1/" + path),
-              FileManager.default.fileExists(atPath: base.path) else { return nil }
-        return base
+    private func index(_ names: [String]) {
+        folders = []; info = [:]; cache = [:]
+        let files = FileManager.default
+        for name in names {
+            guard let base = Bundle.main.resourceURL?.appendingPathComponent(name), files.fileExists(atPath: base.path) else { continue }
+            let packs = (try? files.contentsOfDirectory(at: base.appendingPathComponent("packs"), includingPropertiesForKeys: nil)) ?? []
+            folders += [base] + packs.sorted { $0.lastPathComponent < $1.lastPathComponent }
+        }
+        for folder in folders {
+            guard case .object(let entries)? = try? JSONValue.load(folder.appendingPathComponent("art.json")) else { continue }
+            for (name, entry) in entries { info[name] = (folder, entry) }
+        }
     }
 
-    func has(_ name: String) -> Bool { info[name]["file"].str != nil }
+    /// The layout of a level, whether or not it is the one being played.
+    static func layout(level: Int) -> JSONValue? {
+        guard let base = Bundle.main.resourceURL else { return nil }
+        return try? JSONValue.load(base.appendingPathComponent("Level\(level)/level\(level).json"))
+    }
+
+    func sound(_ name: String) -> URL? {
+        folders.reversed().map { $0.appendingPathComponent("audio/\(name).mp3") }.first { FileManager.default.fileExists(atPath: $0.path) }
+    }
+
+    /// The picture's file, for SwiftUI.
+    func file(_ name: String) -> URL? {
+        guard let (folder, entry) = info[name], let file = entry["file"].str else { return nil }
+        return folder.appendingPathComponent(file)
+    }
+
+    func has(_ name: String) -> Bool { info[name] != nil }
 
     func art(_ name: String) -> Art {
         if let a = cache[name] { return a }
-        let e = info[name]
+        let e = info[name]?.entry ?? .null
         var texture = SKTexture()
-        if case .string(let file) = e["file"], let url = Self.url(file), let image = UIImage(contentsOfFile: url.path) {
+        if let url = file(name), let image = UIImage(contentsOfFile: url.path) {
             texture = SKTexture(image: image)
         } else {
             assertionFailure("missing art \(name)")
