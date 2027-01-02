@@ -67,10 +67,50 @@
     }
   });
 
+  // The pack's boss art (draw only: the frame comes from the sim's own state and clock, the box is untouched). A frame stands centred on its
+  // box, bossScale of the box high, with a thin cream rim so it reads on the painted walls. Returns false until it has loaded.
+  function bossArt(g, E, e, key, names, opt) {
+    var AT = E.tuning.render.art, cx = (e.x0 + e.x1) / 2, H = (e.y1 - e.y0) * AT.bossScale[key], y0 = e.dead ? 0 : e.y0;
+    var box = { x0: e.x0, x1: e.x1, y0: y0, y1: y0 + H }, rim = E.inkPx(AT.bossRimPx), rects = names.map(function (n) { return E.spriteRect(n, box); });
+    if (rects.indexOf(null) >= 0) return false;
+    names.forEach(function (name, i) {
+      var r = rects[i], w = r.x1 - r.x0, x = names.length > 1 ? (i ? cx : cx - w) : cx - w / 2;   // two names: twins, back to back
+      g.save();
+      if ((opt && opt.flip) || i === 1) { g.translate(x + w / 2, 0); g.scale(-1, 1); g.translate(-x - w / 2, 0); }
+      E.spriteBox(name, x - rim, r.y0 - rim, w + 2 * rim, r.y1 - r.y0 + 2 * rim, '#f3e2bd', 1);
+      E.spriteBox(name, x, r.y0, w, r.y1 - r.y0);
+      if (e.hurtF > 0 && !e.dead && !E.option('reduceFlashing')) E.spriteBox(name, x, r.y0, w, r.y1 - r.y0, '#fff0c0', 0.75);
+      g.restore();
+      E.noteDraw('boss:' + name);
+    });
+    return true;
+  }
+  // Which frame each skin shows: freed, just after an attack, or by phase (the idle pair swaps on the beat; Reduce shake holds it).
+  function skinArt(g, E, e) {
+    var AT = E.tuning.render.art, beat = E.option('reduceShake') ? 0 : Math.floor((e.t || 0) / AT.bossBeatS) % 2;
+    var phase = e.phase || 0, atk = !e.dead && e.atkT !== undefined && e.t >= 1.2 && e.atkT < AT.bossAttackPoseS;
+    var left = E.player().x < (e.x0 + e.x1) / 2, names, flip = false;
+    if (e.skin === 'shears') {
+      if (e.dead) names = ['shears_freed'];
+      else if (atk || phase === 1) { names = ['shears_lunge']; flip = left; }
+      else names = phase === 2 || beat ? ['shears_argue', 'shears_argue'] : ['shears_open', 'shears_open'];
+    } else if (e.skin === 'mangle') {
+      names = [e.dead ? 'mangle_freed' : atk ? 'mangle_flood' : phase === 2 ? 'mangle_wring' : beat ? 'mangle_2' : 'mangle_1'];
+    } else if (e.skin === 'gramophone') {
+      names = [!e.dead && (atk || (phase === 2 && beat)) ? 'vox_2' : 'vox_1'];
+    } else if (e.skin === 'spider') {
+      names = [e.dead ? 'cobweb_freed' : atk ? 'cobweb_web' : phase === 2 ? 'cobweb_rage' : beat ? 'cobweb_2' : 'cobweb_1'];
+      flip = names[0] === 'cobweb_web' && left;
+    } else return false;
+    return bossArt(g, E, e, e.skin, names, { flip: flip });
+  }
+  window.BB_BOSSART = bossArt;
+
   // ---------- generic act boss (shared by boss levels 6, 9, 12, 15 and mid-bosses) ----------
   // Wakes within 8 KL, hops toward the pair, hurts on contact; skin picks the palette. First pass: no scripted
   // phases or projectiles (each boss's real pattern is in SPEC "Level N gaps").
   defineKind('actboss', {
+    artGroup: function (e) { return 'boss_' + e.skin; },
     touch: function (e, E) { E.hit(false, 'boss'); },
     step: function (e, E) {
       if (e.dead) return;
@@ -104,7 +144,8 @@
     },
     onKill: function (e, E) { E.event('freed', { id: e.id }); E.hide(E.byId('awR')); },   // freed: the exit wall drops
     draw: function (g, e, E) {
-      var w = e.x1 - e.x0, cx = (e.x0 + e.x1) / 2, cy = (e.y0 + e.y1) / 2, h = e.y1 - e.y0;
+      if (skinArt(g, E, e)) return;
+      var w = e.x1 - e.x0, cx = (e.x0 + e.x1) / 2, cy = (e.y0 + e.y1) / 2, h = e.y1 - e.y0;   // the old inked blob until the art loads
       var skins = {
         shears: ['#9aa3b2', '#6e7684'], mangle: ['#7fb3c8', '#4d7f94'], gramophone: ['#caa25a', '#8a6a34'], spider: ['#4a4458', '#2e2a3a']
       };
@@ -146,6 +187,7 @@
   boss.h0 = 3.2;
   var L = {
     id: 6,
+    backdropArt: 'wall_haberdashery',
     lengthKL: LEVEL_KL,
     hush: { chase: false },
     moves: { headbutt: true, purr: true },

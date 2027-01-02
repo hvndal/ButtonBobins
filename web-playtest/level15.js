@@ -30,6 +30,7 @@
   boss.h0 = 3.2;
   var L = {
     id: 15,
+    backdropArt: 'wall_face',
     lengthKL: LEVEL_KL,
     hush: { chase: false },
     moves: { headbutt: true, purr: true },

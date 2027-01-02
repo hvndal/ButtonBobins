@@ -114,6 +114,7 @@
 
   var L = {
     id: 5,
+    backdropArt: 'wall_spools',
     lengthKL: LEVEL_KL,
     clearMinY: CLEAR_MIN_Y,
     camera: { climb: true },

@@ -720,5 +720,267 @@ window.BB_ART_MANIFEST = {
     "w": 960,
     "h": 540,
     "lazy": "bg3"
+  },
+  "pin_idle": {
+    "src": "assets/art/acts/pin_idle.webp",
+    "w": 303,
+    "h": 300,
+    "ref": 300,
+    "ax": 152,
+    "ay": 0,
+    "lazy": "boss_pin",
+    "box": 1
+  },
+  "pin_hop": {
+    "src": "assets/art/acts/pin_hop.webp",
+    "w": 281,
+    "h": 327,
+    "ref": 300,
+    "ax": 140,
+    "ay": 0,
+    "lazy": "boss_pin",
+    "box": 1
+  },
+  "pin_freed": {
+    "src": "assets/art/acts/pin_freed.webp",
+    "w": 286,
+    "h": 284,
+    "ref": 300,
+    "ax": 143,
+    "ay": 0,
+    "lazy": "boss_pin",
+    "box": 1
+  },
+  "shears_open": {
+    "src": "assets/art/acts/shears_open.webp",
+    "w": 188,
+    "h": 320,
+    "ref": 320,
+    "ax": 94,
+    "ay": 0,
+    "lazy": "boss_shears",
+    "box": 1
+  },
+  "shears_lunge": {
+    "src": "assets/art/acts/shears_lunge.webp",
+    "w": 343,
+    "h": 233,
+    "ref": 320,
+    "ax": 172,
+    "ay": 0,
+    "lazy": "boss_shears",
+    "box": 1
+  },
+  "shears_argue": {
+    "src": "assets/art/acts/shears_argue.webp",
+    "w": 160,
+    "h": 321,
+    "ref": 320,
+    "ax": 80,
+    "ay": 0,
+    "lazy": "boss_shears",
+    "box": 1
+  },
+  "shears_freed": {
+    "src": "assets/art/acts/shears_freed.webp",
+    "w": 250,
+    "h": 286,
+    "ref": 320,
+    "ax": 125,
+    "ay": 0,
+    "lazy": "boss_shears",
+    "box": 1
+  },
+  "mangle_1": {
+    "src": "assets/art/acts/mangle_1.webp",
+    "w": 294,
+    "h": 320,
+    "ref": 320,
+    "ax": 147,
+    "ay": 0,
+    "lazy": "boss_mangle",
+    "box": 1
+  },
+  "mangle_2": {
+    "src": "assets/art/acts/mangle_2.webp",
+    "w": 291,
+    "h": 251,
+    "ref": 320,
+    "ax": 146,
+    "ay": 0,
+    "lazy": "boss_mangle",
+    "box": 1
+  },
+  "mangle_flood": {
+    "src": "assets/art/acts/mangle_flood.webp",
+    "w": 352,
+    "h": 310,
+    "ref": 320,
+    "ax": 176,
+    "ay": 0,
+    "lazy": "boss_mangle",
+    "box": 1
+  },
+  "mangle_wring": {
+    "src": "assets/art/acts/mangle_wring.webp",
+    "w": 287,
+    "h": 317,
+    "ref": 320,
+    "ax": 144,
+    "ay": 0,
+    "lazy": "boss_mangle",
+    "box": 1
+  },
+  "mangle_freed": {
+    "src": "assets/art/acts/mangle_freed.webp",
+    "w": 315,
+    "h": 306,
+    "ref": 320,
+    "ax": 158,
+    "ay": 0,
+    "lazy": "boss_mangle",
+    "box": 1
+  },
+  "vox_1": {
+    "src": "assets/art/acts/vox_1.webp",
+    "w": 204,
+    "h": 320,
+    "ref": 320,
+    "ax": 102,
+    "ay": 0,
+    "lazy": "boss_gramophone",
+    "box": 1
+  },
+  "vox_2": {
+    "src": "assets/art/acts/vox_2.webp",
+    "w": 199,
+    "h": 300,
+    "ref": 320,
+    "ax": 100,
+    "ay": 0,
+    "lazy": "boss_gramophone",
+    "box": 1
+  },
+  "cobweb_1": {
+    "src": "assets/art/acts/cobweb_1.webp",
+    "w": 257,
+    "h": 320,
+    "ref": 320,
+    "ax": 128,
+    "ay": 0,
+    "lazy": "boss_spider",
+    "box": 1
+  },
+  "cobweb_2": {
+    "src": "assets/art/acts/cobweb_2.webp",
+    "w": 270,
+    "h": 304,
+    "ref": 320,
+    "ax": 135,
+    "ay": 0,
+    "lazy": "boss_spider",
+    "box": 1
+  },
+  "cobweb_web": {
+    "src": "assets/art/acts/cobweb_web.webp",
+    "w": 354,
+    "h": 322,
+    "ref": 320,
+    "ax": 177,
+    "ay": 0,
+    "lazy": "boss_spider",
+    "box": 1
+  },
+  "cobweb_rage": {
+    "src": "assets/art/acts/cobweb_rage.webp",
+    "w": 277,
+    "h": 320,
+    "ref": 320,
+    "ax": 138,
+    "ay": 0,
+    "lazy": "boss_spider",
+    "box": 1
+  },
+  "cobweb_freed": {
+    "src": "assets/art/acts/cobweb_freed.webp",
+    "w": 319,
+    "h": 334,
+    "ref": 320,
+    "ax": 160,
+    "ay": 0,
+    "lazy": "boss_spider",
+    "box": 1
+  },
+  "wall_table": {
+    "src": "assets/art/acts/wall_table.webp",
+    "w": 960,
+    "h": 541,
+    "lazy": "wall_table"
+  },
+  "wall_spools": {
+    "src": "assets/art/acts/wall_spools.webp",
+    "w": 960,
+    "h": 541,
+    "lazy": "wall_spools"
+  },
+  "wall_haberdashery": {
+    "src": "assets/art/acts/wall_haberdashery.webp",
+    "w": 960,
+    "h": 541,
+    "lazy": "wall_haberdashery"
+  },
+  "wall_bath": {
+    "src": "assets/art/acts/wall_bath.webp",
+    "w": 960,
+    "h": 541,
+    "lazy": "wall_bath"
+  },
+  "wall_pipes": {
+    "src": "assets/art/acts/wall_pipes.webp",
+    "w": 960,
+    "h": 541,
+    "lazy": "wall_pipes"
+  },
+  "wall_arches": {
+    "src": "assets/art/acts/wall_arches.webp",
+    "w": 960,
+    "h": 541,
+    "lazy": "wall_arches"
+  },
+  "wall_parlour": {
+    "src": "assets/art/acts/wall_parlour.webp",
+    "w": 960,
+    "h": 541,
+    "lazy": "wall_parlour"
+  },
+  "wall_books": {
+    "src": "assets/art/acts/wall_books.webp",
+    "w": 960,
+    "h": 541,
+    "lazy": "wall_books"
+  },
+  "wall_chairs": {
+    "src": "assets/art/acts/wall_chairs.webp",
+    "w": 960,
+    "h": 541,
+    "lazy": "wall_chairs"
+  },
+  "wall_belfry": {
+    "src": "assets/art/acts/wall_belfry.webp",
+    "w": 960,
+    "h": 541,
+    "lazy": "wall_belfry"
+  },
+  "wall_gears": {
+    "src": "assets/art/acts/wall_gears.webp",
+    "w": 960,
+    "h": 541,
+    "lazy": "wall_gears"
+  },
+  "wall_face": {
+    "src": "assets/art/acts/wall_face.webp",
+    "w": 960,
+    "h": 541,
+    "lazy": "wall_face"
   }
 };

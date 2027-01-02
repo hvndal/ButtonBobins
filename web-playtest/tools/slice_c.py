@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cuts Button and Bobbin's frames (and, through slice_act1.py, Act I's pieces) out of the owner's art pack and writes
+"""Cuts Button and Bobbin's frames (and, through slice_act1.py and slice_acts.py, the levels' pieces) out of the owner's art pack and writes
 tools/art_manifest_c.json.
 
 Only crops, keys out detached effects and resizes the pack's art; nothing is painted. The pack is not in this repo: get
@@ -21,6 +21,7 @@ from scipy import ndimage
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import slice_act1
+import slice_acts
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB = os.path.dirname(HERE)
@@ -107,6 +108,7 @@ def main(pack):
                 row['lazy'] = lazy
             rows.append(row)
     rows += slice_act1.rows(pack, WEB, COMMIT)
+    rows += slice_acts.rows(pack, WEB, COMMIT)
     manifest = {'branch': BRANCH, 'commit': COMMIT, 'sprites': rows}
     with open(os.path.join(HERE, 'art_manifest_c.json'), 'w', encoding='utf-8') as f:
         json.dump(manifest, f, indent=1)

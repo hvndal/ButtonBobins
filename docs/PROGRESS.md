@@ -336,3 +336,7 @@
 ## 2027-01-02 · Act I dressed from the art pack (levels 1-3)
 - Bunnies, Moth Ushers, fork, Ol' Crackle, toast, splash, muzzle burst, Brewster, cream jug, L3 stove wall (`tools/slice_act1.py`). Draw only; 195/195.
 - Left: Old Sack, Ladle, teapot, cups, shaker, pickups, burners, L1/L2 walls (no fitting art; SPEC "Act I art"); the TV filter.
+
+## 2027-01-02 · Acts II-V dressed from the art pack (levels 4-15)
+- Pincushion, Snip and Snap, Mangle, gramophone, Count Cobweb and a wall per level (`tools/slice_acts.py`). Draw only; lazy per level; 195/195.
+- Left: Dress Form, unbuilt mid-bosses and act enemies, jars, pads, attacks (SPEC "Acts II to V art"); the TV filter.

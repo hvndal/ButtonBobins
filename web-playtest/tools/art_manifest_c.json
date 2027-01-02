@@ -1268,6 +1268,494 @@
    "source": "Art/Pack/07_pinocchio_levels_part1/p_act1_01_multiplane_far.png",
    "commit": "2be086a",
    "lazy": "bg3"
+  },
+  {
+   "name": "pin_idle",
+   "file": "assets/art/acts/pin_idle.webp",
+   "w": 303,
+   "h": 300,
+   "source": "Art/Pack/transparent_sprites/11_bosses_part1__boss_act2_02_idle_snip_transparent.png",
+   "commit": "2be086a",
+   "lazy": "boss_pin",
+   "box": 1,
+   "ref": 300,
+   "ax": 152,
+   "ay": 0,
+   "frame": 1,
+   "bbox": [
+    23,
+    263,
+    307,
+    544
+   ]
+  },
+  {
+   "name": "pin_hop",
+   "file": "assets/art/acts/pin_hop.webp",
+   "w": 281,
+   "h": 327,
+   "source": "Art/Pack/transparent_sprites/11_bosses_part1__boss_act2_01_intro_curtsy_transparent.png",
+   "commit": "2be086a",
+   "lazy": "boss_pin",
+   "box": 1,
+   "ref": 300,
+   "ax": 140,
+   "ay": 0,
+   "frame": 2,
+   "bbox": [
+    311,
+    164,
+    604,
+    505
+   ]
+  },
+  {
+   "name": "pin_freed",
+   "file": "assets/art/acts/pin_freed.webp",
+   "w": 286,
+   "h": 284,
+   "source": "Art/Pack/transparent_sprites/11_bosses_part1__boss_act2_08_knockout_defeat_transparent.png",
+   "commit": "2be086a",
+   "lazy": "boss_pin",
+   "box": 1,
+   "ref": 300,
+   "ax": 143,
+   "ay": 0,
+   "frame": 4,
+   "bbox": [
+    945,
+    211,
+    1259,
+    522
+   ]
+  },
+  {
+   "name": "shears_open",
+   "file": "assets/art/acts/shears_open.webp",
+   "w": 188,
+   "h": 320,
+   "source": "Art/Pack/transparent_sprites/15_canon_bosses_bonus__canon_snipsnap_02_dash_chomp_transparent.png",
+   "commit": "2be086a",
+   "lazy": "boss_shears",
+   "box": 1,
+   "ref": 320,
+   "ax": 94,
+   "ay": 0,
+   "frame": 1,
+   "bbox": [
+    32,
+    149,
+    253,
+    526
+   ]
+  },
+  {
+   "name": "shears_lunge",
+   "file": "assets/art/acts/shears_lunge.webp",
+   "w": 343,
+   "h": 233,
+   "source": "Art/Pack/transparent_sprites/15_canon_bosses_bonus__canon_snipsnap_02_dash_chomp_transparent.png",
+   "commit": "2be086a",
+   "lazy": "boss_shears",
+   "box": 1,
+   "ref": 320,
+   "ax": 172,
+   "ay": 0,
+   "frame": 3,
+   "bbox": [
+    566,
+    248,
+    970,
+    523
+   ]
+  },
+  {
+   "name": "shears_argue",
+   "file": "assets/art/acts/shears_argue.webp",
+   "w": 160,
+   "h": 321,
+   "source": "Art/Pack/transparent_sprites/15_canon_bosses_bonus__canon_snipsnap_01_idle_clack_transparent.png",
+   "commit": "2be086a",
+   "lazy": "boss_shears",
+   "box": 1,
+   "ref": 320,
+   "ax": 80,
+   "ay": 0,
+   "frame": 3,
+   "bbox": [
+    653,
+    61,
+    934,
+    623
+   ]
+  },
+  {
+   "name": "shears_freed",
+   "file": "assets/art/acts/shears_freed.webp",
+   "w": 250,
+   "h": 286,
+   "source": "Art/Pack/transparent_sprites/15_canon_bosses_bonus__canon_snipsnap_04_knockout_transparent.png",
+   "commit": "2be086a",
+   "lazy": "boss_shears",
+   "box": 1,
+   "ref": 320,
+   "ax": 125,
+   "ay": 0,
+   "frame": 4,
+   "bbox": [
+    938,
+    185,
+    1253,
+    545
+   ]
+  },
+  {
+   "name": "mangle_1",
+   "file": "assets/art/acts/mangle_1.webp",
+   "w": 294,
+   "h": 320,
+   "source": "Art/Pack/transparent_sprites/15_canon_bosses_bonus__canon_mangle_01_idle_slosh_transparent.png",
+   "commit": "2be086a",
+   "lazy": "boss_mangle",
+   "box": 1,
+   "ref": 320,
+   "ax": 147,
+   "ay": 0,
+   "frame": 1,
+   "bbox": [
+    11,
+    189,
+    316,
+    521
+   ]
+  },
+  {
+   "name": "mangle_2",
+   "file": "assets/art/acts/mangle_2.webp",
+   "w": 291,
+   "h": 251,
+   "source": "Art/Pack/transparent_sprites/15_canon_bosses_bonus__canon_mangle_01_idle_slosh_transparent.png",
+   "commit": "2be086a",
+   "lazy": "boss_mangle",
+   "box": 1,
+   "ref": 320,
+   "ax": 146,
+   "ay": 0,
+   "frame": 3,
+   "bbox": [
+    648,
+    274,
+    950,
+    534
+   ]
+  },
+  {
+   "name": "mangle_flood",
+   "file": "assets/art/acts/mangle_flood.webp",
+   "w": 352,
+   "h": 310,
+   "source": "Art/Pack/transparent_sprites/15_canon_bosses_bonus__canon_mangle_02_wringer_slam_transparent.png",
+   "commit": "2be086a",
+   "lazy": "boss_mangle",
+   "box": 1,
+   "ref": 320,
+   "ax": 176,
+   "ay": 0,
+   "frame": 4,
+   "bbox": [
+    940,
+    210,
+    1266,
+    497
+   ]
+  },
+  {
+   "name": "mangle_wring",
+   "file": "assets/art/acts/mangle_wring.webp",
+   "w": 287,
+   "h": 317,
+   "source": "Art/Pack/transparent_sprites/15_canon_bosses_bonus__canon_mangle_03_spin_cycle_transparent.png",
+   "commit": "2be086a",
+   "lazy": "boss_mangle",
+   "box": 1,
+   "ref": 320,
+   "ax": 144,
+   "ay": 0,
+   "frame": 2,
+   "bbox": [
+    320,
+    201,
+    593,
+    502
+   ]
+  },
+  {
+   "name": "mangle_freed",
+   "file": "assets/art/acts/mangle_freed.webp",
+   "w": 315,
+   "h": 306,
+   "source": "Art/Pack/transparent_sprites/15_canon_bosses_bonus__canon_mangle_04_knockout_transparent.png",
+   "commit": "2be086a",
+   "lazy": "boss_mangle",
+   "box": 1,
+   "ref": 320,
+   "ax": 158,
+   "ay": 0,
+   "frame": 4,
+   "bbox": [
+    956,
+    206,
+    1255,
+    497
+   ]
+  },
+  {
+   "name": "vox_1",
+   "file": "assets/art/acts/vox_1.webp",
+   "w": 204,
+   "h": 320,
+   "source": "Art/Pack/transparent_sprites/14_clocks_props_fx_expanded__prp_01_gramophone_horn_transparent.png",
+   "commit": "2be086a",
+   "lazy": "boss_gramophone",
+   "box": 1,
+   "ref": 320,
+   "ax": 102,
+   "ay": 0,
+   "frame": 1,
+   "bbox": [
+    31,
+    137,
+    304,
+    566
+   ]
+  },
+  {
+   "name": "vox_2",
+   "file": "assets/art/acts/vox_2.webp",
+   "w": 199,
+   "h": 300,
+   "source": "Art/Pack/transparent_sprites/14_clocks_props_fx_expanded__prp_01_gramophone_horn_transparent.png",
+   "commit": "2be086a",
+   "lazy": "boss_gramophone",
+   "box": 1,
+   "ref": 320,
+   "ax": 100,
+   "ay": 0,
+   "frame": 3,
+   "bbox": [
+    642,
+    165,
+    909,
+    567
+   ]
+  },
+  {
+   "name": "cobweb_1",
+   "file": "assets/art/acts/cobweb_1.webp",
+   "w": 257,
+   "h": 320,
+   "source": "Art/Pack/transparent_sprites/12_bosses_part2__boss_cobweb_02_idle_twirl_transparent.png",
+   "commit": "2be086a",
+   "lazy": "boss_spider",
+   "box": 1,
+   "ref": 320,
+   "ax": 128,
+   "ay": 0,
+   "frame": 1,
+   "bbox": [
+    36,
+    161,
+    337,
+    536
+   ]
+  },
+  {
+   "name": "cobweb_2",
+   "file": "assets/art/acts/cobweb_2.webp",
+   "w": 270,
+   "h": 304,
+   "source": "Art/Pack/transparent_sprites/12_bosses_part2__boss_cobweb_02_idle_twirl_transparent.png",
+   "commit": "2be086a",
+   "lazy": "boss_spider",
+   "box": 1,
+   "ref": 320,
+   "ax": 135,
+   "ay": 0,
+   "frame": 4,
+   "bbox": [
+    957,
+    190,
+    1273,
+    546
+   ]
+  },
+  {
+   "name": "cobweb_web",
+   "file": "assets/art/acts/cobweb_web.webp",
+   "w": 354,
+   "h": 322,
+   "source": "Art/Pack/transparent_sprites/12_bosses_part2__boss_cobweb_04_web_snare_cast_transparent.png",
+   "commit": "2be086a",
+   "lazy": "boss_spider",
+   "box": 1,
+   "ref": 320,
+   "ax": 177,
+   "ay": 0,
+   "frame": 3,
+   "bbox": [
+    632,
+    175,
+    977,
+    489
+   ]
+  },
+  {
+   "name": "cobweb_rage",
+   "file": "assets/art/acts/cobweb_rage.webp",
+   "w": 277,
+   "h": 320,
+   "source": "Art/Pack/transparent_sprites/12_bosses_part2__boss_cobweb_07_phase2_clock_spider_transparent.png",
+   "commit": "2be086a",
+   "lazy": "boss_spider",
+   "box": 1,
+   "ref": 320,
+   "ax": 138,
+   "ay": 0,
+   "frame": 4,
+   "bbox": [
+    921,
+    131,
+    1267,
+    530
+   ]
+  },
+  {
+   "name": "cobweb_freed",
+   "file": "assets/art/acts/cobweb_freed.webp",
+   "w": 319,
+   "h": 334,
+   "source": "Art/Pack/transparent_sprites/12_bosses_part2__boss_cobweb_10_defeat_surrender_transparent.png",
+   "commit": "2be086a",
+   "lazy": "boss_spider",
+   "box": 1,
+   "ref": 320,
+   "ax": 160,
+   "ay": 0,
+   "frame": 4,
+   "bbox": [
+    942,
+    181,
+    1258,
+    512
+   ]
+  },
+  {
+   "name": "wall_table",
+   "file": "assets/art/acts/wall_table.webp",
+   "w": 960,
+   "h": 541,
+   "source": "Art/Pack/07_pinocchio_levels_part1/p_act2_02_tailor_table.png",
+   "commit": "2be086a",
+   "lazy": "wall_table"
+  },
+  {
+   "name": "wall_spools",
+   "file": "assets/art/acts/wall_spools.webp",
+   "w": 960,
+   "h": 541,
+   "source": "Art/Pack/07_pinocchio_levels_part1/p_act2_01_multiplane_far.png",
+   "commit": "2be086a",
+   "lazy": "wall_spools"
+  },
+  {
+   "name": "wall_haberdashery",
+   "file": "assets/art/acts/wall_haberdashery.webp",
+   "w": 960,
+   "h": 541,
+   "source": "Art/Pack/07_pinocchio_levels_part1/p_act2_03_haberdashery_wall.png",
+   "commit": "2be086a",
+   "lazy": "wall_haberdashery"
+  },
+  {
+   "name": "wall_bath",
+   "file": "assets/art/acts/wall_bath.webp",
+   "w": 960,
+   "h": 541,
+   "source": "Art/Pack/07_pinocchio_levels_part1/p_act3_03_bath_alcove.png",
+   "commit": "2be086a",
+   "lazy": "wall_bath"
+  },
+  {
+   "name": "wall_pipes",
+   "file": "assets/art/acts/wall_pipes.webp",
+   "w": 960,
+   "h": 541,
+   "source": "Art/Pack/07_pinocchio_levels_part1/p_act3_05_midground_pipes.png",
+   "commit": "2be086a",
+   "lazy": "wall_pipes"
+  },
+  {
+   "name": "wall_arches",
+   "file": "assets/art/acts/wall_arches.webp",
+   "w": 960,
+   "h": 541,
+   "source": "Art/Pack/07_pinocchio_levels_part1/p_act3_01_multiplane_far.png",
+   "commit": "2be086a",
+   "lazy": "wall_arches"
+  },
+  {
+   "name": "wall_parlour",
+   "file": "assets/art/acts/wall_parlour.webp",
+   "w": 960,
+   "h": 541,
+   "source": "Art/Pack/08_pinocchio_levels_part2/p_act4_01_multiplane_far.png",
+   "commit": "2be086a",
+   "lazy": "wall_parlour"
+  },
+  {
+   "name": "wall_books",
+   "file": "assets/art/acts/wall_books.webp",
+   "w": 960,
+   "h": 541,
+   "source": "Art/Pack/08_pinocchio_levels_part2/p_act4_04_parlour_bookshelf.png",
+   "commit": "2be086a",
+   "lazy": "wall_books"
+  },
+  {
+   "name": "wall_chairs",
+   "file": "assets/art/acts/wall_chairs.webp",
+   "w": 960,
+   "h": 541,
+   "source": "Art/Pack/08_pinocchio_levels_part2/p_act4_05_midground_parlour.png",
+   "commit": "2be086a",
+   "lazy": "wall_chairs"
+  },
+  {
+   "name": "wall_belfry",
+   "file": "assets/art/acts/wall_belfry.webp",
+   "w": 960,
+   "h": 541,
+   "source": "Art/Pack/08_pinocchio_levels_part2/p_act5_05_cobweb_belfry.png",
+   "commit": "2be086a",
+   "lazy": "wall_belfry"
+  },
+  {
+   "name": "wall_gears",
+   "file": "assets/art/acts/wall_gears.webp",
+   "w": 960,
+   "h": 541,
+   "source": "Art/Pack/08_pinocchio_levels_part2/p_act5_04_gear_cathedral.png",
+   "commit": "2be086a",
+   "lazy": "wall_gears"
+  },
+  {
+   "name": "wall_face",
+   "file": "assets/art/acts/wall_face.webp",
+   "w": 960,
+   "h": 541,
+   "source": "Art/Pack/08_pinocchio_levels_part2/p_act5_01_multiplane_far.png",
+   "commit": "2be086a",
+   "lazy": "wall_face"
   }
  ]
 }
