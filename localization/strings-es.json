@@ -190,5 +190,13 @@
   "opening.skip_hint": "Toca para saltar",
   "card.shelf": "Button y Bobbin en De repisa en repisa",
   "load.failed": "Algo no se ha cargado.",
-  "load.retry": "Reintentar"
+  "load.retry": "Reintentar",
+  "credits.artwork": "Ilustraciones",
+  "credits.artwork_by": "Grok by xAI\nElevenLabs",
+  "credits.music": "Música y sonido",
+  "credits.music_by": "ElevenLabs",
+  "credits.fonts": "Tipografías",
+  "credits.fonts_note": "Usadas bajo la SIL Open Font License 1.1.",
+  "credits.view_license": "Ver la licencia",
+  "a11y.of": "%1$d de %2$d"
 }

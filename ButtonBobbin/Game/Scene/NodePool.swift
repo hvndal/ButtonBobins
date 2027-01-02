@@ -65,7 +65,7 @@ extension GameScene {
     }
 
     func label(_ key: String, _ text: String, _ parent: SKNode, x: CGFloat, y: CGFloat, size fontSize: CGFloat, color: UIColor,
-                       z: CGFloat, font: String = "AvenirNext-Heavy", maxWidth: CGFloat = 0, align: SKLabelHorizontalAlignmentMode = .center) {
+                       z: CGFloat, font: String = BBFont.name(.body), maxWidth: CGFloat = 0, align: SKLabelHorizontalAlignmentMode = .center) {
         used.insert("L" + key)
         let n: SKLabelNode
         if let old = labels[key] { n = old } else { n = SKLabelNode(); parent.addChild(n); labels[key] = n }

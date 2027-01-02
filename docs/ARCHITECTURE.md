@@ -14,13 +14,13 @@ ButtonBobbin/
   Game/
     Scene/         GameScene.swift (frame loop, touches, events, culling), NodePool (sprite, place, fill, baked, figure, label),
                    WorldSurfaces (wall, counter, repeated strips), ShadowLayer (contact shadows), HeroLayer (the pair, held gun), EffectsLayer (shots, puffs, rings, dust),
-                   HushLayer (Hush, pickup flash), HudLayer, CardLayer, Film, OverlayScene
+                   HushLayer (Hush, pickup flash), HudLayer, CardLayer, Lettering (words, nine-part frames, HudState), Film, OverlayScene
     Painters/      LevelPainter.swift (KindPainter, LevelPainter, the level list), CommonPainter, one file a kind family
     LevelPainters/ Level01Painter.swift to Level15Painter.swift (families and backdrop of each level)
     Assets.swift (art and sound lookup, Ink colours), Controls.swift (touch, controllers), Captions.swift, DebugLaunch.swift
-  App/             ButtonBobbinApp, GameView (screen state machine), Strings.swift (L), Screens/ (MenuKit, one file a screen)
+  App/             ButtonBobbinApp, GameView (screen state machine), Strings.swift (L), BBFont.swift (typefaces), Screens/ (MenuKit, one file a screen)
   Audio/ Save/ Store/
-  Resources/       Shared/ and Level1/ to Level15/, each: art.json, art/, baked/, audio/, packs/<name>/; LevelN/levelN.json
+  Resources/       Shared/fonts/ (built by tools/ui_art/fonts.py, with licences), Shared/ and Level1/ to Level15/, each: art.json, art/, baked/, audio/, packs/<name>/; LevelN/levelN.json
 tools/export_swift_assets.js, tools/export/ (lib, page_kit, shared, level_NN plug-ins)
 Tests/BBCoreTests/ RouteTests, GoldenTests, LevelTests, Fixtures/
 ```
@@ -30,6 +30,12 @@ Tests/BBCoreTests/ RouteTests, GoldenTests, LevelTests, Fixtures/
 
 ## Two scenes
 `GameScene` holds what is filmed: the world, the Hush, the pickup flash, the painted opening. The film filter is its shader. `GameScene.overlay` is a clear scene laid on top by `GameView`: HUD, captions, hints, cards, touch controls. It is never filtered and takes no touches (they go to `GameScene`). Draw HUD things into `hud`, world things into `world` (KL, y up), full-screen filmed things into `front` (points). The filter is not an `SKEffectNode`: that renders the bounds of its children, which overhang the screen, and the shader needs a screen-sized picture.
+
+## Interface
+- Words in the HUD and cards: `lettering(key, text, ...)` in the scene, `BBFont.font(...)` in SwiftUI. Never name a system font.
+- Plates and buttons: `strip`, `starburst`, `ninePatch`, `icon` in the scene; `Plate`, `Brass`, `MenuScreen`, `ArtIcon` in SwiftUI. Pictures are in `Shared/packs/ui`, names start with `ui_`.
+- A gun offered on the title card shows `ui_pocket_<gun>` if there is such a picture. A boss's name pops up when his level sets the flag `bossOn`.
+- After changing strings: `python3 tools/ui_art/fonts.py check` (needs fontTools). `tools/ui_art/` also has the scripts of the title, the opening stills and the package.
 
 ## Rules for working side by side
 1. File names are unique in the whole app target. Put `ButtonBobbin/**` code only where the map above says; no list needs editing to add a file.

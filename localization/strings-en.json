@@ -1024,5 +1024,53 @@
     "en": "Try again",
     "context": "Button under load.failed: download again. Verb, imperative.",
     "max_chars": 20
+  },
+  {
+    "key": "credits.artwork",
+    "en": "Artwork",
+    "context": "Credits screen, heading above who drew the pictures. Noun.",
+    "max_chars": 28
+  },
+  {
+    "key": "credits.artwork_by",
+    "en": "Grok by xAI\nElevenLabs",
+    "context": "Credits screen, under Artwork: the names of the tools that drew the pictures. Brand names: never translate.",
+    "max_chars": 60
+  },
+  {
+    "key": "credits.music",
+    "en": "Music and Sound",
+    "context": "Credits screen, heading above who made the music and the sound effects.",
+    "max_chars": 28
+  },
+  {
+    "key": "credits.music_by",
+    "en": "ElevenLabs",
+    "context": "Credits screen, under Music and Sound. Brand name: never translate.",
+    "max_chars": 60
+  },
+  {
+    "key": "credits.fonts",
+    "en": "Typefaces",
+    "context": "Credits screen, heading above the list of lettering styles (fonts) used. Noun, plural.",
+    "max_chars": 28
+  },
+  {
+    "key": "credits.fonts_note",
+    "en": "Used under the SIL Open Font License 1.1.",
+    "context": "Credits screen, one line under Typefaces. The licence name stays in English.",
+    "max_chars": 90
+  },
+  {
+    "key": "credits.view_license",
+    "en": "View License",
+    "context": "Credits screen, button that opens the full text of the font licence. Verb phrase.",
+    "max_chars": 24
+  },
+  {
+    "key": "a11y.of",
+    "en": "%1$d of %2$d",
+    "context": "VoiceOver only, never seen: how many out of how many, for the Purr meter and the cogs. First number is what the player has, second the total.",
+    "max_chars": 30
   }
 ]

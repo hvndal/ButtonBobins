@@ -190,5 +190,13 @@
   "opening.skip_hint": "タップでスキップ",
   "card.shelf": "ボタンとボビンの棚のぼり大冒険",
   "load.failed": "読み込めなかったよ。",
-  "load.retry": "もう一度"
+  "load.retry": "もう一度",
+  "credits.artwork": "アートワーク",
+  "credits.artwork_by": "Grok by xAI\nElevenLabs",
+  "credits.music": "音楽と効果音",
+  "credits.music_by": "ElevenLabs",
+  "credits.fonts": "書体",
+  "credits.fonts_note": "SIL Open Font License 1.1 のもとで使用しています。",
+  "credits.view_license": "ライセンスを見る",
+  "a11y.of": "%2$d個のうち%1$d個"
 }

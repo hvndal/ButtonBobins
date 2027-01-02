@@ -1,7 +1,7 @@
 import Foundation
 
 /// Launch arguments for screenshots and CI. Only in DEBUG builds; Release ignores them all.
-///   -bbScreen title|levels|options|results    open a menu
+///   -bbScreen title|levels|options|credits|results    open a menu
 ///   -bbLevel <n>                              start that level, cleared the one before or not
 ///   -bbReplay <step>                          play the recorded browser route, starting at that step
 ///   -bbCogs <n>                               start with the gun and this many cogs, for the gun levels

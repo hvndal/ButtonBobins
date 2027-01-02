@@ -371,6 +371,7 @@ window.BB_TUNING = Object.freeze({
  },
  "ui": {
   "captionS": 1.5,
+  "bossNameS": 1.6,
   "hintS": 2.0,
   "hintTouchMaxWFrac": 0.62,
   "padNav": {
@@ -405,6 +406,7 @@ window.BB_TUNING = Object.freeze({
  "touch": {
   "note": "V1 controls (design v3). All sizes are CSS px (a reading of the v3 point sizes, see docs/CONVERSION.md): 1 pt = 1 CSS px, 78 pt = 1 cm in the 1920x1080 frame. A floating stick on the left (its ring appears where the thumb lands: ringRadiusPx 64, deadPx 10 which is the 0.15 dead zone of input.deadzone, knobRadiusPx 22) and exactly four brass discs in a right-hand arc, each at opacity 0.4. centerRight and centerBottom are the disc centre's distance from the right and bottom edges (mirrored for the left-handed layout). No swipes: a drag on the right does nothing. Down on the stick in the air is the pounce; the stick up or down when Throw is pressed is the lob or the drop. Purr Dash has no disc: hold Swap, or Swap with Special.",
   "opacity": 0.4,
+  "artOpacity": 0.85,
   "declutter": {
    "note": "PLAYTEST, layout only. A disc whose move is not in this level (Special while Button leads and the Headbutt is not learnt) is drawn at inertOpacity so it stops competing with the playfield; every other disc keeps opacity. If two discs ever overlap, offsets are first pulled toward the corner by at most nudgeMaxPx, then the discs shrink (never below short.minDiscPx).",
    "inertOpacity": 0.2,
@@ -746,6 +748,33 @@ window.BB_TUNING = Object.freeze({
   }
  },
  "render": {
+  "hero": {
+   "note": "PLAYTEST. Draw only, Swift only. aimHoldS: how long Bobbin keeps pointing where the last shot went before he levels the gun again; flickHoldS the same for his paws when he has no gun. shotEaseFrames: a fresh shot is drawn from the muzzle and slides onto its real path over this many steps. gunTurnDeg: how far the gun turns from its drawn pose to the true angle, down and up, for the level and the diagonal pose. dustS, levelUpS: length of the landing dust and of the gun's level-up burst. twosHz: drawings a second of anything animated on twos.",
+   "aimHoldS": 0.35,
+   "flickHoldS": 0.3,
+   "shotEaseFrames": 12,
+   "gunTurnDeg": {
+    "levelDown": -4,
+    "levelUp": 12,
+    "diagonalDown": 38,
+    "diagonalUp": 70
+   },
+   "dustS": 0.28,
+   "levelUpS": 0.5,
+   "levelUpPop": 0.35,
+   "twosHz": 12
+  },
+  "sack": {
+   "note": "PLAYTEST. Draw only, Swift only. Old Sack's drawings: fists up windupS before a flour cloud, slamS after it, mouth open turnS after he rips; breathS and breath the idle squash and stretch, beatS a change of idle drawing; slamSquash and hitSquash how low he goes.",
+   "windupS": 0.5,
+   "slamS": 0.35,
+   "turnS": 0.7,
+   "beatS": 0.5,
+   "breathS": 1.6,
+   "breath": 0.018,
+   "slamSquash": 0.1,
+   "hitSquash": 0.03
+  },
   "art": {
    "note": "PLAYTEST. Draw only, boxes unchanged. Act I art from the owner's pack. mothFlapS: seconds per wing frame. bunnyLandFrac: the part of each end of a bunny's hop drawn as the landing crouch. bunnyWash: how strongly the warm lint wash covers the pack's grey bunny (grey is only the Hush). crackleBobS: seconds per bounce frame of Ol' Crackle; crackleWiden: how much wider than drawn he is, to fill his 4 KL box. mortarKL: a flying toast slice's height. forkWash: the gold wash on the living fork. backdropVeil: the plum veil over a level's painted wall.",
    "mothFlapS": 0.12,
@@ -923,6 +952,21 @@ window.BB_TUNING = Object.freeze({
     "lifeS": 0.6,
     "knocksMoths": true,
     "knocksMothsNote": "PLAYTEST: true means a cloud knocks a moth in its swoop out of the arc (combat.enemy.moth.knock) instead of doing cloud damage to it; false keeps the old kill."
+   },
+   "levels": {
+    "cogs": [
+     25,
+     50
+    ],
+    "damage": [
+     0.15,
+     0.3
+    ],
+    "bossDamage": [
+     0.07,
+     0.15
+    ],
+    "note": "PLAYTEST. The held gun rises to level 2 and 3 when the pair has collected this many cogs in the level: cogs are counted from 0 at the start of the level, and a retry goes back to the cogs of its night-light. damage and bossDamage are what each level adds to the gun's pellets and its Sneeze Cloud against common enemies and against bosses (kinds marked boss in Core); the endless flick does not rise. Swift only, the browser build does not read it."
    },
    "arrivesAfterS": 1.0,
    "bunniesAfterS": 20,

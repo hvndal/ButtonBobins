@@ -6542,13 +6542,13 @@
         "ja": {
           "stringUnit": {
             "state": "new",
-            "value": "Pause"
+            "value": "ポーズ"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "new",
-            "value": "Pause"
+            "value": "일시정지"
           }
         },
         "de": {
@@ -6566,19 +6566,19 @@
         "es": {
           "stringUnit": {
             "state": "new",
-            "value": "Pause"
+            "value": "Pausa"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "new",
-            "value": "Pause"
+            "value": "Pausa"
           }
         }
       }
     },
     "caption.sfx.jump": {
-      "comment": "Sound caption for a kitten jump.",
+      "comment": "Sound caption for a kitten jump. Shown in square brackets. Non-English is a machine draft; needs native review. Max 32 characters.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -6590,43 +6590,43 @@
         "ja": {
           "stringUnit": {
             "state": "new",
-            "value": "[boing]"
+            "value": "［ぴょん］"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "new",
-            "value": "[boing]"
+            "value": "[폴짝]"
           }
         },
         "de": {
           "stringUnit": {
             "state": "new",
-            "value": "[boing]"
+            "value": "[Hüpf]"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "new",
-            "value": "[boing]"
+            "value": "[hop]"
           }
         },
         "es": {
           "stringUnit": {
             "state": "new",
-            "value": "[boing]"
+            "value": "[brinco]"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "new",
-            "value": "[boing]"
+            "value": "[pulo]"
           }
         }
       }
     },
     "caption.sfx.throw": {
-      "comment": "Sound caption for a throw.",
+      "comment": "Sound caption for a throw. Shown in square brackets. Non-English is a machine draft; needs native review. Max 32 characters.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -6638,43 +6638,43 @@
         "ja": {
           "stringUnit": {
             "state": "new",
-            "value": "[swish]"
+            "value": "［ヒュッ］"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "new",
-            "value": "[swish]"
+            "value": "[휙]"
           }
         },
         "de": {
           "stringUnit": {
             "state": "new",
-            "value": "[swish]"
+            "value": "[Zisch]"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "new",
-            "value": "[swish]"
+            "value": "[zip]"
           }
         },
         "es": {
           "stringUnit": {
             "state": "new",
-            "value": "[swish]"
+            "value": "[zas]"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "new",
-            "value": "[swish]"
+            "value": "[zum]"
           }
         }
       }
     },
     "caption.sfx.land": {
-      "comment": "Sound caption for a pounce landing.",
+      "comment": "Sound caption for a pounce landing. Shown in square brackets. Non-English is a machine draft; needs native review. Max 32 characters.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -6686,43 +6686,43 @@
         "ja": {
           "stringUnit": {
             "state": "new",
-            "value": "[thump]"
+            "value": "［ドスン］"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "new",
-            "value": "[thump]"
+            "value": "[쿵]"
           }
         },
         "de": {
           "stringUnit": {
             "state": "new",
-            "value": "[thump]"
+            "value": "[Rums]"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "new",
-            "value": "[thump]"
+            "value": "[boum]"
           }
         },
         "es": {
           "stringUnit": {
             "state": "new",
-            "value": "[thump]"
+            "value": "[pum]"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "new",
-            "value": "[thump]"
+            "value": "[tum]"
           }
         }
       }
     },
     "caption.sfx.swap": {
-      "comment": "Sound caption for swapping brothers.",
+      "comment": "Sound caption for swapping brothers. Shown in square brackets. Non-English is a machine draft; needs native review. Max 32 characters.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -6734,43 +6734,43 @@
         "ja": {
           "stringUnit": {
             "state": "new",
-            "value": "[two-note chime]"
+            "value": "［ふたつの音のチャイム］"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "new",
-            "value": "[two-note chime]"
+            "value": "[두 음의 차임]"
           }
         },
         "de": {
           "stringUnit": {
             "state": "new",
-            "value": "[two-note chime]"
+            "value": "[Zweiton-Glöckchen]"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "new",
-            "value": "[two-note chime]"
+            "value": "[carillon à deux notes]"
           }
         },
         "es": {
           "stringUnit": {
             "state": "new",
-            "value": "[two-note chime]"
+            "value": "[campanilla de dos notas]"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "new",
-            "value": "[two-note chime]"
+            "value": "[sino de duas notas]"
           }
         }
       }
     },
     "caption.sfx.flutter": {
-      "comment": "Sound caption for Bobbin's flutter.",
+      "comment": "Sound caption for Bobbin's flutter. Shown in square brackets. Non-English is a machine draft; needs native review. Max 32 characters.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -6782,43 +6782,43 @@
         "ja": {
           "stringUnit": {
             "state": "new",
-            "value": "[whirr]"
+            "value": "［パタパタ］"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "new",
-            "value": "[whirr]"
+            "value": "[파닥파닥]"
           }
         },
         "de": {
           "stringUnit": {
             "state": "new",
-            "value": "[whirr]"
+            "value": "[Flattern]"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "new",
-            "value": "[whirr]"
+            "value": "[battement d'oreilles]"
           }
         },
         "es": {
           "stringUnit": {
             "state": "new",
-            "value": "[whirr]"
+            "value": "[aleteo de orejas]"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "new",
-            "value": "[whirr]"
+            "value": "[bater de orelhas]"
           }
         }
       }
     },
     "caption.sfx.rider_hit": {
-      "comment": "Sound caption for a rider hit.",
+      "comment": "Sound caption for a rider hit. Shown in square brackets. Non-English is a machine draft; needs native review. Max 32 characters.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -6830,43 +6830,43 @@
         "ja": {
           "stringUnit": {
             "state": "new",
-            "value": "[yelp and bonk]"
+            "value": "［キャン、ゴツン］"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "new",
-            "value": "[yelp and bonk]"
+            "value": "[깽, 콩]"
           }
         },
         "de": {
           "stringUnit": {
             "state": "new",
-            "value": "[yelp and bonk]"
+            "value": "[Aufjaulen und Bums]"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "new",
-            "value": "[yelp and bonk]"
+            "value": "[cri et choc]"
           }
         },
         "es": {
           "stringUnit": {
             "state": "new",
-            "value": "[yelp and bonk]"
+            "value": "[quejido y golpe]"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "new",
-            "value": "[yelp and bonk]"
+            "value": "[gritinho e pancada]"
           }
         }
       }
     },
     "caption.sfx.tumble": {
-      "comment": "Sound caption for a rider tumbling off.",
+      "comment": "Sound caption for a rider tumbling off. Shown in square brackets. Non-English is a machine draft; needs native review. Max 32 characters.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -6878,43 +6878,43 @@
         "ja": {
           "stringUnit": {
             "state": "new",
-            "value": "[tumble]"
+            "value": "［ころころ転がる］"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "new",
-            "value": "[tumble]"
+            "value": "[데굴데굴 구른다]"
           }
         },
         "de": {
           "stringUnit": {
             "state": "new",
-            "value": "[tumble]"
+            "value": "[Purzeln]"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "new",
-            "value": "[tumble]"
+            "value": "[roulade]"
           }
         },
         "es": {
           "stringUnit": {
             "state": "new",
-            "value": "[tumble]"
+            "value": "[rodada]"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "new",
-            "value": "[tumble]"
+            "value": "[tombo]"
           }
         }
       }
     },
     "caption.sfx.cog": {
-      "comment": "Sound caption for collecting a cog.",
+      "comment": "Sound caption for collecting a cog. Shown in square brackets. Non-English is a machine draft; needs native review. Max 32 characters.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -6926,43 +6926,43 @@
         "ja": {
           "stringUnit": {
             "state": "new",
-            "value": "[brass ding]"
+            "value": "［真ちゅうがチン］"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "new",
-            "value": "[brass ding]"
+            "value": "[황동이 땡]"
           }
         },
         "de": {
           "stringUnit": {
             "state": "new",
-            "value": "[brass ding]"
+            "value": "[Messing klingt]"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "new",
-            "value": "[brass ding]"
+            "value": "[tintement de laiton]"
           }
         },
         "es": {
           "stringUnit": {
             "state": "new",
-            "value": "[brass ding]"
+            "value": "[tintineo de latón]"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "new",
-            "value": "[brass ding]"
+            "value": "[tilintar de latão]"
           }
         }
       }
     },
     "caption.sfx.night_light": {
-      "comment": "Sound caption for a night-light lighting.",
+      "comment": "Sound caption for a night-light lighting. Shown in square brackets. Non-English is a machine draft; needs native review. Max 32 characters.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -6974,43 +6974,43 @@
         "ja": {
           "stringUnit": {
             "state": "new",
-            "value": "[warm hum]"
+            "value": "［あたたかくブーン］"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "new",
-            "value": "[warm hum]"
+            "value": "[따뜻하게 웅웅]"
           }
         },
         "de": {
           "stringUnit": {
             "state": "new",
-            "value": "[warm hum]"
+            "value": "[Warmes Summen]"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "new",
-            "value": "[warm hum]"
+            "value": "[doux bourdonnement]"
           }
         },
         "es": {
           "stringUnit": {
             "state": "new",
-            "value": "[warm hum]"
+            "value": "[zumbido cálido]"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "new",
-            "value": "[warm hum]"
+            "value": "[zumbido suave]"
           }
         }
       }
     },
     "caption.sfx.respawn": {
-      "comment": "Sound caption for restarting at a night-light.",
+      "comment": "Sound caption for restarting at a night-light. Shown in square brackets. Non-English is a machine draft; needs native review. Max 32 characters.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -7022,43 +7022,43 @@
         "ja": {
           "stringUnit": {
             "state": "new",
-            "value": "[soft bell]"
+            "value": "［やさしい鈴の音］"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "new",
-            "value": "[soft bell]"
+            "value": "[부드러운 종소리]"
           }
         },
         "de": {
           "stringUnit": {
             "state": "new",
-            "value": "[soft bell]"
+            "value": "[Sanfte Glocke]"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "new",
-            "value": "[soft bell]"
+            "value": "[clochette douce]"
           }
         },
         "es": {
           "stringUnit": {
             "state": "new",
-            "value": "[soft bell]"
+            "value": "[campanita suave]"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "new",
-            "value": "[soft bell]"
+            "value": "[sininho suave]"
           }
         }
       }
     },
     "caption.sfx.bunny_wheeze": {
-      "comment": "Sound caption for a Dust Bunny puffing up.",
+      "comment": "Sound caption for a Dust Bunny puffing up. Shown in square brackets. Non-English is a machine draft; needs native review. Max 32 characters.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -7070,43 +7070,43 @@
         "ja": {
           "stringUnit": {
             "state": "new",
-            "value": "[wheeze]"
+            "value": "［ゼーゼー］"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "new",
-            "value": "[wheeze]"
+            "value": "[쌕쌕]"
           }
         },
         "de": {
           "stringUnit": {
             "state": "new",
-            "value": "[wheeze]"
+            "value": "[Keuchen]"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "new",
-            "value": "[wheeze]"
+            "value": "[souffle rauque]"
           }
         },
         "es": {
           "stringUnit": {
             "state": "new",
-            "value": "[wheeze]"
+            "value": "[resuello]"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "new",
-            "value": "[wheeze]"
+            "value": "[chiado]"
           }
         }
       }
     },
     "caption.sfx.moth": {
-      "comment": "Sound caption for a Moth Usher's wingbeat.",
+      "comment": "Sound caption for a Moth Usher's wingbeat. Shown in square brackets. Non-English is a machine draft; needs native review. Max 32 characters.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -7118,43 +7118,43 @@
         "ja": {
           "stringUnit": {
             "state": "new",
-            "value": "[wings whirr]"
+            "value": "［羽がブーン］"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "new",
-            "value": "[wings whirr]"
+            "value": "[날개가 붕붕]"
           }
         },
         "de": {
           "stringUnit": {
             "state": "new",
-            "value": "[wings whirr]"
+            "value": "[Flügel schwirren]"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "new",
-            "value": "[wings whirr]"
+            "value": "[les ailes vrombissent]"
           }
         },
         "es": {
           "stringUnit": {
             "state": "new",
-            "value": "[wings whirr]"
+            "value": "[zumban las alas]"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "new",
-            "value": "[wings whirr]"
+            "value": "[asas zumbindo]"
           }
         }
       }
     },
     "caption.sfx.colour": {
-      "comment": "Sound caption for colour coming back.",
+      "comment": "Sound caption for colour coming back. Shown in square brackets. Non-English is a machine draft; needs native review. Max 32 characters.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -7166,43 +7166,43 @@
         "ja": {
           "stringUnit": {
             "state": "new",
-            "value": "[colour returns]"
+            "value": "［色がもどる］"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "new",
-            "value": "[colour returns]"
+            "value": "[색이 돌아온다]"
           }
         },
         "de": {
           "stringUnit": {
             "state": "new",
-            "value": "[colour returns]"
+            "value": "[Farbe kehrt zurück]"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "new",
-            "value": "[colour returns]"
+            "value": "[la couleur revient]"
           }
         },
         "es": {
           "stringUnit": {
             "state": "new",
-            "value": "[colour returns]"
+            "value": "[vuelve el color]"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "new",
-            "value": "[colour returns]"
+            "value": "[a cor volta]"
           }
         }
       }
     },
     "caption.sfx.ribbon": {
-      "comment": "Sound caption for a Lost Ribbon.",
+      "comment": "Sound caption for a Lost Ribbon. Shown in square brackets. Non-English is a machine draft; needs native review. Max 32 characters.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -7214,43 +7214,43 @@
         "ja": {
           "stringUnit": {
             "state": "new",
-            "value": "[sparkle]"
+            "value": "［キラキラ］"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "new",
-            "value": "[sparkle]"
+            "value": "[반짝반짝]"
           }
         },
         "de": {
           "stringUnit": {
             "state": "new",
-            "value": "[sparkle]"
+            "value": "[Glitzern]"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "new",
-            "value": "[sparkle]"
+            "value": "[scintillement]"
           }
         },
         "es": {
           "stringUnit": {
             "state": "new",
-            "value": "[sparkle]"
+            "value": "[destello]"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "new",
-            "value": "[sparkle]"
+            "value": "[brilho]"
           }
         }
       }
     },
     "caption.sfx.ui_tap": {
-      "comment": "Sound caption for a menu tap.",
+      "comment": "Sound caption for a menu tap. Shown in square brackets. Non-English is a machine draft; needs native review. Max 32 characters.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -7262,19 +7262,19 @@
         "ja": {
           "stringUnit": {
             "state": "new",
-            "value": "[tap]"
+            "value": "［トン］"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "new",
-            "value": "[tap]"
+            "value": "[톡]"
           }
         },
         "de": {
           "stringUnit": {
             "state": "new",
-            "value": "[tap]"
+            "value": "[Tipp]"
           }
         },
         "fr": {
@@ -7286,19 +7286,19 @@
         "es": {
           "stringUnit": {
             "state": "new",
-            "value": "[tap]"
+            "value": "[toque]"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "new",
-            "value": "[tap]"
+            "value": "[toque]"
           }
         }
       }
     },
     "caption.sfx.menu_open": {
-      "comment": "Sound caption for opening a menu.",
+      "comment": "Sound caption for opening a menu. Shown in square brackets. Non-English is a machine draft; needs native review. Max 32 characters.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -7310,43 +7310,43 @@
         "ja": {
           "stringUnit": {
             "state": "new",
-            "value": "[menu opens]"
+            "value": "［メニューが開く］"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "new",
-            "value": "[menu opens]"
+            "value": "[메뉴가 열린다]"
           }
         },
         "de": {
           "stringUnit": {
             "state": "new",
-            "value": "[menu opens]"
+            "value": "[Menü öffnet sich]"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "new",
-            "value": "[menu opens]"
+            "value": "[le menu s'ouvre]"
           }
         },
         "es": {
           "stringUnit": {
             "state": "new",
-            "value": "[menu opens]"
+            "value": "[se abre el menú]"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "new",
-            "value": "[menu opens]"
+            "value": "[o menu abre]"
           }
         }
       }
     },
     "caption.sfx.menu_back": {
-      "comment": "Sound caption for going back in a menu.",
+      "comment": "Sound caption for going back in a menu. Shown in square brackets. Non-English is a machine draft; needs native review. Max 32 characters.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -7358,43 +7358,43 @@
         "ja": {
           "stringUnit": {
             "state": "new",
-            "value": "[menu closes]"
+            "value": "［メニューが閉じる］"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "new",
-            "value": "[menu closes]"
+            "value": "[메뉴가 닫힌다]"
           }
         },
         "de": {
           "stringUnit": {
             "state": "new",
-            "value": "[menu closes]"
+            "value": "[Menü schließt sich]"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "new",
-            "value": "[menu closes]"
+            "value": "[le menu se ferme]"
           }
         },
         "es": {
           "stringUnit": {
             "state": "new",
-            "value": "[menu closes]"
+            "value": "[se cierra el menú]"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "new",
-            "value": "[menu closes]"
+            "value": "[o menu fecha]"
           }
         }
       }
     },
     "caption.sfx.chirp": {
-      "comment": "Sound caption for Bobbin's chirp on remount.",
+      "comment": "Sound caption for Bobbin's chirp on remount. Shown in square brackets. Non-English is a machine draft; needs native review. Max 32 characters.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -7406,43 +7406,43 @@
         "ja": {
           "stringUnit": {
             "state": "new",
-            "value": "[chirp]"
+            "value": "［うれしい鳴き声］"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "new",
-            "value": "[chirp]"
+            "value": "[기쁜 울음소리]"
           }
         },
         "de": {
           "stringUnit": {
             "state": "new",
-            "value": "[chirp]"
+            "value": "[Fröhliches Piepsen]"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "new",
-            "value": "[chirp]"
+            "value": "[petit cri joyeux]"
           }
         },
         "es": {
           "stringUnit": {
             "state": "new",
-            "value": "[chirp]"
+            "value": "[gritito alegre]"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "new",
-            "value": "[chirp]"
+            "value": "[miadinho feliz]"
           }
         }
       }
     },
     "caption.sfx.triumph": {
-      "comment": "Sound caption for Button's triumph on level clear.",
+      "comment": "Sound caption for Button's triumph on level clear. Shown in square brackets. Non-English is a machine draft; needs native review. Max 32 characters.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -7454,43 +7454,43 @@
         "ja": {
           "stringUnit": {
             "state": "new",
-            "value": "[triumphant meow]"
+            "value": "［勝ちどきのニャー］"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "new",
-            "value": "[triumphant meow]"
+            "value": "[의기양양한 야옹]"
           }
         },
         "de": {
           "stringUnit": {
             "state": "new",
-            "value": "[triumphant meow]"
+            "value": "[Triumphierendes Miau]"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "new",
-            "value": "[triumphant meow]"
+            "value": "[miaou triomphant]"
           }
         },
         "es": {
           "stringUnit": {
             "state": "new",
-            "value": "[triumphant meow]"
+            "value": "[maullido triunfal]"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "new",
-            "value": "[triumphant meow]"
+            "value": "[miado triunfante]"
           }
         }
       }
     },
     "caption.sfx.clear": {
-      "comment": "Sound caption for the level-clear jingle.",
+      "comment": "Sound caption for the level-clear jingle. Shown in square brackets. Non-English is a machine draft; needs native review. Max 32 characters.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -7502,43 +7502,43 @@
         "ja": {
           "stringUnit": {
             "state": "new",
-            "value": "[level clear]"
+            "value": "［ステージクリア］"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "new",
-            "value": "[level clear]"
+            "value": "[레벨 클리어]"
           }
         },
         "de": {
           "stringUnit": {
             "state": "new",
-            "value": "[level clear]"
+            "value": "[Level geschafft]"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "new",
-            "value": "[level clear]"
+            "value": "[niveau terminé]"
           }
         },
         "es": {
           "stringUnit": {
             "state": "new",
-            "value": "[level clear]"
+            "value": "[nivel superado]"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "new",
-            "value": "[level clear]"
+            "value": "[fase concluída]"
           }
         }
       }
     },
     "caption.sfx.door": {
-      "comment": "Sound caption for the door unlocking.",
+      "comment": "Sound caption for the door unlocking. Shown in square brackets. Non-English is a machine draft; needs native review. Max 32 characters.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -7550,43 +7550,43 @@
         "ja": {
           "stringUnit": {
             "state": "new",
-            "value": "[door unlocks]"
+            "value": "［とびらの鍵が開く］"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "new",
-            "value": "[door unlocks]"
+            "value": "[문이 열린다]"
           }
         },
         "de": {
           "stringUnit": {
             "state": "new",
-            "value": "[door unlocks]"
+            "value": "[Tür wird aufgeschlossen]"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "new",
-            "value": "[door unlocks]"
+            "value": "[la porte se déverrouille]"
           }
         },
         "es": {
           "stringUnit": {
             "state": "new",
-            "value": "[door unlocks]"
+            "value": "[se abre la cerradura]"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "new",
-            "value": "[door unlocks]"
+            "value": "[a porta destranca]"
           }
         }
       }
     },
     "caption.sfx.headbutt": {
-      "comment": "Sound caption for Button's Headbutt dash.",
+      "comment": "Sound caption for Button's Headbutt dash. Shown in square brackets. Non-English is a machine draft; needs native review. Max 32 characters.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -7598,43 +7598,43 @@
         "ja": {
           "stringUnit": {
             "state": "new",
-            "value": "[whoosh]"
+            "value": "［ビューン］"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "new",
-            "value": "[whoosh]"
+            "value": "[쌩]"
           }
         },
         "de": {
           "stringUnit": {
             "state": "new",
-            "value": "[whoosh]"
+            "value": "[Wusch]"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "new",
-            "value": "[whoosh]"
+            "value": "[vroum]"
           }
         },
         "es": {
           "stringUnit": {
             "state": "new",
-            "value": "[whoosh]"
+            "value": "[fiu]"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "new",
-            "value": "[whoosh]"
+            "value": "[vuum]"
           }
         }
       }
     },
     "caption.sfx.smash": {
-      "comment": "Sound caption for a Headbutt breaking a crust, crate or web.",
+      "comment": "Sound caption for a Headbutt breaking a crust, crate or web. Shown in square brackets. Non-English is a machine draft; needs native review. Max 32 characters.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -7646,43 +7646,43 @@
         "ja": {
           "stringUnit": {
             "state": "new",
-            "value": "[crunch]"
+            "value": "［バリッ］"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "new",
-            "value": "[crunch]"
+            "value": "[와작]"
           }
         },
         "de": {
           "stringUnit": {
             "state": "new",
-            "value": "[crunch]"
+            "value": "[Knack]"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "new",
-            "value": "[crunch]"
+            "value": "[crac]"
           }
         },
         "es": {
           "stringUnit": {
             "state": "new",
-            "value": "[crunch]"
+            "value": "[crac]"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "new",
-            "value": "[crunch]"
+            "value": "[crec]"
           }
         }
       }
     },
     "caption.sfx.purr_full": {
-      "comment": "Sound caption when the Purr meter fills.",
+      "comment": "Sound caption when the Purr meter fills. Shown in square brackets. Non-English is a machine draft; needs native review. Max 32 characters.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -7694,43 +7694,43 @@
         "ja": {
           "stringUnit": {
             "state": "new",
-            "value": "[purr swells]"
+            "value": "［ゴロゴロが高まる］"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "new",
-            "value": "[purr swells]"
+            "value": "[골골 소리가 커진다]"
           }
         },
         "de": {
           "stringUnit": {
             "state": "new",
-            "value": "[purr swells]"
+            "value": "[Schnurren schwillt an]"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "new",
-            "value": "[purr swells]"
+            "value": "[le ronronnement enfle]"
           }
         },
         "es": {
           "stringUnit": {
             "state": "new",
-            "value": "[purr swells]"
+            "value": "[crece el ronroneo]"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "new",
-            "value": "[purr swells]"
+            "value": "[o ronronar cresce]"
           }
         }
       }
     },
     "caption.sfx.purr_dash": {
-      "comment": "Sound caption for the Purr Dash.",
+      "comment": "Sound caption for the Purr Dash. Shown in square brackets. Non-English is a machine draft; needs native review. Max 32 characters.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -7742,43 +7742,43 @@
         "ja": {
           "stringUnit": {
             "state": "new",
-            "value": "[golden whoosh]"
+            "value": "［金色のビューン］"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "new",
-            "value": "[golden whoosh]"
+            "value": "[황금빛 쌩]"
           }
         },
         "de": {
           "stringUnit": {
             "state": "new",
-            "value": "[golden whoosh]"
+            "value": "[Goldenes Wusch]"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "new",
-            "value": "[golden whoosh]"
+            "value": "[souffle doré]"
           }
         },
         "es": {
           "stringUnit": {
             "state": "new",
-            "value": "[golden whoosh]"
+            "value": "[ráfaga dorada]"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "new",
-            "value": "[golden whoosh]"
+            "value": "[rajada dourada]"
           }
         }
       }
     },
     "caption.sfx.refuse": {
-      "comment": "Sound caption for Bobbin's small mew when the move button does nothing for him (he cannot Headbutt).",
+      "comment": "Sound caption for Bobbin's small mew when the move button does nothing for him (he cannot Headbutt). Shown in square brackets. Non-English is a machine draft; needs native review. Max 32 characters.",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -7790,37 +7790,37 @@
         "ja": {
           "stringUnit": {
             "state": "new",
-            "value": "[Bobbin mews]"
+            "value": "［ボビンがミュウと鳴く］"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "new",
-            "value": "[Bobbin mews]"
+            "value": "[보빈이 먀 하고 운다]"
           }
         },
         "de": {
           "stringUnit": {
             "state": "new",
-            "value": "[Bobbin mews]"
+            "value": "[Bobbin maunzt]"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "new",
-            "value": "[Bobbin mews]"
+            "value": "[Bobbin miaule doucement]"
           }
         },
         "es": {
           "stringUnit": {
             "state": "new",
-            "value": "[Bobbin mews]"
+            "value": "[Bobbin maúlla bajito]"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "new",
-            "value": "[Bobbin mews]"
+            "value": "[Bobbin mia baixinho]"
           }
         }
       }
@@ -11181,6 +11181,390 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tentar de novo"
+          }
+        }
+      }
+    },
+    "credits.artwork": {
+      "comment": "Credits screen, heading above who drew the pictures. Noun.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Artwork"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アートワーク"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "그림"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grafik"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Illustrations"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ilustraciones"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arte"
+          }
+        }
+      }
+    },
+    "credits.artwork_by": {
+      "comment": "Credits screen, under Artwork: the names of the tools that drew the pictures. Brand names: never translate.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grok by xAI\nElevenLabs"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grok by xAI\nElevenLabs"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grok by xAI\nElevenLabs"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grok by xAI\nElevenLabs"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grok by xAI\nElevenLabs"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grok by xAI\nElevenLabs"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grok by xAI\nElevenLabs"
+          }
+        }
+      }
+    },
+    "credits.music": {
+      "comment": "Credits screen, heading above who made the music and the sound effects.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music and Sound"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音楽と効果音"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "음악과 효과음"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Musik und Ton"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Musique et sons"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Música y sonido"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Música e Som"
+          }
+        }
+      }
+    },
+    "credits.music_by": {
+      "comment": "Credits screen, under Music and Sound. Brand name: never translate.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs"
+          }
+        }
+      }
+    },
+    "credits.fonts": {
+      "comment": "Credits screen, heading above the list of lettering styles (fonts) used. Noun, plural.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Typefaces"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書体"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "글꼴"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schriften"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Polices de caractères"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tipografías"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fontes"
+          }
+        }
+      }
+    },
+    "credits.fonts_note": {
+      "comment": "Credits screen, one line under Typefaces. The licence name stays in English.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used under the SIL Open Font License 1.1."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SIL Open Font License 1.1 のもとで使用しています。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SIL Open Font License 1.1에 따라 사용합니다."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verwendet unter der SIL Open Font License 1.1."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utilisées sous la SIL Open Font License 1.1."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usadas bajo la SIL Open Font License 1.1."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usadas sob a SIL Open Font License 1.1."
+          }
+        }
+      }
+    },
+    "credits.view_license": {
+      "comment": "Credits screen, button that opens the full text of the font licence. Verb phrase.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View License"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ライセンスを見る"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "라이선스 보기"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lizenz ansehen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voir la licence"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver la licencia"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver Licença"
+          }
+        }
+      }
+    },
+    "a11y.of": {
+      "comment": "VoiceOver only, never seen: how many out of how many, for the Purr meter and the cogs. First number is what the player has, second the total.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$d of %2$d"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$d個のうち%1$d個"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$d개 중 %1$d개"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$d von %2$d"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$d sur %2$d"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$d de %2$d"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$d de %2$d"
           }
         }
       }

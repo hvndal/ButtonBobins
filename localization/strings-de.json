@@ -190,5 +190,13 @@
   "opening.skip_hint": "Zum Überspringen tippen",
   "card.shelf": "Button & Bobbin in Regal-Rallye",
   "load.failed": "Etwas wurde nicht geladen.",
-  "load.retry": "Erneut versuchen"
+  "load.retry": "Erneut versuchen",
+  "credits.artwork": "Grafik",
+  "credits.artwork_by": "Grok by xAI\nElevenLabs",
+  "credits.music": "Musik und Ton",
+  "credits.music_by": "ElevenLabs",
+  "credits.fonts": "Schriften",
+  "credits.fonts_note": "Verwendet unter der SIL Open Font License 1.1.",
+  "credits.view_license": "Lizenz ansehen",
+  "a11y.of": "%1$d von %2$d"
 }
