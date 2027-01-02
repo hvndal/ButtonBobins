@@ -1,0 +1,92 @@
+[
+  {
+    "key": "opening.tiptoe",
+    "en": "Not a sound. Mother is fast asleep.",
+    "context": "Opening cutscene caption, beat 1 (skippable story at the start of Level 1, shown over the picture as a silent-film intertitle): the kittens tiptoe past their sleeping mother cat. Hushed, dry, short; no nursery repetition. \"Mother\" is what the kittens call her (same word as cut.stripe). Max 56 characters.",
+    "max_chars": 56
+  },
+  {
+    "key": "opening.dare",
+    "en": "Button dares Old Tock. Bobbin follows, with doubts.",
+    "context": "Opening cutscene caption, beat 2: Button dares the grandfather clock Old Tock (use the name from char.tock) and his little brother Bobbin goes along, unconvinced. Dry, a comic dare, not a fight. Max 56 characters.",
+    "max_chars": 56
+  },
+  {
+    "key": "opening.shrink",
+    "en": "Twelve licks of cream. Pop. Pop. Pop.",
+    "context": "Opening cutscene caption, beat 3: the brothers lick the cream jug twelve times and shrink to thimble size in three pops while the jug grows into a white cliff. Three separate, flat pops with full stops, no exclamation mark; use your language's cartoon pop. Max 56 characters.",
+    "max_chars": 56
+  },
+  {
+    "key": "opening.key",
+    "en": "The teapot opens one eye. The Count bows, key in hand.",
+    "context": "Opening cutscene caption, beat 4: the shelf teapot opens one eye and Count Cobweb, hanging on a thread past the attic window, bows to the kittens holding the key (the Count is char.cobweb; he is a friend here). Wry, courteous. Max 56 characters.",
+    "max_chars": 56
+  },
+  {
+    "key": "opening.steam",
+    "en": "Mrs. Brewster puffs a steam key. The way is up.",
+    "context": "Opening cutscene caption, beat 6: Mrs. Brewster the teapot (char.brewster) puffs a key-shaped cloud of steam and points up, the way the kittens must go. Dry, a plain instruction, ends the opening; no exclamation mark. Max 56 characters.",
+    "max_chars": 56
+  },
+  {
+    "key": "card.shelf",
+    "en": "Button & Bobbin in A Long Way Up",
+    "context": "Level 1 title card in the style of a 1930s cartoon short: \"[Characters] in [Short title]\" (same format as card.crackle). Keep the format; make the short title a dry idiom about a long or hard climb that works in your language. Max 44 characters.",
+    "max_chars": 44
+  },
+  {
+    "key": "tutorial.new_move",
+    "en": "New move",
+    "context": "Banner when a move is learned. Stated flatly, like a programme note; no exclamation mark.",
+    "max_chars": null
+  },
+  {
+    "key": "coop.joined",
+    "en": "Player 2 is in.",
+    "context": "Toast: a second player has joined. Flat statement, pairs with coop.left.",
+    "max_chars": null
+  },
+  {
+    "key": "results.title",
+    "en": "Level Clear",
+    "context": "Heading of the results card after a level is finished (clear = finish, not empty). Cinema-programme card: no exclamation mark.",
+    "max_chars": null
+  },
+  {
+    "key": "results.gold_reel",
+    "en": "Gold Reel",
+    "context": "Award for a fast, clean run. A reel of film painted gold (film reel, not fishing reel). A stamped seal: noun only, no exclamation mark.",
+    "max_chars": null
+  },
+  {
+    "key": "results.new_best",
+    "en": "New best",
+    "context": "Results badge: a new personal best time. Noun phrase, no exclamation mark.",
+    "max_chars": null
+  },
+  {
+    "key": "results.retry",
+    "en": "Once More",
+    "context": "Results button: play the same level again. Dry, like asking for another take.",
+    "max_chars": null
+  },
+  {
+    "key": "results.short_unlocked",
+    "en": "Now showing: a new Short.",
+    "context": "Toast: every 9 ribbons unlock a Short, a remixed harder version of a level. \"Now showing\" is the glossary cinema phrase.",
+    "max_chars": null
+  },
+  {
+    "key": "unlock.thanks",
+    "en": "Thank you. The whole house is open.",
+    "context": "After purchase. Warm and plain; no exclamation mark.",
+    "max_chars": null
+  },
+  {
+    "key": "caption.sfx.sneeze",
+    "en": "[enormous sneeze]",
+    "context": "Sound caption for the EX Sneeze Cloud (a very big sneeze). Describe the sound, do not spell it. Shown in square brackets.",
+    "max_chars": null
+  }
+]

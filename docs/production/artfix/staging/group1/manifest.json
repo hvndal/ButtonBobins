@@ -1,0 +1,3331 @@
+{
+ "repo_head": "29636cbfaf30b736735d259cfc84eec391296263",
+ "units": "size_KL = whole canvas. View 5.832 KL tall, pair 1.35 KL. anchorPoint is SpriteKit (0,0 = bottom left). screen_scale_vs_native above 1.25 (0.8 min for pack FX) is outside the direction caps. Line numbers: working tree at HEAD plus the other agent's uncommitted edit; match by symbol.",
+ "assets": [
+  {
+   "name": "fx/shot_flick_1.png",
+   "source": "pack fx_05 f2 (teal button), rotate + squash",
+   "size_KL": [
+    0.34,
+    0.34
+   ],
+   "px": [
+    129,
+    129
+   ],
+   "px_per_KL": 379,
+   "anchor_note": "centre",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:488 drawShots (replaces assets.disc 'shot.*'); rotate to atan2(vy,vx); art points +x",
+   "upscaled_on_disk": 1.0,
+   "note": "canvas 0.34 KL, button ~0.3; 4 frames, advance every 2 render frames. Hit diameter is only 0.17 KL (radiusPt 16): art is 1.8x the hit circle",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/05_fx_pickups__fx_05_button_projectiles_transparent.png",
+     "boxes_LTRB": [
+      [
+       335,
+       230,
+       649,
+       469
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.53,
+    "ipad_12_9": 0.74
+   }
+  },
+  {
+   "name": "fx/shot_flick_2.png",
+   "source": "pack fx_05 f2 (teal button), rotate + squash",
+   "size_KL": [
+    0.34,
+    0.34
+   ],
+   "px": [
+    129,
+    129
+   ],
+   "px_per_KL": 379,
+   "anchor_note": "centre",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:488 drawShots (replaces assets.disc 'shot.*'); rotate to atan2(vy,vx); art points +x",
+   "upscaled_on_disk": 1.0,
+   "note": "canvas 0.34 KL, button ~0.3; 4 frames, advance every 2 render frames. Hit diameter is only 0.17 KL (radiusPt 16): art is 1.8x the hit circle",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/05_fx_pickups__fx_05_button_projectiles_transparent.png",
+     "boxes_LTRB": [
+      [
+       335,
+       230,
+       649,
+       469
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.53,
+    "ipad_12_9": 0.74
+   }
+  },
+  {
+   "name": "fx/shot_flick_3.png",
+   "source": "pack fx_05 f2 (teal button), rotate + squash",
+   "size_KL": [
+    0.34,
+    0.34
+   ],
+   "px": [
+    129,
+    129
+   ],
+   "px_per_KL": 379,
+   "anchor_note": "centre",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:488 drawShots (replaces assets.disc 'shot.*'); rotate to atan2(vy,vx); art points +x",
+   "upscaled_on_disk": 1.0,
+   "note": "canvas 0.34 KL, button ~0.3; 4 frames, advance every 2 render frames. Hit diameter is only 0.17 KL (radiusPt 16): art is 1.8x the hit circle",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/05_fx_pickups__fx_05_button_projectiles_transparent.png",
+     "boxes_LTRB": [
+      [
+       335,
+       230,
+       649,
+       469
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.53,
+    "ipad_12_9": 0.74
+   }
+  },
+  {
+   "name": "fx/shot_flick_4.png",
+   "source": "pack fx_05 f2 (teal button), rotate + squash",
+   "size_KL": [
+    0.34,
+    0.34
+   ],
+   "px": [
+    129,
+    129
+   ],
+   "px_per_KL": 379,
+   "anchor_note": "centre",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:488 drawShots (replaces assets.disc 'shot.*'); rotate to atan2(vy,vx); art points +x",
+   "upscaled_on_disk": 1.0,
+   "note": "canvas 0.34 KL, button ~0.3; 4 frames, advance every 2 render frames. Hit diameter is only 0.17 KL (radiusPt 16): art is 1.8x the hit circle",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/05_fx_pickups__fx_05_button_projectiles_transparent.png",
+     "boxes_LTRB": [
+      [
+       335,
+       230,
+       649,
+       469
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.53,
+    "ipad_12_9": 0.74
+   }
+  },
+  {
+   "name": "fx/shot_flickex_1.png",
+   "source": "pack fx_05 f1 recoloured brass",
+   "size_KL": [
+    0.25,
+    0.25
+   ],
+   "px": [
+    95,
+    95
+   ],
+   "px_per_KL": 380,
+   "anchor_note": "centre",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:488 drawShots (replaces assets.disc 'shot.*'); rotate to atan2(vy,vx); art points +x",
+   "upscaled_on_disk": 1.0,
+   "note": "Shot.Kind.button (EX volley). Hit diameter 0.17 KL. Adjacent shots are 3 degrees apart: at 0.25 KL they separate after about 5 KL of flight; the spread is tuning (combat.flick.ex.spreadDeg)",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/05_fx_pickups__fx_05_button_projectiles_transparent.png",
+     "boxes_LTRB": [
+      [
+       65,
+       242,
+       276,
+       443
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.53,
+    "ipad_12_9": 0.74
+   }
+  },
+  {
+   "name": "fx/shot_flickex_2.png",
+   "source": "pack fx_05 f1 recoloured brass",
+   "size_KL": [
+    0.25,
+    0.25
+   ],
+   "px": [
+    95,
+    95
+   ],
+   "px_per_KL": 380,
+   "anchor_note": "centre",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:488 drawShots (replaces assets.disc 'shot.*'); rotate to atan2(vy,vx); art points +x",
+   "upscaled_on_disk": 1.0,
+   "note": "Shot.Kind.button (EX volley). Hit diameter 0.17 KL. Adjacent shots are 3 degrees apart: at 0.25 KL they separate after about 5 KL of flight; the spread is tuning (combat.flick.ex.spreadDeg)",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/05_fx_pickups__fx_05_button_projectiles_transparent.png",
+     "boxes_LTRB": [
+      [
+       65,
+       242,
+       276,
+       443
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.53,
+    "ipad_12_9": 0.74
+   }
+  },
+  {
+   "name": "fx/shot_flickex_3.png",
+   "source": "pack fx_05 f1 recoloured brass",
+   "size_KL": [
+    0.25,
+    0.25
+   ],
+   "px": [
+    95,
+    95
+   ],
+   "px_per_KL": 380,
+   "anchor_note": "centre",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:488 drawShots (replaces assets.disc 'shot.*'); rotate to atan2(vy,vx); art points +x",
+   "upscaled_on_disk": 1.0,
+   "note": "Shot.Kind.button (EX volley). Hit diameter 0.17 KL. Adjacent shots are 3 degrees apart: at 0.25 KL they separate after about 5 KL of flight; the spread is tuning (combat.flick.ex.spreadDeg)",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/05_fx_pickups__fx_05_button_projectiles_transparent.png",
+     "boxes_LTRB": [
+      [
+       65,
+       242,
+       276,
+       443
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.53,
+    "ipad_12_9": 0.74
+   }
+  },
+  {
+   "name": "fx/shot_flickex_4.png",
+   "source": "pack fx_05 f1 recoloured brass",
+   "size_KL": [
+    0.25,
+    0.25
+   ],
+   "px": [
+    95,
+    95
+   ],
+   "px_per_KL": 380,
+   "anchor_note": "centre",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:488 drawShots (replaces assets.disc 'shot.*'); rotate to atan2(vy,vx); art points +x",
+   "upscaled_on_disk": 1.0,
+   "note": "Shot.Kind.button (EX volley). Hit diameter 0.17 KL. Adjacent shots are 3 degrees apart: at 0.25 KL they separate after about 5 KL of flight; the spread is tuning (combat.flick.ex.spreadDeg)",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/05_fx_pickups__fx_05_button_projectiles_transparent.png",
+     "boxes_LTRB": [
+      [
+       65,
+       242,
+       276,
+       443
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.53,
+    "ipad_12_9": 0.74
+   }
+  },
+  {
+   "name": "fx/shot_pepper.png",
+   "source": "pack wpn_10 f4 satellite lobe (x1012..1056,y203..242) recoloured as a lumpy peppercorn, short speed lines from wpn_13 bead trail",
+   "size_KL": [
+    0.262,
+    0.15
+   ],
+   "px": [
+    68,
+    39
+   ],
+   "px_per_KL": 260,
+   "anchor_note": "centre of corn (right end)",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:488 drawShots (replaces assets.disc 'shot.*'); rotate to atan2(vy,vx); art points +x",
+   "upscaled_on_disk": 1.0,
+   "note": "anchorPoint x ~0.68 so the corn sits on the shot position. Hit diameter 0.15 KL (radiusPt 14), matches",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/10_weapons_throwables__wpn_10_pepper_shaker_blast_transparent.png",
+     "boxes_LTRB": [
+      [
+       1012,
+       203,
+       1056,
+       242
+      ]
+     ]
+    },
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/10_weapons_throwables__wpn_13_peashooter_button_stream_transparent.png",
+     "boxes_LTRB": [
+      [
+       520,
+       320,
+       549,
+       354
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.68,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.77,
+    "ipad_12_9": 1.08
+   }
+  },
+  {
+   "name": "fx/break_1.png",
+   "source": "pack fx_05 f3, f4, button recoloured teal",
+   "size_KL": [
+    0.6,
+    0.6
+   ],
+   "px": [
+    228,
+    228
+   ],
+   "px_per_KL": 380,
+   "anchor_note": "centre",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:483 new: where a shot dies (Combat.swift shotsTick, dead = true); 2 render frames each",
+   "upscaled_on_disk": 1.0,
+   "note": "flick shot (teal)",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/05_fx_pickups__fx_05_button_projectiles_transparent.png",
+     "boxes_LTRB": [
+      [
+       627,
+       180,
+       909,
+       493
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.53,
+    "ipad_12_9": 0.74
+   }
+  },
+  {
+   "name": "fx/break_2.png",
+   "source": "pack fx_05 f3, f4, button recoloured teal",
+   "size_KL": [
+    0.6,
+    0.6
+   ],
+   "px": [
+    228,
+    228
+   ],
+   "px_per_KL": 380,
+   "anchor_note": "centre",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:483 new: where a shot dies (Combat.swift shotsTick, dead = true); 2 render frames each",
+   "upscaled_on_disk": 1.0,
+   "note": "flick shot (teal)",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/05_fx_pickups__fx_05_button_projectiles_transparent.png",
+     "boxes_LTRB": [
+      [
+       943,
+       184,
+       1239,
+       498
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.53,
+    "ipad_12_9": 0.74
+   }
+  },
+  {
+   "name": "fx/breakex_1.png",
+   "source": "pack fx_05 f3, f4",
+   "size_KL": [
+    0.7,
+    0.7
+   ],
+   "px": [
+    266,
+    266
+   ],
+   "px_per_KL": 380,
+   "anchor_note": "centre",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:483 new: where a shot dies (Combat.swift shotsTick, dead = true); 2 render frames each",
+   "upscaled_on_disk": 1.0,
+   "note": "EX volley shot (gold)",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/05_fx_pickups__fx_05_button_projectiles_transparent.png",
+     "boxes_LTRB": [
+      [
+       627,
+       180,
+       909,
+       493
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.53,
+    "ipad_12_9": 0.74
+   }
+  },
+  {
+   "name": "fx/breakex_2.png",
+   "source": "pack fx_05 f3, f4",
+   "size_KL": [
+    0.7,
+    0.7
+   ],
+   "px": [
+    266,
+    266
+   ],
+   "px_per_KL": 380,
+   "anchor_note": "centre",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:483 new: where a shot dies (Combat.swift shotsTick, dead = true); 2 render frames each",
+   "upscaled_on_disk": 1.0,
+   "note": "EX volley shot (gold)",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/05_fx_pickups__fx_05_button_projectiles_transparent.png",
+     "boxes_LTRB": [
+      [
+       943,
+       184,
+       1239,
+       498
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.53,
+    "ipad_12_9": 0.74
+   }
+  },
+  {
+   "name": "fx/muzzle_1.png",
+   "source": "pack fx_04 f1 at native size, coral to amber; both on one shared canvas",
+   "size_KL": [
+    0.68,
+    0.68
+   ],
+   "px": [
+    258,
+    258
+   ],
+   "px_per_KL": 379,
+   "anchor_note": "centre",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:499-505 muzzle (same keys; add zRotation = aim instead of flip); overrides the art.json entry for Swift only",
+   "upscaled_on_disk": 1.0,
+   "note": "",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/05_fx_pickups__fx_04_throw_muzzle_pops_transparent.png",
+     "boxes_LTRB": [
+      [
+       92,
+       300,
+       215,
+       413
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.53,
+    "ipad_12_9": 0.74
+   }
+  },
+  {
+   "name": "fx/muzzle_2.png",
+   "source": "pack fx_04 f2 at native size, coral to amber; both on one shared canvas",
+   "size_KL": [
+    0.68,
+    0.68
+   ],
+   "px": [
+    258,
+    258
+   ],
+   "px_per_KL": 379,
+   "anchor_note": "centre",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:499-505 muzzle (same keys; add zRotation = aim instead of flip); overrides the art.json entry for Swift only",
+   "upscaled_on_disk": 1.0,
+   "note": "",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/05_fx_pickups__fx_04_throw_muzzle_pops_transparent.png",
+     "boxes_LTRB": [
+      [
+       292,
+       204,
+       629,
+       483
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.53,
+    "ipad_12_9": 0.74
+   }
+  },
+  {
+   "name": "fx/muzzle_pepper.png",
+   "source": "pack fx_04 f2 recoloured brown-amber",
+   "size_KL": [
+    0.72,
+    0.72
+   ],
+   "px": [
+    274,
+    274
+   ],
+   "px_per_KL": 381,
+   "anchor_note": "centre",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:503 use when gunAmmo != nil; draw 0.50 KL at x + facing*0.80",
+   "upscaled_on_disk": 1.0,
+   "note": "",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/05_fx_pickups__fx_04_throw_muzzle_pops_transparent.png",
+     "boxes_LTRB": [
+      [
+       292,
+       204,
+       629,
+       483
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.52,
+    "ipad_12_9": 0.74
+   }
+  },
+  {
+   "name": "fx/hit_1.png",
+   "source": "pack fx_02 f1-f4, coral rim to amber",
+   "size_KL": [
+    1.25,
+    1.25
+   ],
+   "px": [
+    421,
+    421
+   ],
+   "px_per_KL": 337,
+   "anchor_note": "centre",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:483 new: on damage spawn (Core needs an impact event at Combat.swift shotsTick, ~'e.nudgeF = frame'); flick/pin = 1 then 4, pepper = 2 then 4, kill = 3 then 4",
+   "upscaled_on_disk": 1.0,
+   "note": "shared canvas keeps native relative sizes: f1 is the small spark (~0.3 KL), f2/f3 about 1 KL. 2 render frames each",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/05_fx_pickups__fx_02_hit_impact_bursts_transparent.png",
+     "boxes_LTRB": [
+      [
+       71,
+       297,
+       190,
+       423
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.59,
+    "ipad_12_9": 0.83
+   }
+  },
+  {
+   "name": "fx/hit_2.png",
+   "source": "pack fx_02 f1-f4, coral rim to amber",
+   "size_KL": [
+    1.25,
+    1.25
+   ],
+   "px": [
+    421,
+    421
+   ],
+   "px_per_KL": 337,
+   "anchor_note": "centre",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:483 new: on damage spawn (Core needs an impact event at Combat.swift shotsTick, ~'e.nudgeF = frame'); flick/pin = 1 then 4, pepper = 2 then 4, kill = 3 then 4",
+   "upscaled_on_disk": 1.0,
+   "note": "shared canvas keeps native relative sizes: f1 is the small spark (~0.3 KL), f2/f3 about 1 KL. 2 render frames each",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/05_fx_pickups__fx_02_hit_impact_bursts_transparent.png",
+     "boxes_LTRB": [
+      [
+       241,
+       148,
+       654,
+       529
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.59,
+    "ipad_12_9": 0.83
+   }
+  },
+  {
+   "name": "fx/hit_3.png",
+   "source": "pack fx_02 f1-f4, coral rim to amber",
+   "size_KL": [
+    1.25,
+    1.25
+   ],
+   "px": [
+    421,
+    421
+   ],
+   "px_per_KL": 337,
+   "anchor_note": "centre",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:483 new: on damage spawn (Core needs an impact event at Combat.swift shotsTick, ~'e.nudgeF = frame'); flick/pin = 1 then 4, pepper = 2 then 4, kill = 3 then 4",
+   "upscaled_on_disk": 1.0,
+   "note": "shared canvas keeps native relative sizes: f1 is the small spark (~0.3 KL), f2/f3 about 1 KL. 2 render frames each",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/05_fx_pickups__fx_02_hit_impact_bursts_transparent.png",
+     "boxes_LTRB": [
+      [
+       606,
+       144,
+       954,
+       537
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.59,
+    "ipad_12_9": 0.83
+   }
+  },
+  {
+   "name": "fx/hit_4.png",
+   "source": "pack fx_02 f1-f4, coral rim to amber",
+   "size_KL": [
+    1.25,
+    1.25
+   ],
+   "px": [
+    421,
+    421
+   ],
+   "px_per_KL": 337,
+   "anchor_note": "centre",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:483 new: on damage spawn (Core needs an impact event at Combat.swift shotsTick, ~'e.nudgeF = frame'); flick/pin = 1 then 4, pepper = 2 then 4, kill = 3 then 4",
+   "upscaled_on_disk": 1.0,
+   "note": "shared canvas keeps native relative sizes: f1 is the small spark (~0.3 KL), f2/f3 about 1 KL. 2 render frames each",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/05_fx_pickups__fx_02_hit_impact_bursts_transparent.png",
+     "boxes_LTRB": [
+      [
+       973,
+       186,
+       1247,
+       515
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.59,
+    "ipad_12_9": 0.83
+   }
+  },
+  {
+   "name": "fx/puff.png",
+   "source": "pack fx_06 f1 recoloured",
+   "size_KL": [
+    0.325,
+    0.4
+   ],
+   "px": [
+    121,
+    149
+   ],
+   "px_per_KL": 372,
+   "anchor_note": "centre",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:607 burst(): texture 'puff' (flick kill), size 0.4 KL",
+   "upscaled_on_disk": 1.0,
+   "note": "dust/lint cream-brown, never grey",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/05_fx_pickups__fx_06_aqua_steam_puffs_transparent.png",
+     "boxes_LTRB": [
+      [
+       115,
+       295,
+       236,
+       444
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.54,
+    "ipad_12_9": 0.76
+   }
+  },
+  {
+   "name": "fx/puff_pepper.png",
+   "source": "pack fx_06 f1 recoloured",
+   "size_KL": [
+    0.325,
+    0.4
+   ],
+   "px": [
+    121,
+    149
+   ],
+   "px_per_KL": 372,
+   "anchor_note": "centre",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:607 burst(): texture 'puffP', size 0.45 KL; also pepper impact",
+   "upscaled_on_disk": 1.0,
+   "note": "",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/05_fx_pickups__fx_06_aqua_steam_puffs_transparent.png",
+     "boxes_LTRB": [
+      [
+       115,
+       295,
+       236,
+       444
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.54,
+    "ipad_12_9": 0.76
+   }
+  },
+  {
+   "name": "fx/dust_1.png",
+   "source": "pack fx_01 f1",
+   "size_KL": [
+    1.9,
+    1.24
+   ],
+   "px": [
+    354,
+    231
+   ],
+   "px_per_KL": 186,
+   "anchor_note": "bottom centre = feet",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:506-516 dust (replaces 5 discs); 12 sim frames, 3 per drawing",
+   "upscaled_on_disk": 1.0,
+   "note": "",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/05_fx_pickups__fx_01_landing_dust_rings_transparent.png",
+     "boxes_LTRB": [
+      [
+       104,
+       311,
+       331,
+       421
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.017
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 1.08,
+    "ipad_12_9": 1.51
+   }
+  },
+  {
+   "name": "fx/dust_2.png",
+   "source": "pack fx_01 f2",
+   "size_KL": [
+    1.9,
+    1.24
+   ],
+   "px": [
+    354,
+    231
+   ],
+   "px_per_KL": 186,
+   "anchor_note": "bottom centre = feet",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:506-516 dust (replaces 5 discs); 12 sim frames, 3 per drawing",
+   "upscaled_on_disk": 1.0,
+   "note": "",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/05_fx_pickups__fx_01_landing_dust_rings_transparent.png",
+     "boxes_LTRB": [
+      [
+       301,
+       283,
+       647,
+       444
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.017
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 1.08,
+    "ipad_12_9": 1.51
+   }
+  },
+  {
+   "name": "fx/dust_3.png",
+   "source": "pack fx_01 f3",
+   "size_KL": [
+    1.9,
+    1.24
+   ],
+   "px": [
+    354,
+    231
+   ],
+   "px_per_KL": 186,
+   "anchor_note": "bottom centre = feet",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:506-516 dust (replaces 5 discs); 12 sim frames, 3 per drawing",
+   "upscaled_on_disk": 1.0,
+   "note": "",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/05_fx_pickups__fx_01_landing_dust_rings_transparent.png",
+     "boxes_LTRB": [
+      [
+       641,
+       224,
+       953,
+       447
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.017
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 1.08,
+    "ipad_12_9": 1.51
+   }
+  },
+  {
+   "name": "fx/dust_4.png",
+   "source": "pack fx_01 f4",
+   "size_KL": [
+    1.9,
+    1.24
+   ],
+   "px": [
+    354,
+    231
+   ],
+   "px_per_KL": 186,
+   "anchor_note": "bottom centre = feet",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:506-516 dust (replaces 5 discs); 12 sim frames, 3 per drawing",
+   "upscaled_on_disk": 1.0,
+   "note": "",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/05_fx_pickups__fx_01_landing_dust_rings_transparent.png",
+     "boxes_LTRB": [
+      [
+       994,
+       256,
+       1211,
+       441
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.017
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 1.08,
+    "ipad_12_9": 1.51
+   }
+  },
+  {
+   "name": "fx/dash_1.png",
+   "source": "pack fx_03 f1-f4",
+   "size_KL": [
+    1.9,
+    1.9
+   ],
+   "px": [
+    321,
+    321
+   ],
+   "px_per_KL": 169,
+   "anchor_note": "right edge at the pair centre, flip with facing",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:550 drawPlayer, behind 'pair' (z 19) while purr.dashLeft > 0",
+   "upscaled_on_disk": 1.0,
+   "note": "",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/05_fx_pickups__fx_03_dash_speed_smears_transparent.png",
+     "boxes_LTRB": [
+      [
+       59,
+       316,
+       230,
+       407
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.85,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 1.18,
+    "ipad_12_9": 1.66
+   }
+  },
+  {
+   "name": "fx/dash_2.png",
+   "source": "pack fx_03 f1-f4",
+   "size_KL": [
+    1.9,
+    1.9
+   ],
+   "px": [
+    321,
+    321
+   ],
+   "px_per_KL": 169,
+   "anchor_note": "right edge at the pair centre, flip with facing",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:550 drawPlayer, behind 'pair' (z 19) while purr.dashLeft > 0",
+   "upscaled_on_disk": 1.0,
+   "note": "",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/05_fx_pickups__fx_03_dash_speed_smears_transparent.png",
+     "boxes_LTRB": [
+      [
+       284,
+       286,
+       583,
+       422
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.85,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 1.18,
+    "ipad_12_9": 1.66
+   }
+  },
+  {
+   "name": "fx/dash_3.png",
+   "source": "pack fx_03 f1-f4",
+   "size_KL": [
+    1.9,
+    1.9
+   ],
+   "px": [
+    321,
+    321
+   ],
+   "px_per_KL": 169,
+   "anchor_note": "right edge at the pair centre, flip with facing",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:550 drawPlayer, behind 'pair' (z 19) while purr.dashLeft > 0",
+   "upscaled_on_disk": 1.0,
+   "note": "",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/05_fx_pickups__fx_03_dash_speed_smears_transparent.png",
+     "boxes_LTRB": [
+      [
+       616,
+       253,
+       929,
+       452
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.85,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 1.18,
+    "ipad_12_9": 1.66
+   }
+  },
+  {
+   "name": "fx/dash_4.png",
+   "source": "pack fx_03 f1-f4",
+   "size_KL": [
+    1.9,
+    1.9
+   ],
+   "px": [
+    321,
+    321
+   ],
+   "px_per_KL": 169,
+   "anchor_note": "right edge at the pair centre, flip with facing",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:550 drawPlayer, behind 'pair' (z 19) while purr.dashLeft > 0",
+   "upscaled_on_disk": 1.0,
+   "note": "",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/05_fx_pickups__fx_03_dash_speed_smears_transparent.png",
+     "boxes_LTRB": [
+      [
+       969,
+       272,
+       1235,
+       432
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.85,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 1.18,
+    "ipad_12_9": 1.66
+   }
+  },
+  {
+   "name": "fx/collect_1.png",
+   "source": "pack mfx_05 f1-f4 (parry sparkle), coral to amber",
+   "size_KL": [
+    0.85,
+    0.85
+   ],
+   "px": [
+    302,
+    302
+   ],
+   "px_per_KL": 355,
+   "anchor_note": "centre",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:620 ring(): replaces 'cogring' disc",
+   "upscaled_on_disk": 1.0,
+   "note": "Reduce flashing: show frame 4 only",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/14_clocks_props_fx_expanded__mfx_05_parry_sparkle_burst_transparent.png",
+     "boxes_LTRB": [
+      [
+       115,
+       287,
+       204,
+       391
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.56,
+    "ipad_12_9": 0.79
+   }
+  },
+  {
+   "name": "fx/collect_2.png",
+   "source": "pack mfx_05 f1-f4 (parry sparkle), coral to amber",
+   "size_KL": [
+    0.85,
+    0.85
+   ],
+   "px": [
+    302,
+    302
+   ],
+   "px_per_KL": 355,
+   "anchor_note": "centre",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:620 ring(): replaces 'cogring' disc",
+   "upscaled_on_disk": 1.0,
+   "note": "Reduce flashing: show frame 4 only",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/14_clocks_props_fx_expanded__mfx_05_parry_sparkle_burst_transparent.png",
+     "boxes_LTRB": [
+      [
+       321,
+       197,
+       601,
+       488
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.56,
+    "ipad_12_9": 0.79
+   }
+  },
+  {
+   "name": "fx/collect_3.png",
+   "source": "pack mfx_05 f1-f4 (parry sparkle), coral to amber",
+   "size_KL": [
+    0.85,
+    0.85
+   ],
+   "px": [
+    302,
+    302
+   ],
+   "px_per_KL": 355,
+   "anchor_note": "centre",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:620 ring(): replaces 'cogring' disc",
+   "upscaled_on_disk": 1.0,
+   "note": "Reduce flashing: show frame 4 only",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/14_clocks_props_fx_expanded__mfx_05_parry_sparkle_burst_transparent.png",
+     "boxes_LTRB": [
+      [
+       647,
+       197,
+       924,
+       485
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.56,
+    "ipad_12_9": 0.79
+   }
+  },
+  {
+   "name": "fx/collect_4.png",
+   "source": "pack mfx_05 f1-f4 (parry sparkle), coral to amber",
+   "size_KL": [
+    0.85,
+    0.85
+   ],
+   "px": [
+    302,
+    302
+   ],
+   "px_per_KL": 355,
+   "anchor_note": "centre",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:620 ring(): replaces 'cogring' disc",
+   "upscaled_on_disk": 1.0,
+   "note": "Reduce flashing: show frame 4 only",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/14_clocks_props_fx_expanded__mfx_05_parry_sparkle_burst_transparent.png",
+     "boxes_LTRB": [
+      [
+       970,
+       197,
+       1234,
+       491
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.56,
+    "ipad_12_9": 0.79
+   }
+  },
+  {
+   "name": "fx/stars.png",
+   "source": "pack fx_08 f2",
+   "size_KL": [
+    0.8,
+    0.79
+   ],
+   "px": [
+    304,
+    300
+   ],
+   "px_per_KL": 380,
+   "anchor_note": "bottom centre above head",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:420-433 draw when e.state == .stunned/.knocked",
+   "upscaled_on_disk": 1.0,
+   "note": "white and grey swish tinted paper cream #f3e6c4 (review fix)",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/05_fx_pickups__fx_08_cartoon_reactions_transparent.png",
+     "boxes_LTRB": [
+      [
+       326,
+       224,
+       644,
+       538
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.0
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.53,
+    "ipad_12_9": 0.74
+   }
+  },
+  {
+   "name": "fx/tell.png",
+   "source": "pack mfx_06 f2, coral to amber",
+   "size_KL": [
+    0.387,
+    0.55
+   ],
+   "px": [
+    147,
+    209
+   ],
+   "px_per_KL": 379,
+   "anchor_note": "bottom centre, startleMarkKL above sprite",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:364 bunny wake (startleF) and boss tells; no code '!' exists in Swift today",
+   "upscaled_on_disk": 1.0,
+   "note": "",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/14_clocks_props_fx_expanded__mfx_06_cartoon_exclamation_pop_transparent.png",
+     "boxes_LTRB": [
+      [
+       328,
+       154,
+       571,
+       499
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.0
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.53,
+    "ipad_12_9": 0.74
+   }
+  },
+  {
+   "name": "fx/cloud_1.png",
+   "source": "pack fx_06 f1/f2 puffs + wpn_10 lobes, clustered and recoloured pepper brown",
+   "size_KL": [
+    1.9,
+    1.9
+   ],
+   "px": [
+    392,
+    392
+   ],
+   "px_per_KL": 206,
+   "anchor_note": "centre of Cloud rect",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:490-498 clouds (one sprite replaces 5 discs; swap 1/2 on twos, scale 0.92-1.05)",
+   "upscaled_on_disk": 1.0,
+   "note": "",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/05_fx_pickups__fx_06_aqua_steam_puffs_transparent.png",
+     "boxes_LTRB": [
+      [
+       115,
+       295,
+       236,
+       444
+      ],
+      [
+       352,
+       237,
+       575,
+       452
+      ]
+     ]
+    },
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/10_weapons_throwables__wpn_10_pepper_shaker_blast_transparent.png",
+     "boxes_LTRB": [
+      [
+       1012,
+       203,
+       1056,
+       242
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.97,
+    "ipad_12_9": 1.36
+   }
+  },
+  {
+   "name": "fx/cloud_2.png",
+   "source": "pack fx_06 f1/f2 puffs + wpn_10 lobes, clustered and recoloured pepper brown",
+   "size_KL": [
+    1.9,
+    1.9
+   ],
+   "px": [
+    392,
+    392
+   ],
+   "px_per_KL": 206,
+   "anchor_note": "centre of Cloud rect",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:490-498 clouds (one sprite replaces 5 discs; swap 1/2 on twos, scale 0.92-1.05)",
+   "upscaled_on_disk": 1.0,
+   "note": "",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/05_fx_pickups__fx_06_aqua_steam_puffs_transparent.png",
+     "boxes_LTRB": [
+      [
+       115,
+       295,
+       236,
+       444
+      ],
+      [
+       352,
+       237,
+       575,
+       452
+      ]
+     ]
+    },
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/10_weapons_throwables__wpn_10_pepper_shaker_blast_transparent.png",
+     "boxes_LTRB": [
+      [
+       1012,
+       203,
+       1056,
+       242
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.97,
+    "ipad_12_9": 1.36
+   }
+  },
+  {
+   "name": "baked/mill.png",
+   "source": "shipped shaker.png with its tile cut off (rows 0..121), cap up",
+   "size_KL": [
+    0.85,
+    0.85
+   ],
+   "px": [
+    266,
+    266
+   ],
+   "px_per_KL": 313,
+   "anchor_note": "centre (grip)",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift drawPlayer (mill block): see top-level key held_gun for size, layer, per-frame anchor, rotation, muzzle, toss",
+   "upscaled_on_disk": 1.39,
+   "note": "INTERIM for the wooden mill. Pixels unchanged. Held shaker length 0.53 KL; toss capped at the same 0.85 box.",
+   "source_files": [
+    {
+     "file": "/home/user/ButtonBobins/web-playtest/assets/art/shaker.png",
+     "boxes_LTRB": [
+      [
+       0,
+       0,
+       162,
+       121
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.89,
+    "ipad_12_9": 1.25
+   }
+  },
+  {
+   "name": "baked/set_shaker_asleep.png",
+   "source": "set_shaker.png tinted taupe #b39a7c 0.62 + REF 22 corner web (1828,952,2028,1188) x2",
+   "size_KL": [
+    3.2,
+    1.9
+   ],
+   "px": [
+    608,
+    361
+   ],
+   "px_per_KL": 190,
+   "anchor_note": "same world box as shipped (x 160.4..163.6, y 0.4..2.3)",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:417 (same name: no code change)",
+   "upscaled_on_disk": 1.0,
+   "note": "coral dashed arc removed (review reject)",
+   "source_files": [
+    {
+     "file": "/home/user/ButtonBobins/ButtonBobbin/Resources/Level1/baked/set_shaker.png",
+     "boxes_LTRB": "whole file"
+    },
+    {
+     "file": "/home/user/ButtonBobins/Art/Reference/22-platform-kit-acts-iii-v.png",
+     "boxes_LTRB": [
+      [
+       1828,
+       952,
+       2028,
+       1188
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 1.05,
+    "ipad_12_9": 1.48
+   }
+  },
+  {
+   "name": "baked/set_shaker_empty.png",
+   "source": "set_shaker.png, tile stand only",
+   "size_KL": [
+    3.2,
+    1.9
+   ],
+   "px": [
+    608,
+    361
+   ],
+   "px_per_KL": 190,
+   "anchor_note": "same world box",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:417 use after game.millEver (today the shaker stays on the shelf AND is in his paws)",
+   "upscaled_on_disk": 1.0,
+   "note": "optional; needs art.json entry copied from set_shaker",
+   "source_files": [
+    {
+     "file": "/home/user/ButtonBobins/ButtonBobbin/Resources/Level1/baked/set_shaker.png",
+     "boxes_LTRB": "whole file"
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 1.05,
+    "ipad_12_9": 1.48
+   }
+  },
+  {
+   "name": "art/cog.png",
+   "source": "shipped cog.png, white specks removed, alpha eroded 1px",
+   "size_KL": [
+    0.526,
+    0.56
+   ],
+   "px": [
+    244,
+    260
+   ],
+   "px_per_KL": 464,
+   "anchor_note": "as today (feet = y - h/2)",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:386-392 (same keys and pixel sizes; goes in through export_block.js, so the slicer outputs in web-playtest stay untouched)",
+   "upscaled_on_disk": 1.0,
+   "note": "",
+   "source_files": [
+    {
+     "file": "/home/user/ButtonBobins/web-playtest/assets/art/cog.png",
+     "boxes_LTRB": "whole file"
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.43,
+    "ipad_12_9": 0.61
+   }
+  },
+  {
+   "name": "art/cog_edge.png",
+   "source": "shipped cog_edge.png, white specks removed, alpha eroded 1px",
+   "size_KL": [
+    0.317,
+    0.56
+   ],
+   "px": [
+    149,
+    263
+   ],
+   "px_per_KL": 470,
+   "anchor_note": "as today (feet = y - h/2)",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:386-392 (same keys and pixel sizes; goes in through export_block.js, so the slicer outputs in web-playtest stay untouched)",
+   "upscaled_on_disk": 1.0,
+   "note": "",
+   "source_files": [
+    {
+     "file": "/home/user/ButtonBobins/web-playtest/assets/art/cog_edge.png",
+     "boxes_LTRB": "whole file"
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.43,
+    "ipad_12_9": 0.6
+   }
+  },
+  {
+   "name": "art/ribbon.png",
+   "source": "shipped ribbon.png, white specks removed, alpha eroded 1px",
+   "size_KL": [
+    0.691,
+    0.72
+   ],
+   "px": [
+    261,
+    272
+   ],
+   "px_per_KL": 378,
+   "anchor_note": "as today (feet = y - h/2)",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:386-392 (same keys and pixel sizes; goes in through export_block.js, so the slicer outputs in web-playtest stay untouched)",
+   "upscaled_on_disk": 1.0,
+   "note": "",
+   "source_files": [
+    {
+     "file": "/home/user/ButtonBobins/web-playtest/assets/art/ribbon.png",
+     "boxes_LTRB": "whole file"
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.53,
+    "ipad_12_9": 0.74
+   }
+  },
+  {
+   "name": "hud/ribbon_dim.png",
+   "source": "ribbon darkened",
+   "size_KL": [
+    0.5,
+    0.521
+   ],
+   "px": [
+    190,
+    198
+   ],
+   "px_per_KL": 380,
+   "anchor_note": "top left",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:652-655 HUD ribbon slots (replaces fill 'rib')",
+   "upscaled_on_disk": 1.0,
+   "note": "",
+   "source_files": [
+    {
+     "file": "/home/user/ButtonBobins/web-playtest/assets/art/ribbon.png",
+     "boxes_LTRB": "whole file"
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.53,
+    "ipad_12_9": 0.74
+   }
+  },
+  {
+   "name": "fx/bell.png",
+   "source": "pack wpn_17 f1 bell, halo removed, warm silver",
+   "size_KL": [
+    0.09,
+    0.12
+   ],
+   "px": [
+    34,
+    46
+   ],
+   "px_per_KL": 376,
+   "anchor_note": "top centre (hangs)",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:583-587 (replaces 'bell' disc). Suggested bell centre y = y + body*0.57*squash, x = x - facing*(0.14 - b*0.075), z 21: the scarf, not beside his head",
+   "upscaled_on_disk": 1.0,
+   "note": "three in a row",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/10_weapons_throwables__wpn_17_charge_bell_blast_transparent.png",
+     "boxes_LTRB": [
+      [
+       66,
+       258,
+       316,
+       433
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    1.0
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.53,
+    "ipad_12_9": 0.75
+   }
+  },
+  {
+   "name": "hud/icon_flick.png",
+   "source": "fx_05 f2",
+   "size_KL": [
+    0.48,
+    0.48
+   ],
+   "px": [
+    182,
+    182
+   ],
+   "px_per_KL": 379,
+   "anchor_note": "centre",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:689-692 Pocket pick on title card / HUD gun slot",
+   "upscaled_on_disk": 1.0,
+   "note": "",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/05_fx_pickups__fx_05_button_projectiles_transparent.png",
+     "boxes_LTRB": [
+      [
+       335,
+       230,
+       649,
+       469
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.53,
+    "ipad_12_9": 0.74
+   }
+  },
+  {
+   "name": "hud/icon_pepper.png",
+   "source": "shaker.png",
+   "size_KL": [
+    0.48,
+    0.48
+   ],
+   "px": [
+    128,
+    128
+   ],
+   "px_per_KL": 267,
+   "anchor_note": "centre",
+   "plugs_in": "ButtonBobbin/Game/GameScene.swift:689-692 Pocket pick on title card / HUD gun slot",
+   "upscaled_on_disk": 1.0,
+   "note": "",
+   "source_files": [
+    {
+     "file": "/home/user/ButtonBobins/web-playtest/assets/art/shaker.png",
+     "boxes_LTRB": [
+      [
+       0,
+       0,
+       162,
+       121
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.75,
+    "ipad_12_9": 1.05
+   }
+  },
+  {
+   "name": "later/thread_spool.png",
+   "source": "pack wpn_03 f1",
+   "size_KL": [
+    0.726,
+    0.6
+   ],
+   "px": [
+    161,
+    133
+   ],
+   "px_per_KL": 222,
+   "anchor_note": "centre; art points +x",
+   "plugs_in": "web-playtest only / future levels",
+   "upscaled_on_disk": 1.0,
+   "note": "",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/10_weapons_throwables__wpn_03_spool_yo_yo_transparent.png",
+     "boxes_LTRB": [
+      [
+       40,
+       214,
+       254,
+       420
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.9,
+    "ipad_12_9": 1.27
+   }
+  },
+  {
+   "name": "later/thread_shot_1.png",
+   "source": "pack wpn_15 f2, coral wisps to aqua",
+   "size_KL": [
+    1.072,
+    0.35
+   ],
+   "px": [
+    291,
+    95
+   ],
+   "px_per_KL": 271,
+   "anchor_note": "centre; art points +x",
+   "plugs_in": "web-playtest only / future levels",
+   "upscaled_on_disk": 1.0,
+   "note": "",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/10_weapons_throwables__wpn_15_chaser_thread_wisps_transparent.png",
+     "boxes_LTRB": [
+      [
+       265,
+       311,
+       556,
+       406
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.74,
+    "ipad_12_9": 1.04
+   }
+  },
+  {
+   "name": "later/thread_shot_2.png",
+   "source": "pack wpn_15 f3, coral wisps to aqua",
+   "size_KL": [
+    0.736,
+    0.35
+   ],
+   "px": [
+    280,
+    133
+   ],
+   "px_per_KL": 380,
+   "anchor_note": "centre; art points +x",
+   "plugs_in": "web-playtest only / future levels",
+   "upscaled_on_disk": 1.0,
+   "note": "",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/10_weapons_throwables__wpn_15_chaser_thread_wisps_transparent.png",
+     "boxes_LTRB": [
+      [
+       600,
+       282,
+       905,
+       427
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.53,
+    "ipad_12_9": 0.74
+   }
+  },
+  {
+   "name": "later/soap_shot.png",
+   "source": "REF 20 soap, pink to aqua",
+   "size_KL": [
+    0.329,
+    0.52
+   ],
+   "px": [
+    125,
+    198
+   ],
+   "px_per_KL": 380,
+   "anchor_note": "centre; art points +x",
+   "plugs_in": "web-playtest only / future levels",
+   "upscaled_on_disk": 1.0,
+   "note": "",
+   "source_files": [
+    {
+     "file": "/home/user/ButtonBobins/Art/Reference/20-throwables-pickups-prop-sheet.png",
+     "boxes_LTRB": [
+      [
+       912,
+       184,
+       1052,
+       400
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.53,
+    "ipad_12_9": 0.74
+   }
+  },
+  {
+   "name": "later/soap_pickup.png",
+   "source": "REF 20 soap dish",
+   "size_KL": [
+    1.217,
+    0.8
+   ],
+   "px": [
+    324,
+    213
+   ],
+   "px_per_KL": 266,
+   "anchor_note": "centre; art points +x",
+   "plugs_in": "web-playtest only / future levels",
+   "upscaled_on_disk": 1.0,
+   "note": "",
+   "source_files": [
+    {
+     "file": "/home/user/ButtonBobins/Art/Reference/20-throwables-pickups-prop-sheet.png",
+     "boxes_LTRB": [
+      [
+       820,
+       572,
+       1156,
+       796
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.75,
+    "ipad_12_9": 1.06
+   }
+  },
+  {
+   "name": "later/match_1.png",
+   "source": "pack wpn_05 f1",
+   "size_KL": [
+    0.464,
+    0.9
+   ],
+   "px": [
+    148,
+    287
+   ],
+   "px_per_KL": 319,
+   "anchor_note": "centre; art points +x",
+   "plugs_in": "web-playtest only / future levels",
+   "upscaled_on_disk": 1.0,
+   "note": "f1 unlit, f2 lit, f3 flame jet",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/10_weapons_throwables__wpn_05_matchstick_rocket_transparent.png",
+     "boxes_LTRB": [
+      [
+       58,
+       210,
+       206,
+       497
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.63,
+    "ipad_12_9": 0.88
+   }
+  },
+  {
+   "name": "later/match_2.png",
+   "source": "pack wpn_05 f2",
+   "size_KL": [
+    0.453,
+    0.9
+   ],
+   "px": [
+    172,
+    342
+   ],
+   "px_per_KL": 380,
+   "anchor_note": "centre; art points +x",
+   "plugs_in": "web-playtest only / future levels",
+   "upscaled_on_disk": 1.0,
+   "note": "f1 unlit, f2 lit, f3 flame jet",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/10_weapons_throwables__wpn_05_matchstick_rocket_transparent.png",
+     "boxes_LTRB": [
+      [
+       322,
+       148,
+       653,
+       498
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.53,
+    "ipad_12_9": 0.74
+   }
+  },
+  {
+   "name": "later/match_3.png",
+   "source": "pack wpn_05 f3",
+   "size_KL": [
+    1.173,
+    0.9
+   ],
+   "px": [
+    369,
+    283
+   ],
+   "px_per_KL": 314,
+   "anchor_note": "centre; art points +x",
+   "plugs_in": "web-playtest only / future levels",
+   "upscaled_on_disk": 1.0,
+   "note": "f1 unlit, f2 lit, f3 flame jet",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/10_weapons_throwables__wpn_05_matchstick_rocket_transparent.png",
+     "boxes_LTRB": [
+      [
+       572,
+       215,
+       941,
+       498
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.64,
+    "ipad_12_9": 0.89
+   }
+  },
+  {
+   "name": "later/match_pickup.png",
+   "source": "REF 20 match tin",
+   "size_KL": [
+    0.781,
+    0.9
+   ],
+   "px": [
+    244,
+    281
+   ],
+   "px_per_KL": 312,
+   "anchor_note": "centre; art points +x",
+   "plugs_in": "web-playtest only / future levels",
+   "upscaled_on_disk": 1.0,
+   "note": "",
+   "source_files": [
+    {
+     "file": "/home/user/ButtonBobins/Art/Reference/20-throwables-pickups-prop-sheet.png",
+     "boxes_LTRB": [
+      [
+       40,
+       496,
+       296,
+       788
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.64,
+    "ipad_12_9": 0.9
+   }
+  },
+  {
+   "name": "later/cork_shot.png",
+   "source": "REF 20 cork",
+   "size_KL": [
+    0.213,
+    0.33
+   ],
+   "px": [
+    81,
+    125
+   ],
+   "px_per_KL": 381,
+   "anchor_note": "centre; art points +x",
+   "plugs_in": "web-playtest only / future levels",
+   "upscaled_on_disk": 1.0,
+   "note": "",
+   "source_files": [
+    {
+     "file": "/home/user/ButtonBobins/Art/Reference/20-throwables-pickups-prop-sheet.png",
+     "boxes_LTRB": [
+      [
+       1700,
+       224,
+       1808,
+       384
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.52,
+    "ipad_12_9": 0.74
+   }
+  },
+  {
+   "name": "later/cork_pickup.png",
+   "source": "REF 20 cork tin",
+   "size_KL": [
+    1.162,
+    0.9
+   ],
+   "px": [
+    333,
+    258
+   ],
+   "px_per_KL": 287,
+   "anchor_note": "centre; art points +x",
+   "plugs_in": "web-playtest only / future levels",
+   "upscaled_on_disk": 1.0,
+   "note": "",
+   "source_files": [
+    {
+     "file": "/home/user/ButtonBobins/Art/Reference/20-throwables-pickups-prop-sheet.png",
+     "boxes_LTRB": [
+      [
+       1676,
+       520,
+       2016,
+       788
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.7,
+    "ipad_12_9": 0.98
+   }
+  },
+  {
+   "name": "later/needle_shot.png",
+   "source": "pack wpn_08 f1 top needle, both halves joined with the ribbon cropped out, points +x",
+   "size_KL": [
+    0.852,
+    0.07
+   ],
+   "px": [
+    207,
+    17
+   ],
+   "px_per_KL": 243,
+   "anchor_note": "centre; art points +x",
+   "plugs_in": "web-playtest only / future levels",
+   "upscaled_on_disk": 1.0,
+   "note": "",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/10_weapons_throwables__wpn_08_needle_dart_volley_transparent.png",
+     "boxes_LTRB": [
+      [
+       25,
+       249,
+       302,
+       448
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.82,
+    "ipad_12_9": 1.16
+   }
+  },
+  {
+   "name": "later/spring_shot.png",
+   "source": "pack wpn_11 f1 coil",
+   "size_KL": [
+    0.542,
+    0.55
+   ],
+   "px": [
+    206,
+    209
+   ],
+   "px_per_KL": 380,
+   "anchor_note": "centre; art points +x",
+   "plugs_in": "web-playtest only / future levels",
+   "upscaled_on_disk": 1.0,
+   "note": "",
+   "source_files": [
+    {
+     "file": "/tmp/claude-0/s/310881475680/scratchpad/pack/Art/Pack/transparent_sprites/10_weapons_throwables__wpn_11_clock_spring_whip_transparent.png",
+     "boxes_LTRB": [
+      [
+       44,
+       240,
+       260,
+       459
+      ]
+     ]
+    }
+   ],
+   "anchorPoint": [
+    0.5,
+    0.5
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.53,
+    "ipad_12_9": 0.74
+   }
+  }
+ ],
+ "held_gun": {
+  "asset": "baked/mill.png",
+  "down_aims": "fwdDown/down rows exist only for frames that can be airborne (tuning aim.downOnlyAirborne is true). On a grounded pose clamp the drawn aim to >= 0 (auto-aim can point slightly down).",
+  "layer": "z 19.2: BEHIND the pair sprite (z 20) and the partner (z 19.5), above the lead halo (z 19). Because it is behind, it can never cross either face or Button's neck, on any frame or aim.",
+  "reads_as": "a pepper cannon carried on Bobbin's back, cap forward past his head. Interim: no paw is drawn gripping it. While fluttering it rests in Button's raised paws.",
+  "units": "KL. world x = pair x + facing * centre[0]; world y = pair y + centre[1] * squash. Values are for facing right.",
+  "draw_box_KL": [
+   0.85,
+   0.85
+  ],
+  "shaker_length_KL": 0.53,
+  "zRotation": "facing * (aimDegrees - 90) in radians (the file is cap up). aimDegrees: fwd 0, fwdUp 55, up 90, fwdDown -45, down -90. For auto-aim angles, interpolate between rows.",
+  "aim_source": "Use the aim of the last shot while the fire button is held or a shot was within 0.25 s, else fwd. Combat.spawnShot does not store it today: store aim.rel on the player (small code change).",
+  "recoil": "centre -= kick * (facing*cos(aim), sin(aim)), kick from tuning fx.recoil as now",
+  "muzzle_flash": "0.50 x 0.50 KL at muzzle + 0.12 KL along the aim, z 19.1: also BEHIND the pair, so it never covers a face",
+  "shots_render_only": "drawn position = sim position + (muzzle_world - spawn_world) * max(0, 1 - travelled/1.2 KL), spawn_world = Combat.gunMuzzle. Replaces the earlier \"do not draw within 0.55 KL\" rule. Draw a shot at z 19.1 (behind the pair) until travelled > 0.8 KL, then at its normal z, so no shot is painted over a face as it leaves, aiming down included. Sim and hitboxes unchanged.",
+  "toss": "draw at 0.85 x 0.85 KL (not 1.4: stays within the 1.25x cap), ends at the current frame's fwd centre with zRotation -facing*pi/2 (spin = -facing*u*4.5*pi), then drop to z 19.2",
+  "hide": "rider_hurt_1 and while carrying. rider_panic_* and rider_victory_* are not returned by pose(); hide there too.",
+  "frames": {
+   "rider_run_1": {
+    "fwd": {
+     "centre": [
+      0.343,
+      0.92
+     ],
+     "muzzle": [
+      0.608,
+      0.92
+     ],
+     "visible": 0.67
+    },
+    "fwdUp": {
+     "centre": [
+      0.267,
+      1.267
+     ],
+     "muzzle": [
+      0.419,
+      1.484
+     ],
+     "visible": 0.82
+    },
+    "up": {
+     "centre": [
+      0.033,
+      1.42
+     ],
+     "muzzle": [
+      0.033,
+      1.685
+     ],
+     "visible": 0.92
+    }
+   },
+   "rider_run_2": {
+    "fwd": {
+     "centre": [
+      0.357,
+      0.887
+     ],
+     "muzzle": [
+      0.622,
+      0.887
+     ],
+     "visible": 0.66
+    },
+    "fwdUp": {
+     "centre": [
+      0.281,
+      1.234
+     ],
+     "muzzle": [
+      0.433,
+      1.451
+     ],
+     "visible": 0.83
+    },
+    "up": {
+     "centre": [
+      0.047,
+      1.387
+     ],
+     "muzzle": [
+      0.047,
+      1.652
+     ],
+     "visible": 0.92
+    }
+   },
+   "rider_run_3": {
+    "fwd": {
+     "centre": [
+      0.357,
+      0.913
+     ],
+     "muzzle": [
+      0.622,
+      0.913
+     ],
+     "visible": 0.69
+    },
+    "fwdUp": {
+     "centre": [
+      0.281,
+      1.26
+     ],
+     "muzzle": [
+      0.433,
+      1.477
+     ],
+     "visible": 0.83
+    },
+    "up": {
+     "centre": [
+      0.047,
+      1.413
+     ],
+     "muzzle": [
+      0.047,
+      1.678
+     ],
+     "visible": 0.92
+    }
+   },
+   "rider_run_4": {
+    "fwd": {
+     "centre": [
+      0.313,
+      1.013
+     ],
+     "muzzle": [
+      0.578,
+      1.013
+     ],
+     "visible": 0.65
+    },
+    "fwdUp": {
+     "centre": [
+      0.237,
+      1.36
+     ],
+     "muzzle": [
+      0.389,
+      1.577
+     ],
+     "visible": 0.82
+    },
+    "up": {
+     "centre": [
+      0.003,
+      1.513
+     ],
+     "muzzle": [
+      0.003,
+      1.778
+     ],
+     "visible": 0.92
+    }
+   },
+   "rider_idle_1": {
+    "fwd": {
+     "centre": [
+      0.273,
+      0.99
+     ],
+     "muzzle": [
+      0.538,
+      0.99
+     ],
+     "visible": 0.6
+    },
+    "fwdUp": {
+     "centre": [
+      0.197,
+      1.337
+     ],
+     "muzzle": [
+      0.349,
+      1.554
+     ],
+     "visible": 0.8
+    },
+    "up": {
+     "centre": [
+      -0.037,
+      1.49
+     ],
+     "muzzle": [
+      -0.037,
+      1.755
+     ],
+     "visible": 0.92
+    }
+   },
+   "rider_idle_3": {
+    "fwd": {
+     "centre": [
+      0.267,
+      1.21
+     ],
+     "muzzle": [
+      0.532,
+      1.21
+     ],
+     "visible": 0.64
+    },
+    "fwdUp": {
+     "centre": [
+      0.191,
+      1.557
+     ],
+     "muzzle": [
+      0.343,
+      1.774
+     ],
+     "visible": 0.83
+    },
+    "up": {
+     "centre": [
+      -0.043,
+      1.71
+     ],
+     "muzzle": [
+      -0.043,
+      1.975
+     ],
+     "visible": 0.91
+    }
+   },
+   "rider_idle_4": {
+    "fwd": {
+     "centre": [
+      0.257,
+      0.96
+     ],
+     "muzzle": [
+      0.522,
+      0.96
+     ],
+     "visible": 0.58
+    },
+    "fwdUp": {
+     "centre": [
+      0.181,
+      1.307
+     ],
+     "muzzle": [
+      0.333,
+      1.524
+     ],
+     "visible": 0.79
+    },
+    "up": {
+     "centre": [
+      -0.053,
+      1.46
+     ],
+     "muzzle": [
+      -0.053,
+      1.725
+     ],
+     "visible": 0.92
+    }
+   },
+   "rider_fidget_1": {
+    "fwd": {
+     "centre": [
+      0.26,
+      0.987
+     ],
+     "muzzle": [
+      0.525,
+      0.987
+     ],
+     "visible": 0.53
+    },
+    "fwdUp": {
+     "centre": [
+      0.184,
+      1.334
+     ],
+     "muzzle": [
+      0.336,
+      1.551
+     ],
+     "visible": 0.78
+    },
+    "up": {
+     "centre": [
+      -0.05,
+      1.487
+     ],
+     "muzzle": [
+      -0.05,
+      1.752
+     ],
+     "visible": 0.92
+    }
+   },
+   "rider_fidget_2": {
+    "fwd": {
+     "centre": [
+      0.283,
+      0.987
+     ],
+     "muzzle": [
+      0.548,
+      0.987
+     ],
+     "visible": 0.67
+    },
+    "fwdUp": {
+     "centre": [
+      0.207,
+      1.334
+     ],
+     "muzzle": [
+      0.359,
+      1.551
+     ],
+     "visible": 0.8
+    },
+    "up": {
+     "centre": [
+      -0.027,
+      1.487
+     ],
+     "muzzle": [
+      -0.027,
+      1.752
+     ],
+     "visible": 0.94
+    }
+   },
+   "rider_fidget_3": {
+    "fwd": {
+     "centre": [
+      0.263,
+      0.99
+     ],
+     "muzzle": [
+      0.528,
+      0.99
+     ],
+     "visible": 0.61
+    },
+    "fwdUp": {
+     "centre": [
+      0.187,
+      1.337
+     ],
+     "muzzle": [
+      0.339,
+      1.554
+     ],
+     "visible": 0.82
+    },
+    "up": {
+     "centre": [
+      -0.047,
+      1.49
+     ],
+     "muzzle": [
+      -0.047,
+      1.755
+     ],
+     "visible": 0.94
+    }
+   },
+   "rider_fidget_4": {
+    "fwd": {
+     "centre": [
+      0.3,
+      1.013
+     ],
+     "muzzle": [
+      0.565,
+      1.013
+     ],
+     "visible": 0.63
+    },
+    "fwdUp": {
+     "centre": [
+      0.186,
+      1.429
+     ],
+     "muzzle": [
+      0.338,
+      1.646
+     ],
+     "visible": 0.98
+    },
+    "up": {
+     "centre": [
+      -0.1,
+      1.593
+     ],
+     "muzzle": [
+      -0.1,
+      1.858
+     ],
+     "visible": 1.0
+    }
+   },
+   "rider_jump_1": {
+    "fwd": {
+     "centre": [
+      0.28,
+      0.787
+     ],
+     "muzzle": [
+      0.545,
+      0.787
+     ],
+     "visible": 0.58
+    },
+    "fwdUp": {
+     "centre": [
+      0.204,
+      1.134
+     ],
+     "muzzle": [
+      0.356,
+      1.351
+     ],
+     "visible": 0.81
+    },
+    "up": {
+     "centre": [
+      -0.03,
+      1.287
+     ],
+     "muzzle": [
+      -0.03,
+      1.552
+     ],
+     "visible": 0.93
+    }
+   },
+   "rider_jump_2": {
+    "fwd": {
+     "centre": [
+      0.337,
+      1.247
+     ],
+     "muzzle": [
+      0.602,
+      1.247
+     ],
+     "visible": 0.6
+    },
+    "fwdUp": {
+     "centre": [
+      0.261,
+      1.594
+     ],
+     "muzzle": [
+      0.413,
+      1.811
+     ],
+     "visible": 0.77
+    },
+    "up": {
+     "centre": [
+      0.027,
+      1.747
+     ],
+     "muzzle": [
+      0.027,
+      2.012
+     ],
+     "visible": 0.89
+    },
+    "fwdDown": {
+     "centre": [
+      0.337,
+      1.247
+     ],
+     "muzzle": [
+      0.524,
+      1.06
+     ],
+     "visible": 0.67
+    },
+    "down": {
+     "centre": [
+      0.337,
+      1.247
+     ],
+     "muzzle": [
+      0.337,
+      0.982
+     ],
+     "visible": 0.7
+    }
+   },
+   "rider_jump_3": {
+    "fwd": {
+     "centre": [
+      0.477,
+      0.94
+     ],
+     "muzzle": [
+      0.742,
+      0.94
+     ],
+     "visible": 0.64
+    },
+    "fwdUp": {
+     "centre": [
+      0.38,
+      1.341
+     ],
+     "muzzle": [
+      0.532,
+      1.558
+     ],
+     "visible": 0.84
+    },
+    "up": {
+     "centre": [
+      0.117,
+      1.52
+     ],
+     "muzzle": [
+      0.117,
+      1.785
+     ],
+     "visible": 0.98
+    },
+    "fwdDown": {
+     "centre": [
+      0.477,
+      0.94
+     ],
+     "muzzle": [
+      0.664,
+      0.753
+     ],
+     "visible": 0.7
+    },
+    "down": {
+     "centre": [
+      0.477,
+      0.94
+     ],
+     "muzzle": [
+      0.477,
+      0.675
+     ],
+     "visible": 0.81
+    }
+   },
+   "rider_skid": {
+    "fwd": {
+     "centre": [
+      0.32,
+      0.903
+     ],
+     "muzzle": [
+      0.585,
+      0.903
+     ],
+     "visible": 0.62
+    },
+    "fwdUp": {
+     "centre": [
+      0.244,
+      1.25
+     ],
+     "muzzle": [
+      0.396,
+      1.467
+     ],
+     "visible": 0.84
+    },
+    "up": {
+     "centre": [
+      0.01,
+      1.403
+     ],
+     "muzzle": [
+      0.01,
+      1.668
+     ],
+     "visible": 0.95
+    }
+   },
+   "rider_dash_1": {
+    "fwd": {
+     "centre": [
+      0.387,
+      0.87
+     ],
+     "muzzle": [
+      0.652,
+      0.87
+     ],
+     "visible": 0.69
+    },
+    "fwdUp": {
+     "centre": [
+      0.311,
+      1.217
+     ],
+     "muzzle": [
+      0.463,
+      1.434
+     ],
+     "visible": 0.81
+    },
+    "up": {
+     "centre": [
+      0.077,
+      1.37
+     ],
+     "muzzle": [
+      0.077,
+      1.635
+     ],
+     "visible": 0.92
+    },
+    "fwdDown": {
+     "centre": [
+      0.387,
+      0.87
+     ],
+     "muzzle": [
+      0.574,
+      0.683
+     ],
+     "visible": 0.77
+    },
+    "down": {
+     "centre": [
+      0.387,
+      0.87
+     ],
+     "muzzle": [
+      0.387,
+      0.605
+     ],
+     "visible": 0.83
+    }
+   },
+   "rider_dash_2": {
+    "fwd": {
+     "centre": [
+      0.41,
+      0.82
+     ],
+     "muzzle": [
+      0.675,
+      0.82
+     ],
+     "visible": 0.73
+    },
+    "fwdUp": {
+     "centre": [
+      0.334,
+      1.167
+     ],
+     "muzzle": [
+      0.486,
+      1.384
+     ],
+     "visible": 0.83
+    },
+    "up": {
+     "centre": [
+      0.1,
+      1.32
+     ],
+     "muzzle": [
+      0.1,
+      1.585
+     ],
+     "visible": 0.92
+    },
+    "fwdDown": {
+     "centre": [
+      0.41,
+      0.82
+     ],
+     "muzzle": [
+      0.597,
+      0.633
+     ],
+     "visible": 0.81
+    },
+    "down": {
+     "centre": [
+      0.41,
+      0.82
+     ],
+     "muzzle": [
+      0.41,
+      0.555
+     ],
+     "visible": 0.86
+    }
+   },
+   "rider_dash_3": {
+    "fwd": {
+     "centre": [
+      0.45,
+      0.81
+     ],
+     "muzzle": [
+      0.715,
+      0.81
+     ],
+     "visible": 0.68
+    },
+    "fwdUp": {
+     "centre": [
+      0.374,
+      1.157
+     ],
+     "muzzle": [
+      0.526,
+      1.374
+     ],
+     "visible": 0.85
+    },
+    "up": {
+     "centre": [
+      0.14,
+      1.31
+     ],
+     "muzzle": [
+      0.14,
+      1.575
+     ],
+     "visible": 0.93
+    },
+    "fwdDown": {
+     "centre": [
+      0.45,
+      0.81
+     ],
+     "muzzle": [
+      0.637,
+      0.623
+     ],
+     "visible": 0.76
+    },
+    "down": {
+     "centre": [
+      0.45,
+      0.81
+     ],
+     "muzzle": [
+      0.45,
+      0.545
+     ],
+     "visible": 0.78
+    }
+   },
+   "rider_throw_2": {
+    "fwd": {
+     "centre": [
+      0.293,
+      0.94
+     ],
+     "muzzle": [
+      0.558,
+      0.94
+     ],
+     "visible": 0.61
+    },
+    "fwdUp": {
+     "centre": [
+      0.217,
+      1.287
+     ],
+     "muzzle": [
+      0.369,
+      1.504
+     ],
+     "visible": 0.78
+    },
+    "up": {
+     "centre": [
+      -0.017,
+      1.44
+     ],
+     "muzzle": [
+      -0.017,
+      1.705
+     ],
+     "visible": 0.93
+    },
+    "fwdDown": {
+     "centre": [
+      0.293,
+      0.94
+     ],
+     "muzzle": [
+      0.48,
+      0.753
+     ],
+     "visible": 0.63
+    },
+    "down": {
+     "centre": [
+      0.293,
+      0.94
+     ],
+     "muzzle": [
+      0.293,
+      0.675
+     ],
+     "visible": 0.67
+    }
+   },
+   "rider_throw_3": {
+    "fwd": {
+     "centre": [
+      0.16,
+      0.95
+     ],
+     "muzzle": [
+      0.425,
+      0.95
+     ],
+     "visible": 0.59
+    },
+    "fwdUp": {
+     "centre": [
+      0.084,
+      1.297
+     ],
+     "muzzle": [
+      0.236,
+      1.514
+     ],
+     "visible": 0.78
+    },
+    "up": {
+     "centre": [
+      -0.15,
+      1.45
+     ],
+     "muzzle": [
+      -0.15,
+      1.715
+     ],
+     "visible": 0.93
+    },
+    "fwdDown": {
+     "centre": [
+      0.16,
+      0.95
+     ],
+     "muzzle": [
+      0.347,
+      0.763
+     ],
+     "visible": 0.61
+    },
+    "down": {
+     "centre": [
+      0.16,
+      0.95
+     ],
+     "muzzle": [
+      0.16,
+      0.685
+     ],
+     "visible": 0.64
+    }
+   },
+   "bobbin_flutter": {
+    "fwd": {
+     "centre": [
+      0.02,
+      1.383
+     ],
+     "muzzle": [
+      0.285,
+      1.383
+     ],
+     "visible": 0.64
+    },
+    "fwdUp": {
+     "centre": [
+      -0.026,
+      1.66
+     ],
+     "muzzle": [
+      0.126,
+      1.877
+     ],
+     "visible": 0.81
+    },
+    "up": {
+     "centre": [
+      -0.22,
+      1.783
+     ],
+     "muzzle": [
+      -0.22,
+      2.048
+     ],
+     "visible": 0.86
+    },
+    "fwdDown": {
+     "centre": [
+      0.02,
+      1.383
+     ],
+     "muzzle": [
+      0.207,
+      1.196
+     ],
+     "visible": 0.75
+    },
+    "down": {
+     "centre": [
+      0.02,
+      1.383
+     ],
+     "muzzle": [
+      0.02,
+      1.118
+     ],
+     "visible": 0.82
+    }
+   },
+   "bobbin_flutter_2": {
+    "fwd": {
+     "centre": [
+      -0.013,
+      1.277
+     ],
+     "muzzle": [
+      0.252,
+      1.277
+     ],
+     "visible": 0.64
+    },
+    "fwdUp": {
+     "centre": [
+      -0.059,
+      1.571
+     ],
+     "muzzle": [
+      0.093,
+      1.788
+     ],
+     "visible": 0.8
+    },
+    "up": {
+     "centre": [
+      -0.253,
+      1.717
+     ],
+     "muzzle": [
+      -0.253,
+      1.982
+     ],
+     "visible": 0.92
+    },
+    "fwdDown": {
+     "centre": [
+      -0.013,
+      1.277
+     ],
+     "muzzle": [
+      0.174,
+      1.09
+     ],
+     "visible": 0.75
+    },
+    "down": {
+     "centre": [
+      -0.013,
+      1.277
+     ],
+     "muzzle": [
+      -0.013,
+      1.012
+     ],
+     "visible": 0.83
+    }
+   },
+   "rider_hurt_1": "hide",
+   "button_carry_1": "hide",
+   "button_carry_3": "hide",
+   "button_carry_4": "hide"
+  }
+ }
+}

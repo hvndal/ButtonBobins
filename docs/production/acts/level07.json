@@ -1,0 +1,2592 @@
+{
+ "schema": 2,
+ "level": 7,
+ "id": "L07",
+ "type": "stage",
+ "act": 3,
+ "titleKey": "level.7",
+ "bpm": 104,
+ "music": "act-iii-waterworks-jug-band",
+ "lengthKL": 435.2,
+ "pitY": -14,
+ "start": {
+  "x": 1,
+  "y": 0,
+  "facing": 1,
+  "leader": "button"
+ },
+ "exit": {
+  "x0": 431.2,
+  "x1": 435.2,
+  "y0": -1,
+  "y1": 4,
+  "gatedBy": "loofah"
+ },
+ "camera": {
+  "mode": "stage",
+  "zones": [
+   {
+    "id": "dip",
+    "x0": 251.2,
+    "x1": 279.2,
+    "y0": -5.9,
+    "why": "the camera dips under with the water"
+   },
+   {
+    "id": "chain",
+    "x0": 341.2,
+    "x1": 395.2,
+    "followY": true,
+    "headroom": 0.6
+   },
+   {
+    "id": "arena",
+    "x0": 410.2,
+    "x1": 429.2,
+    "lock": true,
+    "zoom": 0.84
+   }
+  ]
+ },
+ "hush": {
+  "mode": "dress"
+ },
+ "gun": {
+  "id": "soap",
+  "atS": 44,
+  "source": "soapDish"
+ },
+ "sections": [
+  {
+   "id": "quack",
+   "beat": "introduce",
+   "x0": 0,
+   "x1": 76,
+   "y0": -4,
+   "y1": 12,
+   "dwellS": 17
+  },
+  {
+   "id": "soap",
+   "beat": "develop",
+   "x0": 76,
+   "x1": 140,
+   "y0": -4,
+   "y1": 12
+  },
+  {
+   "id": "skin",
+   "beat": "develop",
+   "x0": 140,
+   "x1": 251.2,
+   "y0": -4,
+   "y1": 12,
+   "dwellS": 8
+  },
+  {
+   "id": "tap",
+   "beat": "twist",
+   "x0": 251.2,
+   "x1": 333.2,
+   "y0": -6,
+   "y1": 12,
+   "dwellS": 15
+  },
+  {
+   "id": "chain",
+   "beat": "finale",
+   "x0": 333.2,
+   "x1": 380.2,
+   "y0": -1,
+   "y1": 24,
+   "dwellS": 25
+  },
+  {
+   "id": "overflow",
+   "beat": "lull",
+   "x0": 380.2,
+   "x1": 410.2,
+   "y0": -1,
+   "y1": 24,
+   "dwellS": 12
+  },
+  {
+   "id": "loofah",
+   "beat": "fight",
+   "x0": 410.2,
+   "x1": 431.2,
+   "y0": -1,
+   "y1": 12
+  }
+ ],
+ "boss": {
+  "id": "loofah",
+  "entity": "loofah",
+  "hp": 850,
+  "weak": [
+   "soap"
+  ],
+  "resist": [
+   "crossbow"
+  ],
+  "nameKey": "char.loofah",
+  "arena": {
+   "x0": 410.6,
+   "x1": 428.2,
+   "y0": 0,
+   "y1": 6,
+   "lockX": 412.2
+  },
+  "freed": {
+   "gag": "He takes off the cap, looks into it, puts it back on, and opens the drain himself.",
+   "leaves": "drain"
+  },
+  "phases": [
+   {
+    "id": "raft",
+    "share": 50,
+    "attacks": [
+     {
+      "id": "cannonballs",
+      "weight": 3,
+      "tellS": 0.8,
+      "activeS": 1.2,
+      "recoverS": 1.2,
+      "threats": 3,
+      "dashable": true,
+      "answer": "step between the three landing shadows, or pounce the coral bubble",
+      "n": {
+       "shots": 3,
+       "gapS": 0.35,
+       "lobPtS": 620,
+       "radiusPt": 46,
+       "shadow": true,
+       "bells": 1
+      }
+     },
+     {
+      "id": "loofahClub",
+      "weight": 2,
+      "tellS": 0.85,
+      "activeS": 0.45,
+      "recoverS": 1.4,
+      "threats": 1,
+      "dashable": false,
+      "answer": "jump it: the loofah on its pipe sweeps 200 pt high along the floor; sponges are also safe",
+      "n": {
+       "heightPt": 200,
+       "lengthPt": 900,
+       "bells": 1
+      }
+     },
+     {
+      "id": "bilge",
+      "weight": 1,
+      "tellS": 0.8,
+      "activeS": 1.9,
+      "recoverS": 1.1,
+      "threats": 2,
+      "dashable": true,
+      "answer": "jump, land, jump: two low waves run along the floor 560 pt apart; a sponge is safe",
+      "n": {
+       "spacingPt": 560,
+       "speedPtS": 620,
+       "heightPt": 110,
+       "bells": 1
+      }
+     }
+    ]
+   },
+   {
+    "id": "under",
+    "share": 50,
+    "turn": "body",
+    "changeS": 2.5,
+    "attacks": [
+     {
+      "id": "surface",
+      "weight": 3,
+      "tellS": 0.9,
+      "activeS": 0.6,
+      "recoverS": 1.3,
+      "threats": 1,
+      "dashable": false,
+      "answer": "leave the ripple: 182 pt by running, or jump onto a sponge",
+      "n": {
+       "rippleRadiusPt": 130,
+       "bells": 1,
+       "followS": 0.2
+      }
+     },
+     {
+      "id": "cannonballs",
+      "weight": 2,
+      "tellS": 0.8,
+      "activeS": 1.2,
+      "recoverS": 1.1,
+      "threats": 3,
+      "dashable": true,
+      "answer": "as before, now from wherever he floats",
+      "n": {
+       "shots": 3,
+       "gapS": 0.35,
+       "bells": 1
+      }
+     },
+     {
+      "id": "spinClub",
+      "weight": 1,
+      "tellS": 0.9,
+      "activeS": 1.7,
+      "recoverS": 1.5,
+      "threats": 2,
+      "dashable": false,
+      "answer": "two passes 1.0 s apart: jump each, or sit it out on a sponge",
+      "n": {
+       "heightPt": 200,
+       "passes": 2,
+       "gapS": 1.0,
+       "bells": 1
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "enemyDefs": {
+  "silverfish": {
+   "hp": 12,
+   "speedPtS": 300,
+   "tellS": 0.65,
+   "activeS": 1.4,
+   "recoverS": 1.0,
+   "bells": 1,
+   "home": [
+    "soap"
+   ],
+   "attack": "glint, then a skitter of 420 pt along the floor; spins out and pops on a slick"
+  },
+  "croc": {
+   "hp": 40,
+   "tellS": 1.15,
+   "activeS": 0.58,
+   "recoverS": 0.58,
+   "beats": 4,
+   "bells": 1,
+   "home": [
+    "soap"
+   ],
+   "attack": "jaws open 2 beats (harmless), snap 1 beat, shut 1 beat; soap in the open jaws jams them 6 s as a step 240 pt high"
+  },
+  "dbun": {
+   "hp": 12,
+   "tellS": 0.8,
+   "activeS": 0.5,
+   "recoverS": 1.2,
+   "bells": 1,
+   "attack": "puffs up, hops 180 pt"
+  },
+  "moth": {
+   "hp": 8,
+   "tellS": 0.8,
+   "activeS": 0.9,
+   "recoverS": 1.0,
+   "bells": 1,
+   "attack": "one swoop"
+  },
+  "usher": {
+   "hp": 8,
+   "tellS": 0.8,
+   "activeS": 0.35,
+   "recoverS": 1.6,
+   "bells": 1,
+   "attack": "torch beam pose, then a dive to where the pair stood"
+  },
+  "champion": {
+   "hp": 180,
+   "tellS": 0.9,
+   "activeS": 0.45,
+   "recoverS": 1.5,
+   "bells": 1,
+   "attack": "First Mate, a rust crab: one wrench swing, 200 pt high (previews the Captain)"
+  },
+  "heavy": {
+   "hp": 300,
+   "tellS": 0.9,
+   "activeS": 0.6,
+   "recoverS": 1.4,
+   "bells": 1,
+   "attack": "big bunny slam, ring 110 pt high each side"
+  }
+ },
+ "setPieces": [
+  {
+   "id": "usherBow",
+   "at": "start",
+   "steps": [
+    [
+     0,
+     "usher bows on the tub edge, hat to his chest"
+    ],
+    [
+     1.4,
+     "the duck behind him turns his head; one splash"
+    ],
+    [
+     2.2,
+     "the hat floats past. Control was never taken"
+    ]
+   ]
+  },
+  {
+   "id": "soapWake",
+   "at": "soapDish",
+   "steps": [
+    [
+     0,
+     "web bursts"
+    ],
+    [
+     0.5,
+     "the dish opens one eye"
+    ],
+    [
+     1.0,
+     "a brass tap loaded with soap lands in Bobbin's paws"
+    ]
+   ]
+  },
+  {
+   "id": "tapOpens",
+   "at": "tapOpens",
+   "steps": [
+    [
+     0,
+     "both tap wheels spin, pipes rumble"
+    ],
+    [
+     1.0,
+     "water line climbs at 180 pt/s, harmless"
+    ],
+    [
+     3.0,
+     "camera dips under, music low-passed, throws 0.6x"
+    ],
+    [
+     8.2,
+     "water line rests at y 2"
+    ]
+   ]
+  },
+  {
+   "id": "plugPulled",
+   "at": "plugPulled",
+   "steps": [
+    [
+     0,
+     "chain snaps taut, clank"
+    ],
+    [
+     1.2,
+     "whirlpool opens below the chain"
+    ],
+    [
+     2.0,
+     "links lift out of the water, draught starts"
+    ]
+   ]
+  }
+ ],
+ "ribbonNotes": {
+  "r1": "soap opens the shampoo cap",
+  "r2": "Brother Toss to the towel rail, after Level 11",
+  "r3": "climb the second chain above the plug"
+ },
+ "story": {
+  "storyDifficulty": {
+   "heavyHp": 200,
+   "crocBeatsShut": 2,
+   "crumbleHoldS": 2.2,
+   "dripEveryBeats": 12,
+   "bossHpMult": 0.75,
+   "bells": 3
+  }
+ },
+ "entities": [
+  {
+   "k": "floor",
+   "id": "f0",
+   "x0": -5,
+   "x1": 26,
+   "y0": -20,
+   "y1": 0
+  },
+  {
+   "k": "nl",
+   "id": "nl0",
+   "x0": 4.5,
+   "x1": 5.5,
+   "y0": 0,
+   "y1": 1.3,
+   "x": 5,
+   "idx": 0
+  },
+  {
+   "k": "spawner",
+   "id": "sponges",
+   "x0": 18.6,
+   "x1": 19.5,
+   "y0": 0,
+   "y1": 0.6,
+   "what": "sponge",
+   "respawnS": 12
+  },
+  {
+   "k": "ledge",
+   "id": "rack",
+   "x0": 22,
+   "x1": 25,
+   "y0": 0,
+   "y1": 2.3,
+   "note": "soap rack: sponge spring 2.57, Flutter or Rise"
+  },
+  {
+   "k": "cog",
+   "id": "a0",
+   "x": 6,
+   "y": 1.5
+  },
+  {
+   "k": "cog",
+   "id": "a1",
+   "x": 8,
+   "y": 2.2
+  },
+  {
+   "k": "cog",
+   "id": "a2",
+   "x": 10,
+   "y": 1.5
+  },
+  {
+   "k": "cog",
+   "id": "a3",
+   "x": 23.5,
+   "y": 3.6
+  },
+  {
+   "k": "cog",
+   "id": "a4",
+   "x": 23.5,
+   "y": 4.6
+  },
+  {
+   "k": "floor",
+   "id": "bed0",
+   "x0": 26,
+   "x1": 37,
+   "y0": -20,
+   "y1": -3.4,
+   "surf": "porcelain"
+  },
+  {
+   "k": "liquid",
+   "id": "water0",
+   "x0": 26,
+   "x1": 37,
+   "y0": -3.4,
+   "y1": -0.25,
+   "mode": "deep",
+   "n": {
+    "throwMult": 0.6,
+    "fallPtS": 420
+   }
+  },
+  {
+   "k": "lift",
+   "id": "bubbles0",
+   "x0": 26.1,
+   "x1": 27.3,
+   "y0": -3.4,
+   "y1": 0.6,
+   "n": {
+    "riseS": 1.2
+   }
+  },
+  {
+   "k": "lift",
+   "id": "duckBubbles0",
+   "x0": 26.5,
+   "x1": 27.9,
+   "y0": -3.4,
+   "y1": 0.6,
+   "n": {
+    "riseS": 1.2,
+    "follows": "quack0",
+    "why": "fall off and the bubbles come up under him, wherever he floats: no walk back"
+   }
+  },
+  {
+   "k": "quack",
+   "id": "quack0",
+   "x0": 26.3,
+   "x1": 29.5,
+   "y0": -0.5,
+   "y1": 0.1,
+   "path": [
+    [
+     0,
+     0
+    ],
+    [
+     7.2,
+     0
+    ]
+   ],
+   "periodS": 10.257,
+   "n": {
+    "who": "quack",
+    "leg": 0,
+    "paddlePtS": 260,
+    "coastS": 0.9,
+    "returnS": 2.0
+   }
+  },
+  {
+   "k": "floor",
+   "id": "bed1",
+   "x0": 42,
+   "x1": 53,
+   "y0": -20,
+   "y1": -3.4,
+   "surf": "porcelain"
+  },
+  {
+   "k": "liquid",
+   "id": "water1",
+   "x0": 42,
+   "x1": 53,
+   "y0": -3.4,
+   "y1": -0.25,
+   "mode": "deep",
+   "n": {
+    "throwMult": 0.6,
+    "fallPtS": 420
+   }
+  },
+  {
+   "k": "lift",
+   "id": "bubbles1",
+   "x0": 42.1,
+   "x1": 43.3,
+   "y0": -3.4,
+   "y1": 0.6,
+   "n": {
+    "riseS": 1.2
+   }
+  },
+  {
+   "k": "lift",
+   "id": "duckBubbles1",
+   "x0": 42.5,
+   "x1": 43.9,
+   "y0": -3.4,
+   "y1": 0.6,
+   "n": {
+    "riseS": 1.2,
+    "follows": "quack1",
+    "why": "fall off and the bubbles come up under him, wherever he floats: no walk back"
+   }
+  },
+  {
+   "k": "quack",
+   "id": "quack1",
+   "x0": 42.3,
+   "x1": 45.5,
+   "y0": -0.5,
+   "y1": 0.1,
+   "path": [
+    [
+     0,
+     0
+    ],
+    [
+     7.2,
+     0
+    ]
+   ],
+   "periodS": 10.257,
+   "n": {
+    "who": "quack",
+    "leg": 1,
+    "paddlePtS": 260,
+    "coastS": 0.9,
+    "returnS": 2.0
+   }
+  },
+  {
+   "k": "floor",
+   "id": "bed2",
+   "x0": 58,
+   "x1": 69,
+   "y0": -20,
+   "y1": -3.4,
+   "surf": "porcelain"
+  },
+  {
+   "k": "liquid",
+   "id": "water2",
+   "x0": 58,
+   "x1": 69,
+   "y0": -3.4,
+   "y1": -0.25,
+   "mode": "deep",
+   "n": {
+    "throwMult": 0.6,
+    "fallPtS": 420
+   }
+  },
+  {
+   "k": "lift",
+   "id": "bubbles2",
+   "x0": 58.1,
+   "x1": 59.3,
+   "y0": -3.4,
+   "y1": 0.6,
+   "n": {
+    "riseS": 1.2
+   }
+  },
+  {
+   "k": "lift",
+   "id": "duckBubbles2",
+   "x0": 58.5,
+   "x1": 59.9,
+   "y0": -3.4,
+   "y1": 0.6,
+   "n": {
+    "riseS": 1.2,
+    "follows": "quack2",
+    "why": "fall off and the bubbles come up under him, wherever he floats: no walk back"
+   }
+  },
+  {
+   "k": "quack",
+   "id": "quack2",
+   "x0": 58.3,
+   "x1": 61.5,
+   "y0": -0.5,
+   "y1": 0.1,
+   "path": [
+    [
+     0,
+     0
+    ],
+    [
+     7.2,
+     0
+    ]
+   ],
+   "periodS": 10.257,
+   "n": {
+    "who": "quack",
+    "leg": 2,
+    "paddlePtS": 260,
+    "coastS": 0.9,
+    "returnS": 2.0
+   }
+  },
+  {
+   "k": "floor",
+   "id": "isle0",
+   "x0": 37,
+   "x1": 42,
+   "y0": -20,
+   "y1": 0
+  },
+  {
+   "k": "ledge",
+   "id": "isle0s",
+   "x0": 38,
+   "x1": 40.5,
+   "y0": 0,
+   "y1": 0.7,
+   "surf": "sponge"
+  },
+  {
+   "k": "floor",
+   "id": "isle1",
+   "x0": 53,
+   "x1": 58,
+   "y0": -20,
+   "y1": 0
+  },
+  {
+   "k": "ledge",
+   "id": "tug",
+   "x0": 54,
+   "x1": 56.6,
+   "y0": 0,
+   "y1": 1.1
+  },
+  {
+   "k": "floor",
+   "id": "f1",
+   "x0": 69,
+   "x1": 109,
+   "y0": -20,
+   "y1": 0
+  },
+  {
+   "k": "floor",
+   "id": "trough",
+   "x0": 109,
+   "x1": 117,
+   "y0": -20,
+   "y1": -1.3,
+   "surf": "porcelain"
+  },
+  {
+   "k": "floor",
+   "id": "f1b",
+   "x0": 117,
+   "x1": 168,
+   "y0": -20,
+   "y1": 0
+  },
+  {
+   "k": "cog",
+   "id": "b0",
+   "x": 29,
+   "y": 1.6
+  },
+  {
+   "k": "cog",
+   "id": "b1",
+   "x": 31.5,
+   "y": 2
+  },
+  {
+   "k": "cog",
+   "id": "b2",
+   "x": 34,
+   "y": 1.6
+  },
+  {
+   "k": "cog",
+   "id": "b3",
+   "x": 45,
+   "y": -2.6
+  },
+  {
+   "k": "cog",
+   "id": "b4",
+   "x": 47.5,
+   "y": -2.6
+  },
+  {
+   "k": "cog",
+   "id": "b5",
+   "x": 50,
+   "y": -2.6
+  },
+  {
+   "k": "cog",
+   "id": "b6",
+   "x": 61.6,
+   "y": 1.6
+  },
+  {
+   "k": "cog",
+   "id": "b7",
+   "x": 63.7,
+   "y": 2.6
+  },
+  {
+   "k": "cog",
+   "id": "b8",
+   "x": 65.8,
+   "y": 1.6
+  },
+  {
+   "k": "dbun",
+   "id": "nap1",
+   "x": 39.5,
+   "y": 0.7,
+   "state": "nap"
+  },
+  {
+   "k": "silverfish",
+   "id": "fish0",
+   "x": 57.2
+  },
+  {
+   "k": "moth",
+   "id": "m0",
+   "x": 31,
+   "trig": 29
+  },
+  {
+   "k": "moth",
+   "id": "m1",
+   "x": 48,
+   "trig": 45
+  },
+  {
+   "k": "dropper",
+   "id": "tapDrip0",
+   "x0": 47,
+   "x1": 48,
+   "y0": 0,
+   "y1": 7,
+   "tellS": 0.8,
+   "activeS": 0.5,
+   "everyS": 4.62,
+   "beats": 8,
+   "off": 0
+  },
+  {
+   "k": "ledge",
+   "id": "brassRail",
+   "x0": 63.4,
+   "x1": 64.0,
+   "y0": 0.9,
+   "y1": 1.25,
+   "surf": "brass",
+   "note": "leg 3: hop it or duck it; it stops the duck too, so nobody is knocked off"
+  },
+  {
+   "k": "pickup",
+   "id": "soapDish",
+   "x0": 74,
+   "x1": 76.4,
+   "y0": 0,
+   "y1": 0.9,
+   "gun": "soap",
+   "respawnS": 20
+  },
+  {
+   "k": "silverfish",
+   "id": "fishA0",
+   "x": 90,
+   "n": {
+    "lane": 1
+   }
+  },
+  {
+   "k": "silverfish",
+   "id": "fishA1",
+   "x": 94.5,
+   "n": {
+    "lane": 1
+   }
+  },
+  {
+   "k": "silverfish",
+   "id": "fishA2",
+   "x": 100,
+   "n": {
+    "lane": 1
+   }
+  },
+  {
+   "k": "fx",
+   "id": "glaze0",
+   "x0": 88,
+   "x1": 106,
+   "y0": 0,
+   "y1": 0.05,
+   "surf": "porcelain"
+  },
+  {
+   "k": "ledge",
+   "id": "flannelRoll",
+   "x0": 85.2,
+   "x1": 87.4,
+   "y0": 0,
+   "y1": 0.9,
+   "surf": "cloth"
+  },
+  {
+   "k": "ledge",
+   "id": "nailbrush",
+   "x0": 106.5,
+   "x1": 108.8,
+   "y0": 0,
+   "y1": 1.2
+  },
+  {
+   "k": "pad",
+   "id": "towelShelf",
+   "x0": 117,
+   "x1": 126,
+   "y0": 4.2,
+   "y1": 4.5
+  },
+  {
+   "k": "croc",
+   "id": "croc0",
+   "x": 111.5,
+   "y": -1.3
+  },
+  {
+   "k": "croc",
+   "id": "croc1",
+   "x": 115,
+   "y": -1.3,
+   "n": {
+    "off": 2
+   }
+  },
+  {
+   "k": "pegWall",
+   "id": "crocStep",
+   "x0": 110.6,
+   "x1": 116,
+   "y0": 0.1,
+   "y1": 0.4,
+   "gun": "soap",
+   "n": {
+    "what": "jammed croc",
+    "holdS": 6
+   }
+  },
+  {
+   "k": "pad",
+   "id": "flannel",
+   "x0": 119,
+   "x1": 122,
+   "y0": 2.1,
+   "y1": 2.4,
+   "surf": "cloth"
+  },
+  {
+   "k": "cog",
+   "id": "c0",
+   "x": 118.5,
+   "y": 5.4
+  },
+  {
+   "k": "cog",
+   "id": "c1",
+   "x": 121,
+   "y": 5.4
+  },
+  {
+   "k": "cog",
+   "id": "c2",
+   "x": 123.5,
+   "y": 5.4
+  },
+  {
+   "k": "cog",
+   "id": "c3",
+   "x": 125.5,
+   "y": 5.4
+  },
+  {
+   "k": "cog",
+   "id": "c4",
+   "x": 92,
+   "y": 1.5
+  },
+  {
+   "k": "cog",
+   "id": "c5",
+   "x": 96,
+   "y": 1.5
+  },
+  {
+   "k": "cog",
+   "id": "c6",
+   "x": 100,
+   "y": 1.5
+  },
+  {
+   "k": "usher",
+   "id": "ush0",
+   "x": 119,
+   "y": 7
+  },
+  {
+   "k": "nl",
+   "id": "nl1",
+   "x0": 126.5,
+   "x1": 127.5,
+   "y0": 0,
+   "y1": 1.3,
+   "x": 127,
+   "idx": 1
+  },
+  {
+   "k": "pad",
+   "id": "bottle",
+   "x0": 127,
+   "x1": 135,
+   "y0": 1.7,
+   "y1": 2.0
+  },
+  {
+   "k": "ledge",
+   "id": "capRoof",
+   "x0": 131.5,
+   "x1": 135,
+   "y0": 4.0,
+   "y1": 4.35
+  },
+  {
+   "k": "ledge",
+   "id": "capBack",
+   "x0": 134.6,
+   "x1": 135,
+   "y0": 2.0,
+   "y1": 4.0
+  },
+  {
+   "k": "crust",
+   "id": "cap",
+   "x0": 131.5,
+   "x1": 131.9,
+   "y0": 2.0,
+   "y1": 4.0,
+   "opensBy": "gun:soap",
+   "what": "shampooCap"
+  },
+  {
+   "k": "ribbon",
+   "id": "r1",
+   "x": 133.3,
+   "y": 2.9
+  },
+  {
+   "k": "dbun",
+   "id": "capBun",
+   "x": 131,
+   "y": 2.0
+  },
+  {
+   "k": "silverfish",
+   "id": "roomAw0m0",
+   "x": 146,
+   "y": 0,
+   "room": "roomA",
+   "side": -1
+  },
+  {
+   "k": "silverfish",
+   "id": "roomAw0m1",
+   "x": 158,
+   "y": 0,
+   "room": "roomA",
+   "side": 1
+  },
+  {
+   "k": "dbun",
+   "id": "roomAw0m2",
+   "x": 153,
+   "y": 0.8,
+   "room": "roomA",
+   "side": 1
+  },
+  {
+   "k": "moth",
+   "id": "roomAw1m0",
+   "x": 146,
+   "y": 4,
+   "room": "roomA",
+   "side": -1,
+   "trig": -1000000000.0
+  },
+  {
+   "k": "dbun",
+   "id": "roomAw1m1",
+   "x": 150.5,
+   "y": 0.8,
+   "room": "roomA",
+   "side": -1
+  },
+  {
+   "k": "dbun",
+   "id": "roomAw1m2",
+   "x": 158,
+   "y": 0,
+   "room": "roomA",
+   "side": 1
+  },
+  {
+   "k": "usher",
+   "id": "roomAw1m3",
+   "x": 154,
+   "y": 5,
+   "room": "roomA",
+   "side": 1
+  },
+  {
+   "k": "silverfish",
+   "id": "roomAw2m0",
+   "x": 148,
+   "y": 0,
+   "room": "roomA",
+   "side": -1
+  },
+  {
+   "k": "croc",
+   "id": "roomAw2m1",
+   "x": 158,
+   "y": 0,
+   "room": "roomA",
+   "side": 1
+  },
+  {
+   "k": "dbun",
+   "id": "roomAw2m2",
+   "x": 145,
+   "y": 0,
+   "room": "roomA",
+   "side": -1
+  },
+  {
+   "k": "moth",
+   "id": "roomAw2m3",
+   "x": 158,
+   "y": 4,
+   "room": "roomA",
+   "side": 1,
+   "trig": -1000000000.0
+  },
+  {
+   "k": "lockRoom",
+   "id": "roomA",
+   "x0": 140,
+   "x1": 164,
+   "y0": 0,
+   "y1": 0,
+   "waves": [
+    [
+     "roomAw0m0",
+     "roomAw0m1",
+     "roomAw0m2"
+    ],
+    [
+     "roomAw1m0",
+     "roomAw1m1",
+     "roomAw1m2",
+     "roomAw1m3"
+    ],
+    [
+     "roomAw2m0",
+     "roomAw2m1",
+     "roomAw2m2",
+     "roomAw2m3"
+    ]
+   ],
+   "minGapS": 5
+  },
+  {
+   "k": "roomWall",
+   "id": "roomAL",
+   "x0": 140,
+   "x1": 140.4,
+   "y0": 0,
+   "y1": 9,
+   "hidden": true
+  },
+  {
+   "k": "roomWall",
+   "id": "roomAR",
+   "x0": 164,
+   "x1": 164.4,
+   "y0": 0,
+   "y1": 9,
+   "hidden": true
+  },
+  {
+   "k": "ledge",
+   "id": "moundA",
+   "x0": 149,
+   "x1": 155,
+   "y0": 0,
+   "y1": 0.8,
+   "surf": "sponge"
+  },
+  {
+   "k": "floor",
+   "id": "skinBed0",
+   "x0": 168,
+   "x1": 182.5,
+   "y0": -20,
+   "y1": -3.4,
+   "surf": "porcelain"
+  },
+  {
+   "k": "lift",
+   "id": "skinLift0",
+   "x0": 168.1,
+   "x1": 169.3,
+   "y0": -3.4,
+   "y1": 0.6
+  },
+  {
+   "k": "liquid",
+   "id": "skin0",
+   "x0": 168,
+   "x1": 182.5,
+   "y0": -3.4,
+   "y1": -0.1,
+   "mode": "skin",
+   "n": {
+    "skimS": 1.0
+   }
+  },
+  {
+   "k": "lift",
+   "id": "skinLiftDish",
+   "x0": 176.5,
+   "x1": 178.3,
+   "y0": -3.4,
+   "y1": 0.6
+  },
+  {
+   "k": "launcher",
+   "id": "dome0",
+   "x0": 169.8,
+   "x1": 171.5,
+   "y0": -0.4,
+   "y1": 0.1,
+   "launchPt": 476,
+   "surf": "water",
+   "n": {
+    "row": 0
+   }
+  },
+  {
+   "k": "launcher",
+   "id": "dome1",
+   "x0": 171.9,
+   "x1": 173.6,
+   "y0": -0.4,
+   "y1": 0.1,
+   "launchPt": 476,
+   "surf": "water",
+   "n": {
+    "row": 0
+   }
+  },
+  {
+   "k": "launcher",
+   "id": "dome2",
+   "x0": 174.0,
+   "x1": 175.7,
+   "y0": -0.4,
+   "y1": 0.1,
+   "launchPt": 476,
+   "surf": "water",
+   "n": {
+    "row": 0
+   }
+  },
+  {
+   "k": "pad",
+   "id": "dish0",
+   "x0": 176.1,
+   "x1": 178.5,
+   "y0": -0.3,
+   "y1": 0.1
+  },
+  {
+   "k": "launcher",
+   "id": "dome3",
+   "x0": 180.4,
+   "x1": 182.1,
+   "y0": -0.4,
+   "y1": 0.1,
+   "launchPt": 476,
+   "surf": "water",
+   "n": {
+    "row": 1
+   }
+  },
+  {
+   "k": "cog",
+   "id": "s0",
+   "x": 170.6,
+   "y": 2.9
+  },
+  {
+   "k": "cog",
+   "id": "s1",
+   "x": 172.7,
+   "y": 3.3
+  },
+  {
+   "k": "cog",
+   "id": "s2",
+   "x": 174.8,
+   "y": 2.9
+  },
+  {
+   "k": "cog",
+   "id": "s3",
+   "x": 172.7,
+   "y": 0.6
+  },
+  {
+   "k": "cog",
+   "id": "s4",
+   "x": 174.8,
+   "y": 0.6
+  },
+  {
+   "k": "cog",
+   "id": "s5",
+   "x": 181,
+   "y": 3
+  },
+  {
+   "k": "pegWall",
+   "id": "soapRaft0",
+   "x0": 178.7,
+   "x1": 180.0,
+   "y0": -0.1,
+   "y1": 0.15,
+   "gun": "soap",
+   "n": {
+    "what": "a soap bar afloat",
+    "holdS": 3,
+    "sinkPt": 40
+   }
+  },
+  {
+   "k": "moth",
+   "id": "m3",
+   "x": 172.5,
+   "trig": 170
+  },
+  {
+   "k": "floor",
+   "id": "isle2",
+   "x0": 182.5,
+   "x1": 187,
+   "y0": -20,
+   "y1": 0
+  },
+  {
+   "k": "ledge",
+   "id": "boat",
+   "x0": 183.6,
+   "x1": 185.4,
+   "y0": 0,
+   "y1": 1.1
+  },
+  {
+   "k": "croc",
+   "id": "croc2",
+   "x": 186.3
+  },
+  {
+   "k": "floor",
+   "id": "skinBed1",
+   "x0": 187,
+   "x1": 198.2,
+   "y0": -20,
+   "y1": -3.4,
+   "surf": "porcelain"
+  },
+  {
+   "k": "lift",
+   "id": "skinLift1",
+   "x0": 187.1,
+   "x1": 188.3,
+   "y0": -3.4,
+   "y1": 0.6
+  },
+  {
+   "k": "liquid",
+   "id": "skin1",
+   "x0": 187,
+   "x1": 198.2,
+   "y0": -3.4,
+   "y1": -0.1,
+   "mode": "skin",
+   "n": {
+    "skimS": 1.0
+   }
+  },
+  {
+   "k": "launcher",
+   "id": "dome4",
+   "x0": 188.8,
+   "x1": 190.5,
+   "y0": -0.4,
+   "y1": 0.1,
+   "launchPt": 476,
+   "surf": "water",
+   "n": {
+    "row": 2
+   }
+  },
+  {
+   "k": "launcher",
+   "id": "dome5",
+   "x0": 190.9,
+   "x1": 192.6,
+   "y0": -0.4,
+   "y1": 0.1,
+   "launchPt": 476,
+   "surf": "water",
+   "n": {
+    "row": 2
+   }
+  },
+  {
+   "k": "crumble",
+   "id": "lather0",
+   "x0": 193.1,
+   "x1": 194.9,
+   "y0": -0.3,
+   "y1": 0.1,
+   "holdS": 1.2,
+   "respawnS": 3
+  },
+  {
+   "k": "launcher",
+   "id": "dome6",
+   "x0": 196.0,
+   "x1": 197.7,
+   "y0": -0.4,
+   "y1": 0.1,
+   "launchPt": 476,
+   "surf": "water",
+   "n": {
+    "row": 3
+   }
+  },
+  {
+   "k": "usher",
+   "id": "ush1",
+   "x": 193.5,
+   "y": 5
+  },
+  {
+   "k": "cog",
+   "id": "t0",
+   "x": 189.6,
+   "y": 3
+  },
+  {
+   "k": "cog",
+   "id": "t1",
+   "x": 191.7,
+   "y": 3.3
+  },
+  {
+   "k": "cog",
+   "id": "t2",
+   "x": 194,
+   "y": 1.6
+  },
+  {
+   "k": "cog",
+   "id": "t3",
+   "x": 196.8,
+   "y": 3
+  },
+  {
+   "k": "cameo",
+   "id": "raftFar",
+   "x0": 203.2,
+   "x1": 241.2,
+   "y0": 0,
+   "y1": 1,
+   "who": "loofah",
+   "n": {
+    "trigger": "room:roomB wave 2",
+    "drawing": "the Captain rows across the back, black against the window, and does not look round"
+   }
+  },
+  {
+   "k": "floor",
+   "id": "f2",
+   "x0": 198.2,
+   "x1": 251.2,
+   "y0": -20,
+   "y1": 0
+  },
+  {
+   "k": "nl",
+   "id": "nl2",
+   "x0": 207.0,
+   "x1": 208.0,
+   "y0": 0,
+   "y1": 1.3,
+   "x": 207.5,
+   "idx": 2
+  },
+  {
+   "k": "ledge",
+   "id": "sponge1",
+   "x0": 204.2,
+   "x1": 206.8,
+   "y0": 0,
+   "y1": 0.8,
+   "surf": "sponge"
+  },
+  {
+   "k": "silverfish",
+   "id": "fishB0",
+   "x": 211.7
+  },
+  {
+   "k": "dbun",
+   "id": "bun2",
+   "x": 215.7
+  },
+  {
+   "k": "ledge",
+   "id": "nailbrush2",
+   "x0": 208.2,
+   "x1": 210.0,
+   "y0": 0,
+   "y1": 1.3
+  },
+  {
+   "k": "pad",
+   "id": "towelRail",
+   "x0": 211.7,
+   "x1": 214.7,
+   "y0": 4.1,
+   "y1": 4.4,
+   "needs": "toss"
+  },
+  {
+   "k": "ribbon",
+   "id": "r2",
+   "x": 213.2,
+   "y": 5.3,
+   "needs": "toss"
+  },
+  {
+   "k": "dbun",
+   "id": "roomBw0m0",
+   "x": 227.2,
+   "y": 0,
+   "room": "roomB",
+   "side": -1
+  },
+  {
+   "k": "dbun",
+   "id": "roomBw0m1",
+   "x": 232.2,
+   "y": 0,
+   "room": "roomB",
+   "side": 1
+  },
+  {
+   "k": "silverfish",
+   "id": "roomBw0m2",
+   "x": 224.2,
+   "y": 0,
+   "room": "roomB",
+   "side": -1
+  },
+  {
+   "k": "usher",
+   "id": "roomBw1m0",
+   "x": 225.2,
+   "y": 5,
+   "room": "roomB",
+   "side": -1
+  },
+  {
+   "k": "usher",
+   "id": "roomBw1m1",
+   "x": 233.2,
+   "y": 5,
+   "room": "roomB",
+   "side": 1
+  },
+  {
+   "k": "silverfish",
+   "id": "roomBw1m2",
+   "x": 221.2,
+   "y": 0,
+   "room": "roomB",
+   "side": -1
+  },
+  {
+   "k": "silverfish",
+   "id": "roomBw1m3",
+   "x": 237.2,
+   "y": 0,
+   "room": "roomB",
+   "side": 1
+  },
+  {
+   "k": "dbun",
+   "id": "roomBw2m0",
+   "x": 223.2,
+   "y": 0,
+   "room": "roomB",
+   "side": -1
+  },
+  {
+   "k": "dbun",
+   "id": "roomBw2m1",
+   "x": 235.2,
+   "y": 0,
+   "room": "roomB",
+   "side": 1
+  },
+  {
+   "k": "croc",
+   "id": "roomBw2m2",
+   "x": 229.2,
+   "y": 0,
+   "room": "roomB",
+   "side": 1
+  },
+  {
+   "k": "champion",
+   "id": "roomBw2m3",
+   "x": 237.2,
+   "y": 0,
+   "room": "roomB",
+   "side": 1,
+   "hp": 180,
+   "n": {
+    "who": "firstMate",
+    "attack": "wrench swing, the height and timing of the Captain's club"
+   }
+  },
+  {
+   "k": "lockRoom",
+   "id": "roomB",
+   "x0": 217.2,
+   "x1": 241.2,
+   "y0": 0,
+   "y1": 0,
+   "waves": [
+    [
+     "roomBw0m0",
+     "roomBw0m1",
+     "roomBw0m2"
+    ],
+    [
+     "roomBw1m0",
+     "roomBw1m1",
+     "roomBw1m2",
+     "roomBw1m3"
+    ],
+    [
+     "roomBw2m0",
+     "roomBw2m1",
+     "roomBw2m2",
+     "roomBw2m3"
+    ]
+   ],
+   "minGapS": 5
+  },
+  {
+   "k": "roomWall",
+   "id": "roomBL",
+   "x0": 217.2,
+   "x1": 217.6,
+   "y0": 0,
+   "y1": 9,
+   "hidden": true
+  },
+  {
+   "k": "roomWall",
+   "id": "roomBR",
+   "x0": 241.2,
+   "x1": 241.6,
+   "y0": 0,
+   "y1": 9,
+   "hidden": true
+  },
+  {
+   "k": "pad",
+   "id": "boatB0",
+   "x0": 222.2,
+   "x1": 225.2,
+   "y0": 1.5,
+   "y1": 1.8
+  },
+  {
+   "k": "pad",
+   "id": "boatB1",
+   "x0": 232.2,
+   "x1": 235.2,
+   "y0": 1.5,
+   "y1": 1.8
+  },
+  {
+   "k": "pad",
+   "id": "mastB",
+   "x0": 227.2,
+   "x1": 230.2,
+   "y0": 3.0,
+   "y1": 3.3
+  },
+  {
+   "k": "trigger",
+   "id": "tapOpens",
+   "x0": 251.7,
+   "x1": 252.7,
+   "y0": 0,
+   "y1": 4,
+   "event": "tapOpens"
+  },
+  {
+   "k": "riser",
+   "id": "bathFill",
+   "x0": 251.2,
+   "x1": 279.2,
+   "y0": -6,
+   "y1": 2,
+   "speedPtS": 180,
+   "toY": 2,
+   "n": {
+    "harm": false,
+    "mode": "deep",
+    "throwMult": 0.6
+   }
+  },
+  {
+   "k": "floor",
+   "id": "deep0",
+   "x0": 251.2,
+   "x1": 279.2,
+   "y0": -20,
+   "y1": -5
+  },
+  {
+   "k": "ledge",
+   "id": "wreck",
+   "x0": 259.2,
+   "x1": 264.2,
+   "y0": -5,
+   "y1": -3.2
+  },
+  {
+   "k": "croc",
+   "id": "croc3",
+   "x": 256.7,
+   "y": -5
+  },
+  {
+   "k": "dbun",
+   "id": "bub0",
+   "x": 262.2,
+   "y": -1.9,
+   "n": {
+    "inBubble": true
+   }
+  },
+  {
+   "k": "croc",
+   "id": "croc4",
+   "x": 272.7,
+   "y": -5,
+   "n": {
+    "off": 2
+   }
+  },
+  {
+   "k": "sweep",
+   "id": "plugJet",
+   "x0": 266.2,
+   "x1": 274.2,
+   "y0": -3.7,
+   "y1": -2.9,
+   "tellS": 0.8,
+   "activeS": 0.7,
+   "everyS": 4.62,
+   "dashable": false,
+   "n": {
+    "what": "inlet jet at head height: duck it or wait"
+   }
+  },
+  {
+   "k": "lift",
+   "id": "bub2",
+   "x0": 275.6,
+   "x1": 277.6,
+   "y0": -5,
+   "y1": 2.9,
+   "n": {
+    "what": "bubble lift, out of the dark to the new water line"
+   }
+  },
+  {
+   "k": "cog",
+   "id": "w0",
+   "x": 255.2,
+   "y": -3.5
+  },
+  {
+   "k": "cog",
+   "id": "w1",
+   "x": 261.7,
+   "y": -0.6
+  },
+  {
+   "k": "cog",
+   "id": "w2",
+   "x": 270.2,
+   "y": -4.1
+  },
+  {
+   "k": "cog",
+   "id": "w3",
+   "x": 276.6,
+   "y": -3
+  },
+  {
+   "k": "cog",
+   "id": "w4",
+   "x": 276.6,
+   "y": -1
+  },
+  {
+   "k": "cog",
+   "id": "w5",
+   "x": 276.6,
+   "y": 1
+  },
+  {
+   "k": "cog",
+   "id": "w6",
+   "x": 276.6,
+   "y": 2.6
+  },
+  {
+   "k": "floor",
+   "id": "sill1",
+   "x0": 279.2,
+   "x1": 286.2,
+   "y0": -20,
+   "y1": 2
+  },
+  {
+   "k": "nl",
+   "id": "nl3",
+   "x0": 281.2,
+   "x1": 282.2,
+   "y0": 2,
+   "y1": 3.3,
+   "x": 281.7,
+   "idx": 3
+  },
+  {
+   "k": "floor",
+   "id": "bed3",
+   "x0": 286.2,
+   "x1": 298.2,
+   "y0": -20,
+   "y1": -1.4,
+   "surf": "porcelain"
+  },
+  {
+   "k": "liquid",
+   "id": "water3",
+   "x0": 286.2,
+   "x1": 298.2,
+   "y0": -1.4,
+   "y1": 1.75,
+   "mode": "deep",
+   "n": {
+    "throwMult": 0.6,
+    "fallPtS": 420
+   }
+  },
+  {
+   "k": "lift",
+   "id": "bubbles3",
+   "x0": 286.3,
+   "x1": 287.5,
+   "y0": -1.4,
+   "y1": 2.6,
+   "n": {
+    "riseS": 1.2
+   }
+  },
+  {
+   "k": "lift",
+   "id": "duckBubbles3",
+   "x0": 286.7,
+   "x1": 288.1,
+   "y0": -1.4,
+   "y1": 2.6,
+   "n": {
+    "riseS": 1.2,
+    "follows": "quack3",
+    "why": "fall off and the bubbles come up under him, wherever he floats: no walk back"
+   }
+  },
+  {
+   "k": "quack",
+   "id": "quack3",
+   "x0": 286.5,
+   "x1": 289.7,
+   "y0": 1.5,
+   "y1": 2.1,
+   "path": [
+    [
+     0,
+     0
+    ],
+    [
+     8.2,
+     0
+    ]
+   ],
+   "periodS": 11.681,
+   "n": {
+    "who": "quack",
+    "leg": 3,
+    "paddlePtS": 260,
+    "coastS": 0.9,
+    "returnS": 2.0,
+    "rock": true
+   }
+  },
+  {
+   "k": "dropper",
+   "id": "rock0",
+   "x0": 289.8,
+   "x1": 290.8,
+   "y0": 2,
+   "y1": 8.5,
+   "tellS": 0.8,
+   "activeS": 0.5,
+   "everyS": 4.62,
+   "beats": 8,
+   "off": 0,
+   "n": {
+    "rocks": "quack",
+    "sinkPt": 40,
+    "shovePt": 60,
+    "why": "the back stays level: it dips 40 and slides 60 pt under you"
+   }
+  },
+  {
+   "k": "dropper",
+   "id": "rock1",
+   "x0": 292.6,
+   "x1": 293.6,
+   "y0": 2,
+   "y1": 8.5,
+   "tellS": 0.8,
+   "activeS": 0.5,
+   "everyS": 4.62,
+   "beats": 8,
+   "off": 3,
+   "n": {
+    "rocks": "quack",
+    "sinkPt": 40,
+    "shovePt": 60,
+    "why": "the back stays level: it dips 40 and slides 60 pt under you"
+   }
+  },
+  {
+   "k": "dropper",
+   "id": "rock2",
+   "x0": 295.4,
+   "x1": 296.4,
+   "y0": 2,
+   "y1": 8.5,
+   "tellS": 0.8,
+   "activeS": 0.5,
+   "everyS": 4.62,
+   "beats": 8,
+   "off": 6,
+   "n": {
+    "rocks": "quack",
+    "sinkPt": 40,
+    "shovePt": 60,
+    "why": "the back stays level: it dips 40 and slides 60 pt under you"
+   }
+  },
+  {
+   "k": "moth",
+   "id": "m5",
+   "x": 291.2,
+   "trig": 288.7
+  },
+  {
+   "k": "usher",
+   "id": "ush3",
+   "x": 296.2,
+   "y": 6.4
+  },
+  {
+   "k": "floor",
+   "id": "f3",
+   "x0": 298.2,
+   "x1": 347.2,
+   "y0": -20,
+   "y1": 2
+  },
+  {
+   "k": "silverfish",
+   "id": "fishC1",
+   "x": 303.2,
+   "y": 2,
+   "n": {
+    "lane": 1
+   }
+  },
+  {
+   "k": "silverfish",
+   "id": "roomCw0m0",
+   "x": 311.2,
+   "y": 2,
+   "room": "roomC",
+   "side": -1
+  },
+  {
+   "k": "silverfish",
+   "id": "roomCw0m1",
+   "x": 325.2,
+   "y": 2,
+   "room": "roomC",
+   "side": 1
+  },
+  {
+   "k": "usher",
+   "id": "roomCw0m2",
+   "x": 318.2,
+   "y": 7,
+   "room": "roomC",
+   "side": 1
+  },
+  {
+   "k": "croc",
+   "id": "roomCw1m0",
+   "x": 312.2,
+   "y": 2,
+   "room": "roomC",
+   "side": -1
+  },
+  {
+   "k": "dbun",
+   "id": "roomCw1m1",
+   "x": 318.2,
+   "y": 2.8,
+   "room": "roomC",
+   "side": 1
+  },
+  {
+   "k": "dbun",
+   "id": "roomCw1m2",
+   "x": 324.2,
+   "y": 2,
+   "room": "roomC",
+   "side": 1
+  },
+  {
+   "k": "moth",
+   "id": "roomCw1m3",
+   "x": 315.2,
+   "y": 6,
+   "room": "roomC",
+   "side": -1,
+   "trig": -1000000000.0
+  },
+  {
+   "k": "dbun",
+   "id": "roomCw2m0",
+   "x": 311.2,
+   "y": 2,
+   "room": "roomC",
+   "side": -1
+  },
+  {
+   "k": "silverfish",
+   "id": "roomCw2m1",
+   "x": 323.2,
+   "y": 2,
+   "room": "roomC",
+   "side": 1
+  },
+  {
+   "k": "usher",
+   "id": "roomCw2m2",
+   "x": 315.2,
+   "y": 7,
+   "room": "roomC",
+   "side": -1
+  },
+  {
+   "k": "heavy",
+   "id": "roomCw2m3",
+   "x": 325.2,
+   "y": 2,
+   "room": "roomC",
+   "side": 1
+  },
+  {
+   "k": "lockRoom",
+   "id": "roomC",
+   "x0": 306.2,
+   "x1": 330.2,
+   "y0": 2,
+   "y1": 2,
+   "waves": [
+    [
+     "roomCw0m0",
+     "roomCw0m1",
+     "roomCw0m2"
+    ],
+    [
+     "roomCw1m0",
+     "roomCw1m1",
+     "roomCw1m2",
+     "roomCw1m3"
+    ],
+    [
+     "roomCw2m0",
+     "roomCw2m1",
+     "roomCw2m2",
+     "roomCw2m3"
+    ]
+   ],
+   "minGapS": 5
+  },
+  {
+   "k": "roomWall",
+   "id": "roomCL",
+   "x0": 306.2,
+   "x1": 306.6,
+   "y0": 2,
+   "y1": 11,
+   "hidden": true
+  },
+  {
+   "k": "roomWall",
+   "id": "roomCR",
+   "x0": 330.2,
+   "x1": 330.6,
+   "y0": 2,
+   "y1": 11,
+   "hidden": true
+  },
+  {
+   "k": "dropper",
+   "id": "moundDrip",
+   "x0": 317.8,
+   "x1": 318.6,
+   "y0": 2.8,
+   "y1": 8.5,
+   "tellS": 0.8,
+   "activeS": 0.5,
+   "everyS": 4.62,
+   "beats": 8,
+   "off": 0,
+   "n": {
+    "why": "the mound is the easy perch in rooms A and C; here it is rained on"
+   }
+  },
+  {
+   "k": "ledge",
+   "id": "moundC",
+   "x0": 315.7,
+   "x1": 320.7,
+   "y0": 2,
+   "y1": 2.8,
+   "surf": "sponge"
+  },
+  {
+   "k": "pad",
+   "id": "dishC",
+   "x0": 323.2,
+   "x1": 326.2,
+   "y0": 3.5,
+   "y1": 3.8
+  },
+  {
+   "k": "nl",
+   "id": "nl4",
+   "x0": 337.4,
+   "x1": 338.4,
+   "y0": 2,
+   "y1": 3.3,
+   "x": 337.9,
+   "idx": 4
+  },
+  {
+   "k": "trigger",
+   "id": "plugPulled",
+   "x0": 339.2,
+   "x1": 340.2,
+   "y0": 2,
+   "y1": 6,
+   "event": "plugPulled"
+  },
+  {
+   "k": "ledge",
+   "id": "soapStack",
+   "x0": 343.2,
+   "x1": 346.2,
+   "y0": 2,
+   "y1": 3.3
+  },
+  {
+   "k": "liquid",
+   "id": "whirl",
+   "x0": 347.2,
+   "x1": 379.0,
+   "y0": -14,
+   "y1": 1,
+   "mode": "flood",
+   "n": {
+    "what": "whirlpool",
+    "lethal": true
+   }
+  },
+  {
+   "k": "force",
+   "id": "suckL",
+   "x0": 347.2,
+   "x1": 363.7,
+   "y0": 1,
+   "y1": 22,
+   "pxPtS": 120,
+   "pyPtS": 0,
+   "n": {
+    "what": "draught toward the middle"
+   }
+  },
+  {
+   "k": "force",
+   "id": "suckR",
+   "x0": 363.7,
+   "x1": 379.0,
+   "y0": 1,
+   "y1": 22,
+   "pxPtS": -120,
+   "pyPtS": 0
+  },
+  {
+   "k": "pad",
+   "id": "link0",
+   "x0": 348.2,
+   "x1": 350.2,
+   "y0": 4.0,
+   "y1": 4.4,
+   "surf": "metal"
+  },
+  {
+   "k": "pad",
+   "id": "link1",
+   "x0": 351.6,
+   "x1": 353.6,
+   "y0": 5.3,
+   "y1": 5.7,
+   "surf": "metal"
+  },
+  {
+   "k": "rope",
+   "id": "chain0",
+   "x": 355.2,
+   "y0": 6.2,
+   "y1": 11.2,
+   "surf": "metal"
+  },
+  {
+   "k": "pad",
+   "id": "link2",
+   "x0": 356.6,
+   "x1": 358.8,
+   "y0": 9.6,
+   "y1": 10,
+   "surf": "metal"
+  },
+  {
+   "k": "crumble",
+   "id": "link3",
+   "x0": 360.2,
+   "x1": 362.2,
+   "y0": 10.7,
+   "y1": 11.1,
+   "holdS": 1.4,
+   "respawnS": 3,
+   "surf": "metal"
+  },
+  {
+   "k": "rope",
+   "id": "chain1",
+   "x": 363.8,
+   "y0": 11,
+   "y1": 16.0
+  },
+  {
+   "k": "pad",
+   "id": "plug",
+   "x0": 365.1,
+   "x1": 370.6,
+   "y0": 14.4,
+   "y1": 14.9,
+   "note": "the rubber plug itself, swinging 0.4 KL"
+  },
+  {
+   "k": "crumble",
+   "id": "link4",
+   "x0": 371.8,
+   "x1": 373.8,
+   "y0": 15.5,
+   "y1": 15.9,
+   "holdS": 1.4,
+   "respawnS": 3,
+   "surf": "metal"
+  },
+  {
+   "k": "pad",
+   "id": "link5",
+   "x0": 375.0,
+   "x1": 377.6,
+   "y0": 16.4,
+   "y1": 16.8,
+   "surf": "metal"
+  },
+  {
+   "k": "rope",
+   "id": "chain2",
+   "x": 368.0,
+   "y0": 16.0,
+   "y1": 19.8
+  },
+  {
+   "k": "ribbon",
+   "id": "r3",
+   "x": 368.0,
+   "y": 20.6
+  },
+  {
+   "k": "usher",
+   "id": "ush4",
+   "x": 357.7,
+   "y": 14
+  },
+  {
+   "k": "usher",
+   "id": "ush5",
+   "x": 366.2,
+   "y": 19
+  },
+  {
+   "k": "dropper",
+   "id": "chainDrip0",
+   "x0": 369.4,
+   "x1": 370.2,
+   "y0": 14.9,
+   "y1": 22,
+   "tellS": 0.8,
+   "activeS": 0.5,
+   "everyS": 4.62,
+   "beats": 8,
+   "off": 0,
+   "n": {
+    "why": "falls on the widest still stand, never on a falling link or in a gap"
+   }
+  },
+  {
+   "k": "cog",
+   "id": "k0",
+   "x": 349.2,
+   "y": 5.9
+  },
+  {
+   "k": "cog",
+   "id": "k1",
+   "x": 352.6,
+   "y": 7.2
+  },
+  {
+   "k": "cog",
+   "id": "k2",
+   "x": 355.2,
+   "y": 8
+  },
+  {
+   "k": "cog",
+   "id": "k3",
+   "x": 355.2,
+   "y": 9.6
+  },
+  {
+   "k": "cog",
+   "id": "k4",
+   "x": 357.7,
+   "y": 11.5
+  },
+  {
+   "k": "cog",
+   "id": "k5",
+   "x": 363.8,
+   "y": 13
+  },
+  {
+   "k": "cog",
+   "id": "k6",
+   "x": 363.8,
+   "y": 14.4
+  },
+  {
+   "k": "cog",
+   "id": "k7",
+   "x": 369.2,
+   "y": 16.4
+  },
+  {
+   "k": "cog",
+   "id": "k8",
+   "x": 376.6,
+   "y": 18.2
+  },
+  {
+   "k": "floor",
+   "id": "overflow",
+   "x0": 379.0,
+   "x1": 395.2,
+   "y0": -20,
+   "y1": 16
+  },
+  {
+   "k": "nl",
+   "id": "nl5",
+   "x0": 389.7,
+   "x1": 390.7,
+   "y0": 16,
+   "y1": 17.3,
+   "x": 390.2,
+   "idx": 5
+  },
+  {
+   "k": "cog",
+   "id": "q0",
+   "x": 389.2,
+   "y": 17.4
+  },
+  {
+   "k": "cog",
+   "id": "q1",
+   "x": 391.2,
+   "y": 18
+  },
+  {
+   "k": "cog",
+   "id": "q2",
+   "x": 393.2,
+   "y": 17.4
+  },
+  {
+   "k": "pad",
+   "id": "tile0",
+   "x0": 397.2,
+   "x1": 400.2,
+   "y0": 11,
+   "y1": 11.3
+  },
+  {
+   "k": "pad",
+   "id": "tile1",
+   "x0": 402.2,
+   "x1": 405.2,
+   "y0": 6,
+   "y1": 6.3
+  },
+  {
+   "k": "floor",
+   "id": "f4",
+   "x0": 395.2,
+   "x1": 435.2,
+   "y0": -20,
+   "y1": 0
+  },
+  {
+   "k": "ledge",
+   "id": "sponge2",
+   "x0": 398.2,
+   "x1": 402.2,
+   "y0": 0,
+   "y1": 0.8,
+   "surf": "sponge"
+  },
+  {
+   "k": "roomWall",
+   "id": "arenaL",
+   "x0": 410.2,
+   "x1": 410.6,
+   "y0": 0,
+   "y1": 9,
+   "hidden": true
+  },
+  {
+   "k": "liquid",
+   "id": "shallows",
+   "x0": 411.2,
+   "x1": 428.2,
+   "y0": 0,
+   "y1": 0.35,
+   "mode": "skin",
+   "n": {
+    "what": "ankle-deep, never slows"
+   }
+  },
+  {
+   "k": "pad",
+   "id": "sponge3",
+   "x0": 412.8,
+   "x1": 415.2,
+   "y0": 1.35,
+   "y1": 1.75,
+   "note": "floating sponge, normal jump height"
+  },
+  {
+   "k": "pad",
+   "id": "sponge4",
+   "x0": 417.8,
+   "x1": 420.2,
+   "y0": 1.35,
+   "y1": 1.75,
+   "note": "floating sponge, normal jump height"
+  },
+  {
+   "k": "pad",
+   "id": "sponge5",
+   "x0": 422.4,
+   "x1": 424.8,
+   "y0": 1.35,
+   "y1": 1.75,
+   "note": "floating sponge, normal jump height"
+  },
+  {
+   "k": "midboss",
+   "id": "loofah",
+   "x0": 422.2,
+   "x1": 426.8,
+   "y0": 0,
+   "y1": 3.6,
+   "boss": "loofah",
+   "dormant": true,
+   "wake": {
+    "x0": 412.2,
+    "x1": 415.2,
+    "y0": -1,
+    "y1": 9
+   }
+  },
+  {
+   "k": "door",
+   "id": "drain",
+   "x0": 428.2,
+   "x1": 428.8,
+   "y0": 0,
+   "y1": 14,
+   "opensBy": "kill:loofah",
+   "what": "the drain grate"
+  }
+ ]
+}

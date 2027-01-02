@@ -1,0 +1,407 @@
+{
+ "button4_run_1": {
+  "file": "button/button4_run_1.png",
+  "w": 305,
+  "h": 258,
+  "ref": 386.12,
+  "ax": 152.0,
+  "ay": -1.0,
+  "box": 0
+ },
+ "button4_run_2": {
+  "file": "button/button4_run_2.png",
+  "w": 297,
+  "h": 244,
+  "ref": 392.0,
+  "ax": 147.0,
+  "ay": -3.0,
+  "box": 0
+ },
+ "button4_run_3": {
+  "file": "button/button4_run_3.png",
+  "w": 279,
+  "h": 235,
+  "ref": 378.28,
+  "ax": 139.0,
+  "ay": -2.0,
+  "box": 0
+ },
+ "button4_run_4": {
+  "file": "button/button4_run_4.png",
+  "w": 312,
+  "h": 254,
+  "ref": 409.64,
+  "ax": 160.0,
+  "ay": 18.24,
+  "box": 0
+ },
+ "button4_idle_1": {
+  "file": "button/button4_idle_1.png",
+  "w": 306,
+  "h": 319,
+  "ref": 466.48,
+  "ax": 152.0,
+  "ay": -1.0,
+  "box": 0
+ },
+ "button4_idle_2": {
+  "file": "button/button4_idle_2.png",
+  "w": 306,
+  "h": 327,
+  "ref": 466.48,
+  "ax": 152.0,
+  "ay": -1.0,
+  "box": 0
+ },
+ "button4_land": {
+  "file": "button/button4_land.png",
+  "w": 306,
+  "h": 188,
+  "ref": 376.32,
+  "ax": 152.0,
+  "ay": -2.0,
+  "box": 0
+ },
+ "button4_rise": {
+  "file": "button/button4_rise.png",
+  "w": 288,
+  "h": 337,
+  "ref": 380.24,
+  "ax": 143.0,
+  "ay": -1.0,
+  "box": 0
+ },
+ "button4_fall": {
+  "file": "button/button4_fall.png",
+  "w": 280,
+  "h": 276,
+  "ref": 356.72,
+  "ax": 139.0,
+  "ay": -2.0,
+  "box": 0
+ },
+ "button4_skid": {
+  "file": "button/button4_skid.png",
+  "w": 324,
+  "h": 273,
+  "ref": 364.56,
+  "ax": 161.0,
+  "ay": -2.0,
+  "box": 0
+ },
+ "button4_idle_1_blink": {
+  "file": "blink/button4_idle_1_blink.png",
+  "w": 85,
+  "h": 59,
+  "ref": 466.48,
+  "ax": -31.0,
+  "ay": 200.0,
+  "box": 0
+ },
+ "button4_idle_2_blink": {
+  "file": "blink/button4_idle_2_blink.png",
+  "w": 85,
+  "h": 60,
+  "ref": 466.48,
+  "ax": -31.0,
+  "ay": 205.0,
+  "box": 0
+ },
+ "button4_run_1_blink": {
+  "file": "blink/button4_run_1_blink.png",
+  "w": 67,
+  "h": 52,
+  "ref": 386.12,
+  "ax": -60.0,
+  "ay": 162.0,
+  "box": 0
+ },
+ "button4_run_2_blink": {
+  "file": "blink/button4_run_2_blink.png",
+  "w": 67,
+  "h": 52,
+  "ref": 392.0,
+  "ax": -54.0,
+  "ay": 143.0,
+  "box": 0
+ },
+ "button4_run_3_blink": {
+  "file": "blink/button4_run_3_blink.png",
+  "w": 64,
+  "h": 53,
+  "ref": 378.28,
+  "ax": -51.0,
+  "ay": 137.0,
+  "box": 0
+ },
+ "button4_run_4_blink": {
+  "file": "blink/button4_run_4_blink.png",
+  "w": 70,
+  "h": 56,
+  "ref": 409.64,
+  "ax": -52.0,
+  "ay": 169.24,
+  "box": 0
+ },
+ "bobbin4_aim_fwd": {
+  "file": "bobbin/bobbin4_aim_fwd.png",
+  "w": 166,
+  "h": 227,
+  "ref": 300.0,
+  "ax": 81.0,
+  "ay": -40.0,
+  "box": 0
+ },
+ "bobbin4_aim_fwd_blink": {
+  "file": "blink/bobbin4_aim_fwd_blink.png",
+  "w": 51,
+  "h": 40,
+  "ref": 300.0,
+  "ax": 5.0,
+  "ay": 93.0,
+  "box": 0
+ },
+ "bobbin4_aim_fwd_arms": {
+  "file": "bobbin/bobbin4_aim_fwd_arms.png",
+  "w": 93,
+  "h": 35,
+  "ref": 300.0,
+  "ax": 8.0,
+  "ay": 41.0,
+  "box": 0
+ },
+ "bobbin4_aim_downfwd": {
+  "file": "bobbin/bobbin4_aim_downfwd.png",
+  "w": 172,
+  "h": 229,
+  "ref": 300.0,
+  "ax": 79.0,
+  "ay": -43.0,
+  "box": 0
+ },
+ "bobbin4_aim_downfwd_arms": {
+  "file": "bobbin/bobbin4_aim_downfwd_arms.png",
+  "w": 91,
+  "h": 63,
+  "ref": 300.0,
+  "ax": -1.0,
+  "ay": 0.0,
+  "box": 0
+ },
+ "bobbin4_aim_down": {
+  "file": "bobbin/bobbin4_aim_down.png",
+  "w": 180,
+  "h": 234,
+  "ref": 300.0,
+  "ax": 81.0,
+  "ay": -47.0,
+  "box": 0
+ },
+ "bobbin4_aim_down_arms": {
+  "file": "bobbin/bobbin4_aim_down_arms.png",
+  "w": 74,
+  "h": 74,
+  "ref": 300.0,
+  "ax": 7.0,
+  "ay": -5.0,
+  "box": 0
+ },
+ "bobbin4_aim_up": {
+  "file": "bobbin/bobbin4_aim_up.png",
+  "w": 154,
+  "h": 228,
+  "ref": 300.0,
+  "ax": 90.0,
+  "ay": -41.0,
+  "box": 0
+ },
+ "bobbin4_aim_up_arms": {
+  "file": "bobbin/bobbin4_aim_up_arms.png",
+  "w": 77,
+  "h": 135,
+  "ref": 300.0,
+  "ax": 13.0,
+  "ay": 50.0,
+  "box": 0
+ },
+ "bobbin4_aim_upfwd": {
+  "file": "bobbin/bobbin4_aim_upfwd.png",
+  "w": 172,
+  "h": 228,
+  "ref": 300.0,
+  "ax": 88.0,
+  "ay": -42.0,
+  "box": 0
+ },
+ "bobbin4_aim_upfwd_arms": {
+  "file": "bobbin/bobbin4_aim_upfwd_arms.png",
+  "w": 93,
+  "h": 68,
+  "ref": 300.0,
+  "ax": 9.0,
+  "ay": 39.0,
+  "box": 0
+ },
+ "bobbin4_fire_downfwd": {
+  "file": "bobbin/bobbin4_fire_downfwd.png",
+  "w": 146,
+  "h": 226,
+  "ref": 300.0,
+  "ax": 76.0,
+  "ay": -39.0,
+  "box": 0
+ },
+ "bobbin4_fire_downfwd_arms": {
+  "file": "bobbin/bobbin4_fire_downfwd_arms.png",
+  "w": 75,
+  "h": 57,
+  "ref": 300.0,
+  "ax": 5.0,
+  "ay": 13.0,
+  "box": 0
+ },
+ "bobbin4_fire_down": {
+  "file": "bobbin/bobbin4_fire_down.png",
+  "w": 182,
+  "h": 233,
+  "ref": 300.0,
+  "ax": 79.0,
+  "ay": -46.0,
+  "box": 0
+ },
+ "bobbin4_fire_down_arms": {
+  "file": "bobbin/bobbin4_fire_down_arms.png",
+  "w": 67,
+  "h": 80,
+  "ref": 300.0,
+  "ax": 8.0,
+  "ay": -11.0,
+  "box": 0
+ },
+ "bobbin4_seat_1": {
+  "file": "bobbin/bobbin4_seat_1.png",
+  "w": 150,
+  "h": 227,
+  "ref": 300.0,
+  "ax": 82.0,
+  "ay": -40.0,
+  "box": 0
+ },
+ "bobbin4_seat_1_blink": {
+  "file": "blink/bobbin4_seat_1_blink.png",
+  "w": 59,
+  "h": 41,
+  "ref": 300.0,
+  "ax": 12.0,
+  "ay": 87.0,
+  "box": 0
+ },
+ "bobbin4_seat_2": {
+  "file": "bobbin/bobbin4_seat_2.png",
+  "w": 156,
+  "h": 225,
+  "ref": 300.0,
+  "ax": 86.0,
+  "ay": -39.0,
+  "box": 0
+ },
+ "bobbin4_seat_2_blink": {
+  "file": "blink/bobbin4_seat_2_blink.png",
+  "w": 59,
+  "h": 41,
+  "ref": 300.0,
+  "ax": 12.0,
+  "ay": 87.0,
+  "box": 0
+ },
+ "bobbin4_flutter_aim_fwd": {
+  "file": "bobbin/bobbin4_flutter_aim_fwd.png",
+  "w": 213,
+  "h": 207,
+  "ref": 300.0,
+  "ax": 65.0,
+  "ay": -65.0,
+  "box": 0
+ },
+ "bobbin4_flutter_aim_fwd_arms": {
+  "file": "bobbin/bobbin4_flutter_aim_fwd_arms.png",
+  "w": 109,
+  "h": 35,
+  "ref": 300.0,
+  "ax": -39.0,
+  "ay": -6.0,
+  "box": 0
+ },
+ "bobbin4_flutter_aim_downfwd": {
+  "file": "bobbin/bobbin4_flutter_aim_downfwd.png",
+  "w": 210,
+  "h": 179,
+  "ref": 300.0,
+  "ax": 64.0,
+  "ay": -51.0,
+  "box": 0
+ },
+ "bobbin4_flutter_aim_downfwd_arms": {
+  "file": "bobbin/bobbin4_flutter_aim_downfwd_arms.png",
+  "w": 94,
+  "h": 54,
+  "ref": 300.0,
+  "ax": -33.0,
+  "ay": -33.0,
+  "box": 0
+ },
+ "bobbin4_flutter_aim_down": {
+  "file": "bobbin/bobbin4_flutter_aim_down.png",
+  "w": 235,
+  "h": 195,
+  "ref": 300.0,
+  "ax": 76.0,
+  "ay": -59.0,
+  "box": 0
+ },
+ "bobbin4_flutter_aim_down_arms": {
+  "file": "bobbin/bobbin4_flutter_aim_down_arms.png",
+  "w": 82,
+  "h": 79,
+  "ref": 300.0,
+  "ax": -17.0,
+  "ay": -59.0,
+  "box": 0
+ },
+ "mill4_a": {
+  "file": "gun/mill4_a.png",
+  "w": 204,
+  "h": 80,
+  "ref": 577.12,
+  "ax": 59.0,
+  "ay": -33.0,
+  "box": 0
+ },
+ "mill4_b": {
+  "file": "gun/mill4_b.png",
+  "w": 202,
+  "h": 75,
+  "ref": 577.12,
+  "ax": 57.0,
+  "ay": -42.0,
+  "box": 0
+ },
+ "muzzle4_1": {
+  "file": "fx/muzzle4_1.png",
+  "w": 98,
+  "h": 90,
+  "ref": 220,
+  "ax": 49.0,
+  "ay": -45.0,
+  "box": 1
+ },
+ "muzzle4_2": {
+  "file": "fx/muzzle4_2.png",
+  "w": 266,
+  "h": 220,
+  "ref": 220,
+  "ax": 133.0,
+  "ay": 0,
+  "box": 1
+ }
+}

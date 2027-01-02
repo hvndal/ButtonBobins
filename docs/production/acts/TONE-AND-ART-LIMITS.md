@@ -1,0 +1,3 @@
+Owner direction, 2 Jan 2027 (overrides anything older):
+1. It must NOT feel like a children's game. Keep the characters and story, but aim for the mood of a 1930s midnight cartoon: wry, eerie, tense, stylish. Real threat in bosses, dry short lines, no baby talk, no cheering narrator, no candy colours. Nothing gory.
+2. No new drawings for now: Grok has hit its limit. Every level must be buildable with existing art (repo, pack branch, Grok PRs 10 and 11) through cutting, recolouring, layering, lighting and animation by code. Where an entity has no fitting art, change the entity to something we have. Keep a short "nice to have later" drawing list only.

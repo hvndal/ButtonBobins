@@ -1,0 +1,658 @@
+{
+ "schema": {
+  "version": 1,
+  "units": "KL (kitten-length world units); x right, y UP; floor surface at y=0; boxes are x0,x1,y0,y1. times in s unless the field ends in F (fixed 120 Hz steps)",
+  "meta": "row from web-playtest/levels-meta.js (null for test level 99)",
+  "fields": "every top-level field of window.BB_LEVELS[n] except entities; \"[function]\" marks code hooks",
+  "start": "BB.state() right after BB.start(n,{testMode:true,unlockAll:true})",
+  "summary": "derived: entity count per kind, night-lights, x ranges with no ground at y=0, highest box top",
+  "entities": "[{index (draw/step order), kind, id (null if authored without one), spec (as authored), runtime (after the kind make(), frame 0; x0=-1e6 means parked off-world until code places it), duplicateId}]"
+ },
+ "source": {
+  "commit": "2651e85a745865270b7196bca314160589f5bb50",
+  "dumpedBy": "blueprint/dump_levels.js"
+ },
+ "level": 12,
+ "meta": {
+  "id": 12,
+  "act": 4,
+  "titleKey": "level.12",
+  "music": "act-iv-parlour-stride",
+  "boss": true,
+  "bossMusic": "boss-maestro-vox",
+  "bpm": 90,
+  "lengthKL": 360,
+  "built": true
+ },
+ "fields": {
+  "id": 12,
+  "backdropArt": "wall_chairs",
+  "lengthKL": 360,
+  "hush": {
+   "chase": false
+  },
+  "moves": {
+   "headbutt": true,
+   "purr": true
+  }
+ },
+ "start": {
+  "cogTotal": 8,
+  "ribbonTotal": 2,
+  "playerX": 0,
+  "playerY": 0,
+  "hushX": -30,
+  "card": null,
+  "bells": 3
+ },
+ "summary": {
+  "kinds": {
+   "floor": 1,
+   "nl": 2,
+   "cog": 8,
+   "ribbon": 2,
+   "dbun": 7,
+   "moth": 3,
+   "wall": 2,
+   "actboss": 1
+  },
+  "nightLights": [
+   {
+    "idx": 0,
+    "x": 18,
+    "y": 0
+   },
+   {
+    "idx": 1,
+    "x": 108,
+    "y": 0
+   }
+  ],
+  "groundGaps": [],
+  "maxY": 3.2
+ },
+ "entities": [
+  {
+   "index": 0,
+   "kind": "floor",
+   "id": null,
+   "spec": {
+    "x0": 0,
+    "x1": 360,
+    "y0": -20,
+    "y1": 0
+   },
+   "runtime": {
+    "x0": 0,
+    "x1": 360,
+    "y0": -20,
+    "y1": 0,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 1,
+   "kind": "nl",
+   "id": null,
+   "spec": {
+    "x": 18,
+    "idx": 0,
+    "x0": 17.5,
+    "x1": 18.5,
+    "y0": 0,
+    "y1": 1.3
+   },
+   "runtime": {
+    "x": 18,
+    "idx": 0,
+    "x0": 17.5,
+    "x1": 18.5,
+    "y0": 0,
+    "y1": 1.3,
+    "solid": false
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 2,
+   "kind": "nl",
+   "id": null,
+   "spec": {
+    "x": 108,
+    "idx": 1,
+    "x0": 107.5,
+    "x1": 108.5,
+    "y0": 0,
+    "y1": 1.3
+   },
+   "runtime": {
+    "x": 108,
+    "idx": 1,
+    "x0": 107.5,
+    "x1": 108.5,
+    "y0": 0,
+    "y1": 1.3,
+    "solid": false
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 3,
+   "kind": "cog",
+   "id": "c_0",
+   "spec": {
+    "x": 30,
+    "y": 0.7
+   },
+   "runtime": {
+    "x": 30,
+    "y": 0.7,
+    "solid": false,
+    "x0": 29.6,
+    "x1": 30.4,
+    "y0": 0.29999999999999993,
+    "y1": 1.1
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 4,
+   "kind": "cog",
+   "id": "c_1",
+   "spec": {
+    "x": 36,
+    "y": 0.7
+   },
+   "runtime": {
+    "x": 36,
+    "y": 0.7,
+    "solid": false,
+    "x0": 35.6,
+    "x1": 36.4,
+    "y0": 0.29999999999999993,
+    "y1": 1.1
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 5,
+   "kind": "cog",
+   "id": "c_2",
+   "spec": {
+    "x": 42,
+    "y": 0.7
+   },
+   "runtime": {
+    "x": 42,
+    "y": 0.7,
+    "solid": false,
+    "x0": 41.6,
+    "x1": 42.4,
+    "y0": 0.29999999999999993,
+    "y1": 1.1
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 6,
+   "kind": "cog",
+   "id": "c_3",
+   "spec": {
+    "x": 48,
+    "y": 0.7
+   },
+   "runtime": {
+    "x": 48,
+    "y": 0.7,
+    "solid": false,
+    "x0": 47.6,
+    "x1": 48.4,
+    "y0": 0.29999999999999993,
+    "y1": 1.1
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 7,
+   "kind": "cog",
+   "id": "c_4",
+   "spec": {
+    "x": 54,
+    "y": 0.7
+   },
+   "runtime": {
+    "x": 54,
+    "y": 0.7,
+    "solid": false,
+    "x0": 53.6,
+    "x1": 54.4,
+    "y0": 0.29999999999999993,
+    "y1": 1.1
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 8,
+   "kind": "cog",
+   "id": "c_5",
+   "spec": {
+    "x": 60,
+    "y": 0.7
+   },
+   "runtime": {
+    "x": 60,
+    "y": 0.7,
+    "solid": false,
+    "x0": 59.6,
+    "x1": 60.4,
+    "y0": 0.29999999999999993,
+    "y1": 1.1
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 9,
+   "kind": "cog",
+   "id": "c_6",
+   "spec": {
+    "x": 66,
+    "y": 0.7
+   },
+   "runtime": {
+    "x": 66,
+    "y": 0.7,
+    "solid": false,
+    "x0": 65.6,
+    "x1": 66.4,
+    "y0": 0.29999999999999993,
+    "y1": 1.1
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 10,
+   "kind": "cog",
+   "id": "c_7",
+   "spec": {
+    "x": 72,
+    "y": 0.7
+   },
+   "runtime": {
+    "x": 72,
+    "y": 0.7,
+    "solid": false,
+    "x0": 71.6,
+    "x1": 72.4,
+    "y0": 0.29999999999999993,
+    "y1": 1.1
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 11,
+   "kind": "ribbon",
+   "id": "r1",
+   "spec": {
+    "x": 72,
+    "y": 1.2
+   },
+   "runtime": {
+    "x": 72,
+    "y": 1.2,
+    "solid": false,
+    "x0": 71.6,
+    "x1": 72.4,
+    "y0": 0.7999999999999999,
+    "y1": 1.6
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 12,
+   "kind": "ribbon",
+   "id": "r2",
+   "spec": {
+    "x": 144,
+    "y": 1.2
+   },
+   "runtime": {
+    "x": 144,
+    "y": 1.2,
+    "solid": false,
+    "x0": 143.6,
+    "x1": 144.4,
+    "y0": 0.7999999999999999,
+    "y1": 1.6
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 13,
+   "kind": "dbun",
+   "id": "a0",
+   "spec": {
+    "x": 90
+   },
+   "runtime": {
+    "x": 90,
+    "solid": false,
+    "state": "nap",
+    "hp": 12,
+    "maxHp": 12,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 0,
+    "x0": 89.595,
+    "x1": 90.405,
+    "y0": 0,
+    "y1": 0.81
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 14,
+   "kind": "dbun",
+   "id": "a1",
+   "spec": {
+    "x": 92.4
+   },
+   "runtime": {
+    "x": 92.4,
+    "solid": false,
+    "state": "nap",
+    "hp": 12,
+    "maxHp": 12,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 0,
+    "x0": 91.995,
+    "x1": 92.805,
+    "y0": 0,
+    "y1": 0.81
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 15,
+   "kind": "dbun",
+   "id": "a2",
+   "spec": {
+    "x": 94.8
+   },
+   "runtime": {
+    "x": 94.8,
+    "solid": false,
+    "state": "nap",
+    "hp": 12,
+    "maxHp": 12,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 0,
+    "x0": 94.395,
+    "x1": 95.205,
+    "y0": 0,
+    "y1": 0.81
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 16,
+   "kind": "dbun",
+   "id": "a3",
+   "spec": {
+    "x": 97.2
+   },
+   "runtime": {
+    "x": 97.2,
+    "solid": false,
+    "state": "nap",
+    "hp": 12,
+    "maxHp": 12,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 0,
+    "x0": 96.795,
+    "x1": 97.605,
+    "y0": 0,
+    "y1": 0.81
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 17,
+   "kind": "moth",
+   "id": "m0",
+   "spec": {
+    "x": 162,
+    "y": 2.6
+   },
+   "runtime": {
+    "x": 0,
+    "y": 3,
+    "solid": false,
+    "state": "idle",
+    "hp": 8,
+    "maxHp": 8,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.918,
+    "h": 0.7020000000000001,
+    "sx": 0,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 18,
+   "kind": "moth",
+   "id": "m1",
+   "spec": {
+    "x": 168,
+    "y": 2.6
+   },
+   "runtime": {
+    "x": 0,
+    "y": 3,
+    "solid": false,
+    "state": "idle",
+    "hp": 8,
+    "maxHp": 8,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.918,
+    "h": 0.7020000000000001,
+    "sx": 0,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 19,
+   "kind": "moth",
+   "id": "m2",
+   "spec": {
+    "x": 174,
+    "y": 2.6
+   },
+   "runtime": {
+    "x": 0,
+    "y": 3,
+    "solid": false,
+    "state": "idle",
+    "hp": 8,
+    "maxHp": 8,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.918,
+    "h": 0.7020000000000001,
+    "sx": 0,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 20,
+   "kind": "dbun",
+   "id": "a2_0",
+   "spec": {
+    "x": 216
+   },
+   "runtime": {
+    "x": 216,
+    "solid": false,
+    "state": "nap",
+    "hp": 12,
+    "maxHp": 12,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 0,
+    "x0": 215.595,
+    "x1": 216.405,
+    "y0": 0,
+    "y1": 0.81
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 21,
+   "kind": "dbun",
+   "id": "a2_1",
+   "spec": {
+    "x": 218.4
+   },
+   "runtime": {
+    "x": 218.4,
+    "solid": false,
+    "state": "nap",
+    "hp": 12,
+    "maxHp": 12,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 0,
+    "x0": 217.995,
+    "x1": 218.805,
+    "y0": 0,
+    "y1": 0.81
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 22,
+   "kind": "dbun",
+   "id": "a2_2",
+   "spec": {
+    "x": 220.8
+   },
+   "runtime": {
+    "x": 220.8,
+    "solid": false,
+    "state": "nap",
+    "hp": 12,
+    "maxHp": 12,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 0,
+    "x0": 220.395,
+    "x1": 221.205,
+    "y0": 0,
+    "y1": 0.81
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 23,
+   "kind": "wall",
+   "id": "awL",
+   "spec": {
+    "wall": true,
+    "hidden": true,
+    "x0": 265.79999999999995,
+    "x1": 267,
+    "y0": -20,
+    "y1": 8
+   },
+   "runtime": {
+    "wall": true,
+    "hidden": true,
+    "x0": 265.79999999999995,
+    "x1": 267,
+    "y0": -20,
+    "y1": 8,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 24,
+   "kind": "wall",
+   "id": "awR",
+   "spec": {
+    "wall": true,
+    "hidden": true,
+    "x0": 357.4,
+    "x1": 358.6,
+    "y0": -20,
+    "y1": 8
+   },
+   "runtime": {
+    "wall": true,
+    "hidden": true,
+    "x0": 357.4,
+    "x1": 358.6,
+    "y0": -20,
+    "y1": 8,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 25,
+   "kind": "actboss",
+   "id": "boss",
+   "spec": {
+    "x0": 278.8,
+    "x1": 282.8,
+    "y0": 0,
+    "y1": 3.2,
+    "hp": 2200,
+    "skin": "gramophone",
+    "h0": 3.2
+   },
+   "runtime": {
+    "x0": 278.8,
+    "x1": 282.8,
+    "y0": 0,
+    "y1": 3.2,
+    "hp": 2200,
+    "skin": "gramophone",
+    "h0": 3.2,
+    "solid": false
+   },
+   "duplicateId": false
+  }
+ ]
+}

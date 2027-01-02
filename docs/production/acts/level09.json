@@ -1,0 +1,1063 @@
+{
+ "schema": 2,
+ "level": 9,
+ "id": "L09",
+ "type": "boss",
+ "act": 3,
+ "titleKey": "level.9",
+ "bpm": 128,
+ "music": "boss-the-mangle",
+ "lengthKL": 46,
+ "pitY": -6,
+ "start": {
+  "x": 1,
+  "y": 0,
+  "facing": 1,
+  "leader": "button"
+ },
+ "exit": {
+  "x0": 40.4,
+  "x1": 45.4,
+  "y0": 8.7,
+  "y1": 13,
+  "gatedBy": "mangle"
+ },
+ "camera": {
+  "mode": "fixed",
+  "x0": 27.8,
+  "y0": -0.9,
+  "zoom": 0.8333333333333334,
+  "note": "12.44 x 7.0 KL; the walk-in (x 0 to 27) is a stage camera"
+ },
+ "hush": {
+  "mode": "off"
+ },
+ "gun": {
+  "id": "pocket",
+  "source": "title card: pick any gun found so far; default Soap Bar"
+ },
+ "sections": [
+  {
+   "id": "tub",
+   "beat": "introduce",
+   "x0": 0,
+   "x1": 18,
+   "y0": -1,
+   "y1": 9
+  },
+  {
+   "id": "table",
+   "beat": "lull",
+   "x0": 18,
+   "x1": 27.8,
+   "y0": 2,
+   "y1": 10
+  },
+  {
+   "id": "drum",
+   "beat": "fight",
+   "x0": 27.8,
+   "x1": 40.2,
+   "y0": -1,
+   "y1": 9
+  }
+ ],
+ "boss": {
+  "id": "mangle",
+  "entity": "mangle",
+  "hp": 3100,
+  "weak": [
+   "soap"
+  ],
+  "resist": [
+   "match"
+  ],
+  "nameKey": "char.mangle",
+  "cardKey": "card.mangle",
+  "arena": {
+   "x0": 28.4,
+   "x1": 39.6,
+   "y0": 0,
+   "y1": 6.1
+  },
+  "freed": {
+   "gag": "One last twist wrings the grey out of a sheet. It unrolls in colour, a rope ladder up the laundry chute, and the end of it settles over his face. He leaves it there.",
+   "leaves": "hatch",
+   "charm": "peg",
+   "cut": "mother stripe, 4 s"
+  },
+  "phases": [
+   {
+    "id": "wash",
+    "share": 35,
+    "turnEveryS": 6,
+    "attacks": [
+     {
+      "id": "hoseEel",
+      "weight": 3,
+      "tellS": 0.75,
+      "activeS": 1.6,
+      "recoverS": 1.2,
+      "threats": 3,
+      "dashable": true,
+      "answer": "two hose eels ripple along the suds, 90 pt high, 360 pt apart: hop, hop, or pounce their coral mouthpieces. At the wall each one rears up once",
+      "n": {
+       "speedPtS": 420,
+       "spacingPt": 360,
+       "count": 2,
+       "hp": 12,
+       "bells": 1,
+       "rearPt": 250,
+       "rearS": 0.4,
+       "rearTellS": 0.35,
+       "rearWithinPt": 200
+      }
+     },
+     {
+      "id": "gloveSlap",
+      "weight": 2,
+      "tellS": 0.8,
+      "activeS": 0.45,
+      "recoverS": 1.4,
+      "threats": 2,
+      "dashable": false,
+      "answer": "his glove sweeps one half of the floor, 190 pt high: jump, or be on a paddle",
+      "n": {
+       "heightPt": 190,
+       "halves": true,
+       "bells": 1
+      }
+     },
+     {
+      "id": "sudsSpit",
+      "weight": 2,
+      "tellS": 0.7,
+      "activeS": 1.1,
+      "recoverS": 1.1,
+      "threats": 4,
+      "dashable": true,
+      "answer": "three suds blobs land on shadows 220 pt apart: stand between",
+      "n": {
+       "count": 3,
+       "lobPtS": 600,
+       "bells": 1
+      }
+     }
+    ]
+   },
+   {
+    "id": "rinse",
+    "share": 35,
+    "changeS": 2.5,
+    "attacks": [
+     {
+      "id": "hoseSweep",
+      "weight": 3,
+      "tellS": 0.85,
+      "activeS": 1.5,
+      "recoverS": 1.3,
+      "threats": 2,
+      "dashable": false,
+      "answer": "a jet crosses the drum just above the pegs, 150 pt thick and 420 pt long: jump it once as it passes",
+      "n": {
+       "heightPt": 150,
+       "lengthPt": 420,
+       "crossS": 1.5,
+       "bells": 1
+      }
+     },
+     {
+      "id": "hoseEel",
+      "weight": 2,
+      "tellS": 0.75,
+      "activeS": 1.6,
+      "recoverS": 1.1,
+      "threats": 3,
+      "dashable": true,
+      "answer": "now they leap from peg gap to peg gap: step off the ripple or pounce",
+      "n": {
+       "count": 2,
+       "bells": 1
+      }
+     },
+     {
+      "id": "hoseFork",
+      "weight": 1,
+      "tellS": 0.9,
+      "activeS": 2.8,
+      "recoverS": 1.4,
+      "threats": 3,
+      "dashable": false,
+      "answer": "two jets, one from each side, the second 1.8 s after the first: jump each",
+      "n": {
+       "gapS": 1.8,
+       "heightPt": 150,
+       "lengthPt": 420,
+       "crossS": 1.0,
+       "bells": 1
+      }
+     }
+    ]
+   },
+   {
+    "id": "wring",
+    "share": 30,
+    "changeS": 2.5,
+    "attacks": [
+     {
+      "id": "pull",
+      "weight": 2,
+      "tellS": 0.8,
+      "activeS": 3.0,
+      "recoverS": 1.5,
+      "threats": 2,
+      "dashable": false,
+      "answer": "rollers pull at up to 210 pt/s: the pull is on the floor only: run outward (310 net) or stand on a towel; the crank is open after",
+      "n": {
+       "pullPtS": 210,
+       "bells": 1
+      }
+     },
+     {
+      "id": "shirts",
+      "weight": 3,
+      "tellS": 0.7,
+      "activeS": 2.1,
+      "recoverS": 1.2,
+      "threats": 3,
+      "dashable": true,
+      "answer": "two shirts shoot out flat, low then high: jump the low one, duck the high one",
+      "n": {
+       "bandsPt": [
+        [
+         0,
+         110
+        ],
+        [
+         150,
+         300
+        ]
+       ],
+       "gapS": 1.0,
+       "speedPtS": 780,
+       "bells": 1
+      }
+     },
+     {
+      "id": "reverse",
+      "weight": 1,
+      "tellS": 1.0,
+      "activeS": 2.6,
+      "recoverS": 1.5,
+      "threats": 2,
+      "dashable": false,
+      "answer": "he reverses the crank: now everything is blown outward, towels too, to the scalding wall rivets. Run inward; the rollers only push now, so lean on them",
+      "n": {
+       "pushPtS": 210,
+       "wallBells": 1,
+       "firstOnlyAfter": "pull",
+       "bells": 1
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "ribbonsAwarded": [
+  {
+   "id": "r1",
+   "award": "no bells lost"
+  },
+  {
+   "id": "r2",
+   "award": "Expert"
+  },
+  {
+   "id": "r3",
+   "award": "a hose eel bites the crank",
+   "how": "Wash only. The crank handle hangs at x 38.9 and dips to y 0.7 for 1.0 s at each drum step. An eel rears (250 pt, jaws open 0.4 s) at the right wall when the pair is within 200 pt. If the handle is inside its jaws it bites and hangs there: he is staggered 2 s and the ribbon is yours",
+   "handleDownS": 1.0
+  }
+ ],
+ "enemyDefs": {
+  "hoseEel": {
+   "hp": 12,
+   "tellS": 0.75,
+   "activeS": 1.6,
+   "recoverS": 1.2,
+   "bells": 1,
+   "home": [
+    "soap"
+   ]
+  },
+  "dbun": {
+   "hp": 12,
+   "tellS": 0.8,
+   "activeS": 0.5,
+   "recoverS": 1.2,
+   "bells": 1
+  }
+ },
+ "drum": {
+  "centre": [
+   34,
+   4.4
+  ],
+  "radius": 4.4,
+  "ribTopsByStep": [
+   [
+    29.6,
+    4.4
+   ],
+   [
+    30.889,
+    1.289
+   ],
+   [
+    34.0,
+    0.0
+   ],
+   [
+    37.111,
+    1.289
+   ],
+   [
+    38.4,
+    4.4
+   ]
+  ],
+  "stepDeg": 45,
+  "everyS": 6,
+  "warnS": 0.65,
+  "moveS": 0.6,
+  "direction": "clockwise in Wash; the eight paddles map onto themselves, so after every step the stands are the same five",
+  "rides": "the rising side lifts a rider from y 1.29 to 4.4 in one step; a paddle folds at the next warning"
+ },
+ "story": {
+  "storyDifficulty": {
+   "bossHpMult": 0.75,
+   "restart": "phase",
+   "turnEveryS": 8,
+   "pullPtS": 150,
+   "bells": 3,
+   "resistMult": 0.9
+  }
+ },
+ "entities": [
+  {
+   "k": "floor",
+   "id": "yard",
+   "x0": -5,
+   "x1": 18,
+   "y0": -20,
+   "y1": 0
+  },
+  {
+   "k": "wall",
+   "id": "yardL",
+   "x0": -5.5,
+   "x1": -5,
+   "y0": 0,
+   "y1": 14
+  },
+  {
+   "k": "floor",
+   "id": "table",
+   "x0": 18,
+   "x1": 27.8,
+   "y0": -20,
+   "y1": 3.6
+  },
+  {
+   "k": "floor",
+   "id": "drumBase",
+   "x0": 27.8,
+   "x1": 45.4,
+   "y0": -20,
+   "y1": -0.6
+  },
+  {
+   "k": "ledge",
+   "id": "basket",
+   "x0": 5,
+   "x1": 7.4,
+   "y0": 0,
+   "y1": 1.3,
+   "surf": "cloth"
+  },
+  {
+   "k": "drumRib",
+   "id": "tubRib0",
+   "x0": 9.6,
+   "x1": 11.2,
+   "y0": 2.45,
+   "y1": 2.7,
+   "path": [
+    [
+     0,
+     0
+    ],
+    [
+     2.6,
+     -2.6
+    ]
+   ],
+   "periodS": 3,
+   "surf": "wood",
+   "n": {
+    "stepDeg": 90,
+    "warnS": 0.65,
+    "moveS": 0.6,
+    "foldsAfter": false
+   }
+  },
+  {
+   "k": "drumRib",
+   "id": "tubRib1",
+   "x0": 12.2,
+   "x1": 13.8,
+   "y0": -0.15,
+   "y1": 0.1,
+   "path": [
+    [
+     0,
+     0
+    ],
+    [
+     2.6,
+     2.6
+    ]
+   ],
+   "periodS": 3,
+   "surf": "wood",
+   "n": {
+    "stepDeg": 90,
+    "warnS": 0.65,
+    "moveS": 0.6,
+    "foldsAfter": false
+   }
+  },
+  {
+   "k": "drumRib",
+   "id": "tubRib2",
+   "x0": 14.8,
+   "x1": 16.4,
+   "y0": 2.45,
+   "y1": 2.7,
+   "path": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0.01
+    ]
+   ],
+   "periodS": 3,
+   "surf": "wood",
+   "n": {
+    "stepDeg": 90,
+    "warnS": 0.65,
+    "moveS": 0.6,
+    "foldsAfter": true
+   }
+  },
+  {
+   "k": "cog",
+   "id": "a0",
+   "x": 6.2,
+   "y": 2.8
+  },
+  {
+   "k": "cog",
+   "id": "a1",
+   "x": 15.6,
+   "y": 4.2
+  },
+  {
+   "k": "cog",
+   "id": "a2",
+   "x": 19.6,
+   "y": 5
+  },
+  {
+   "k": "cog",
+   "id": "a3",
+   "x": 10.4,
+   "y": 4.2
+  },
+  {
+   "k": "dbun",
+   "id": "lint0",
+   "x": 8.6
+  },
+  {
+   "k": "nl",
+   "id": "nl0",
+   "x0": 22.0,
+   "x1": 23.0,
+   "y0": 3.6,
+   "y1": 4.9,
+   "x": 22.5,
+   "idx": 0
+  },
+  {
+   "k": "spinner",
+   "id": "drumFloor",
+   "x0": 28.4,
+   "x1": 39.6,
+   "y0": -0.6,
+   "y1": 0,
+   "beltPtS": 210,
+   "surf": "metal",
+   "n": {
+    "onlyWhile": "turn",
+    "turnEveryS": 6,
+    "warnS": 0.65,
+    "moveS": 0.6
+   }
+  },
+  {
+   "k": "wall",
+   "id": "drumL",
+   "x0": 27.8,
+   "x1": 28.4,
+   "y0": -0.6,
+   "y1": 3.0
+  },
+  {
+   "k": "wall",
+   "id": "drumR",
+   "x0": 39.6,
+   "x1": 40.2,
+   "y0": 2.6,
+   "y1": 16
+  },
+  {
+   "k": "bossWall",
+   "id": "hatch",
+   "x0": 39.6,
+   "x1": 40.2,
+   "y0": -0.6,
+   "y1": 2.6,
+   "opensBy": "kill:mangle",
+   "what": "the laundry-chute hatch"
+  },
+  {
+   "k": "drumRib",
+   "id": "rib0",
+   "x0": 28.65,
+   "x1": 30.55,
+   "y0": 4.1,
+   "y1": 4.4,
+   "inPhase": [
+    "p1"
+   ],
+   "path": [
+    [
+     0,
+     0
+    ],
+    [
+     1.289,
+     -3.111
+    ]
+   ],
+   "periodS": 6,
+   "surf": "wood",
+   "n": {
+    "stepDeg": 45,
+    "warnS": 0.65,
+    "moveS": 0.6,
+    "foldsAfter": false
+   }
+  },
+  {
+   "k": "drumRib",
+   "id": "rib1",
+   "x0": 29.939,
+   "x1": 31.839,
+   "y0": 0.989,
+   "y1": 1.289,
+   "inPhase": [
+    "p1"
+   ],
+   "path": [
+    [
+     0,
+     0
+    ],
+    [
+     3.111,
+     -1.289
+    ]
+   ],
+   "periodS": 6,
+   "surf": "wood",
+   "n": {
+    "stepDeg": 45,
+    "warnS": 0.65,
+    "moveS": 0.6,
+    "foldsAfter": false
+   }
+  },
+  {
+   "k": "drumRib",
+   "id": "rib2",
+   "x0": 33.05,
+   "x1": 34.95,
+   "y0": -0.3,
+   "y1": 0.0,
+   "inPhase": [
+    "p1"
+   ],
+   "path": [
+    [
+     0,
+     0
+    ],
+    [
+     3.111,
+     1.289
+    ]
+   ],
+   "periodS": 6,
+   "surf": "wood",
+   "n": {
+    "stepDeg": 45,
+    "warnS": 0.65,
+    "moveS": 0.6,
+    "foldsAfter": false
+   }
+  },
+  {
+   "k": "drumRib",
+   "id": "rib3",
+   "x0": 36.161,
+   "x1": 38.061,
+   "y0": 0.989,
+   "y1": 1.289,
+   "inPhase": [
+    "p1"
+   ],
+   "path": [
+    [
+     0,
+     0
+    ],
+    [
+     1.289,
+     3.111
+    ]
+   ],
+   "periodS": 6,
+   "surf": "wood",
+   "n": {
+    "stepDeg": 45,
+    "warnS": 0.65,
+    "moveS": 0.6,
+    "foldsAfter": false
+   }
+  },
+  {
+   "k": "drumRib",
+   "id": "rib4",
+   "x0": 37.45,
+   "x1": 39.35,
+   "y0": 4.1,
+   "y1": 4.4,
+   "inPhase": [
+    "p1"
+   ],
+   "path": [
+    [
+     0,
+     0
+    ],
+    [
+     0.0,
+     0.01
+    ]
+   ],
+   "periodS": 6,
+   "surf": "wood",
+   "n": {
+    "stepDeg": 45,
+    "warnS": 0.65,
+    "moveS": 0.6,
+    "foldsAfter": true
+   }
+  },
+  {
+   "k": "mover",
+   "id": "peg0",
+   "x0": 29.7,
+   "x1": 31.8,
+   "y0": 2.15,
+   "y1": 2.5,
+   "inPhase": [
+    "p2"
+   ],
+   "path": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0.15
+    ]
+   ],
+   "periodS": 2.8,
+   "surf": "wood",
+   "n": {
+    "what": "floating clothes peg",
+    "sinkPt": 40
+   },
+   "hidden": true
+  },
+  {
+   "k": "mover",
+   "id": "peg1",
+   "x0": 32.95,
+   "x1": 35.05,
+   "y0": 2.15,
+   "y1": 2.5,
+   "inPhase": [
+    "p2"
+   ],
+   "path": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0.15
+    ]
+   ],
+   "periodS": 2.8,
+   "surf": "wood",
+   "n": {
+    "what": "floating clothes peg",
+    "sinkPt": 40
+   },
+   "hidden": true
+  },
+  {
+   "k": "mover",
+   "id": "peg2",
+   "x0": 36.2,
+   "x1": 38.3,
+   "y0": 2.15,
+   "y1": 2.5,
+   "inPhase": [
+    "p2"
+   ],
+   "path": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0.15
+    ]
+   ],
+   "periodS": 2.8,
+   "surf": "wood",
+   "n": {
+    "what": "floating clothes peg",
+    "sinkPt": 40
+   },
+   "hidden": true
+  },
+  {
+   "k": "liquid",
+   "id": "flood",
+   "x0": 28.4,
+   "x1": 39.6,
+   "y0": 0,
+   "y1": 2.2,
+   "inPhase": [
+    "p2"
+   ],
+   "mode": "deep",
+   "n": {
+    "riseS": 2.5,
+    "throwMult": 0.6,
+    "note": "harmless; bubbles lift you out"
+   },
+   "hidden": true
+  },
+  {
+   "k": "lift",
+   "id": "suds0",
+   "x0": 28.95,
+   "x1": 29.95,
+   "y0": 0,
+   "y1": 2.8,
+   "inPhase": [
+    "p2"
+   ],
+   "hidden": true
+  },
+  {
+   "k": "lift",
+   "id": "suds1",
+   "x0": 37.65,
+   "x1": 38.65,
+   "y0": 0,
+   "y1": 2.8,
+   "inPhase": [
+    "p2"
+   ],
+   "hidden": true
+  },
+  {
+   "k": "sweep",
+   "id": "hose",
+   "x0": 28.4,
+   "x1": 39.6,
+   "y0": 2.5,
+   "y1": 3.3,
+   "inPhase": [
+    "p2"
+   ],
+   "tellS": 0.85,
+   "activeS": 1.5,
+   "everyS": 6,
+   "dashable": false,
+   "n": {
+    "pulsePt": 420,
+    "what": "a slug of water 420 pt long, not a standing beam, so one jump clears it"
+   },
+   "hidden": true
+  },
+  {
+   "k": "spikes",
+   "id": "rollers",
+   "x0": 33.6,
+   "x1": 34.4,
+   "y0": 0,
+   "y1": 0.6,
+   "inPhase": [
+    "p3"
+   ],
+   "what": "the tops of the two rollers through the floor: one bell and a toss clear",
+   "n": {
+    "onlyWhile": "pull",
+    "why": "still and harmless between pulls, low enough to jump"
+   },
+   "hidden": true
+  },
+  {
+   "k": "force",
+   "id": "pullL",
+   "x0": 28.4,
+   "x1": 34,
+   "y0": 0,
+   "y1": 1.1,
+   "inPhase": [
+    "p3"
+   ],
+   "pxPtS": 210,
+   "pyPtS": 0,
+   "n": {
+    "onlyWhile": "pull",
+    "streaksS": 0.5
+   },
+   "hidden": true
+  },
+  {
+   "k": "force",
+   "id": "pushL",
+   "x0": 28.4,
+   "x1": 34,
+   "y0": 0,
+   "y1": 6,
+   "inPhase": [
+    "p3"
+   ],
+   "pxPtS": -210,
+   "pyPtS": 0,
+   "n": {
+    "onlyWhile": "reverse",
+    "streaksS": 0.5
+   },
+   "hidden": true
+  },
+  {
+   "k": "force",
+   "id": "pullR",
+   "x0": 34,
+   "x1": 39.6,
+   "y0": 0,
+   "y1": 1.1,
+   "inPhase": [
+    "p3"
+   ],
+   "pxPtS": -210,
+   "pyPtS": 0,
+   "n": {
+    "onlyWhile": "pull",
+    "streaksS": 0.5
+   },
+   "hidden": true
+  },
+  {
+   "k": "force",
+   "id": "pushR",
+   "x0": 34,
+   "x1": 39.6,
+   "y0": 0,
+   "y1": 6,
+   "inPhase": [
+    "p3"
+   ],
+   "pxPtS": 210,
+   "pyPtS": 0,
+   "n": {
+    "onlyWhile": "reverse",
+    "streaksS": 0.5
+   },
+   "hidden": true
+  },
+  {
+   "k": "pad",
+   "id": "line0",
+   "x0": 29.95,
+   "x1": 31.85,
+   "y0": 0.99,
+   "y1": 1.29,
+   "inPhase": [
+    "p3"
+   ],
+   "surf": "cloth",
+   "note": "wrung towel pulled tight: you can walk under it, so the floor stays open to the walls",
+   "hidden": true
+  },
+  {
+   "k": "pad",
+   "id": "line1",
+   "x0": 36.15,
+   "x1": 38.05,
+   "y0": 0.99,
+   "y1": 1.29,
+   "inPhase": [
+    "p3"
+   ],
+   "surf": "cloth",
+   "note": "wrung towel pulled tight: you can walk under it, so the floor stays open to the walls",
+   "hidden": true
+  },
+  {
+   "k": "pad",
+   "id": "wring0",
+   "x0": 36.4,
+   "x1": 38.4,
+   "y0": 2.7,
+   "y1": 3.0,
+   "inPhase": [
+    "p3"
+   ],
+   "surf": "cloth",
+   "hidden": true
+  },
+  {
+   "k": "pad",
+   "id": "wring1",
+   "x0": 29.6,
+   "x1": 31.6,
+   "y0": 2.7,
+   "y1": 3.0,
+   "inPhase": [
+    "p3"
+   ],
+   "surf": "cloth",
+   "hidden": true
+  },
+  {
+   "k": "spawner",
+   "id": "sponges",
+   "x0": 37.2,
+   "x1": 38.0,
+   "y0": 0,
+   "y1": 0.6,
+   "what": "sponge",
+   "respawnS": 12,
+   "n": {
+    "dropsFrom": "the hopper above, floats in the flood"
+   }
+  },
+  {
+   "k": "roomWall",
+   "id": "drumShut",
+   "x0": 27.8,
+   "x1": 28.4,
+   "y0": 3.0,
+   "y1": 16,
+   "hidden": true
+  },
+  {
+   "k": "boss",
+   "id": "mangle",
+   "x0": 32.2,
+   "x1": 35.8,
+   "y0": 2.2,
+   "y1": 6.0,
+   "boss": "mangle",
+   "dormant": true,
+   "wake": {
+    "x0": 28.4,
+    "x1": 39.6,
+    "y0": -0.6,
+    "y1": 3.5
+   },
+   "n": {
+    "plane": "back wall of the drum, never solid",
+    "crank": [
+     38.9,
+     1.7
+    ],
+    "crankRadiusKL": 1.0,
+    "spot": "coral gear, 0.9 KL, at his chin; the crank in p3"
+   }
+  },
+  {
+   "k": "floor",
+   "id": "chuteFloor",
+   "x0": 40.2,
+   "x1": 45.4,
+   "y0": -0.6,
+   "y1": 0
+  },
+  {
+   "k": "wall",
+   "id": "chuteR",
+   "x0": 45.4,
+   "x1": 46,
+   "y0": -0.6,
+   "y1": 16
+  },
+  {
+   "k": "rope",
+   "id": "ladder",
+   "x": 42.2,
+   "y0": 0.4,
+   "y1": 10.2,
+   "surf": "cloth",
+   "appearsBy": "kill:mangle",
+   "what": "wrung sheet, in colour"
+  },
+  {
+   "k": "pad",
+   "id": "chuteLip",
+   "x0": 42.9,
+   "x1": 45.4,
+   "y0": 8.7,
+   "y1": 9.1
+  }
+ ]
+}

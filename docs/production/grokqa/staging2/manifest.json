@@ -1,0 +1,2190 @@
+{
+ "repo_head": "see git; art from commit 3e6c062",
+ "units": {
+  "px_per_KL_gun": 342,
+  "device_px_per_KL": {
+   "iphone_3x": 200.0,
+   "ipad_12_9": 281.0
+  },
+  "note": "canvas and anchors in px, y DOWN from top left. size_KL = whole canvas. Same muzzle anchor (244,70) and 342 px/KL as ../staging, but these canvases are 330x140 (theirs 260x140)."
+ },
+ "assets": {
+  "crossbow_body": {
+   "file": "gun/crossbow_body.png",
+   "canvas": [
+    330,
+    140
+   ],
+   "source": "batch6/crossbow_body.png",
+   "derived": "placed on the shared 260x140 canvas",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 342,
+   "size_KL": [
+    0.965,
+    0.409
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.58,
+    "ipad_12_9": 0.82
+   },
+   "gun": "Toothpick Crossbow (L2)",
+   "anchor_muzzle": [
+    244,
+    70
+   ],
+   "grip": [
+    118,
+    85
+   ],
+   "grip_by_pose": {
+    "fwd": [
+     118,
+     85
+    ],
+    "upfwd": [
+     118,
+     85
+    ],
+    "up": [
+     118,
+     85
+    ],
+    "downfwd": [
+     118,
+     85
+    ],
+    "down": [
+     118,
+     85
+    ]
+   },
+   "grip_note": "one estimated grip for every aim pose; untested on the rider",
+   "wKL": 0.538,
+   "hKL": 0.339,
+   "clipped": false
+  },
+  "crossbow_action_a": {
+   "file": "gun/crossbow_action_a.png",
+   "canvas": [
+    330,
+    140
+   ],
+   "source": "batch6/crossbow_action_a.png",
+   "derived": "registered to body: scale 0.93, shift 1,5",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 342,
+   "size_KL": [
+    0.965,
+    0.409
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.58,
+    "ipad_12_9": 0.82
+   },
+   "gun": "Toothpick Crossbow (L2)",
+   "anchor_muzzle": [
+    244,
+    70
+   ],
+   "grip": [
+    118,
+    85
+   ],
+   "grip_by_pose": {
+    "fwd": [
+     118,
+     85
+    ],
+    "upfwd": [
+     118,
+     85
+    ],
+    "up": [
+     118,
+     85
+    ],
+    "downfwd": [
+     118,
+     85
+    ],
+    "down": [
+     118,
+     85
+    ]
+   },
+   "grip_note": "one estimated grip for every aim pose; untested on the rider",
+   "wKL": 0.538,
+   "hKL": 0.342,
+   "clipped": false
+  },
+  "shot_bolt": {
+   "file": "fx/shot_bolt.png",
+   "canvas": [
+    84,
+    32
+   ],
+   "source": "batch6/crossbow_action_b.png",
+   "derived": "bolt and its speed lines lifted off the action frame",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 342,
+   "size_KL": [
+    0.246,
+    0.094
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.58,
+    "ipad_12_9": 0.82
+   },
+   "anchor": [
+    42,
+    16
+   ],
+   "art_points": "+x"
+  },
+  "crossbow_action_b": {
+   "file": "gun/crossbow_action_b.png",
+   "canvas": [
+    330,
+    140
+   ],
+   "source": "batch6/crossbow_action_b.png",
+   "derived": "flying bolt split into fx/shot_bolt; registered to body: scale 1.0, shift 1,0",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 342,
+   "size_KL": [
+    0.965,
+    0.409
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.58,
+    "ipad_12_9": 0.82
+   },
+   "gun": "Toothpick Crossbow (L2)",
+   "anchor_muzzle": [
+    244,
+    70
+   ],
+   "grip": [
+    118,
+    85
+   ],
+   "grip_by_pose": {
+    "fwd": [
+     118,
+     85
+    ],
+    "upfwd": [
+     118,
+     85
+    ],
+    "up": [
+     118,
+     85
+    ],
+    "downfwd": [
+     118,
+     85
+    ],
+    "down": [
+     118,
+     85
+    ]
+   },
+   "grip_note": "one estimated grip for every aim pose; untested on the rider",
+   "wKL": 0.442,
+   "hKL": 0.345,
+   "clipped": false
+  },
+  "firefly_body": {
+   "file": "gun/firefly_body.png",
+   "canvas": [
+    330,
+    140
+   ],
+   "source": "batch6/firefly_body.png",
+   "derived": "placed on the shared 260x140 canvas",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 342,
+   "size_KL": [
+    0.965,
+    0.409
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.58,
+    "ipad_12_9": 0.82
+   },
+   "gun": "Firefly Jar (L11, secret)",
+   "anchor_muzzle": [
+    244,
+    70
+   ],
+   "grip": [
+    107,
+    102
+   ],
+   "grip_by_pose": {
+    "fwd": [
+     107,
+     102
+    ],
+    "upfwd": [
+     107,
+     102
+    ],
+    "up": [
+     107,
+     102
+    ],
+    "downfwd": [
+     107,
+     102
+    ],
+    "down": [
+     107,
+     102
+    ]
+   },
+   "grip_note": "one estimated grip for every aim pose; untested on the rider",
+   "wKL": 0.526,
+   "hKL": 0.222,
+   "clipped": false
+  },
+  "firefly_action_a": {
+   "file": "gun/firefly_action_a.png",
+   "canvas": [
+    330,
+    140
+   ],
+   "source": "batch6/firefly_action_a.png",
+   "derived": "placed on the shared 260x140 canvas",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 342,
+   "size_KL": [
+    0.965,
+    0.409
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.58,
+    "ipad_12_9": 0.82
+   },
+   "gun": "Firefly Jar (L11, secret)",
+   "anchor_muzzle": [
+    244,
+    70
+   ],
+   "grip": [
+    107,
+    102
+   ],
+   "grip_by_pose": {
+    "fwd": [
+     107,
+     102
+    ],
+    "upfwd": [
+     107,
+     102
+    ],
+    "up": [
+     107,
+     102
+    ],
+    "downfwd": [
+     107,
+     102
+    ],
+    "down": [
+     107,
+     102
+    ]
+   },
+   "grip_note": "one estimated grip for every aim pose; untested on the rider",
+   "wKL": 0.529,
+   "hKL": 0.222,
+   "clipped": false
+  },
+  "muzzle_firefly": {
+   "file": "fx/muzzle_firefly.png",
+   "canvas": [
+    54,
+    66
+   ],
+   "source": "batch6/firefly_action_b.png",
+   "derived": "copy of the effect right of the muzzle with a 12 px alpha ramp; the action frame keeps it baked",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 342,
+   "size_KL": [
+    0.158,
+    0.193
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.58,
+    "ipad_12_9": 0.82
+   },
+   "anchor": [
+    4,
+    38
+   ],
+   "anchor_note": "muzzle",
+   "note": "use with *_body, never on top of *_action_b"
+  },
+  "firefly_action_b": {
+   "file": "gun/firefly_action_b.png",
+   "canvas": [
+    330,
+    140
+   ],
+   "source": "batch6/firefly_action_b.png",
+   "derived": "registered to body: scale 0.98, shift 0,1; muzzle effect left baked in",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 342,
+   "size_KL": [
+    0.965,
+    0.409
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.58,
+    "ipad_12_9": 0.82
+   },
+   "gun": "Firefly Jar (L11, secret)",
+   "anchor_muzzle": [
+    244,
+    70
+   ],
+   "grip": [
+    107,
+    102
+   ],
+   "grip_by_pose": {
+    "fwd": [
+     107,
+     102
+    ],
+    "upfwd": [
+     107,
+     102
+    ],
+    "up": [
+     107,
+     102
+    ],
+    "downfwd": [
+     107,
+     102
+    ],
+    "down": [
+     107,
+     102
+    ]
+   },
+   "grip_note": "one estimated grip for every aim pose; untested on the rider",
+   "wKL": 0.646,
+   "hKL": 0.249,
+   "clipped": false
+  },
+  "hatpin_body": {
+   "file": "gun/hatpin_body.png",
+   "canvas": [
+    330,
+    140
+   ],
+   "source": "batch6/hatpin_body.png",
+   "derived": "placed on the shared 260x140 canvas",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 342,
+   "size_KL": [
+    0.965,
+    0.409
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.58,
+    "ipad_12_9": 0.82
+   },
+   "gun": "Hat-pin Rod (L13)",
+   "anchor_muzzle": [
+    244,
+    70
+   ],
+   "grip": [
+    120,
+    69
+   ],
+   "grip_by_pose": {
+    "fwd": [
+     120,
+     69
+    ],
+    "upfwd": [
+     120,
+     69
+    ],
+    "up": [
+     120,
+     69
+    ],
+    "downfwd": [
+     120,
+     69
+    ],
+    "down": [
+     120,
+     69
+    ]
+   },
+   "grip_note": "one estimated grip for every aim pose; untested on the rider",
+   "wKL": 0.5,
+   "hKL": 0.117,
+   "clipped": false
+  },
+  "hatpin_action_a": {
+   "file": "gun/hatpin_action_a.png",
+   "canvas": [
+    330,
+    140
+   ],
+   "source": "batch6/hatpin_action_a.png",
+   "derived": "registered to body: scale 0.99, shift -9,1",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 342,
+   "size_KL": [
+    0.965,
+    0.409
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.58,
+    "ipad_12_9": 0.82
+   },
+   "gun": "Hat-pin Rod (L13)",
+   "anchor_muzzle": [
+    244,
+    70
+   ],
+   "grip": [
+    120,
+    69
+   ],
+   "grip_by_pose": {
+    "fwd": [
+     120,
+     69
+    ],
+    "upfwd": [
+     120,
+     69
+    ],
+    "up": [
+     120,
+     69
+    ],
+    "downfwd": [
+     120,
+     69
+    ],
+    "down": [
+     120,
+     69
+    ]
+   },
+   "grip_note": "one estimated grip for every aim pose; untested on the rider",
+   "wKL": 0.576,
+   "hKL": 0.129,
+   "clipped": false
+  },
+  "hatpin_action_b": {
+   "file": "gun/hatpin_action_b.png",
+   "canvas": [
+    330,
+    140
+   ],
+   "source": "batch6/hatpin_action_b.png",
+   "derived": "registered to body: scale 1.01, shift 0,-1",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 342,
+   "size_KL": [
+    0.965,
+    0.409
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.58,
+    "ipad_12_9": 0.82
+   },
+   "gun": "Hat-pin Rod (L13)",
+   "anchor_muzzle": [
+    244,
+    70
+   ],
+   "grip": [
+    120,
+    69
+   ],
+   "grip_by_pose": {
+    "fwd": [
+     120,
+     69
+    ],
+    "upfwd": [
+     120,
+     69
+    ],
+    "up": [
+     120,
+     69
+    ],
+    "downfwd": [
+     120,
+     69
+    ],
+    "down": [
+     120,
+     69
+    ]
+   },
+   "grip_note": "one estimated grip for every aim pose; untested on the rider",
+   "wKL": 0.632,
+   "hKL": 0.117,
+   "clipped": false
+  },
+  "mag_body": {
+   "file": "gun/mag_body.png",
+   "canvas": [
+    330,
+    140
+   ],
+   "source": "batch6/mag_body.png",
+   "derived": "placed on the shared 260x140 canvas",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 342,
+   "size_KL": [
+    0.965,
+    0.409
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.58,
+    "ipad_12_9": 0.82
+   },
+   "gun": "Magnifying Glass (L10)",
+   "anchor_muzzle": [
+    244,
+    70
+   ],
+   "grip": [
+    140,
+    70
+   ],
+   "grip_by_pose": {
+    "fwd": [
+     140,
+     70
+    ],
+    "upfwd": [
+     140,
+     70
+    ],
+    "up": [
+     140,
+     70
+    ],
+    "downfwd": [
+     140,
+     70
+    ],
+    "down": [
+     140,
+     70
+    ]
+   },
+   "grip_note": "one estimated grip for every aim pose; untested on the rider",
+   "wKL": 0.401,
+   "hKL": 0.161,
+   "clipped": false
+  },
+  "mag_action_a": {
+   "file": "gun/mag_action_a.png",
+   "canvas": [
+    330,
+    140
+   ],
+   "source": "batch6/mag_action_a.png",
+   "derived": "placed on the shared 260x140 canvas",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 342,
+   "size_KL": [
+    0.965,
+    0.409
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.58,
+    "ipad_12_9": 0.82
+   },
+   "gun": "Magnifying Glass (L10)",
+   "anchor_muzzle": [
+    244,
+    70
+   ],
+   "grip": [
+    140,
+    70
+   ],
+   "grip_by_pose": {
+    "fwd": [
+     140,
+     70
+    ],
+    "upfwd": [
+     140,
+     70
+    ],
+    "up": [
+     140,
+     70
+    ],
+    "downfwd": [
+     140,
+     70
+    ],
+    "down": [
+     140,
+     70
+    ]
+   },
+   "grip_note": "one estimated grip for every aim pose; untested on the rider",
+   "wKL": 0.401,
+   "hKL": 0.161,
+   "clipped": false
+  },
+  "muzzle_mag": {
+   "file": "fx/muzzle_mag.png",
+   "canvas": [
+    70,
+    53
+   ],
+   "source": "batch6/mag_action_b.png",
+   "derived": "copy of the effect right of the muzzle with a 12 px alpha ramp; the action frame keeps it baked",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 342,
+   "size_KL": [
+    0.205,
+    0.155
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.58,
+    "ipad_12_9": 0.82
+   },
+   "anchor": [
+    4,
+    26
+   ],
+   "anchor_note": "muzzle",
+   "note": "use with *_body, never on top of *_action_b"
+  },
+  "mag_action_b": {
+   "file": "gun/mag_action_b.png",
+   "canvas": [
+    330,
+    140
+   ],
+   "source": "batch6/mag_action_b.png",
+   "derived": "registered to body: scale 0.88, shift 0,9; muzzle effect left baked in",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 342,
+   "size_KL": [
+    0.965,
+    0.409
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.58,
+    "ipad_12_9": 0.82
+   },
+   "gun": "Magnifying Glass (L10)",
+   "anchor_muzzle": [
+    244,
+    70
+   ],
+   "grip": [
+    140,
+    70
+   ],
+   "grip_by_pose": {
+    "fwd": [
+     140,
+     70
+    ],
+    "upfwd": [
+     140,
+     70
+    ],
+    "up": [
+     140,
+     70
+    ],
+    "downfwd": [
+     140,
+     70
+    ],
+    "down": [
+     140,
+     70
+    ]
+   },
+   "grip_note": "one estimated grip for every aim pose; untested on the rider",
+   "wKL": 0.576,
+   "hKL": 0.161,
+   "clipped": false
+  },
+  "pintin_body": {
+   "file": "gun/pintin_body.png",
+   "canvas": [
+    330,
+    140
+   ],
+   "source": "batch6/pintin_body.png",
+   "derived": "placed on the shared 260x140 canvas",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 342,
+   "size_KL": [
+    0.965,
+    0.409
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.58,
+    "ipad_12_9": 0.82
+   },
+   "gun": "Pin Gun (L4)",
+   "anchor_muzzle": [
+    244,
+    70
+   ],
+   "grip": [
+    141,
+    105
+   ],
+   "grip_by_pose": {
+    "fwd": [
+     141,
+     105
+    ],
+    "upfwd": [
+     141,
+     105
+    ],
+    "up": [
+     141,
+     105
+    ],
+    "downfwd": [
+     141,
+     105
+    ],
+    "down": [
+     141,
+     105
+    ]
+   },
+   "grip_note": "one estimated grip for every aim pose; untested on the rider",
+   "wKL": 0.468,
+   "hKL": 0.269,
+   "clipped": false
+  },
+  "pintin_action_a": {
+   "file": "gun/pintin_action_a.png",
+   "canvas": [
+    330,
+    140
+   ],
+   "source": "batch6/pintin_action_a.png",
+   "derived": "registered to body: scale 1.01, shift 1,-1",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 342,
+   "size_KL": [
+    0.965,
+    0.409
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.58,
+    "ipad_12_9": 0.82
+   },
+   "gun": "Pin Gun (L4)",
+   "anchor_muzzle": [
+    244,
+    70
+   ],
+   "grip": [
+    141,
+    105
+   ],
+   "grip_by_pose": {
+    "fwd": [
+     141,
+     105
+    ],
+    "upfwd": [
+     141,
+     105
+    ],
+    "up": [
+     141,
+     105
+    ],
+    "downfwd": [
+     141,
+     105
+    ],
+    "down": [
+     141,
+     105
+    ]
+   },
+   "grip_note": "one estimated grip for every aim pose; untested on the rider",
+   "wKL": 0.482,
+   "hKL": 0.269,
+   "clipped": false
+  },
+  "muzzle_pintin": {
+   "file": "fx/muzzle_pintin.png",
+   "canvas": [
+    76,
+    54
+   ],
+   "source": "batch6/pintin_action_b.png",
+   "derived": "copy of the effect right of the muzzle with a 12 px alpha ramp; the action frame keeps it baked",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 342,
+   "size_KL": [
+    0.222,
+    0.158
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.58,
+    "ipad_12_9": 0.82
+   },
+   "anchor": [
+    4,
+    28
+   ],
+   "anchor_note": "muzzle",
+   "note": "use with *_body, never on top of *_action_b"
+  },
+  "pintin_action_b": {
+   "file": "gun/pintin_action_b.png",
+   "canvas": [
+    330,
+    140
+   ],
+   "source": "batch6/pintin_action_b.png",
+   "derived": "registered to body: scale 0.99, shift 0,1; muzzle effect left baked in",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 342,
+   "size_KL": [
+    0.965,
+    0.409
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.58,
+    "ipad_12_9": 0.82
+   },
+   "gun": "Pin Gun (L4)",
+   "anchor_muzzle": [
+    244,
+    70
+   ],
+   "grip": [
+    141,
+    105
+   ],
+   "grip_by_pose": {
+    "fwd": [
+     141,
+     105
+    ],
+    "upfwd": [
+     141,
+     105
+    ],
+    "up": [
+     141,
+     105
+    ],
+    "downfwd": [
+     141,
+     105
+    ],
+    "down": [
+     141,
+     105
+    ]
+   },
+   "grip_note": "one estimated grip for every aim pose; untested on the rider",
+   "wKL": 0.655,
+   "hKL": 0.287,
+   "clipped": false
+  },
+  "popgun_body": {
+   "file": "gun/popgun_body.png",
+   "canvas": [
+    330,
+    140
+   ],
+   "source": "batch6/popgun_body.png",
+   "derived": "placed on the shared 260x140 canvas",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 342,
+   "size_KL": [
+    0.965,
+    0.409
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.58,
+    "ipad_12_9": 0.82
+   },
+   "gun": "Cork Popper (L11)",
+   "anchor_muzzle": [
+    244,
+    70
+   ],
+   "grip": [
+    124,
+    72
+   ],
+   "grip_by_pose": {
+    "fwd": [
+     124,
+     72
+    ],
+    "upfwd": [
+     124,
+     72
+    ],
+    "up": [
+     124,
+     72
+    ],
+    "downfwd": [
+     124,
+     72
+    ],
+    "down": [
+     124,
+     72
+    ]
+   },
+   "grip_note": "one estimated grip for every aim pose; untested on the rider",
+   "wKL": 0.614,
+   "hKL": 0.102,
+   "clipped": false
+  },
+  "popgun_action_a": {
+   "file": "gun/popgun_action_a.png",
+   "canvas": [
+    330,
+    140
+   ],
+   "source": "batch6/popgun_action_a.png",
+   "derived": "registered to body: scale 1.02, shift -4,-1",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 342,
+   "size_KL": [
+    0.965,
+    0.409
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.58,
+    "ipad_12_9": 0.82
+   },
+   "gun": "Cork Popper (L11)",
+   "anchor_muzzle": [
+    244,
+    70
+   ],
+   "grip": [
+    124,
+    72
+   ],
+   "grip_by_pose": {
+    "fwd": [
+     124,
+     72
+    ],
+    "upfwd": [
+     124,
+     72
+    ],
+    "up": [
+     124,
+     72
+    ],
+    "downfwd": [
+     124,
+     72
+    ],
+    "down": [
+     124,
+     72
+    ]
+   },
+   "grip_note": "one estimated grip for every aim pose; untested on the rider",
+   "wKL": 0.62,
+   "hKL": 0.105,
+   "clipped": false
+  },
+  "muzzle_popgun": {
+   "file": "fx/muzzle_popgun.png",
+   "canvas": [
+    40,
+    34
+   ],
+   "source": "batch6/popgun_action_b.png",
+   "derived": "detached smoke puff lifted off",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 342,
+   "size_KL": [
+    0.117,
+    0.099
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.58,
+    "ipad_12_9": 0.82
+   },
+   "anchor": [
+    0,
+    17
+   ],
+   "anchor_note": "left edge at the muzzle"
+  },
+  "popgun_action_b": {
+   "file": "gun/popgun_action_b.png",
+   "canvas": [
+    330,
+    140
+   ],
+   "source": "batch6/popgun_action_b.png",
+   "derived": "puff split into fx/; cork kept on its string; registered to body: scale 1.14, shift 0,-10",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 342,
+   "size_KL": [
+    0.965,
+    0.409
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.58,
+    "ipad_12_9": 0.82
+   },
+   "gun": "Cork Popper (L11)",
+   "anchor_muzzle": [
+    244,
+    70
+   ],
+   "grip": [
+    124,
+    72
+   ],
+   "grip_by_pose": {
+    "fwd": [
+     124,
+     72
+    ],
+    "upfwd": [
+     124,
+     72
+    ],
+    "up": [
+     124,
+     72
+    ],
+    "downfwd": [
+     124,
+     72
+    ],
+    "down": [
+     124,
+     72
+    ]
+   },
+   "grip_note": "one estimated grip for every aim pose; untested on the rider",
+   "wKL": 0.678,
+   "hKL": 0.105,
+   "clipped": false
+  },
+  "shot_cork": {
+   "file": "fx/shot_cork.png",
+   "canvas": [
+    32,
+    32
+   ],
+   "source": "batch6/popgun_body.png",
+   "derived": "cork cut off at source x=190",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 342,
+   "size_KL": [
+    0.094,
+    0.094
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.58,
+    "ipad_12_9": 0.82
+   },
+   "anchor": [
+    16,
+    16
+   ]
+  },
+  "shot_bead": {
+   "file": "fx/shot_bead.png",
+   "canvas": [
+    119,
+    120
+   ],
+   "source": "batch6/ricochet_bead.png",
+   "derived": "trimmed",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 400,
+   "size_KL": [
+    0.297,
+    0.3
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.5,
+    "ipad_12_9": 0.7
+   },
+   "anchor": [
+    59,
+    60
+   ]
+  },
+  "mag_beam_1": {
+   "file": "fx/mag_beam_1.png",
+   "canvas": [
+    504,
+    80
+   ],
+   "source": "batch6/mag_beam_1.png",
+   "derived": "trimmed",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 342,
+   "size_KL": [
+    1.474,
+    0.234
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.58,
+    "ipad_12_9": 0.82
+   },
+   "anchor": [
+    4,
+    40
+   ],
+   "slice_x": {
+    "left": 40,
+    "right": 40
+   },
+   "note": "tapered: stretch the middle in x, do not repeat it"
+  },
+  "mag_beam_2": {
+   "file": "fx/mag_beam_2.png",
+   "canvas": [
+    504,
+    80
+   ],
+   "source": "batch6/mag_beam_2.png",
+   "derived": "trimmed",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 342,
+   "size_KL": [
+    1.474,
+    0.234
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.58,
+    "ipad_12_9": 0.82
+   },
+   "anchor": [
+    4,
+    40
+   ],
+   "slice_x": {
+    "left": 40,
+    "right": 40
+   },
+   "note": "tapered: stretch the middle in x, do not repeat it"
+  },
+  "zzz_bubbles": {
+   "file": "fx/zzz_bubbles.png",
+   "canvas": [
+    38,
+    50
+   ],
+   "source": "batch6/crossbow_pickup.png",
+   "derived": "sleep bubbles lifted off",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 280,
+   "size_KL": [
+    0.136,
+    0.179
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.71,
+    "ipad_12_9": 1.0
+   },
+   "anchor": [
+    19,
+    50
+   ]
+  },
+  "crossbow_pickup": {
+   "file": "pickup/crossbow_pickup.png",
+   "canvas": [
+    220,
+    260
+   ],
+   "source": "batch6/crossbow_pickup.png",
+   "derived": "sleep bubbles removed (animate fx/zzz_bubbles instead)",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 280,
+   "size_KL": [
+    0.786,
+    0.929
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.71,
+    "ipad_12_9": 1.0
+   },
+   "anchor": [
+    110,
+    197
+   ],
+   "anchor_note": "foot of stand"
+  },
+  "firefly_pickup": {
+   "file": "pickup/firefly_pickup.png",
+   "canvas": [
+    220,
+    260
+   ],
+   "source": "batch6/firefly_pickup.png",
+   "derived": "unchanged",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 280,
+   "size_KL": [
+    0.786,
+    0.929
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.71,
+    "ipad_12_9": 1.0
+   },
+   "anchor": [
+    109,
+    252
+   ],
+   "anchor_note": "foot of stand"
+  },
+  "hatpin_pickup": {
+   "file": "pickup/hatpin_pickup.png",
+   "canvas": [
+    220,
+    260
+   ],
+   "source": "batch6/hatpin_pickup.png",
+   "derived": "sleep bubbles removed (animate fx/zzz_bubbles instead)",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 280,
+   "size_KL": [
+    0.786,
+    0.929
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.71,
+    "ipad_12_9": 1.0
+   },
+   "anchor": [
+    110,
+    252
+   ],
+   "anchor_note": "foot of stand"
+  },
+  "mag_pickup": {
+   "file": "pickup/mag_pickup.png",
+   "canvas": [
+    220,
+    260
+   ],
+   "source": "batch6/mag_pickup.png",
+   "derived": "unchanged",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 280,
+   "size_KL": [
+    0.786,
+    0.929
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.71,
+    "ipad_12_9": 1.0
+   },
+   "anchor": [
+    110,
+    254
+   ],
+   "anchor_note": "foot of stand"
+  },
+  "pintin_pickup": {
+   "file": "pickup/pintin_pickup.png",
+   "canvas": [
+    220,
+    260
+   ],
+   "source": "batch6/pintin_pickup.png",
+   "derived": "sleep bubbles removed (animate fx/zzz_bubbles instead)",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 280,
+   "size_KL": [
+    0.786,
+    0.929
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.71,
+    "ipad_12_9": 1.0
+   },
+   "anchor": [
+    110,
+    239
+   ],
+   "anchor_note": "foot of stand"
+  },
+  "popgun_pickup": {
+   "file": "pickup/popgun_pickup.png",
+   "canvas": [
+    220,
+    260
+   ],
+   "source": "batch6/popgun_pickup.png",
+   "derived": "sleep bubbles removed (animate fx/zzz_bubbles instead)",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 280,
+   "size_KL": [
+    0.786,
+    0.929
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.71,
+    "ipad_12_9": 1.0
+   },
+   "anchor": [
+    110,
+    178
+   ],
+   "anchor_note": "foot of stand"
+  },
+  "toothpick_jar_asleep": {
+   "file": "pickup/toothpick_jar_asleep.png",
+   "canvas": [
+    220,
+    260
+   ],
+   "source": "batch6/toothpick_jar_asleep.png",
+   "derived": "sleep bubbles removed (animate fx/zzz_bubbles)",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 280,
+   "size_KL": [
+    0.786,
+    0.929
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.71,
+    "ipad_12_9": 1.0
+   },
+   "anchor": [
+    110,
+    254
+   ],
+   "anchor_note": "foot of stool"
+  },
+  "toothpick_jar_awake": {
+   "file": "pickup/toothpick_jar_awake.png",
+   "canvas": [
+    220,
+    260
+   ],
+   "source": "batch6/toothpick_jar_awake.png",
+   "derived": "unchanged",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 280,
+   "size_KL": [
+    0.786,
+    0.929
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.71,
+    "ipad_12_9": 1.0
+   },
+   "anchor": [
+    110,
+    254
+   ],
+   "anchor_note": "foot of stool"
+  },
+  "prop_butter_pat": {
+   "file": "prop/prop_butter_pat.png",
+   "canvas": [
+    248,
+    106
+   ],
+   "source": "batch6/prop_butter_pat.png",
+   "derived": "trimmed",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 220,
+   "size_KL": [
+    1.127,
+    0.482
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.91,
+    "ipad_12_9": 1.28
+   },
+   "anchor": [
+    124,
+    102
+   ],
+   "note": "design: butter pats slick the counter (l3butter 1.1 x 0.1 KL). Art is a butter dish: dressing only"
+  },
+  "prop_dressmaker_form": {
+   "file": "prop/prop_dressmaker_form.png",
+   "canvas": [
+    201,
+    620
+   ],
+   "source": "batch6/prop_dressmaker_form.png",
+   "derived": "trimmed",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 235,
+   "size_KL": [
+    0.855,
+    2.638
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.85,
+    "ipad_12_9": 1.2
+   },
+   "anchor": [
+    100,
+    616
+   ],
+   "note": "L5 Dress Form. Static form, no tape arms or headless state; not a boss sheet"
+  },
+  "prop_kitchen_timer": {
+   "file": "prop/prop_kitchen_timer.png",
+   "canvas": [
+    299,
+    344
+   ],
+   "source": "batch6/prop_kitchen_timer.png",
+   "derived": "trimmed",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 220,
+   "size_KL": [
+    1.359,
+    1.564
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.91,
+    "ipad_12_9": 1.28
+   },
+   "anchor": [
+    149,
+    340
+   ],
+   "note": "NOT a fit for l3timer (5.0 x 0.4 KL rolling platform, flat top): dome, no wheels. Dressing only"
+  },
+  "prop_mortar": {
+   "file": "prop/prop_mortar.png",
+   "canvas": [
+    267,
+    364
+   ],
+   "source": "batch6/prop_mortar.png",
+   "derived": "trimmed",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 260,
+   "size_KL": [
+    1.027,
+    1.4
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.77,
+    "ipad_12_9": 1.08
+   },
+   "anchor": [
+    133,
+    360
+   ],
+   "note": "NOT a fit for l3mortar: that is a lobbed toast slice. This is a pestle and mortar. Dressing only"
+  },
+  "prop_whisk": {
+   "file": "prop/prop_whisk.png",
+   "canvas": [
+    169,
+    496
+   ],
+   "source": "batch6/prop_whisk.png",
+   "derived": "trimmed",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 230,
+   "size_KL": [
+    0.735,
+    2.157
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.87,
+    "ipad_12_9": 1.22
+   },
+   "anchor": [
+    84,
+    492
+   ],
+   "note": "NOT a fit for l3whip: that is the toaster's cord lashing along the counter. Dressing only"
+  },
+  "prop_tray_flat": {
+   "file": "prop/prop_tray_flat.png",
+   "canvas": [
+    500,
+    48
+   ],
+   "source": "batch6/prop_tray.png",
+   "derived": "trimmed",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 220,
+   "size_KL": [
+    2.273,
+    0.218
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.91,
+    "ipad_12_9": 1.28
+   },
+   "anchor": [
+    250,
+    44
+   ]
+  },
+  "prop_tray_shield": {
+   "file": "prop/prop_tray_shield.png",
+   "canvas": [
+    48,
+    896
+   ],
+   "source": "batch6/prop_tray.png",
+   "derived": "rotated 90, middle stretched to l3tray height 5.6 KL",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 160,
+   "size_KL": [
+    0.3,
+    5.6
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 1.25,
+    "ipad_12_9": 1.76
+   },
+   "upscaled_on_disk": 2.1,
+   "upscale_axis": "y, middle only",
+   "anchor": [
+    24,
+    896
+   ],
+   "note": "l3tray is 0.4 x 5.6 KL; art is ~0.3 KL wide; no crumbs drawn"
+  },
+  "drawer_interior": {
+   "file": "set/drawer_interior.png",
+   "canvas": [
+    2048,
+    780
+   ],
+   "source": "batch5/drawer_interior.png",
+   "derived": "unchanged",
+   "plugs_in": "GameScene.swift, the drawer_N strip loop (export: tools/export_swift_assets.js, shot drawer_N); replaces the back board, keep cutlery/floor code",
+   "px_per_KL": 140,
+   "size_KL": [
+    14.629,
+    5.571
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 1.43,
+    "ipad_12_9": 2.01
+   },
+   "floor_line_y": 697,
+   "tile_x": true
+  },
+  "drawer_end_right": {
+   "file": "set/drawer_end_right.png",
+   "canvas": [
+    300,
+    780
+   ],
+   "source": "batch5/drawer_lip.png + interior",
+   "derived": "first 64 px cross-faded from interior columns 900..964",
+   "plugs_in": "same as drawer_interior; butt against interior cut at x=900 (or 900+1024n)",
+   "px_per_KL": 140,
+   "size_KL": [
+    2.143,
+    5.571
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 1.43,
+    "ipad_12_9": 2.01
+   },
+   "join": "interior drawn up to source x=900"
+  },
+  "drawer_end_left": {
+   "file": "set/drawer_end_left.png",
+   "canvas": [
+    300,
+    780
+   ],
+   "source": "batch5/drawer_lip.png mirrored + interior",
+   "derived": "mirrored; last 64 px cross-faded into interior columns 1084..1148",
+   "plugs_in": "same as drawer_interior",
+   "px_per_KL": 140,
+   "size_KL": [
+    2.143,
+    5.571
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 1.43,
+    "ipad_12_9": 2.01
+   },
+   "join": "interior starts at source x=1148 (mod 1024 = 124)"
+  },
+  "pour_native_1": {
+   "file": "set/pour_native_1.png",
+   "canvas": [
+    64,
+    800
+   ],
+   "source": "batch5/pour_1.png",
+   "derived": "rows 64..777 with a 20-row cross-fade so it tiles, stretched back to 800",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 229,
+   "size_KL": [
+    0.279,
+    3.493
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.87,
+    "ipad_12_9": 1.23
+   },
+   "anchor": [
+    32,
+    800
+   ],
+   "tile_y": true,
+   "stream_width_KL": 0.12,
+   "hit_width_KL": 0.7,
+   "upscaled_on_disk": 1.0
+  },
+  "pour_1": {
+   "file": "set/pour_1.png",
+   "canvas": [
+    128,
+    800
+   ],
+   "source": "batch5/pour_1.png",
+   "derived": "rows 64..777 with a 20-row cross-fade so it tiles, stretched back to 800; widened 2.5x in x, cropped to 128 wide",
+   "plugs_in": "GameScene.swift case .pour (pour_on); stream only, pool, drip and spout stay",
+   "px_per_KL": 229,
+   "size_KL": [
+    0.559,
+    3.493
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.87,
+    "ipad_12_9": 1.23
+   },
+   "upscaled_on_disk": 2.5,
+   "interim": true,
+   "anchor": [
+    64,
+    800
+   ],
+   "tile_y": true,
+   "stream_width_KL": 0.32,
+   "hit_width_KL": 0.7
+  },
+  "pour_native_2": {
+   "file": "set/pour_native_2.png",
+   "canvas": [
+    64,
+    800
+   ],
+   "source": "batch5/pour_2.png",
+   "derived": "rows 64..753 with a 20-row cross-fade so it tiles, stretched back to 800",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 229,
+   "size_KL": [
+    0.279,
+    3.493
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.87,
+    "ipad_12_9": 1.23
+   },
+   "anchor": [
+    32,
+    800
+   ],
+   "tile_y": true,
+   "stream_width_KL": 0.12,
+   "hit_width_KL": 0.7,
+   "upscaled_on_disk": 1.0
+  },
+  "pour_2": {
+   "file": "set/pour_2.png",
+   "canvas": [
+    128,
+    800
+   ],
+   "source": "batch5/pour_2.png",
+   "derived": "rows 64..753 with a 20-row cross-fade so it tiles, stretched back to 800; widened 2.5x in x, cropped to 128 wide",
+   "plugs_in": "GameScene.swift case .pour (pour_on); stream only, pool, drip and spout stay",
+   "px_per_KL": 229,
+   "size_KL": [
+    0.559,
+    3.493
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.87,
+    "ipad_12_9": 1.23
+   },
+   "upscaled_on_disk": 2.5,
+   "interim": true,
+   "anchor": [
+    64,
+    800
+   ],
+   "tile_y": true,
+   "stream_width_KL": 0.32,
+   "hit_width_KL": 0.7
+  },
+  "pour_native_3": {
+   "file": "set/pour_native_3.png",
+   "canvas": [
+    64,
+    800
+   ],
+   "source": "batch5/pour_3.png",
+   "derived": "rows 64..768 with a 20-row cross-fade so it tiles, stretched back to 800",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 229,
+   "size_KL": [
+    0.279,
+    3.493
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.87,
+    "ipad_12_9": 1.23
+   },
+   "anchor": [
+    32,
+    800
+   ],
+   "tile_y": true,
+   "stream_width_KL": 0.12,
+   "hit_width_KL": 0.7,
+   "upscaled_on_disk": 1.0
+  },
+  "pour_3": {
+   "file": "set/pour_3.png",
+   "canvas": [
+    128,
+    800
+   ],
+   "source": "batch5/pour_3.png",
+   "derived": "rows 64..768 with a 20-row cross-fade so it tiles, stretched back to 800; widened 2.5x in x, cropped to 128 wide",
+   "plugs_in": "GameScene.swift case .pour (pour_on); stream only, pool, drip and spout stay",
+   "px_per_KL": 229,
+   "size_KL": [
+    0.559,
+    3.493
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.87,
+    "ipad_12_9": 1.23
+   },
+   "upscaled_on_disk": 2.5,
+   "interim": true,
+   "anchor": [
+    64,
+    800
+   ],
+   "tile_y": true,
+   "stream_width_KL": 0.32,
+   "hit_width_KL": 0.7
+  },
+  "rope_segment": {
+   "file": "set/rope_segment.png",
+   "canvas": [
+    64,
+    512
+   ],
+   "source": "batch5/rope_segment.png",
+   "derived": "unchanged",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 200,
+   "size_KL": [
+    0.32,
+    2.56
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 1.0,
+    "ipad_12_9": 1.41
+   },
+   "tile_y": true,
+   "anchor": [
+    32,
+    0
+   ],
+   "rope_width_KL": 0.085
+  },
+  "rope_knot": {
+   "file": "set/rope_knot.png",
+   "canvas": [
+    154,
+    154
+   ],
+   "source": "batch5/rope_knot.png",
+   "derived": "scaled 1.2x so the stubs match the segment width",
+   "plugs_in": "not wired: no Swift consumer, only Level 1 is bundled",
+   "px_per_KL": 200,
+   "size_KL": [
+    0.77,
+    0.77
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 1.0,
+    "ipad_12_9": 1.41
+   },
+   "upscaled_on_disk": 1.2,
+   "anchor": [
+    77,
+    77
+   ]
+  },
+  "teapot_lid_on": {
+   "file": "set/teapot_lid_on.png",
+   "canvas": [
+    951,
+    700
+   ],
+   "source": "batch5/teapot_lid_on.png",
+   "derived": "shared crop 213,145,1164,845 so the three stay registered",
+   "plugs_in": "none yet: level 1 pot is a 30 x 1.4 KL walkable box (GameScene.swift teapot/spout ledges); this art does not fit it",
+   "px_per_KL": 225,
+   "size_KL": [
+    4.227,
+    3.111
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.89,
+    "ipad_12_9": 1.25
+   },
+   "anchor": [
+    476,
+    691
+   ],
+   "anchor_note": "foot of the pot",
+   "spout_tip": [
+    902,
+    207
+   ]
+  },
+  "teapot_lid_off": {
+   "file": "set/teapot_lid_off.png",
+   "canvas": [
+    951,
+    700
+   ],
+   "source": "batch5/teapot_lid_off.png",
+   "derived": "shared crop 213,145,1164,845 so the three stay registered",
+   "plugs_in": "none yet: level 1 pot is a 30 x 1.4 KL walkable box (GameScene.swift teapot/spout ledges); this art does not fit it",
+   "px_per_KL": 225,
+   "size_KL": [
+    4.227,
+    3.111
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.89,
+    "ipad_12_9": 1.25
+   },
+   "anchor": [
+    476,
+    691
+   ],
+   "anchor_note": "foot of the pot",
+   "spout_tip": [
+    902,
+    207
+   ]
+  },
+  "teapot_pouring": {
+   "file": "set/teapot_pouring.png",
+   "canvas": [
+    951,
+    700
+   ],
+   "source": "batch5/teapot_pouring.png",
+   "derived": "shared crop 213,145,1164,845 so the three stay registered",
+   "plugs_in": "none yet: level 1 pot is a 30 x 1.4 KL walkable box (GameScene.swift teapot/spout ledges); this art does not fit it",
+   "px_per_KL": 225,
+   "size_KL": [
+    4.227,
+    3.111
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.89,
+    "ipad_12_9": 1.25
+   },
+   "anchor": [
+    476,
+    691
+   ],
+   "anchor_note": "foot of the pot",
+   "spout_tip_pour_anchor": [
+    912,
+    485
+   ]
+  },
+  "teapot_body_open": {
+   "file": "set/teapot_body_open.png",
+   "canvas": [
+    951,
+    700
+   ],
+   "source": "batch5/teapot_lid_off.png",
+   "derived": "floating lid removed",
+   "plugs_in": "as teapot_lid_on",
+   "px_per_KL": 225,
+   "size_KL": [
+    4.227,
+    3.111
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.89,
+    "ipad_12_9": 1.25
+   },
+   "anchor": [
+    476,
+    691
+   ]
+  },
+  "teapot_lid": {
+   "file": "set/teapot_lid.png",
+   "canvas": [
+    422,
+    141
+   ],
+   "source": "batch5/teapot_lid_off.png",
+   "derived": "lid alone",
+   "plugs_in": "as teapot_lid_on",
+   "px_per_KL": 225,
+   "size_KL": [
+    1.876,
+    0.627
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.89,
+    "ipad_12_9": 1.25
+   },
+   "anchor": [
+    211,
+    137
+   ]
+  },
+  "teapot_lid_rolling": {
+   "file": "set/teapot_lid_rolling.png",
+   "canvas": [
+    98,
+    292
+   ],
+   "source": "batch5/teapot_lid_off.png",
+   "derived": "lid stood on its rim (rot 90), scaled 0.69x to the rollLid box height 1.3 KL",
+   "plugs_in": "GameScene.swift .rollLid (box 0.7 x 1.3 KL)",
+   "px_per_KL": 225,
+   "size_KL": [
+    0.436,
+    1.298
+   ],
+   "screen_scale_vs_native": {
+    "iphone_3x": 0.89,
+    "ipad_12_9": 1.25
+   },
+   "upscaled_on_disk": 0.69,
+   "anchor": [
+    49,
+    292
+   ]
+  },
+  "menu_button@3x": {
+   "file": "menu/menu_button@3x.png",
+   "canvas": [
+    653,
+    168
+   ],
+   "source": "batch5/menu_button.png",
+   "derived": "trimmed and scaled to 168 px = 56 pt at @3x",
+   "plugs_in": "ButtonBobbin/App/Menus.swift struct Brass (resizable image, capInsets)",
+   "cap_insets_px": {
+    "top": 52,
+    "bottom": 52,
+    "left": 56,
+    "right": 56
+   },
+   "text_colour": "#1b1410",
+   "height_pt": 56,
+   "min_width_pt": 220
+  },
+  "menu_button_pressed@3x": {
+   "file": "menu/menu_button_pressed@3x.png",
+   "canvas": [
+    653,
+    168
+   ],
+   "source": "batch5/menu_button_pressed.png",
+   "derived": "trimmed and scaled to 168 px = 56 pt at @3x",
+   "plugs_in": "ButtonBobbin/App/Menus.swift struct Brass (resizable image, capInsets)",
+   "cap_insets_px": {
+    "top": 52,
+    "bottom": 52,
+    "left": 56,
+    "right": 56
+   },
+   "text_colour": "#1b1410",
+   "height_pt": 56,
+   "min_width_pt": 220
+  },
+  "name_burst": {
+   "file": "menu/name_burst.png",
+   "canvas": [
+    720,
+    280
+   ],
+   "source": "batch5/name_burst.png",
+   "derived": "trimmed",
+   "plugs_in": "not wired: boss name card",
+   "text_safe_LTRB": [
+    195,
+    88,
+    525,
+    192
+   ],
+   "scale_note": "do not 9-slice; scale uniformly; shrink long translations to fit"
+  }
+ },
+ "gun_registration_fit_iou_scale_dx_dy": {
+  "crossbow_action_a": [
+   0.969,
+   0.93,
+   1,
+   5
+  ],
+  "crossbow_action_b": [
+   0.927,
+   1.0,
+   1,
+   0
+  ],
+  "firefly_action_a": [
+   0.995,
+   1.0,
+   0,
+   0
+  ],
+  "firefly_action_b": [
+   0.934,
+   0.98,
+   0,
+   1
+  ],
+  "hatpin_action_a": [
+   0.898,
+   0.99,
+   -9,
+   1
+  ],
+  "hatpin_action_b": [
+   0.943,
+   1.01,
+   0,
+   -1
+  ],
+  "mag_action_a": [
+   0.994,
+   1.0,
+   0,
+   0
+  ],
+  "mag_action_b": [
+   0.955,
+   0.88,
+   0,
+   9
+  ],
+  "pintin_action_a": [
+   0.951,
+   1.01,
+   1,
+   -1
+  ],
+  "pintin_action_b": [
+   0.953,
+   0.99,
+   0,
+   1
+  ],
+  "popgun_action_a": [
+   0.986,
+   1.02,
+   -4,
+   -1
+  ],
+  "popgun_action_b": [
+   0.983,
+   1.14,
+   0,
+   -10
+  ]
+ },
+ "qa": {
+  "fringe": "4x edge crops of 14 files on navy and cream, including five with a high bright-semi-pixel share (timer, mortar, dress form, butter, jar asleep), plus full-set 1x sheets: no visible pale or magenta halo. The other files were checked at 1x and by edge statistics only. Additive sparkles (hatpin, mag, firefly) turn olive on light backgrounds.",
+  "tiling": {
+   "drawer_interior": "PASS x3; 1024 px period, seam identical to the centre divider",
+   "drawer_lip": "a RIGHT end only; butted at x=0 it makes a double wall. Use drawer_end_right / drawer_end_left",
+   "pour_1..3": "source: frame 1 steps 2 px at the wrap, frames 2 and 3 smudged near the top. pour_native_* are re-cut and cross-faded and tile; pour_* are the same stretched 2.5x in x, INTERIM (ink 2.5x wide, over the 1.25 cap)",
+   "rope_segment": "PASS x3",
+   "mag_beam": "does not tile (tapered); stretch instead",
+   "menu_button": "9-slice PASS at 660x168 and 780x200"
+  },
+  "not_fit_for_game_boxes": [
+   "teapot_* (level 1 pot is 30 x 1.4 KL walkable)",
+   "prop_mortar (toast projectile)",
+   "prop_whisk (cord whip)",
+   "prop_kitchen_timer (5 KL rolling platform)",
+   "prop_butter_pat (1.1 x 0.1 KL floor slick)",
+   "rope (0.085 KL wide at native; spec 0.25 KL)",
+   "pour_* (native stream 0.12 KL vs 0.7 KL hit box; code stream about 0.28 to 0.62 KL)"
+  ],
+  "design_flags": [
+   "hatpin head and its sleeping pickup are coral, reserved for pounce targets",
+   "firefly gun is a bottle pistol with a grip; design-v3 says a jam jar with the lid cracked (the pickup matches)",
+   "toothpick jar awake has pie eyes: likeness review (direction.md 2.9)",
+   "pickups carry baked faces",
+   "teapot is cream with a blue band; design says big brown teapot",
+   "batch 6 has no crumbs on the tray, no tape arms on the Dress Form"
+  ],
+  "not_checked": "nothing seen in Swift or in motion; no level beyond 1 is bundled",
+  "style": "Judged on preview_gamescale_iphone.png: outline weight and palette sit acceptably beside the kitten, but the Grok pieces carry wood grain, painted texture and glossy shading while the kitten is a flat cel. Teapot and timer are closest to the cast; wood and brass pieces furthest. Held guns are small (about 0.5 to 0.65 KL) and their detail will not read on a phone.",
+  "outside_scale_caps": "drawer set 1.43 iPhone / 2.01 iPad (painted cap 1.5); tray_shield 1.76 iPad; rope 1.41 iPad; butter, timer, tray_flat 1.28 iPad. screen_scale_vs_native does not include upscaled_on_disk.",
+  "registration": "action frames are scaled and shifted onto *_body; mag action_b is drawn about 14 percent larger and popgun action_b about 12 percent smaller than body in the source. Grips and muzzles are estimated by eye.",
+  "baked_leftovers": "popgun_pickup keeps two small sleep bubbles painted over the gun body (needs retouch)",
+  "missing": [
+   "no Spring Ricochet gun (bead only)",
+   "no Thread Seeker, Soap Bar or Lucifer Match",
+   "the crossbow has two sleeping objects: its own pickup and the toothpick jar (design: the jar)"
+  ]
+ }
+}

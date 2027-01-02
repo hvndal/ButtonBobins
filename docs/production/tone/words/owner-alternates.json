@@ -1,0 +1,35 @@
+[
+  {
+    "key": "results.title",
+    "en": "Curtain",
+    "de": "Vorhang",
+    "fr": "Rideau",
+    "es": "Telón",
+    "pt-BR": "Cai o Pano",
+    "ja": "閉幕",
+    "ko": "폐막",
+    "why": "best line for the tone, but it no longer says the level is cleared; the first-time player must learn it. Safe only if the card also shows a large grade or a VoiceOver label that says \"Level Clear\"."
+  },
+  {
+    "key": "opening.tiptoe",
+    "en": "Midnight. Mother is fast asleep.",
+    "de": "Mitternacht. Mutter schläft tief und fest.",
+    "fr": "Minuit. Maman dort profondément.",
+    "es": "Medianoche. Mamá duerme profundamente.",
+    "pt-BR": "Meia-noite. A Mamãe dorme profundamente.",
+    "ja": "真夜中。おかあさんは眠っている。",
+    "ko": "한밤중. 엄마는 깊이 잠들었다.",
+    "why": "stronger opening word, but the twelve strokes only come at beat 3 (design-v3, \"The opening\"), so it is not midnight yet at beat 1."
+  },
+  {
+    "key": "tutorial.new_move",
+    "en": "New trick",
+    "de": "Neuer Trick",
+    "fr": "Nouveau tour",
+    "es": "Nuevo truco",
+    "pt-BR": "Novo truque",
+    "ja": "新しい手",
+    "ko": "새 재주",
+    "why": "drier, but every other string says \"move\"."
+  }
+]

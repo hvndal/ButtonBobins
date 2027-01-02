@@ -1,0 +1,1034 @@
+{
+ "git_head": "29636cb",
+ "note": "line numbers are for the working tree with these blob hashes; GameScene.swift had uncommitted edits by another agent",
+ "blob_hashes": {
+  "Game/GameScene.swift": "2edaa1ba6f51c246085bcd536bdd36f2b12feaba",
+  "Game/Controls.swift": "93977a59a5eeae99cdc18d9d8becd3e81e316fa6",
+  "App/Menus.swift": "bf2bf4694e5f991fd331bd04aaf86081200036d6"
+ },
+ "frame": "preview 1688x780 px = 844x390 pt (@2x)",
+ "safe_area_rule": "draw frame_9 inset by safe.left/right horizontally and 8 pt top and bottom; fill the strip outside the inset with black (the film edge) so it does not read as a floating box",
+ "assets": [
+  {
+   "name": "hud_cog",
+   "file": "hud_cog.png",
+   "px": [
+    90,
+    96
+   ],
+   "source": "web-playtest/assets/art/cog.png",
+   "size_game_units": "28x28 pt",
+   "anchor": "left-centre of cog count",
+   "plug": "ButtonBobbin/Game/GameScene.swift:647 (label(\"cogs\"); ButtonBobbin/Game/GameScene.swift:649 (fill(\"cogbar0\")",
+   "notes": "downscaled 0.37x",
+   "units": "points",
+   "display_pt": [
+    26,
+    28
+   ],
+   "px_at_2x": [
+    52,
+    56
+   ],
+   "derived": false,
+   "pack_art": false
+  },
+  {
+   "name": "hud_ribbon_found",
+   "file": "hud_ribbon_found.png",
+   "px": [
+    93,
+    96
+   ],
+   "source": "web-playtest/assets/art/ribbon.png",
+   "size_game_units": "28x28 pt",
+   "anchor": "centre",
+   "plug": "ButtonBobbin/Game/GameScene.swift:653 (fill(\"rib)",
+   "notes": "one per ribbon, 3 in a row",
+   "units": "points",
+   "display_pt": [
+    23,
+    24
+   ],
+   "px_at_2x": [
+    46,
+    48
+   ],
+   "derived": false,
+   "pack_art": false
+  },
+  {
+   "name": "hud_ribbon_missing",
+   "file": "hud_ribbon_missing.png",
+   "px": [
+    93,
+    96
+   ],
+   "source": "web-playtest/assets/art/ribbon.png",
+   "size_game_units": "28x28 pt",
+   "anchor": "centre",
+   "plug": "ButtonBobbin/Game/GameScene.swift:653 (fill(\"rib)",
+   "notes": "darkened toward night navy (not grey: grey is the Hush)",
+   "units": "points",
+   "display_pt": [
+    23,
+    24
+   ],
+   "px_at_2x": [
+    46,
+    48
+   ],
+   "derived": false,
+   "pack_art": false
+  },
+  {
+   "name": "hud_purr_0",
+   "file": "hud_purr_0.png",
+   "px": [
+    192,
+    192
+   ],
+   "source": "Art/Reference/12-ui-and-pickups-sheet.png box (1600,96,1888,384)",
+   "size_game_units": "64x64 pt (@2x 128 px; file is @3x)",
+   "anchor": "centre",
+   "plug": "ButtonBobbin/Game/GameScene.swift:655 (label(\"purr\"); ButtonBobbin/Game/GameScene.swift:658 (fill(\"pip)",
+   "notes": "0 of 5 pips lit; swap texture on g.purr.banked. Interim for design-v3 cat-face meter (HUMAN)",
+   "units": "points",
+   "display_pt": [
+    64,
+    64
+   ],
+   "px_at_2x": [
+    128,
+    128
+   ],
+   "derived": false,
+   "pack_art": false
+  },
+  {
+   "name": "hud_purr_1",
+   "file": "hud_purr_1.png",
+   "px": [
+    192,
+    192
+   ],
+   "source": "Art/Reference/12-ui-and-pickups-sheet.png box (1600,96,1888,384)",
+   "size_game_units": "64x64 pt (@2x 128 px; file is @3x)",
+   "anchor": "centre",
+   "plug": "ButtonBobbin/Game/GameScene.swift:655 (label(\"purr\"); ButtonBobbin/Game/GameScene.swift:658 (fill(\"pip)",
+   "notes": "1 of 5 pips lit; swap texture on g.purr.banked. Interim for design-v3 cat-face meter (HUMAN)",
+   "units": "points",
+   "display_pt": [
+    64,
+    64
+   ],
+   "px_at_2x": [
+    128,
+    128
+   ],
+   "derived": false,
+   "pack_art": false
+  },
+  {
+   "name": "hud_purr_2",
+   "file": "hud_purr_2.png",
+   "px": [
+    192,
+    192
+   ],
+   "source": "Art/Reference/12-ui-and-pickups-sheet.png box (1600,96,1888,384)",
+   "size_game_units": "64x64 pt (@2x 128 px; file is @3x)",
+   "anchor": "centre",
+   "plug": "ButtonBobbin/Game/GameScene.swift:655 (label(\"purr\"); ButtonBobbin/Game/GameScene.swift:658 (fill(\"pip)",
+   "notes": "2 of 5 pips lit; swap texture on g.purr.banked. Interim for design-v3 cat-face meter (HUMAN)",
+   "units": "points",
+   "display_pt": [
+    64,
+    64
+   ],
+   "px_at_2x": [
+    128,
+    128
+   ],
+   "derived": false,
+   "pack_art": false
+  },
+  {
+   "name": "hud_purr_3",
+   "file": "hud_purr_3.png",
+   "px": [
+    192,
+    192
+   ],
+   "source": "Art/Reference/12-ui-and-pickups-sheet.png box (1600,96,1888,384)",
+   "size_game_units": "64x64 pt (@2x 128 px; file is @3x)",
+   "anchor": "centre",
+   "plug": "ButtonBobbin/Game/GameScene.swift:655 (label(\"purr\"); ButtonBobbin/Game/GameScene.swift:658 (fill(\"pip)",
+   "notes": "3 of 5 pips lit; swap texture on g.purr.banked. Interim for design-v3 cat-face meter (HUMAN)",
+   "units": "points",
+   "display_pt": [
+    64,
+    64
+   ],
+   "px_at_2x": [
+    128,
+    128
+   ],
+   "derived": false,
+   "pack_art": false
+  },
+  {
+   "name": "hud_purr_4",
+   "file": "hud_purr_4.png",
+   "px": [
+    192,
+    192
+   ],
+   "source": "Art/Reference/12-ui-and-pickups-sheet.png box (1600,96,1888,384)",
+   "size_game_units": "64x64 pt (@2x 128 px; file is @3x)",
+   "anchor": "centre",
+   "plug": "ButtonBobbin/Game/GameScene.swift:655 (label(\"purr\"); ButtonBobbin/Game/GameScene.swift:658 (fill(\"pip)",
+   "notes": "4 of 5 pips lit; swap texture on g.purr.banked. Interim for design-v3 cat-face meter (HUMAN)",
+   "units": "points",
+   "display_pt": [
+    64,
+    64
+   ],
+   "px_at_2x": [
+    128,
+    128
+   ],
+   "derived": false,
+   "pack_art": false
+  },
+  {
+   "name": "hud_purr_5",
+   "file": "hud_purr_5.png",
+   "px": [
+    192,
+    192
+   ],
+   "source": "Art/Reference/12-ui-and-pickups-sheet.png box (1600,96,1888,384)",
+   "size_game_units": "64x64 pt (@2x 128 px; file is @3x)",
+   "anchor": "centre",
+   "plug": "ButtonBobbin/Game/GameScene.swift:655 (label(\"purr\"); ButtonBobbin/Game/GameScene.swift:658 (fill(\"pip)",
+   "notes": "5 of 5 pips lit; swap texture on g.purr.banked. Interim for design-v3 cat-face meter (HUMAN)",
+   "units": "points",
+   "display_pt": [
+    64,
+    64
+   ],
+   "px_at_2x": [
+    128,
+    128
+   ],
+   "derived": false,
+   "pack_art": false
+  },
+  {
+   "name": "hud_pad",
+   "file": "hud_pad.png",
+   "px": [
+    320,
+    128
+   ],
+   "source": "derived: blurred navy ellipse (not a drawing)",
+   "size_game_units": "160x64 pt, stretch freely",
+   "anchor": "centre, behind each HUD cluster",
+   "plug": "ButtonBobbin/Game/GameScene.swift:646 (fill(\"hudbg\")",
+   "notes": "DERIVED, no source art",
+   "units": "points",
+   "display_pt": [
+    210,
+    100
+   ],
+   "px_at_2x": [
+    420,
+    200
+   ],
+   "derived": true,
+   "pack_art": false
+  },
+  {
+   "name": "health_bell",
+   "file": "health_bell.png",
+   "px": [
+    54,
+    72
+   ],
+   "source": "Art/Pack/10_weapons_throwables wpn_17 (transparent cut, frame 1)",
+   "size_game_units": "0.14 KL wide x 0.16 KL tall (world space, not points)",
+   "anchor": "top loop (0.5, 0.95 in SpriteKit), hung at the scarf knot",
+   "plug": "ButtonBobbin/Game/GameScene.swift:586 (place(\"bell)",
+   "notes": "glow removed, recoloured warm silver; hang three from the scarf knot; lost bell drops and bounces; current code puts them 0.32 KL behind Bobbin where they float, move the anchor to the scarf (about 0.08 KL behind, y 0.55-0.6 of body)",
+   "units": "KL (world)",
+   "display_pt": [
+    0.135,
+    0.18
+   ],
+   "px_at_2x": null,
+   "derived": false,
+   "pack_art": true
+  },
+  {
+   "name": "touch_jump",
+   "file": "touch_jump.png",
+   "px": [
+    215,
+    212
+   ],
+   "source": "web-playtest/assets/art/btn_paw.png",
+   "size_game_units": "jump disc: 110 pt (66 pt on phones, tuning touch.short)",
+   "anchor": "centre",
+   "plug": "ButtonBobbin/Game/Controls.swift:36 (let items:); ButtonBobbin/Game/Controls.swift:42 (let disc = SKSpriteNode)",
+   "notes": "as drawn; opacity from code",
+   "units": "points",
+   "display_pt": [
+    110,
+    110
+   ],
+   "px_at_2x": [
+    220,
+    220
+   ],
+   "derived": false,
+   "pack_art": false
+  },
+  {
+   "name": "touch_throw",
+   "file": "touch_throw.png",
+   "px": [
+    215,
+    212
+   ],
+   "source": "btn_paw rim, paw cloned out, face recoloured night navy + pack fx_05 frame 2 (teal button, as drawn)",
+   "size_game_units": "throw disc: 90 pt (54 pt phone)",
+   "anchor": "centre",
+   "plug": "ButtonBobbin/Game/Controls.swift:36 ((\"throw\", Buttons.throwBtn); ButtonBobbin/Game/Controls.swift:42 (let disc = SKSpriteNode)",
+   "notes": "",
+   "units": "points",
+   "display_pt": [
+    90,
+    90
+   ],
+   "px_at_2x": [
+    180,
+    180
+   ],
+   "derived": false,
+   "pack_art": true
+  },
+  {
+   "name": "touch_headbutt",
+   "file": "touch_headbutt.png",
+   "px": [
+    215,
+    212
+   ],
+   "source": "btn_paw rim, face recoloured brass + pack fx_02 frame 1 recoloured cream",
+   "size_game_units": "special disc: 90 pt (54 pt phone)",
+   "anchor": "centre",
+   "plug": "ButtonBobbin/Game/Controls.swift:37 ((\"special\", Buttons.special); ButtonBobbin/Game/Controls.swift:42 (let disc = SKSpriteNode)",
+   "notes": "",
+   "units": "points",
+   "display_pt": [
+    90,
+    90
+   ],
+   "px_at_2x": [
+    180,
+    180
+   ],
+   "derived": false,
+   "pack_art": true
+  },
+  {
+   "name": "touch_swap",
+   "file": "touch_swap.png",
+   "px": [
+    227,
+    224
+   ],
+   "source": "web-playtest/assets/art/btn_swap.png",
+   "size_game_units": "swap disc: 70 pt (44 pt phone)",
+   "anchor": "centre",
+   "plug": "ButtonBobbin/Game/Controls.swift:37 ((\"swap\", Buttons.swap); ButtonBobbin/Game/Controls.swift:42 (let disc = SKSpriteNode)",
+   "notes": "as drawn",
+   "units": "points",
+   "display_pt": [
+    70,
+    70
+   ],
+   "px_at_2x": [
+    140,
+    140
+   ],
+   "derived": false,
+   "pack_art": false
+  },
+  {
+   "name": "touch_pause",
+   "file": "touch_pause.png",
+   "px": [
+    215,
+    212
+   ],
+   "source": "btn_paw rim (face recoloured ink) + two bars of REF 21 counter tile (ink edge derived)",
+   "size_game_units": "44 pt",
+   "anchor": "centre",
+   "plug": "ButtonBobbin/Game/Controls.swift:54 (pause = SKSpriteNode(color)",
+   "notes": "replaces the square with two bars",
+   "units": "points",
+   "display_pt": [
+    44,
+    44
+   ],
+   "px_at_2x": [
+    88,
+    88
+   ],
+   "derived": false,
+   "pack_art": false
+  },
+  {
+   "name": "touch_stick_ring",
+   "file": "touch_stick_ring.png",
+   "px": [
+    215,
+    212
+   ],
+   "source": "btn_paw rim, face made 18% see-through",
+   "size_game_units": "diameter 128 pt (touch.stick.ringRadiusPx 64)",
+   "anchor": "centre = touch origin",
+   "plug": "ButtonBobbin/Game/Controls.swift:63 (ring.texture =)",
+   "notes": "1.2x native at @2x, 1.8x at @3x: a soft rim, acceptable at 40-60% alpha",
+   "units": "points",
+   "display_pt": [
+    128,
+    128
+   ],
+   "px_at_2x": [
+    256,
+    256
+   ],
+   "derived": false,
+   "pack_art": false
+  },
+  {
+   "name": "touch_stick_knob",
+   "file": "touch_stick_knob.png",
+   "px": [
+    215,
+    212
+   ],
+   "source": "btn_paw rim, face recoloured brass",
+   "size_game_units": "diameter 44 pt",
+   "anchor": "centre",
+   "plug": "ButtonBobbin/Game/Controls.swift:65 (knob.texture =)",
+   "notes": "",
+   "units": "points",
+   "display_pt": [
+    44,
+    44
+   ],
+   "px_at_2x": [
+    88,
+    88
+   ],
+   "derived": false,
+   "pack_art": false
+  },
+  {
+   "name": "pocket_select",
+   "file": "pocket_select.png",
+   "px": [
+    215,
+    212
+   ],
+   "source": "btn_paw rim",
+   "size_game_units": "72 pt ring",
+   "anchor": "centre",
+   "plug": "ButtonBobbin/Game/GameScene.swift:694 (label(\"t3\"); ButtonBobbin/Game/GameScene.swift:695 (label(\"t4\")",
+   "notes": "shape cue behind the selected Pocket gun",
+   "units": "points",
+   "display_pt": [
+    72,
+    72
+   ],
+   "px_at_2x": [
+    144,
+    144
+   ],
+   "derived": false,
+   "pack_art": false
+  },
+  {
+   "name": "plaque_blank",
+   "file": "plaque_blank.png",
+   "px": [
+    363,
+    265
+   ],
+   "source": "Art/Reference/10-title-screen.png box (235,740,605,1015)",
+   "size_game_units": "native: 180x131 pt at @2x",
+   "anchor": "centre",
+   "plug": "ButtonBobbin/App/Menus.swift:68 (struct TitleView); ButtonBobbin/Game/GameScene.swift:674 (private func drawCard())",
+   "notes": "TAP TO PLAY cloned out; full ornament, do not stretch (use panel_9)",
+   "units": "points",
+   "display_pt": [
+    182,
+    132
+   ],
+   "px_at_2x": [
+    364,
+    264
+   ],
+   "derived": true,
+   "pack_art": false
+  },
+  {
+   "name": "panel_9",
+   "file": "panel_9.png",
+   "px": [
+    300,
+    300
+   ],
+   "source": "REF 10 plaque, corners kept, edges stretched",
+   "size_game_units": "any card size >= 86 pt square",
+   "anchor": "9-slice",
+   "plug": "ButtonBobbin/Game/GameScene.swift:674 (private func drawCard()); ButtonBobbin/App/Menus.swift:178 (struct PauseView); ButtonBobbin/App/Menus.swift:206 (struct ResultsView); ButtonBobbin/Game/GameScene.swift:642 (private func drawHud()) (caption, hint)",
+   "notes": "cream text on it (#f3e6c4); REF 14 grain strengthened (review fix)",
+   "nine_slice": {
+    "capInsets_px": {
+     "left": 86,
+     "right": 86,
+     "top": 86,
+     "bottom": 86
+    },
+    "capInsets_pt_at_2x": 43.0,
+    "mode": "tile"
+   },
+   "units": "points",
+   "display_pt": null,
+   "px_at_2x": null,
+   "derived": true,
+   "pack_art": false,
+   "resizable": true
+  },
+  {
+   "name": "button_9_normal",
+   "file": "button_9_normal.png",
+   "px": [
+    150,
+    150
+   ],
+   "source": "REF 10 plaque, 9-sliced, half size",
+   "size_game_units": "SwiftUI button, min 46 pt tall",
+   "anchor": "9-slice (Image.resizable(capInsets:))",
+   "plug": "ButtonBobbin/App/Menus.swift:17 (private struct Brass)",
+   "notes": "normal; REF 14 grain strengthened (review fix)",
+   "nine_slice": {
+    "capInsets_px": {
+     "left": 43,
+     "right": 43,
+     "top": 43,
+     "bottom": 43
+    },
+    "capInsets_pt_at_2x": 21.5,
+    "mode": "tile"
+   },
+   "units": "points",
+   "display_pt": null,
+   "px_at_2x": null,
+   "derived": true,
+   "pack_art": false,
+   "resizable": true
+  },
+  {
+   "name": "button_9_pressed",
+   "file": "button_9_pressed.png",
+   "px": [
+    150,
+    150
+   ],
+   "source": "REF 10 plaque, 9-sliced, half size",
+   "size_game_units": "SwiftUI button, min 46 pt tall",
+   "anchor": "9-slice (Image.resizable(capInsets:))",
+   "plug": "ButtonBobbin/App/Menus.swift:17 (private struct Brass)",
+   "notes": "pressed: warm lit; also offset 2 pt in code",
+   "nine_slice": {
+    "capInsets_px": {
+     "left": 43,
+     "right": 43,
+     "top": 43,
+     "bottom": 43
+    },
+    "capInsets_pt_at_2x": 21.5,
+    "mode": "tile"
+   },
+   "units": "points",
+   "display_pt": null,
+   "px_at_2x": null,
+   "derived": true,
+   "pack_art": false,
+   "resizable": true
+  },
+  {
+   "name": "button_9_disabled",
+   "file": "button_9_disabled.png",
+   "px": [
+    150,
+    150
+   ],
+   "source": "button_9_normal at 45 percent alpha",
+   "size_game_units": "SwiftUI button, min 46 pt tall",
+   "anchor": "9-slice (Image.resizable(capInsets:))",
+   "plug": "ButtonBobbin/App/Menus.swift:17 (private struct Brass)",
+   "notes": "dim / unavailable (no grey face)",
+   "nine_slice": {
+    "capInsets_px": {
+     "left": 43,
+     "right": 43,
+     "top": 43,
+     "bottom": 43
+    },
+    "capInsets_pt_at_2x": 21.5,
+    "mode": "tile"
+   },
+   "units": "points",
+   "display_pt": null,
+   "px_at_2x": null,
+   "derived": true,
+   "pack_art": false,
+   "resizable": true
+  },
+  {
+   "name": "strip_caption",
+   "file": "strip_caption.png",
+   "px": [
+    520,
+    96
+   ],
+   "source": "REF 10 plaque edges, REF 14 paper grain",
+   "size_game_units": "fixed",
+   "anchor": "centre",
+   "plug": "ButtonBobbin/Game/GameScene.swift:661 (fill(\"capbg\")",
+   "notes": "sound caption; fixed size for SpriteKit, do not stretch more than 1.15x; REF 14 grain strengthened (review fix)",
+   "units": "points",
+   "display_pt": [
+    260,
+    48
+   ],
+   "px_at_2x": [
+    520,
+    96
+   ],
+   "derived": false,
+   "pack_art": false
+  },
+  {
+   "name": "strip_hint",
+   "file": "strip_hint.png",
+   "px": [
+    880,
+    128
+   ],
+   "source": "REF 10 plaque edges, REF 14 paper grain",
+   "size_game_units": "fixed",
+   "anchor": "centre",
+   "plug": "ButtonBobbin/Game/GameScene.swift:665 (label(\"hint\")",
+   "notes": "hint; fixed size for SpriteKit, do not stretch more than 1.15x; REF 14 grain strengthened (review fix)",
+   "units": "points",
+   "display_pt": [
+    440,
+    64
+   ],
+   "px_at_2x": [
+    880,
+    128
+   ],
+   "derived": false,
+   "pack_art": false
+  },
+  {
+   "name": "strip_opening",
+   "file": "strip_opening.png",
+   "px": [
+    1200,
+    150
+   ],
+   "source": "REF 10 plaque edges, REF 14 paper grain",
+   "size_game_units": "fixed",
+   "anchor": "centre",
+   "plug": "ButtonBobbin/Game/GameScene.swift:687 (fill(\"opbg\")",
+   "notes": "opening caption; fixed size for SpriteKit, do not stretch more than 1.15x; REF 14 grain strengthened (review fix)",
+   "units": "points",
+   "display_pt": [
+    600,
+    75
+   ],
+   "px_at_2x": [
+    1200,
+    150
+   ],
+   "derived": false,
+   "pack_art": false
+  },
+  {
+   "name": "panel_pocket",
+   "file": "panel_pocket.png",
+   "px": [
+    620,
+    260
+   ],
+   "source": "REF 10 plaque edges, REF 14 paper grain",
+   "size_game_units": "fixed",
+   "anchor": "centre",
+   "plug": "ButtonBobbin/Game/GameScene.swift:694 (label(\"t3\"); ButtonBobbin/Game/GameScene.swift:695 (label(\"t4\")",
+   "notes": "Pocket pick panel; fixed size for SpriteKit, do not stretch more than 1.15x; REF 14 grain strengthened (review fix)",
+   "units": "points",
+   "display_pt": [
+    310,
+    130
+   ],
+   "px_at_2x": [
+    620,
+    260
+   ],
+   "derived": false,
+   "pack_art": false
+  },
+  {
+   "name": "room_9_open",
+   "file": "room_9_open.png",
+   "px": [
+    150,
+    150
+   ],
+   "source": "panel_9 tinted brass",
+   "size_game_units": "level room cell, height >= 64 pt",
+   "anchor": "9-slice",
+   "plug": "ButtonBobbin/App/Menus.swift:103 (private func room)",
+   "notes": "playable room",
+   "nine_slice": {
+    "capInsets_px": {
+     "left": 43,
+     "right": 43,
+     "top": 43,
+     "bottom": 43
+    },
+    "capInsets_pt_at_2x": 21.5,
+    "mode": "tile"
+   },
+   "units": "points",
+   "display_pt": null,
+   "px_at_2x": null,
+   "derived": true,
+   "pack_art": false,
+   "resizable": true
+  },
+  {
+   "name": "room_9_locked",
+   "file": "room_9_locked.png",
+   "px": [
+    150,
+    150
+   ],
+   "source": "panel_9 darkened",
+   "size_game_units": "level room cell, height >= 64 pt",
+   "anchor": "9-slice",
+   "plug": "ButtonBobbin/App/Menus.swift:103 (private func room)",
+   "notes": "locked / coming soon; add icon_lock",
+   "nine_slice": {
+    "capInsets_px": {
+     "left": 43,
+     "right": 43,
+     "top": 43,
+     "bottom": 43
+    },
+    "capInsets_pt_at_2x": 21.5,
+    "mode": "tile"
+   },
+   "units": "points",
+   "display_pt": null,
+   "px_at_2x": null,
+   "derived": true,
+   "pack_art": false,
+   "resizable": true
+  },
+  {
+   "name": "icon_lock",
+   "file": "icon_lock.png",
+   "px": [
+    40,
+    64
+   ],
+   "source": "pack wpn_24 frame 4 (brass key)",
+   "size_game_units": "24 pt",
+   "anchor": "centre",
+   "plug": "ButtonBobbin/App/Menus.swift:103 (private func room)",
+   "notes": "replaces SF lock.fill; keep the accessibility label",
+   "units": "points",
+   "display_pt": [
+    16,
+    26
+   ],
+   "px_at_2x": [
+    32,
+    52
+   ],
+   "derived": false,
+   "pack_art": true
+  },
+  {
+   "name": "frame_9",
+   "file": "frame_9.png",
+   "px": [
+    424,
+    568
+   ],
+   "source": "Art/Reference/10-title-screen.png corner + edge strips, mirrored",
+   "size_game_units": "full screen or large card; draw at 0.5 scale of the capInsets or smaller",
+   "anchor": "9-slice, centre transparent",
+   "plug": "ButtonBobbin/Game/GameScene.swift:674 (private func drawCard()); ButtonBobbin/App/Menus.swift:178 (struct PauseView); ButtonBobbin/App/Menus.swift:206 (struct ResultsView); ButtonBobbin/App/Menus.swift:32 (private struct MenuCard)",
+   "notes": "black outer margin is intentional (film edge)",
+   "nine_slice": {
+    "capInsets_px": {
+     "left": 208,
+     "right": 208,
+     "top": 280,
+     "bottom": 280
+    },
+    "mode": "stretch"
+   },
+   "units": "points",
+   "display_pt": null,
+   "px_at_2x": null,
+   "derived": false,
+   "pack_art": false,
+   "resizable": true
+  },
+  {
+   "name": "frame_ornament_top",
+   "file": "frame_ornament_top.png",
+   "px": [
+    339,
+    86
+   ],
+   "source": "REF 10 top fan ornament",
+   "size_game_units": "170x45 pt at @2x",
+   "anchor": "centre on the frame top edge; flip for bottom",
+   "plug": "ButtonBobbin/Game/GameScene.swift:674 (private func drawCard()); ButtonBobbin/App/Menus.swift:206 (struct ResultsView)",
+   "notes": "",
+   "units": "points",
+   "display_pt": null,
+   "px_at_2x": null,
+   "derived": true,
+   "pack_art": false,
+   "resizable": true
+  },
+  {
+   "name": "title_screen_en",
+   "file": "title_screen_en.png",
+   "px": [
+    1936,
+    1152
+   ],
+   "source": "Art/Reference/10-title-screen.png",
+   "size_game_units": "fit height (390 pt) on phones, black sides; fit width on iPad, black top and bottom",
+   "anchor": "centre",
+   "plug": "ButtonBobbin/App/Menus.swift:68 (struct TitleView)",
+   "notes": "wordmark and English subtitle baked; Play button goes on the blank plaque at source rect (187,746)-(543,1008) of 1936x1152",
+   "play_plaque_rect_src": [
+    187,
+    746,
+    543,
+    1008
+   ],
+   "units": "points",
+   "display_pt": [
+    656,
+    390
+   ],
+   "px_at_2x": [
+    1312,
+    780
+   ],
+   "derived": true,
+   "pack_art": false
+  },
+  {
+   "name": "title_screen_nosub",
+   "file": "title_screen_nosub.png",
+   "px": [
+    1936,
+    1152
+   ],
+   "source": "REF 10, subtitle inpainted from the surrounding night sky",
+   "size_game_units": "as title_screen_en",
+   "anchor": "centre",
+   "plug": "ButtonBobbin/App/Menus.swift:68 (struct TitleView)",
+   "notes": "draw app.subtitle on a panel_9 strip, FIXED size 1018x162 source px centred at (1009,437) of the 1936x1152 image, whatever the text length (scale with the image; x 500..1518, y 356..518). The strip hides the clone-stamp repair. Shrink long subtitles to fit 900 src px. Draw order: title_screen_nosub, subtitle strip, title_overlay, subtitle text.",
+   "subtitle_centre_src": [
+    1009,
+    437
+   ],
+   "units": "points",
+   "display_pt": [
+    656,
+    390
+   ],
+   "px_at_2x": [
+    1312,
+    780
+   ],
+   "derived": true,
+   "pack_art": false,
+   "subtitle_strip_src_px": [
+    1018,
+    162
+   ]
+  },
+  {
+   "name": "icon_hits",
+   "file": "icon_hits.png",
+   "px": [
+    72,
+    96
+   ],
+   "source": "same bell as health_bell",
+   "size_game_units": "28 pt",
+   "anchor": "centre",
+   "plug": "ButtonBobbin/App/Menus.swift:206 (struct ResultsView)",
+   "notes": "",
+   "units": "points",
+   "display_pt": [
+    21,
+    28
+   ],
+   "px_at_2x": [
+    42,
+    56
+   ],
+   "derived": false,
+   "pack_art": true
+  },
+  {
+   "name": "icon_cogs",
+   "file": "icon_cogs.png",
+   "px": [
+    90,
+    96
+   ],
+   "source": "web-playtest/assets/art/cog.png",
+   "size_game_units": "28 pt",
+   "anchor": "centre",
+   "plug": "ButtonBobbin/App/Menus.swift:206 (struct ResultsView)",
+   "notes": "",
+   "units": "points",
+   "display_pt": [
+    26,
+    28
+   ],
+   "px_at_2x": [
+    52,
+    56
+   ],
+   "derived": false,
+   "pack_art": false
+  },
+  {
+   "name": "icon_ribbons",
+   "file": "icon_ribbons.png",
+   "px": [
+    93,
+    96
+   ],
+   "source": "web-playtest/assets/art/ribbon.png",
+   "size_game_units": "28 pt",
+   "anchor": "centre",
+   "plug": "ButtonBobbin/App/Menus.swift:206 (struct ResultsView)",
+   "notes": "",
+   "units": "points",
+   "display_pt": [
+    23,
+    24
+   ],
+   "px_at_2x": [
+    46,
+    48
+   ],
+   "derived": false,
+   "pack_art": false
+  },
+  {
+   "name": "pocket_flick",
+   "file": "pocket_flick.png",
+   "px": [
+    113,
+    112
+   ],
+   "source": "pack fx_05 frame 2",
+   "size_game_units": "40 pt",
+   "anchor": "centre",
+   "plug": "ButtonBobbin/Game/GameScene.swift:694 (label(\"t3\"); ButtonBobbin/Game/GameScene.swift:695 (label(\"t4\")",
+   "notes": "",
+   "units": "points",
+   "display_pt": [
+    45,
+    45
+   ],
+   "px_at_2x": [
+    90,
+    90
+   ],
+   "derived": false,
+   "pack_art": true
+  },
+  {
+   "name": "pocket_pepper",
+   "file": "pocket_pepper.png",
+   "px": [
+    83,
+    122
+   ],
+   "source": "web-playtest/assets/art/shaker.png, tile base cropped off",
+   "size_game_units": "48 pt tall",
+   "anchor": "centre",
+   "plug": "ButtonBobbin/Game/GameScene.swift:694 (label(\"t3\"); ButtonBobbin/Game/GameScene.swift:695 (label(\"t4\")",
+   "notes": "interim: the Pepper Mill itself is HUMAN",
+   "units": "points",
+   "display_pt": [
+    33,
+    48
+   ],
+   "px_at_2x": [
+    66,
+    96
+   ],
+   "derived": false,
+   "pack_art": false
+  },
+  {
+   "name": "title_overlay",
+   "file": "title_overlay.png",
+   "px": [
+    1080,
+    200
+   ],
+   "source": "cut from title_screen_nosub (REF 10): wordmark bottoms and Button ear tips",
+   "anchor": "top left at (470,340) of the 1936x1152 title image; same scale as the title",
+   "plug": "ButtonBobbin/App/Menus.swift:68 (struct TitleView)",
+   "derived": true,
+   "pack_art": false,
+   "notes": "covers the strip so it sits behind the wordmark and the ears",
+   "origin_src": [
+    470,
+    340
+   ]
+  }
+ ],
+ "removed": {
+  "icon_time": "rejected: clock with a face. Results Time row ships with label only; faceless stopwatch glyph is a HUMAN asset."
+ }
+}

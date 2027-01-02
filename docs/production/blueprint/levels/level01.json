@@ -1,0 +1,4439 @@
+{
+ "schema": {
+  "version": 1,
+  "units": "KL (kitten-length world units); x right, y UP; floor surface at y=0; boxes are x0,x1,y0,y1. times in s unless the field ends in F (fixed 120 Hz steps)",
+  "meta": "row from web-playtest/levels-meta.js (null for test level 99)",
+  "fields": "every top-level field of window.BB_LEVELS[n] except entities; \"[function]\" marks code hooks",
+  "start": "BB.state() right after BB.start(n,{testMode:true,unlockAll:true})",
+  "summary": "derived: entity count per kind, night-lights, x ranges with no ground at y=0, highest box top",
+  "entities": "[{index (draw/step order), kind, id (null if authored without one), spec (as authored), runtime (after the kind make(), frame 0; x0=-1e6 means parked off-world until code places it), duplicateId}]"
+ },
+ "source": {
+  "commit": "2651e85a745865270b7196bca314160589f5bb50",
+  "dumpedBy": "blueprint/dump_levels.js"
+ },
+ "level": 1,
+ "meta": {
+  "id": 1,
+  "act": 1,
+  "titleKey": "level.1",
+  "music": "act-i-kitchen-foxtrot",
+  "boss": false,
+  "bossMusic": null,
+  "bpm": 112,
+  "lengthKL": 540,
+  "built": true
+ },
+ "fields": {
+  "id": 1,
+  "lengthKL": 540,
+  "hush": {
+   "chase": false,
+   "creep": false
+  },
+  "moves": {
+   "headbutt": true,
+   "purr": true
+  },
+  "opening": true,
+  "titleKeys": {
+   "num": "level.1",
+   "name": "card.shelf",
+   "letter": true
+  },
+  "refillAt": {
+   "4": "pepper"
+  },
+  "onGunWake": "[function]",
+  "paintBackdrop": "[function]",
+  "paintWallTile": "[function]",
+  "paintFloor": "[function]",
+  "paintLedge": "[function]",
+  "backdropFade": {
+   "clearX": 46,
+   "fullX": 60
+  },
+  "backdropPanel": {
+   "kind": "[function]",
+   "paint": "[function]"
+  }
+ },
+ "start": {
+  "cogTotal": 76,
+  "ribbonTotal": 3,
+  "playerX": 0,
+  "playerY": 0,
+  "hushX": -30,
+  "card": null,
+  "bells": 3
+ },
+ "summary": {
+  "kinds": {
+   "sackFar": 1,
+   "floor": 2,
+   "teabed": 1,
+   "nl": 5,
+   "seesaw": 2,
+   "cog": 76,
+   "dbun": 26,
+   "box": 2,
+   "ledge": 9,
+   "shaker": 1,
+   "moth": 15,
+   "dbunBig": 3,
+   "roomWall": 6,
+   "lockRoom": 2,
+   "bowl": 2,
+   "tin": 1,
+   "ribbon": 3,
+   "teacup": 1,
+   "raft": 1,
+   "swingCup": 3,
+   "rollLid": 1,
+   "pour": 3,
+   "sleeper": 1,
+   "sack": 1,
+   "dune": 1,
+   "flour": 3,
+   "wall": 1,
+   "hintSpot": 3,
+   "fx": 1
+  },
+  "nightLights": [
+   {
+    "idx": 0,
+    "x": 18,
+    "y": 0
+   },
+   {
+    "idx": 1,
+    "x": 150,
+    "y": 0
+   },
+   {
+    "idx": 2,
+    "x": 270,
+    "y": 0
+   },
+   {
+    "idx": 3,
+    "x": 404,
+    "y": 0
+   },
+   {
+    "idx": 4,
+    "x": 490,
+    "y": 0
+   }
+  ],
+  "groundGaps": [],
+  "maxY": 4.394
+ },
+ "entities": [
+  {
+   "index": 0,
+   "kind": "sackFar",
+   "id": "sackFar",
+   "spec": {
+    "x0": 206,
+    "x1": 513,
+    "y0": 0,
+    "y1": 0.1
+   },
+   "runtime": {
+    "x0": 206,
+    "x1": 513,
+    "y0": 0,
+    "y1": 0.1,
+    "solid": false
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 1,
+   "kind": "floor",
+   "id": null,
+   "spec": {
+    "x0": -5,
+    "x1": 332.4,
+    "y0": -20,
+    "y1": 0
+   },
+   "runtime": {
+    "x0": -5,
+    "x1": 332.4,
+    "y0": -20,
+    "y1": 0,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 2,
+   "kind": "teabed",
+   "id": "teaBed",
+   "spec": {
+    "x0": 332.4,
+    "x1": 340,
+    "y0": -20,
+    "y1": -1.2
+   },
+   "runtime": {
+    "x0": 332.4,
+    "x1": 340,
+    "y0": -20,
+    "y1": -1.2,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 3,
+   "kind": "floor",
+   "id": null,
+   "spec": {
+    "x0": 340,
+    "x1": 540,
+    "y0": -20,
+    "y1": 0
+   },
+   "runtime": {
+    "x0": 340,
+    "x1": 540,
+    "y0": -20,
+    "y1": 0,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 4,
+   "kind": "nl",
+   "id": null,
+   "spec": {
+    "x": 18,
+    "idx": 0,
+    "x0": 17.5,
+    "x1": 18.5,
+    "y0": 0,
+    "y1": 1.3
+   },
+   "runtime": {
+    "x": 18,
+    "idx": 0,
+    "x0": 17.5,
+    "x1": 18.5,
+    "y0": 0,
+    "y1": 1.3,
+    "solid": false
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 5,
+   "kind": "seesaw",
+   "id": "spoonL",
+   "spec": {
+    "x0": 30,
+    "x1": 34,
+    "y0": 0,
+    "y1": 0.8,
+    "mate": "spoonR"
+   },
+   "runtime": {
+    "x0": 30,
+    "x1": 34,
+    "y0": 0,
+    "y1": 0.8,
+    "mate": "spoonR",
+    "solid": true,
+    "top0": 0.8,
+    "h": 0.8,
+    "tip": 0
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 6,
+   "kind": "seesaw",
+   "id": "spoonR",
+   "spec": {
+    "x0": 34,
+    "x1": 38,
+    "y0": 0,
+    "y1": 0.8,
+    "mate": "spoonL"
+   },
+   "runtime": {
+    "x0": 34,
+    "x1": 38,
+    "y0": 0,
+    "y1": 0.8,
+    "mate": "spoonL",
+    "solid": true,
+    "top0": 0.8,
+    "h": 0.8,
+    "tip": 0
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 7,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 28,
+    "y": 1.5,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 28,
+    "y": 1.5,
+    "hidden": false,
+    "solid": false,
+    "x0": 27.6,
+    "x1": 28.4,
+    "y0": 1.1,
+    "y1": 1.9
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 8,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 30.4,
+    "y": 1.8526711513754839,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 30.4,
+    "y": 1.8526711513754839,
+    "hidden": false,
+    "solid": false,
+    "x0": 30,
+    "x1": 30.799999999999997,
+    "y0": 1.4526711513754837,
+    "y1": 2.252671151375484
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 9,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 32.8,
+    "y": 2.070633909777092,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 32.8,
+    "y": 2.070633909777092,
+    "hidden": false,
+    "solid": false,
+    "x0": 32.4,
+    "x1": 33.199999999999996,
+    "y0": 1.670633909777092,
+    "y1": 2.4706339097770917
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 10,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 35.2,
+    "y": 2.0706339097770923,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 35.2,
+    "y": 2.0706339097770923,
+    "hidden": false,
+    "solid": false,
+    "x0": 34.800000000000004,
+    "x1": 35.6,
+    "y0": 1.6706339097770924,
+    "y1": 2.470633909777092
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 11,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 37.6,
+    "y": 1.8526711513754839,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 37.6,
+    "y": 1.8526711513754839,
+    "hidden": false,
+    "solid": false,
+    "x0": 37.2,
+    "x1": 38,
+    "y0": 1.4526711513754837,
+    "y1": 2.252671151375484
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 12,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 40,
+    "y": 1.5,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 40,
+    "y": 1.5,
+    "hidden": false,
+    "solid": false,
+    "x0": 39.6,
+    "x1": 40.4,
+    "y0": 1.1,
+    "y1": 1.9
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 13,
+   "kind": "dbun",
+   "id": "nap",
+   "spec": {
+    "x": 58,
+    "popId": "cogNap"
+   },
+   "runtime": {
+    "x": 58,
+    "popId": "cogNap",
+    "solid": false,
+    "state": "nap",
+    "hp": 12,
+    "maxHp": 12,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 0,
+    "x0": 57.595,
+    "x1": 58.405,
+    "y0": 0,
+    "y1": 0.81
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 14,
+   "kind": "cog",
+   "id": "cogNap",
+   "spec": {
+    "x": 58,
+    "y": 0.6,
+    "hidden": true
+   },
+   "runtime": {
+    "x": 58,
+    "y": 0.6,
+    "hidden": true,
+    "solid": false,
+    "x0": 57.6,
+    "x1": 58.4,
+    "y0": 0.19999999999999996,
+    "y1": 1
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 15,
+   "kind": "box",
+   "id": "cube1",
+   "spec": {
+    "cube": true,
+    "x0": 76,
+    "y0": 0,
+    "x1": 76.594,
+    "y1": 0.5940000000000001
+   },
+   "runtime": {
+    "cube": true,
+    "x0": 76,
+    "y0": 0,
+    "x1": 76.594,
+    "y1": 0.5940000000000001,
+    "solid": false,
+    "state": "loose",
+    "vx": 0,
+    "vy": 0,
+    "travel": 0
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 16,
+   "kind": "dbun",
+   "id": "guard1",
+   "spec": {
+    "x": 96,
+    "popId": "cogG1"
+   },
+   "runtime": {
+    "x": 96,
+    "popId": "cogG1",
+    "solid": false,
+    "state": "nap",
+    "hp": 12,
+    "maxHp": 12,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 0,
+    "x0": 95.595,
+    "x1": 96.405,
+    "y0": 0,
+    "y1": 0.81
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 17,
+   "kind": "cog",
+   "id": "cogG1",
+   "spec": {
+    "x": 96,
+    "y": 0.6,
+    "hidden": true
+   },
+   "runtime": {
+    "x": 96,
+    "y": 0.6,
+    "hidden": true,
+    "solid": false,
+    "x0": 95.6,
+    "x1": 96.4,
+    "y0": 0.19999999999999996,
+    "y1": 1
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 18,
+   "kind": "ledge",
+   "id": "saucerA",
+   "spec": {
+    "x0": 101,
+    "x1": 105,
+    "y0": 0,
+    "y1": 0.9
+   },
+   "runtime": {
+    "x0": 101,
+    "x1": 105,
+    "y0": 0,
+    "y1": 0.9,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 19,
+   "kind": "box",
+   "id": "cube2",
+   "spec": {
+    "cube": true,
+    "x0": 110,
+    "y0": 0,
+    "x1": 110.594,
+    "y1": 0.5940000000000001
+   },
+   "runtime": {
+    "cube": true,
+    "x0": 110,
+    "y0": 0,
+    "x1": 110.594,
+    "y1": 0.5940000000000001,
+    "solid": false,
+    "state": "loose",
+    "vx": 0,
+    "vy": 0,
+    "travel": 0
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 20,
+   "kind": "dbun",
+   "id": "guard2",
+   "spec": {
+    "x": 126,
+    "popId": "cogG2"
+   },
+   "runtime": {
+    "x": 126,
+    "popId": "cogG2",
+    "solid": false,
+    "state": "nap",
+    "hp": 12,
+    "maxHp": 12,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 0,
+    "x0": 125.595,
+    "x1": 126.405,
+    "y0": 0,
+    "y1": 0.81
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 21,
+   "kind": "dbun",
+   "id": "guard2b",
+   "spec": {
+    "x": 132,
+    "popId": "cogG2b"
+   },
+   "runtime": {
+    "x": 132,
+    "popId": "cogG2b",
+    "solid": false,
+    "state": "nap",
+    "hp": 12,
+    "maxHp": 12,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 0,
+    "x0": 131.595,
+    "x1": 132.405,
+    "y0": 0,
+    "y1": 0.81
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 22,
+   "kind": "cog",
+   "id": "cogG2",
+   "spec": {
+    "x": 126,
+    "y": 0.6,
+    "hidden": true
+   },
+   "runtime": {
+    "x": 126,
+    "y": 0.6,
+    "hidden": true,
+    "solid": false,
+    "x0": 125.6,
+    "x1": 126.4,
+    "y0": 0.19999999999999996,
+    "y1": 1
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 23,
+   "kind": "cog",
+   "id": "cogG2b",
+   "spec": {
+    "x": 132,
+    "y": 0.6,
+    "hidden": true
+   },
+   "runtime": {
+    "x": 132,
+    "y": 0.6,
+    "hidden": true,
+    "solid": false,
+    "x0": 131.6,
+    "x1": 132.4,
+    "y0": 0.19999999999999996,
+    "y1": 1
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 24,
+   "kind": "ledge",
+   "id": "saucerB",
+   "spec": {
+    "x0": 140,
+    "x1": 146,
+    "y0": 0,
+    "y1": 1
+   },
+   "runtime": {
+    "x0": 140,
+    "x1": 146,
+    "y0": 0,
+    "y1": 1,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 25,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 139,
+    "y": 2.2,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 139,
+    "y": 2.2,
+    "hidden": false,
+    "solid": false,
+    "x0": 138.6,
+    "x1": 139.4,
+    "y0": 1.8000000000000003,
+    "y1": 2.6
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 26,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 141,
+    "y": 2.553553390593274,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 141,
+    "y": 2.553553390593274,
+    "hidden": false,
+    "solid": false,
+    "x0": 140.6,
+    "x1": 141.4,
+    "y0": 2.153553390593274,
+    "y1": 2.953553390593274
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 27,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 143,
+    "y": 2.7,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 143,
+    "y": 2.7,
+    "hidden": false,
+    "solid": false,
+    "x0": 142.6,
+    "x1": 143.4,
+    "y0": 2.3000000000000003,
+    "y1": 3.1
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 28,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 145,
+    "y": 2.553553390593274,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 145,
+    "y": 2.553553390593274,
+    "hidden": false,
+    "solid": false,
+    "x0": 144.6,
+    "x1": 145.4,
+    "y0": 2.153553390593274,
+    "y1": 2.953553390593274
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 29,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 147,
+    "y": 2.2,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 147,
+    "y": 2.2,
+    "hidden": false,
+    "solid": false,
+    "x0": 146.6,
+    "x1": 147.4,
+    "y0": 1.8000000000000003,
+    "y1": 2.6
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 30,
+   "kind": "nl",
+   "id": null,
+   "spec": {
+    "x": 150,
+    "idx": 1,
+    "x0": 149.5,
+    "x1": 150.5,
+    "y0": 0,
+    "y1": 1.3
+   },
+   "runtime": {
+    "x": 150,
+    "idx": 1,
+    "x0": 149.5,
+    "x1": 150.5,
+    "y0": 0,
+    "y1": 1.3,
+    "solid": false
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 31,
+   "kind": "ledge",
+   "id": "dresser",
+   "spec": {
+    "x0": 158,
+    "x1": 166,
+    "y0": 0,
+    "y1": 0.6
+   },
+   "runtime": {
+    "x0": 158,
+    "x1": 166,
+    "y0": 0,
+    "y1": 0.6,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 32,
+   "kind": "shaker",
+   "id": "shaker",
+   "spec": {
+    "x0": 161,
+    "x1": 163,
+    "y0": 0.6,
+    "y1": 1.5
+   },
+   "runtime": {
+    "x0": 161,
+    "x1": 163,
+    "y0": 0.6,
+    "y1": 1.5,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 33,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 168,
+    "y": 1.4,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 168,
+    "y": 1.4,
+    "hidden": false,
+    "solid": false,
+    "x0": 167.6,
+    "x1": 168.4,
+    "y0": 0.9999999999999999,
+    "y1": 1.7999999999999998
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 34,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 170.4,
+    "y": 1.8702282018339784,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 170.4,
+    "y": 1.8702282018339784,
+    "hidden": false,
+    "solid": false,
+    "x0": 170,
+    "x1": 170.8,
+    "y0": 1.4702282018339785,
+    "y1": 2.2702282018339783
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 35,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 172.8,
+    "y": 2.1608452130361226,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 172.8,
+    "y": 2.1608452130361226,
+    "hidden": false,
+    "solid": false,
+    "x0": 172.4,
+    "x1": 173.20000000000002,
+    "y0": 1.7608452130361227,
+    "y1": 2.5608452130361226
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 36,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 175.2,
+    "y": 2.160845213036123,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 175.2,
+    "y": 2.160845213036123,
+    "hidden": false,
+    "solid": false,
+    "x0": 174.79999999999998,
+    "x1": 175.6,
+    "y0": 1.7608452130361232,
+    "y1": 2.560845213036123
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 37,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 177.6,
+    "y": 1.8702282018339784,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 177.6,
+    "y": 1.8702282018339784,
+    "hidden": false,
+    "solid": false,
+    "x0": 177.2,
+    "x1": 178,
+    "y0": 1.4702282018339785,
+    "y1": 2.2702282018339783
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 38,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 180,
+    "y": 1.4,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 180,
+    "y": 1.4,
+    "hidden": false,
+    "solid": false,
+    "x0": 179.6,
+    "x1": 180.4,
+    "y0": 0.9999999999999999,
+    "y1": 1.7999999999999998
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 39,
+   "kind": "dbun",
+   "id": "room1w0m0",
+   "spec": {
+    "room": "room1",
+    "side": 1,
+    "x": 200,
+    "trig": -1000000000
+   },
+   "runtime": {
+    "room": "room1",
+    "side": 1,
+    "x": 200,
+    "trig": -1000000000,
+    "solid": false,
+    "state": "wait",
+    "hp": 12,
+    "maxHp": 12,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 0,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 40,
+   "kind": "dbun",
+   "id": "room1w0m1",
+   "spec": {
+    "room": "room1",
+    "side": -1,
+    "x": 200,
+    "trig": -1000000000
+   },
+   "runtime": {
+    "room": "room1",
+    "side": -1,
+    "x": 200,
+    "trig": -1000000000,
+    "solid": false,
+    "state": "wait",
+    "hp": 12,
+    "maxHp": 12,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 0,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 41,
+   "kind": "dbun",
+   "id": "room1w0m2",
+   "spec": {
+    "room": "room1",
+    "side": 1,
+    "x": 200,
+    "trig": -1000000000
+   },
+   "runtime": {
+    "room": "room1",
+    "side": 1,
+    "x": 200,
+    "trig": -1000000000,
+    "solid": false,
+    "state": "wait",
+    "hp": 12,
+    "maxHp": 12,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 0,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 42,
+   "kind": "moth",
+   "id": "room1w1m0",
+   "spec": {
+    "room": "room1",
+    "side": 1,
+    "x": 200,
+    "trig": -1000000000
+   },
+   "runtime": {
+    "room": "room1",
+    "side": 1,
+    "x": 0,
+    "trig": -1000000000,
+    "solid": false,
+    "state": "wait",
+    "hp": 8,
+    "maxHp": 8,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.918,
+    "h": 0.7020000000000001,
+    "sx": 0,
+    "y": 3,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 43,
+   "kind": "moth",
+   "id": "room1w1m1",
+   "spec": {
+    "room": "room1",
+    "side": 1,
+    "x": 200,
+    "trig": -1000000000
+   },
+   "runtime": {
+    "room": "room1",
+    "side": 1,
+    "x": 0,
+    "trig": -1000000000,
+    "solid": false,
+    "state": "wait",
+    "hp": 8,
+    "maxHp": 8,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.918,
+    "h": 0.7020000000000001,
+    "sx": 0,
+    "y": 3,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 44,
+   "kind": "dbun",
+   "id": "room1w2m0",
+   "spec": {
+    "room": "room1",
+    "side": 1,
+    "x": 200,
+    "trig": -1000000000
+   },
+   "runtime": {
+    "room": "room1",
+    "side": 1,
+    "x": 200,
+    "trig": -1000000000,
+    "solid": false,
+    "state": "wait",
+    "hp": 12,
+    "maxHp": 12,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 0,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 45,
+   "kind": "dbun",
+   "id": "room1w2m1",
+   "spec": {
+    "room": "room1",
+    "side": -1,
+    "x": 200,
+    "trig": -1000000000
+   },
+   "runtime": {
+    "room": "room1",
+    "side": -1,
+    "x": 200,
+    "trig": -1000000000,
+    "solid": false,
+    "state": "wait",
+    "hp": 12,
+    "maxHp": 12,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 0,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 46,
+   "kind": "dbunBig",
+   "id": "room1w2m2",
+   "spec": {
+    "room": "room1",
+    "side": 1,
+    "x": 200,
+    "trig": -1000000000
+   },
+   "runtime": {
+    "room": "room1",
+    "side": 1,
+    "x": 200,
+    "trig": -1000000000,
+    "solid": false,
+    "state": "wait",
+    "hp": 300,
+    "maxHp": 300,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 1.377,
+    "h": 1.377,
+    "y": 0,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 47,
+   "kind": "moth",
+   "id": "room1w2m3",
+   "spec": {
+    "room": "room1",
+    "side": 1,
+    "x": 200,
+    "trig": -1000000000
+   },
+   "runtime": {
+    "room": "room1",
+    "side": 1,
+    "x": 0,
+    "trig": -1000000000,
+    "solid": false,
+    "state": "wait",
+    "hp": 8,
+    "maxHp": 8,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.918,
+    "h": 0.7020000000000001,
+    "sx": 0,
+    "y": 3,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 48,
+   "kind": "roomWall",
+   "id": "room1L",
+   "spec": {
+    "hidden": true,
+    "x0": 166,
+    "x1": 166.4,
+    "y0": 0,
+    "y1": 9
+   },
+   "runtime": {
+    "hidden": true,
+    "x0": 166,
+    "x1": 166.4,
+    "y0": 0,
+    "y1": 9,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 49,
+   "kind": "roomWall",
+   "id": "room1R",
+   "spec": {
+    "hidden": true,
+    "x0": 199.6,
+    "x1": 200,
+    "y0": 0,
+    "y1": 9
+   },
+   "runtime": {
+    "hidden": true,
+    "x0": 199.6,
+    "x1": 200,
+    "y0": 0,
+    "y1": 9,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 50,
+   "kind": "lockRoom",
+   "id": "room1",
+   "spec": {
+    "x0": 166,
+    "x1": 200,
+    "y0": 0,
+    "y1": 0,
+    "waves": [
+     [
+      "room1w0m0",
+      "room1w0m1",
+      "room1w0m2"
+     ],
+     [
+      "room1w1m0",
+      "room1w1m1"
+     ],
+     [
+      "room1w2m0",
+      "room1w2m1",
+      "room1w2m2",
+      "room1w2m3"
+     ]
+    ],
+    "minGapS": 6
+   },
+   "runtime": {
+    "x0": 166,
+    "x1": 200,
+    "y0": 0,
+    "y1": 0,
+    "waves": [
+     [
+      "room1w0m0",
+      "room1w0m1",
+      "room1w0m2"
+     ],
+     [
+      "room1w1m0",
+      "room1w1m1"
+     ],
+     [
+      "room1w2m0",
+      "room1w2m1",
+      "room1w2m2",
+      "room1w2m3"
+     ]
+    ],
+    "minGapS": 6,
+    "solid": false,
+    "state": "idle",
+    "wave": -1,
+    "waveF": 0
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 51,
+   "kind": "bowl",
+   "id": "bowl1",
+   "spec": {
+    "x0": 190,
+    "x1": 193,
+    "y0": 0.5,
+    "y1": 1.4,
+    "reveals": [
+     "sa",
+     "sb",
+     "sc"
+    ]
+   },
+   "runtime": {
+    "x0": 190,
+    "x1": 193,
+    "y0": 0.5,
+    "y1": 1.4,
+    "reveals": [
+     "sa",
+     "sb",
+     "sc"
+    ],
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 52,
+   "kind": "cog",
+   "id": "sa",
+   "spec": {
+    "x": 192,
+    "y": 2.4,
+    "hidden": true
+   },
+   "runtime": {
+    "x": 192,
+    "y": 2.4,
+    "hidden": true,
+    "solid": false,
+    "x0": 191.6,
+    "x1": 192.4,
+    "y0": 2,
+    "y1": 2.8
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 53,
+   "kind": "cog",
+   "id": "sb",
+   "spec": {
+    "x": 193.2,
+    "y": 2.2,
+    "hidden": true
+   },
+   "runtime": {
+    "x": 193.2,
+    "y": 2.2,
+    "hidden": true,
+    "solid": false,
+    "x0": 192.79999999999998,
+    "x1": 193.6,
+    "y0": 1.8000000000000003,
+    "y1": 2.6
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 54,
+   "kind": "cog",
+   "id": "sc",
+   "spec": {
+    "x": 194.4,
+    "y": 2.4,
+    "hidden": true
+   },
+   "runtime": {
+    "x": 194.4,
+    "y": 2.4,
+    "hidden": true,
+    "solid": false,
+    "x0": 194,
+    "x1": 194.8,
+    "y0": 2,
+    "y1": 2.8
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 55,
+   "kind": "moth",
+   "id": "mF1",
+   "spec": {
+    "trig": 145,
+    "band": 1.5
+   },
+   "runtime": {
+    "trig": 145,
+    "band": 1.5,
+    "solid": false,
+    "state": "idle",
+    "hp": 8,
+    "maxHp": 8,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.918,
+    "h": 0.7020000000000001,
+    "sx": 0,
+    "x": 0,
+    "y": 3,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 56,
+   "kind": "moth",
+   "id": "mA",
+   "spec": {
+    "trig": 205,
+    "popId": "cogMA"
+   },
+   "runtime": {
+    "trig": 205,
+    "popId": "cogMA",
+    "solid": false,
+    "state": "idle",
+    "hp": 8,
+    "maxHp": 8,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.918,
+    "h": 0.7020000000000001,
+    "sx": 0,
+    "x": 0,
+    "y": 3,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 57,
+   "kind": "cog",
+   "id": "cogMA",
+   "spec": {
+    "x": 0,
+    "y": 0,
+    "hidden": true
+   },
+   "runtime": {
+    "x": 0,
+    "y": 0,
+    "hidden": true,
+    "solid": false,
+    "x0": -0.4,
+    "x1": 0.4,
+    "y0": -0.4,
+    "y1": 0.4
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 58,
+   "kind": "dbun",
+   "id": "wave0",
+   "spec": {
+    "x": 230,
+    "wave": true,
+    "slot": 0,
+    "popId": "cogW0"
+   },
+   "runtime": {
+    "x": 230,
+    "wave": true,
+    "slot": 0,
+    "popId": "cogW0",
+    "solid": false,
+    "state": "wait",
+    "hp": 12,
+    "maxHp": 12,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 0,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 59,
+   "kind": "cog",
+   "id": "cogW0",
+   "spec": {
+    "x": 0,
+    "y": 0,
+    "hidden": true
+   },
+   "runtime": {
+    "x": 0,
+    "y": 0,
+    "hidden": true,
+    "solid": false,
+    "x0": -0.4,
+    "x1": 0.4,
+    "y0": -0.4,
+    "y1": 0.4
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 60,
+   "kind": "dbun",
+   "id": "wave1",
+   "spec": {
+    "x": 233,
+    "wave": true,
+    "slot": 1,
+    "popId": "cogW1"
+   },
+   "runtime": {
+    "x": 233,
+    "wave": true,
+    "slot": 1,
+    "popId": "cogW1",
+    "solid": false,
+    "state": "wait",
+    "hp": 12,
+    "maxHp": 12,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 0,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 61,
+   "kind": "cog",
+   "id": "cogW1",
+   "spec": {
+    "x": 0,
+    "y": 0,
+    "hidden": true
+   },
+   "runtime": {
+    "x": 0,
+    "y": 0,
+    "hidden": true,
+    "solid": false,
+    "x0": -0.4,
+    "x1": 0.4,
+    "y0": -0.4,
+    "y1": 0.4
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 62,
+   "kind": "dbun",
+   "id": "wave2",
+   "spec": {
+    "x": 236,
+    "wave": true,
+    "slot": 2,
+    "popId": "cogW2"
+   },
+   "runtime": {
+    "x": 236,
+    "wave": true,
+    "slot": 2,
+    "popId": "cogW2",
+    "solid": false,
+    "state": "wait",
+    "hp": 12,
+    "maxHp": 12,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 0,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 63,
+   "kind": "cog",
+   "id": "cogW2",
+   "spec": {
+    "x": 0,
+    "y": 0,
+    "hidden": true
+   },
+   "runtime": {
+    "x": 0,
+    "y": 0,
+    "hidden": true,
+    "solid": false,
+    "x0": -0.4,
+    "x1": 0.4,
+    "y0": -0.4,
+    "y1": 0.4
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 64,
+   "kind": "dbun",
+   "id": "wave3",
+   "spec": {
+    "x": 239,
+    "wave": true,
+    "slot": 3,
+    "popId": "cogW3"
+   },
+   "runtime": {
+    "x": 239,
+    "wave": true,
+    "slot": 3,
+    "popId": "cogW3",
+    "solid": false,
+    "state": "wait",
+    "hp": 12,
+    "maxHp": 12,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 0,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 65,
+   "kind": "cog",
+   "id": "cogW3",
+   "spec": {
+    "x": 0,
+    "y": 0,
+    "hidden": true
+   },
+   "runtime": {
+    "x": 0,
+    "y": 0,
+    "hidden": true,
+    "solid": false,
+    "x0": -0.4,
+    "x1": 0.4,
+    "y0": -0.4,
+    "y1": 0.4
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 66,
+   "kind": "moth",
+   "id": "mB",
+   "spec": {
+    "trig": 258,
+    "popId": "cogMB"
+   },
+   "runtime": {
+    "trig": 258,
+    "popId": "cogMB",
+    "solid": false,
+    "state": "idle",
+    "hp": 8,
+    "maxHp": 8,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.918,
+    "h": 0.7020000000000001,
+    "sx": 0,
+    "x": 0,
+    "y": 3,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 67,
+   "kind": "cog",
+   "id": "cogMB",
+   "spec": {
+    "x": 0,
+    "y": 0,
+    "hidden": true
+   },
+   "runtime": {
+    "x": 0,
+    "y": 0,
+    "hidden": true,
+    "solid": false,
+    "x0": -0.4,
+    "x1": 0.4,
+    "y0": -0.4,
+    "y1": 0.4
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 68,
+   "kind": "moth",
+   "id": "mC",
+   "spec": {
+    "trig": 276,
+    "popId": "cogMC"
+   },
+   "runtime": {
+    "trig": 276,
+    "popId": "cogMC",
+    "solid": false,
+    "state": "idle",
+    "hp": 8,
+    "maxHp": 8,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.918,
+    "h": 0.7020000000000001,
+    "sx": 0,
+    "x": 0,
+    "y": 3,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 69,
+   "kind": "cog",
+   "id": "cogMC",
+   "spec": {
+    "x": 0,
+    "y": 0,
+    "hidden": true
+   },
+   "runtime": {
+    "x": 0,
+    "y": 0,
+    "hidden": true,
+    "solid": false,
+    "x0": -0.4,
+    "x1": 0.4,
+    "y0": -0.4,
+    "y1": 0.4
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 70,
+   "kind": "nl",
+   "id": null,
+   "spec": {
+    "x": 270,
+    "idx": 2,
+    "x0": 269.5,
+    "x1": 270.5,
+    "y0": 0,
+    "y1": 1.3
+   },
+   "runtime": {
+    "x": 270,
+    "idx": 2,
+    "x0": 269.5,
+    "x1": 270.5,
+    "y0": 0,
+    "y1": 1.3,
+    "solid": false
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 71,
+   "kind": "bowl",
+   "id": "bowl2",
+   "spec": {
+    "x0": 296,
+    "x1": 299,
+    "y0": 0.5,
+    "y1": 1.4,
+    "reveals": [
+     "ta",
+     "tb"
+    ]
+   },
+   "runtime": {
+    "x0": 296,
+    "x1": 299,
+    "y0": 0.5,
+    "y1": 1.4,
+    "reveals": [
+     "ta",
+     "tb"
+    ],
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 72,
+   "kind": "cog",
+   "id": "ta",
+   "spec": {
+    "x": 297.5,
+    "y": 2.4,
+    "hidden": true
+   },
+   "runtime": {
+    "x": 297.5,
+    "y": 2.4,
+    "hidden": true,
+    "solid": false,
+    "x0": 297.1,
+    "x1": 297.9,
+    "y0": 2,
+    "y1": 2.8
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 73,
+   "kind": "cog",
+   "id": "tb",
+   "spec": {
+    "x": 298.7,
+    "y": 2.2,
+    "hidden": true
+   },
+   "runtime": {
+    "x": 298.7,
+    "y": 2.2,
+    "hidden": true,
+    "solid": false,
+    "x0": 298.3,
+    "x1": 299.09999999999997,
+    "y0": 1.8000000000000003,
+    "y1": 2.6
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 74,
+   "kind": "dbun",
+   "id": "wave4",
+   "spec": {
+    "x": 300,
+    "wave": true,
+    "slot": 0,
+    "popId": "cogW4"
+   },
+   "runtime": {
+    "x": 300,
+    "wave": true,
+    "slot": 0,
+    "popId": "cogW4",
+    "solid": false,
+    "state": "wait",
+    "hp": 12,
+    "maxHp": 12,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 0,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 75,
+   "kind": "cog",
+   "id": "cogW4",
+   "spec": {
+    "x": 0,
+    "y": 0,
+    "hidden": true
+   },
+   "runtime": {
+    "x": 0,
+    "y": 0,
+    "hidden": true,
+    "solid": false,
+    "x0": -0.4,
+    "x1": 0.4,
+    "y0": -0.4,
+    "y1": 0.4
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 76,
+   "kind": "dbun",
+   "id": "wave5",
+   "spec": {
+    "x": 303,
+    "wave": true,
+    "slot": 1,
+    "popId": "cogW5"
+   },
+   "runtime": {
+    "x": 303,
+    "wave": true,
+    "slot": 1,
+    "popId": "cogW5",
+    "solid": false,
+    "state": "wait",
+    "hp": 12,
+    "maxHp": 12,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 0,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 77,
+   "kind": "cog",
+   "id": "cogW5",
+   "spec": {
+    "x": 0,
+    "y": 0,
+    "hidden": true
+   },
+   "runtime": {
+    "x": 0,
+    "y": 0,
+    "hidden": true,
+    "solid": false,
+    "x0": -0.4,
+    "x1": 0.4,
+    "y0": -0.4,
+    "y1": 0.4
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 78,
+   "kind": "dbun",
+   "id": "wave6",
+   "spec": {
+    "x": 306,
+    "wave": true,
+    "slot": 2,
+    "popId": "cogW6"
+   },
+   "runtime": {
+    "x": 306,
+    "wave": true,
+    "slot": 2,
+    "popId": "cogW6",
+    "solid": false,
+    "state": "wait",
+    "hp": 12,
+    "maxHp": 12,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 0,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 79,
+   "kind": "cog",
+   "id": "cogW6",
+   "spec": {
+    "x": 0,
+    "y": 0,
+    "hidden": true
+   },
+   "runtime": {
+    "x": 0,
+    "y": 0,
+    "hidden": true,
+    "solid": false,
+    "x0": -0.4,
+    "x1": 0.4,
+    "y0": -0.4,
+    "y1": 0.4
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 80,
+   "kind": "moth",
+   "id": "mF2",
+   "spec": {
+    "trig": 304,
+    "band": 1.5
+   },
+   "runtime": {
+    "trig": 304,
+    "band": 1.5,
+    "solid": false,
+    "state": "idle",
+    "hp": 8,
+    "maxHp": 8,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.918,
+    "h": 0.7020000000000001,
+    "sx": 0,
+    "x": 0,
+    "y": 3,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 81,
+   "kind": "moth",
+   "id": "mF3",
+   "spec": {
+    "trig": 318,
+    "band": 1.5
+   },
+   "runtime": {
+    "trig": 318,
+    "band": 1.5,
+    "solid": false,
+    "state": "idle",
+    "hp": 8,
+    "maxHp": 8,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.918,
+    "h": 0.7020000000000001,
+    "sx": 0,
+    "x": 0,
+    "y": 3,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 82,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 304,
+    "y": 1.6,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 304,
+    "y": 1.6,
+    "hidden": false,
+    "solid": false,
+    "x0": 303.6,
+    "x1": 304.4,
+    "y0": 1.2000000000000002,
+    "y1": 2
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 83,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 306.57142857142856,
+    "y": 1.9037186173822906,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 306.57142857142856,
+    "y": 1.9037186173822906,
+    "hidden": false,
+    "solid": false,
+    "x0": 306.1714285714286,
+    "x1": 306.97142857142853,
+    "y0": 1.5037186173822907,
+    "y1": 2.3037186173822906
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 84,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 309.14285714285717,
+    "y": 2.1472820377276207,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 309.14285714285717,
+    "y": 2.1472820377276207,
+    "hidden": false,
+    "solid": false,
+    "x0": 308.7428571428572,
+    "x1": 309.54285714285714,
+    "y0": 1.7472820377276208,
+    "y1": 2.5472820377276206
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 85,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 311.7142857142857,
+    "y": 2.2824495385272767,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 311.7142857142857,
+    "y": 2.2824495385272767,
+    "hidden": false,
+    "solid": false,
+    "x0": 311.31428571428575,
+    "x1": 312.1142857142857,
+    "y0": 1.8824495385272768,
+    "y1": 2.6824495385272766
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 86,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 314.2857142857143,
+    "y": 2.2824495385272767,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 314.2857142857143,
+    "y": 2.2824495385272767,
+    "hidden": false,
+    "solid": false,
+    "x0": 313.8857142857143,
+    "x1": 314.68571428571425,
+    "y0": 1.8824495385272768,
+    "y1": 2.6824495385272766
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 87,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 316.85714285714283,
+    "y": 2.1472820377276207,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 316.85714285714283,
+    "y": 2.1472820377276207,
+    "hidden": false,
+    "solid": false,
+    "x0": 316.45714285714286,
+    "x1": 317.2571428571428,
+    "y0": 1.7472820377276208,
+    "y1": 2.5472820377276206
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 88,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 319.42857142857144,
+    "y": 1.9037186173822909,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 319.42857142857144,
+    "y": 1.9037186173822909,
+    "hidden": false,
+    "solid": false,
+    "x0": 319.02857142857147,
+    "x1": 319.8285714285714,
+    "y0": 1.5037186173822907,
+    "y1": 2.303718617382291
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 89,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 322,
+    "y": 1.6,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 322,
+    "y": 1.6,
+    "hidden": false,
+    "solid": false,
+    "x0": 321.6,
+    "x1": 322.4,
+    "y0": 1.2000000000000002,
+    "y1": 2
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 90,
+   "kind": "tin",
+   "id": "tin",
+   "spec": {
+    "x0": 323.5,
+    "x1": 325.3,
+    "y0": 0,
+    "y1": 1.4,
+    "reveals": [
+     "r2"
+    ]
+   },
+   "runtime": {
+    "x0": 323.5,
+    "x1": 325.3,
+    "y0": 0,
+    "y1": 1.4,
+    "reveals": [
+     "r2"
+    ],
+    "solid": true,
+    "n": 0,
+    "open": 0,
+    "dentF": 0
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 91,
+   "kind": "ribbon",
+   "id": "r2",
+   "spec": {
+    "x": 324.4,
+    "y": 2.2,
+    "hidden": true
+   },
+   "runtime": {
+    "x": 324.4,
+    "y": 2.2,
+    "hidden": true,
+    "solid": false,
+    "x0": 324,
+    "x1": 324.79999999999995,
+    "y0": 1.8000000000000003,
+    "y1": 2.6
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 92,
+   "kind": "teacup",
+   "id": "cupT",
+   "spec": {
+    "x0": 334,
+    "x1": 337.4,
+    "y0": 0.2,
+    "y1": 1
+   },
+   "runtime": {
+    "x0": 334,
+    "x1": 337.4,
+    "y0": 0.2,
+    "y1": 1,
+    "solid": true,
+    "top0": 1,
+    "state": "idle",
+    "t": 0,
+    "dy": 0,
+    "pg": false,
+    "ratF": -1,
+    "backF": -1000000000
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 93,
+   "kind": "raft",
+   "id": "raft",
+   "spec": {
+    "x0": 336.2,
+    "x1": 339.8,
+    "y0": -0.8,
+    "y1": -0.2
+   },
+   "runtime": {
+    "x0": 336.2,
+    "x1": 339.8,
+    "y0": -0.8,
+    "y1": -0.2,
+    "solid": true,
+    "state": "whole",
+    "f0": 0,
+    "fGone": 0,
+    "u": 0
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 94,
+   "kind": "swingCup",
+   "id": "cupA",
+   "spec": {
+    "cx": 335.9,
+    "y1": 1.9,
+    "phase": 0,
+    "fill": "#f7c0cf"
+   },
+   "runtime": {
+    "cx": 335.9,
+    "y1": 1.9,
+    "phase": 0,
+    "fill": "#f7c0cf",
+    "solid": true,
+    "oneWay": true,
+    "w": 2.4,
+    "h": 0.5,
+    "dx": 0,
+    "on": false,
+    "pg": false,
+    "ratF": -1,
+    "x": 335.9,
+    "x0": 334.7,
+    "x1": 337.09999999999997,
+    "y0": 1.4
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 95,
+   "kind": "swingCup",
+   "id": "cupH",
+   "spec": {
+    "cx": 337.9,
+    "y1": 3,
+    "phase": 2.1,
+    "fill": "#9fd0e4",
+    "ribbon": "r1"
+   },
+   "runtime": {
+    "cx": 337.9,
+    "y1": 3,
+    "phase": 2.1,
+    "fill": "#9fd0e4",
+    "ribbon": "r1",
+    "solid": true,
+    "oneWay": true,
+    "w": 2.4,
+    "h": 0.5,
+    "dx": 0,
+    "on": false,
+    "pg": false,
+    "ratF": -1,
+    "x": 338.5905674933191,
+    "x0": 337.3905674933191,
+    "x1": 339.7905674933191,
+    "y0": 2.5
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 96,
+   "kind": "swingCup",
+   "id": "cupC",
+   "spec": {
+    "cx": 339.3,
+    "y1": 2.4,
+    "phase": 4.2,
+    "fill": "#f2d68a"
+   },
+   "runtime": {
+    "cx": 339.3,
+    "y1": 2.4,
+    "phase": 4.2,
+    "fill": "#f2d68a",
+    "solid": true,
+    "oneWay": true,
+    "w": 2.4,
+    "h": 0.5,
+    "dx": 0,
+    "on": false,
+    "pg": false,
+    "ratF": -1,
+    "x": 338.60273938206916,
+    "x0": 337.40273938206917,
+    "x1": 339.80273938206915,
+    "y0": 1.9
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 97,
+   "kind": "ribbon",
+   "id": "r1",
+   "spec": {
+    "x": 337.9,
+    "y": 3.9,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 337.9,
+    "y": 3.9,
+    "hidden": false,
+    "solid": false,
+    "x0": 337.5,
+    "x1": 338.29999999999995,
+    "y0": 3.5,
+    "y1": 4.3
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 98,
+   "kind": "ledge",
+   "id": "spout1",
+   "spec": {
+    "x0": 340,
+    "x1": 343,
+    "y0": 0,
+    "y1": 0.8,
+    "art": "spout1"
+   },
+   "runtime": {
+    "x0": 340,
+    "x1": 343,
+    "y0": 0,
+    "y1": 0.8,
+    "art": "spout1",
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 99,
+   "kind": "ledge",
+   "id": "spout2",
+   "spec": {
+    "x0": 343,
+    "x1": 346,
+    "y0": 0,
+    "y1": 1.4,
+    "art": "spout2"
+   },
+   "runtime": {
+    "x0": 343,
+    "x1": 346,
+    "y0": 0,
+    "y1": 1.4,
+    "art": "spout2",
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 100,
+   "kind": "ledge",
+   "id": "teapot",
+   "spec": {
+    "x0": 346,
+    "x1": 372,
+    "y0": 0,
+    "y1": 1.4,
+    "art": "teapot"
+   },
+   "runtime": {
+    "x0": 346,
+    "x1": 372,
+    "y0": 0,
+    "y1": 1.4,
+    "art": "teapot",
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 101,
+   "kind": "rollLid",
+   "id": "lid",
+   "spec": {
+    "spanX0": 356,
+    "baseY": 1.4
+   },
+   "runtime": {
+    "spanX0": 356,
+    "baseY": 1.4,
+    "solid": false,
+    "w": 0.7,
+    "h": 1.3,
+    "lift": 0.9,
+    "spanKL": 9,
+    "speedKLs": 1.6,
+    "phaseKL": 0,
+    "dir": 1,
+    "x": 356.35,
+    "y": 2.3,
+    "ang": 0,
+    "x0": 356,
+    "x1": 356.7,
+    "y0": 2.3,
+    "y1": 3.5999999999999996
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 102,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 348,
+    "y": 2.4,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 348,
+    "y": 2.4,
+    "hidden": false,
+    "solid": false,
+    "x0": 347.6,
+    "x1": 348.4,
+    "y0": 2,
+    "y1": 2.8
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 103,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 350,
+    "y": 2.7535533905932734,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 350,
+    "y": 2.7535533905932734,
+    "hidden": false,
+    "solid": false,
+    "x0": 349.6,
+    "x1": 350.4,
+    "y0": 2.3535533905932735,
+    "y1": 3.1535533905932733
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 104,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 352,
+    "y": 2.9,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 352,
+    "y": 2.9,
+    "hidden": false,
+    "solid": false,
+    "x0": 351.6,
+    "x1": 352.4,
+    "y0": 2.5,
+    "y1": 3.3
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 105,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 354,
+    "y": 2.753553390593274,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 354,
+    "y": 2.753553390593274,
+    "hidden": false,
+    "solid": false,
+    "x0": 353.6,
+    "x1": 354.4,
+    "y0": 2.353553390593274,
+    "y1": 3.1535533905932738
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 106,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 356,
+    "y": 2.4,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 356,
+    "y": 2.4,
+    "hidden": false,
+    "solid": false,
+    "x0": 355.6,
+    "x1": 356.4,
+    "y0": 2,
+    "y1": 2.8
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 107,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 366,
+    "y": 2.4,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 366,
+    "y": 2.4,
+    "hidden": false,
+    "solid": false,
+    "x0": 365.6,
+    "x1": 366.4,
+    "y0": 2,
+    "y1": 2.8
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 108,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 367.6666666666667,
+    "y": 2.7464101615137753,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 367.6666666666667,
+    "y": 2.7464101615137753,
+    "hidden": false,
+    "solid": false,
+    "x0": 367.2666666666667,
+    "x1": 368.06666666666666,
+    "y0": 2.3464101615137753,
+    "y1": 3.146410161513775
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 109,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 369.3333333333333,
+    "y": 2.7464101615137753,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 369.3333333333333,
+    "y": 2.7464101615137753,
+    "hidden": false,
+    "solid": false,
+    "x0": 368.93333333333334,
+    "x1": 369.7333333333333,
+    "y0": 2.3464101615137753,
+    "y1": 3.146410161513775
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 110,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 371,
+    "y": 2.4,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 371,
+    "y": 2.4,
+    "hidden": false,
+    "solid": false,
+    "x0": 370.6,
+    "x1": 371.4,
+    "y0": 2,
+    "y1": 2.8
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 111,
+   "kind": "moth",
+   "id": "mD",
+   "spec": {
+    "trig": 346,
+    "popId": "cogMD"
+   },
+   "runtime": {
+    "trig": 346,
+    "popId": "cogMD",
+    "solid": false,
+    "state": "idle",
+    "hp": 8,
+    "maxHp": 8,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.918,
+    "h": 0.7020000000000001,
+    "sx": 0,
+    "x": 0,
+    "y": 3,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 112,
+   "kind": "cog",
+   "id": "cogMD",
+   "spec": {
+    "x": 0,
+    "y": 0,
+    "hidden": true
+   },
+   "runtime": {
+    "x": 0,
+    "y": 0,
+    "hidden": true,
+    "solid": false,
+    "x0": -0.4,
+    "x1": 0.4,
+    "y0": -0.4,
+    "y1": 0.4
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 113,
+   "kind": "pour",
+   "id": "pour1",
+   "spec": {
+    "x0": 382,
+    "x1": 382.7,
+    "y0": 0,
+    "y1": 0.9,
+    "offsetS": 0
+   },
+   "runtime": {
+    "x0": 382,
+    "x1": 382.7,
+    "y0": 0,
+    "y1": 0.9,
+    "offsetS": 0,
+    "solid": false,
+    "on": false,
+    "phase": "off"
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 114,
+   "kind": "pour",
+   "id": "pour2",
+   "spec": {
+    "x0": 390,
+    "x1": 390.7,
+    "y0": 0,
+    "y1": 0.9,
+    "offsetS": 1.5
+   },
+   "runtime": {
+    "x0": 390,
+    "x1": 390.7,
+    "y0": 0,
+    "y1": 0.9,
+    "offsetS": 1.5,
+    "solid": false,
+    "on": false,
+    "phase": "off"
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 115,
+   "kind": "pour",
+   "id": "pour3",
+   "spec": {
+    "x0": 398,
+    "x1": 398.7,
+    "y0": 0,
+    "y1": 0.9,
+    "offsetS": 0.8
+   },
+   "runtime": {
+    "x0": 398,
+    "x1": 398.7,
+    "y0": 0,
+    "y1": 0.9,
+    "offsetS": 0.8,
+    "solid": false,
+    "on": false,
+    "phase": "off"
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 116,
+   "kind": "ledge",
+   "id": "saucer0",
+   "spec": {
+    "x0": 383.2,
+    "x1": 385.4,
+    "y0": 0,
+    "y1": 0.8,
+    "art": "saucer"
+   },
+   "runtime": {
+    "x0": 383.2,
+    "x1": 385.4,
+    "y0": 0,
+    "y1": 0.8,
+    "art": "saucer",
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 117,
+   "kind": "ledge",
+   "id": "saucer1",
+   "spec": {
+    "x0": 385.4,
+    "x1": 387.59999999999997,
+    "y0": 0,
+    "y1": 1.6,
+    "art": "saucer"
+   },
+   "runtime": {
+    "x0": 385.4,
+    "x1": 387.59999999999997,
+    "y0": 0,
+    "y1": 1.6,
+    "art": "saucer",
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 118,
+   "kind": "ledge",
+   "id": "saucer2",
+   "spec": {
+    "x0": 387.59999999999997,
+    "x1": 389.79999999999995,
+    "y0": 0,
+    "y1": 2.4000000000000004,
+    "art": "saucer"
+   },
+   "runtime": {
+    "x0": 387.59999999999997,
+    "x1": 389.79999999999995,
+    "y0": 0,
+    "y1": 2.4000000000000004,
+    "art": "saucer",
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 119,
+   "kind": "dbun",
+   "id": "tp1",
+   "spec": {
+    "x": 410,
+    "popId": "cogTP1"
+   },
+   "runtime": {
+    "x": 410,
+    "popId": "cogTP1",
+    "solid": false,
+    "state": "nap",
+    "hp": 12,
+    "maxHp": 12,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 0,
+    "x0": 409.595,
+    "x1": 410.405,
+    "y0": 0,
+    "y1": 0.81
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 120,
+   "kind": "cog",
+   "id": "cogTP1",
+   "spec": {
+    "x": 410,
+    "y": 0.6,
+    "hidden": true
+   },
+   "runtime": {
+    "x": 410,
+    "y": 0.6,
+    "hidden": true,
+    "solid": false,
+    "x0": 409.6,
+    "x1": 410.4,
+    "y0": 0.19999999999999996,
+    "y1": 1
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 121,
+   "kind": "dbun",
+   "id": "tp2",
+   "spec": {
+    "x": 418,
+    "popId": "cogTP2"
+   },
+   "runtime": {
+    "x": 418,
+    "popId": "cogTP2",
+    "solid": false,
+    "state": "nap",
+    "hp": 12,
+    "maxHp": 12,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 0,
+    "x0": 417.595,
+    "x1": 418.405,
+    "y0": 0,
+    "y1": 0.81
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 122,
+   "kind": "cog",
+   "id": "cogTP2",
+   "spec": {
+    "x": 418,
+    "y": 0.6,
+    "hidden": true
+   },
+   "runtime": {
+    "x": 418,
+    "y": 0.6,
+    "hidden": true,
+    "solid": false,
+    "x0": 417.6,
+    "x1": 418.4,
+    "y0": 0.19999999999999996,
+    "y1": 1
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 123,
+   "kind": "moth",
+   "id": "mF4",
+   "spec": {
+    "trig": 421,
+    "band": 1.5
+   },
+   "runtime": {
+    "trig": 421,
+    "band": 1.5,
+    "solid": false,
+    "state": "idle",
+    "hp": 8,
+    "maxHp": 8,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.918,
+    "h": 0.7020000000000001,
+    "sx": 0,
+    "x": 0,
+    "y": 3,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 124,
+   "kind": "nl",
+   "id": "nlScale",
+   "spec": {
+    "x": 404,
+    "idx": 3,
+    "x0": 403.5,
+    "x1": 404.5,
+    "y0": 0,
+    "y1": 1.3,
+    "scale": true
+   },
+   "runtime": {
+    "x": 404,
+    "idx": 3,
+    "x0": 403.5,
+    "x1": 404.5,
+    "y0": 0,
+    "y1": 1.3,
+    "scale": true,
+    "solid": false
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 125,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 436,
+    "y": 1.3,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 436,
+    "y": 1.3,
+    "hidden": false,
+    "solid": false,
+    "x0": 435.6,
+    "x1": 436.4,
+    "y0": 0.9,
+    "y1": 1.7000000000000002
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 126,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 439.77777777777777,
+    "y": 1.573616114660535,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 439.77777777777777,
+    "y": 1.573616114660535,
+    "hidden": false,
+    "solid": false,
+    "x0": 439.3777777777778,
+    "x1": 440.17777777777775,
+    "y0": 1.1736161146605348,
+    "y1": 1.973616114660535
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 127,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 443.55555555555554,
+    "y": 1.8142300877492314,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 443.55555555555554,
+    "y": 1.8142300877492314,
+    "hidden": false,
+    "solid": false,
+    "x0": 443.15555555555557,
+    "x1": 443.9555555555555,
+    "y0": 1.4142300877492313,
+    "y1": 2.2142300877492316
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 128,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 447.3333333333333,
+    "y": 1.992820323027551,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 447.3333333333333,
+    "y": 1.992820323027551,
+    "hidden": false,
+    "solid": false,
+    "x0": 446.93333333333334,
+    "x1": 447.7333333333333,
+    "y0": 1.592820323027551,
+    "y1": 2.392820323027551
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 129,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 451.1111111111111,
+    "y": 2.0878462024097666,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 451.1111111111111,
+    "y": 2.0878462024097666,
+    "hidden": false,
+    "solid": false,
+    "x0": 450.7111111111111,
+    "x1": 451.51111111111106,
+    "y0": 1.6878462024097667,
+    "y1": 2.4878462024097665
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 130,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 454.8888888888889,
+    "y": 2.0878462024097666,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 454.8888888888889,
+    "y": 2.0878462024097666,
+    "hidden": false,
+    "solid": false,
+    "x0": 454.48888888888894,
+    "x1": 455.2888888888889,
+    "y0": 1.6878462024097667,
+    "y1": 2.4878462024097665
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 131,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 458.6666666666667,
+    "y": 1.992820323027551,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 458.6666666666667,
+    "y": 1.992820323027551,
+    "hidden": false,
+    "solid": false,
+    "x0": 458.2666666666667,
+    "x1": 459.06666666666666,
+    "y0": 1.592820323027551,
+    "y1": 2.392820323027551
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 132,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 462.44444444444446,
+    "y": 1.8142300877492317,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 462.44444444444446,
+    "y": 1.8142300877492317,
+    "hidden": false,
+    "solid": false,
+    "x0": 462.0444444444445,
+    "x1": 462.84444444444443,
+    "y0": 1.4142300877492318,
+    "y1": 2.2142300877492316
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 133,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 466.22222222222223,
+    "y": 1.5736161146605352,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 466.22222222222223,
+    "y": 1.5736161146605352,
+    "hidden": false,
+    "solid": false,
+    "x0": 465.82222222222225,
+    "x1": 466.6222222222222,
+    "y0": 1.1736161146605353,
+    "y1": 1.973616114660535
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 134,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 470,
+    "y": 1.3,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 470,
+    "y": 1.3,
+    "hidden": false,
+    "solid": false,
+    "x0": 469.6,
+    "x1": 470.4,
+    "y0": 0.9,
+    "y1": 1.7000000000000002
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 135,
+   "kind": "dbun",
+   "id": "room2w0m0",
+   "spec": {
+    "room": "room2",
+    "side": 1,
+    "x": 484,
+    "trig": -1000000000
+   },
+   "runtime": {
+    "room": "room2",
+    "side": 1,
+    "x": 484,
+    "trig": -1000000000,
+    "solid": false,
+    "state": "wait",
+    "hp": 12,
+    "maxHp": 12,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 0,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 136,
+   "kind": "dbun",
+   "id": "room2w0m1",
+   "spec": {
+    "room": "room2",
+    "side": -1,
+    "x": 484,
+    "trig": -1000000000
+   },
+   "runtime": {
+    "room": "room2",
+    "side": -1,
+    "x": 484,
+    "trig": -1000000000,
+    "solid": false,
+    "state": "wait",
+    "hp": 12,
+    "maxHp": 12,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 0,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 137,
+   "kind": "moth",
+   "id": "room2w0m2",
+   "spec": {
+    "room": "room2",
+    "side": 1,
+    "x": 484,
+    "trig": -1000000000
+   },
+   "runtime": {
+    "room": "room2",
+    "side": 1,
+    "x": 0,
+    "trig": -1000000000,
+    "solid": false,
+    "state": "wait",
+    "hp": 8,
+    "maxHp": 8,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.918,
+    "h": 0.7020000000000001,
+    "sx": 0,
+    "y": 3,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 138,
+   "kind": "dbun",
+   "id": "room2w1m0",
+   "spec": {
+    "room": "room2",
+    "side": 1,
+    "x": 484,
+    "trig": -1000000000
+   },
+   "runtime": {
+    "room": "room2",
+    "side": 1,
+    "x": 484,
+    "trig": -1000000000,
+    "solid": false,
+    "state": "wait",
+    "hp": 12,
+    "maxHp": 12,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 0,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 139,
+   "kind": "moth",
+   "id": "room2w1m1",
+   "spec": {
+    "room": "room2",
+    "side": 1,
+    "x": 484,
+    "trig": -1000000000
+   },
+   "runtime": {
+    "room": "room2",
+    "side": 1,
+    "x": 0,
+    "trig": -1000000000,
+    "solid": false,
+    "state": "wait",
+    "hp": 8,
+    "maxHp": 8,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.918,
+    "h": 0.7020000000000001,
+    "sx": 0,
+    "y": 3,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 140,
+   "kind": "moth",
+   "id": "room2w1m2",
+   "spec": {
+    "room": "room2",
+    "side": 1,
+    "x": 484,
+    "trig": -1000000000
+   },
+   "runtime": {
+    "room": "room2",
+    "side": 1,
+    "x": 0,
+    "trig": -1000000000,
+    "solid": false,
+    "state": "wait",
+    "hp": 8,
+    "maxHp": 8,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.918,
+    "h": 0.7020000000000001,
+    "sx": 0,
+    "y": 3,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 141,
+   "kind": "dbun",
+   "id": "room2w2m0",
+   "spec": {
+    "room": "room2",
+    "side": -1,
+    "x": 484,
+    "trig": -1000000000
+   },
+   "runtime": {
+    "room": "room2",
+    "side": -1,
+    "x": 484,
+    "trig": -1000000000,
+    "solid": false,
+    "state": "wait",
+    "hp": 12,
+    "maxHp": 12,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 0,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 142,
+   "kind": "dbunBig",
+   "id": "room2w2m1",
+   "spec": {
+    "room": "room2",
+    "side": 1,
+    "x": 484,
+    "trig": -1000000000
+   },
+   "runtime": {
+    "room": "room2",
+    "side": 1,
+    "x": 484,
+    "trig": -1000000000,
+    "solid": false,
+    "state": "wait",
+    "hp": 300,
+    "maxHp": 300,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 1.377,
+    "h": 1.377,
+    "y": 0,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 143,
+   "kind": "dbunBig",
+   "id": "room2w2m2",
+   "spec": {
+    "room": "room2",
+    "side": 1,
+    "x": 484,
+    "trig": -1000000000
+   },
+   "runtime": {
+    "room": "room2",
+    "side": 1,
+    "x": 484,
+    "trig": -1000000000,
+    "solid": false,
+    "state": "wait",
+    "hp": 300,
+    "maxHp": 300,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 1.377,
+    "h": 1.377,
+    "y": 0,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 144,
+   "kind": "moth",
+   "id": "room2w2m3",
+   "spec": {
+    "room": "room2",
+    "side": 1,
+    "x": 484,
+    "trig": -1000000000
+   },
+   "runtime": {
+    "room": "room2",
+    "side": 1,
+    "x": 0,
+    "trig": -1000000000,
+    "solid": false,
+    "state": "wait",
+    "hp": 8,
+    "maxHp": 8,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.918,
+    "h": 0.7020000000000001,
+    "sx": 0,
+    "y": 3,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 145,
+   "kind": "roomWall",
+   "id": "room2L",
+   "spec": {
+    "hidden": true,
+    "x0": 440,
+    "x1": 440.4,
+    "y0": 0,
+    "y1": 9
+   },
+   "runtime": {
+    "hidden": true,
+    "x0": 440,
+    "x1": 440.4,
+    "y0": 0,
+    "y1": 9,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 146,
+   "kind": "roomWall",
+   "id": "room2R",
+   "spec": {
+    "hidden": true,
+    "x0": 483.6,
+    "x1": 484,
+    "y0": 0,
+    "y1": 9
+   },
+   "runtime": {
+    "hidden": true,
+    "x0": 483.6,
+    "x1": 484,
+    "y0": 0,
+    "y1": 9,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 147,
+   "kind": "lockRoom",
+   "id": "room2",
+   "spec": {
+    "x0": 440,
+    "x1": 484,
+    "y0": 0,
+    "y1": 0,
+    "waves": [
+     [
+      "room2w0m0",
+      "room2w0m1",
+      "room2w0m2"
+     ],
+     [
+      "room2w1m0",
+      "room2w1m1",
+      "room2w1m2"
+     ],
+     [
+      "room2w2m0",
+      "room2w2m1",
+      "room2w2m2",
+      "room2w2m3"
+     ]
+    ],
+    "minGapS": 5
+   },
+   "runtime": {
+    "x0": 440,
+    "x1": 484,
+    "y0": 0,
+    "y1": 0,
+    "waves": [
+     [
+      "room2w0m0",
+      "room2w0m1",
+      "room2w0m2"
+     ],
+     [
+      "room2w1m0",
+      "room2w1m1",
+      "room2w1m2"
+     ],
+     [
+      "room2w2m0",
+      "room2w2m1",
+      "room2w2m2",
+      "room2w2m3"
+     ]
+    ],
+    "minGapS": 5,
+    "solid": false,
+    "state": "idle",
+    "wave": -1,
+    "waveF": 0
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 148,
+   "kind": "ribbon",
+   "id": "r3",
+   "spec": {
+    "x": 520.6,
+    "y": 1.2,
+    "gate": "spiceRack"
+   },
+   "runtime": {
+    "x": 520.6,
+    "y": 1.2,
+    "gate": "spiceRack",
+    "solid": false,
+    "x0": 520.2,
+    "x1": 521,
+    "y0": 0.7999999999999999,
+    "y1": 1.6
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 149,
+   "kind": "nl",
+   "id": null,
+   "spec": {
+    "x": 490,
+    "idx": 4,
+    "x0": 489.5,
+    "x1": 490.5,
+    "y0": 0,
+    "y1": 1.3
+   },
+   "runtime": {
+    "x": 490,
+    "idx": 4,
+    "x0": 489.5,
+    "x1": 490.5,
+    "y0": 0,
+    "y1": 1.3,
+    "solid": false
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 150,
+   "kind": "sleeper",
+   "id": "sleeper",
+   "spec": {
+    "x0": 490.7,
+    "x1": 491.9,
+    "y0": 0,
+    "y1": 0.8
+   },
+   "runtime": {
+    "x0": 490.7,
+    "x1": 491.9,
+    "y0": 0,
+    "y1": 0.8,
+    "solid": false
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 151,
+   "kind": "sack",
+   "id": "sack",
+   "spec": {
+    "x0": 524,
+    "x1": 528.5,
+    "y0": 0,
+    "y1": 3.4
+   },
+   "runtime": {
+    "x0": 524,
+    "x1": 528.5,
+    "y0": 0,
+    "y1": 3.4,
+    "solid": false,
+    "hp": 750,
+    "maxHp": 750,
+    "state": "slump",
+    "t": 0,
+    "cloudT": 1.4,
+    "burpT": 3,
+    "turned": false,
+    "staggered": false,
+    "pepperMult": 0.6945,
+    "gunMult": {
+     "flick": 0.7143
+    },
+    "n": 0
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 152,
+   "kind": "roomWall",
+   "id": "arenaL",
+   "spec": {
+    "hidden": true,
+    "x0": 517,
+    "x1": 517.4,
+    "y0": 0,
+    "y1": 9
+   },
+   "runtime": {
+    "hidden": true,
+    "x0": 517,
+    "x1": 517.4,
+    "y0": 0,
+    "y1": 9,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 153,
+   "kind": "roomWall",
+   "id": "arenaR",
+   "spec": {
+    "hidden": true,
+    "x0": 529,
+    "x1": 529.4,
+    "y0": 0,
+    "y1": 9
+   },
+   "runtime": {
+    "hidden": true,
+    "x0": 529,
+    "x1": 529.4,
+    "y0": 0,
+    "y1": 9,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 154,
+   "kind": "dune",
+   "id": "dune",
+   "spec": {
+    "x0": 519,
+    "x1": 525,
+    "y0": 0,
+    "y1": 0.48600000000000004
+   },
+   "runtime": {
+    "x0": 519,
+    "x1": 525,
+    "y0": 0,
+    "y1": 0.48600000000000004,
+    "solid": false,
+    "on": false,
+    "age": 0,
+    "rise": 0,
+    "sink": 0,
+    "sinking": 0
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 155,
+   "kind": "flour",
+   "id": "flour0",
+   "spec": {
+    "x": 0,
+    "y": 3.8,
+    "restY": 1.5,
+    "hidden": true
+   },
+   "runtime": {
+    "x": 0,
+    "y": 3.8,
+    "restY": 1.5,
+    "hidden": true,
+    "solid": false,
+    "age": 0,
+    "w": 2.052,
+    "h": 0.5940000000000001,
+    "x0": -1.026,
+    "x1": 1.026,
+    "y0": 3.8,
+    "y1": 4.394
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 156,
+   "kind": "flour",
+   "id": "flour1",
+   "spec": {
+    "x": 0,
+    "y": 3.8,
+    "restY": 1.5,
+    "hidden": true
+   },
+   "runtime": {
+    "x": 0,
+    "y": 3.8,
+    "restY": 1.5,
+    "hidden": true,
+    "solid": false,
+    "age": 0,
+    "w": 2.052,
+    "h": 0.5940000000000001,
+    "x0": -1.026,
+    "x1": 1.026,
+    "y0": 3.8,
+    "y1": 4.394
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 157,
+   "kind": "flour",
+   "id": "flour2",
+   "spec": {
+    "x": 0,
+    "y": 3.8,
+    "restY": 1.5,
+    "hidden": true
+   },
+   "runtime": {
+    "x": 0,
+    "y": 3.8,
+    "restY": 1.5,
+    "hidden": true,
+    "solid": false,
+    "age": 0,
+    "w": 2.052,
+    "h": 0.5940000000000001,
+    "x0": -1.026,
+    "x1": 1.026,
+    "y0": 3.8,
+    "y1": 4.394
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 158,
+   "kind": "dbun",
+   "id": "burp0",
+   "spec": {
+    "x": 520,
+    "popId": "cogB0",
+    "burp": true
+   },
+   "runtime": {
+    "x": 520,
+    "popId": "cogB0",
+    "burp": true,
+    "solid": false,
+    "state": "wait",
+    "hp": 12,
+    "maxHp": 12,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 0,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 159,
+   "kind": "cog",
+   "id": "cogB0",
+   "spec": {
+    "x": 0,
+    "y": 0,
+    "hidden": true
+   },
+   "runtime": {
+    "x": 0,
+    "y": 0,
+    "hidden": true,
+    "solid": false,
+    "x0": -0.4,
+    "x1": 0.4,
+    "y0": -0.4,
+    "y1": 0.4
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 160,
+   "kind": "dbun",
+   "id": "burp1",
+   "spec": {
+    "x": 520,
+    "popId": "cogB1",
+    "burp": true
+   },
+   "runtime": {
+    "x": 520,
+    "popId": "cogB1",
+    "burp": true,
+    "solid": false,
+    "state": "wait",
+    "hp": 12,
+    "maxHp": 12,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 0,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 161,
+   "kind": "cog",
+   "id": "cogB1",
+   "spec": {
+    "x": 0,
+    "y": 0,
+    "hidden": true
+   },
+   "runtime": {
+    "x": 0,
+    "y": 0,
+    "hidden": true,
+    "solid": false,
+    "x0": -0.4,
+    "x1": 0.4,
+    "y0": -0.4,
+    "y1": 0.4
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 162,
+   "kind": "dbun",
+   "id": "burp2",
+   "spec": {
+    "x": 520,
+    "popId": "cogB2",
+    "burp": true
+   },
+   "runtime": {
+    "x": 520,
+    "popId": "cogB2",
+    "burp": true,
+    "solid": false,
+    "state": "wait",
+    "hp": 12,
+    "maxHp": 12,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 0,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 163,
+   "kind": "cog",
+   "id": "cogB2",
+   "spec": {
+    "x": 0,
+    "y": 0,
+    "hidden": true
+   },
+   "runtime": {
+    "x": 0,
+    "y": 0,
+    "hidden": true,
+    "solid": false,
+    "x0": -0.4,
+    "x1": 0.4,
+    "y0": -0.4,
+    "y1": 0.4
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 164,
+   "kind": "dbun",
+   "id": "burp3",
+   "spec": {
+    "x": 520,
+    "popId": "cogB3",
+    "burp": true
+   },
+   "runtime": {
+    "x": 520,
+    "popId": "cogB3",
+    "burp": true,
+    "solid": false,
+    "state": "wait",
+    "hp": 12,
+    "maxHp": 12,
+    "pepperMult": 2,
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 0,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 165,
+   "kind": "cog",
+   "id": "cogB3",
+   "spec": {
+    "x": 0,
+    "y": 0,
+    "hidden": true
+   },
+   "runtime": {
+    "x": 0,
+    "y": 0,
+    "hidden": true,
+    "solid": false,
+    "x0": -0.4,
+    "x1": 0.4,
+    "y0": -0.4,
+    "y1": 0.4
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 166,
+   "kind": "wall",
+   "id": "gate",
+   "spec": {
+    "wall": true,
+    "x0": 536,
+    "x1": 537,
+    "y0": 0,
+    "y1": 7
+   },
+   "runtime": {
+    "wall": true,
+    "x0": 536,
+    "x1": 537,
+    "y0": 0,
+    "y1": 7,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 167,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 502,
+    "y": 1.2,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 502,
+    "y": 1.2,
+    "hidden": false,
+    "solid": false,
+    "x0": 501.6,
+    "x1": 502.4,
+    "y0": 0.7999999999999999,
+    "y1": 1.6
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 168,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 505.6,
+    "y": 1.5526711513754838,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 505.6,
+    "y": 1.5526711513754838,
+    "hidden": false,
+    "solid": false,
+    "x0": 505.20000000000005,
+    "x1": 506,
+    "y0": 1.152671151375484,
+    "y1": 1.9526711513754837
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 169,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 509.2,
+    "y": 1.770633909777092,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 509.2,
+    "y": 1.770633909777092,
+    "hidden": false,
+    "solid": false,
+    "x0": 508.8,
+    "x1": 509.59999999999997,
+    "y0": 1.370633909777092,
+    "y1": 2.170633909777092
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 170,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 512.8,
+    "y": 1.770633909777092,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 512.8,
+    "y": 1.770633909777092,
+    "hidden": false,
+    "solid": false,
+    "x0": 512.4,
+    "x1": 513.1999999999999,
+    "y0": 1.370633909777092,
+    "y1": 2.170633909777092
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 171,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 516.4,
+    "y": 1.5526711513754838,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 516.4,
+    "y": 1.5526711513754838,
+    "hidden": false,
+    "solid": false,
+    "x0": 516,
+    "x1": 516.8,
+    "y0": 1.152671151375484,
+    "y1": 1.9526711513754837
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 172,
+   "kind": "cog",
+   "id": null,
+   "spec": {
+    "x": 520,
+    "y": 1.2,
+    "hidden": false
+   },
+   "runtime": {
+    "x": 520,
+    "y": 1.2,
+    "hidden": false,
+    "solid": false,
+    "x0": 519.6,
+    "x1": 520.4,
+    "y0": 0.7999999999999999,
+    "y1": 1.6
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 173,
+   "kind": "hintSpot",
+   "id": "hintFlick",
+   "spec": {
+    "hintId": "flick",
+    "hintKey": "tutorial.keys_flick",
+    "x0": 44,
+    "x1": 60,
+    "y0": 0,
+    "y1": 0.1
+   },
+   "runtime": {
+    "hintId": "flick",
+    "hintKey": "tutorial.keys_flick",
+    "x0": 44,
+    "x1": 60,
+    "y0": 0,
+    "y1": 0.1,
+    "solid": false
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 174,
+   "kind": "hintSpot",
+   "id": "hintCube",
+   "spec": {
+    "hintId": "cube",
+    "hintKey": "tutorial.keys_cube",
+    "x0": 71,
+    "x1": 77,
+    "y0": 0,
+    "y1": 0.1
+   },
+   "runtime": {
+    "hintId": "cube",
+    "hintKey": "tutorial.keys_cube",
+    "x0": 71,
+    "x1": 77,
+    "y0": 0,
+    "y1": 0.1,
+    "solid": false
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 175,
+   "kind": "hintSpot",
+   "id": "hintPounce",
+   "spec": {
+    "hintId": "pounce",
+    "hintKey": "tutorial.keys_pounce",
+    "x0": 182,
+    "x1": 190,
+    "y0": 0,
+    "y1": 0.1
+   },
+   "runtime": {
+    "hintId": "pounce",
+    "hintKey": "tutorial.keys_pounce",
+    "x0": 182,
+    "x1": 190,
+    "y0": 0,
+    "y1": 0.1,
+    "solid": false
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 176,
+   "kind": "fx",
+   "id": "fx",
+   "spec": {
+    "x0": -10,
+    "x1": 550,
+    "y0": 0,
+    "y1": 0.1
+   },
+   "runtime": {
+    "x0": -10,
+    "x1": 550,
+    "y0": 0,
+    "y1": 0.1,
+    "solid": false,
+    "bursts": []
+   },
+   "duplicateId": false
+  }
+ ]
+}

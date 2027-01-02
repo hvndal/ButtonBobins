@@ -1,0 +1,3055 @@
+{
+ "schema": {
+  "version": 1,
+  "units": "KL (kitten-length world units); x right, y UP; floor surface at y=0; boxes are x0,x1,y0,y1. times in s unless the field ends in F (fixed 120 Hz steps)",
+  "meta": "row from web-playtest/levels-meta.js (null for test level 99)",
+  "fields": "every top-level field of window.BB_LEVELS[n] except entities; \"[function]\" marks code hooks",
+  "start": "BB.state() right after BB.start(n,{testMode:true,unlockAll:true})",
+  "summary": "derived: entity count per kind, night-lights, x ranges with no ground at y=0, highest box top",
+  "entities": "[{index (draw/step order), kind, id (null if authored without one), spec (as authored), runtime (after the kind make(), frame 0; x0=-1e6 means parked off-world until code places it), duplicateId}]"
+ },
+ "source": {
+  "commit": "2651e85a745865270b7196bca314160589f5bb50",
+  "dumpedBy": "blueprint/dump_levels.js"
+ },
+ "level": 2,
+ "meta": {
+  "id": 2,
+  "act": 1,
+  "titleKey": "level.2",
+  "music": "act-i-kitchen-foxtrot",
+  "boss": false,
+  "bossMusic": null,
+  "bpm": 96,
+  "lengthKL": 218,
+  "built": true
+ },
+ "fields": {
+  "id": 2,
+  "lengthKL": 218,
+  "clearMinY": 30,
+  "camera": {
+   "climb": true
+  },
+  "hush": {
+   "chase": false,
+   "creep": false,
+   "off": true
+  },
+  "moves": {
+   "headbutt": true,
+   "purr": true
+  }
+ },
+ "start": {
+  "cogTotal": 35,
+  "ribbonTotal": 2,
+  "playerX": 0,
+  "playerY": 0,
+  "hushX": -30,
+  "card": null,
+  "bells": 3
+ },
+ "summary": {
+  "kinds": {
+   "floor": 1,
+   "nl": 5,
+   "rack": 1,
+   "plate": 24,
+   "chalk": 1,
+   "burnt": 3,
+   "cog": 35,
+   "pad": 5,
+   "jar": 2,
+   "l2bun": 16,
+   "fork": 2,
+   "crack": 1,
+   "usher": 3,
+   "ubolt": 3,
+   "sponge": 1,
+   "peg": 6,
+   "ribbon": 2,
+   "bubble": 1,
+   "glass": 1,
+   "drip": 3,
+   "suds": 1,
+   "ladlebg": 2,
+   "tap": 1,
+   "ladle": 1,
+   "fling": 3,
+   "jet": 1,
+   "bridge": 1
+  },
+  "nightLights": [
+   {
+    "idx": 0,
+    "x": 2,
+    "y": 0
+   },
+   {
+    "idx": 1,
+    "x": 57,
+    "y": 8.4
+   },
+   {
+    "idx": 2,
+    "x": 99,
+    "y": 16.8
+   },
+   {
+    "idx": 3,
+    "x": 140,
+    "y": 26.4
+   },
+   {
+    "idx": 4,
+    "x": 178,
+    "y": 34.8
+   }
+  ],
+  "groundGaps": [],
+  "maxY": 36.849999999999994
+ },
+ "entities": [
+  {
+   "index": 0,
+   "kind": "floor",
+   "id": null,
+   "spec": {
+    "x0": -5,
+    "x1": 230,
+    "y0": -20,
+    "y1": 0
+   },
+   "runtime": {
+    "x0": -5,
+    "x1": 230,
+    "y0": -20,
+    "y1": 0,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 1,
+   "kind": "nl",
+   "id": null,
+   "spec": {
+    "x": 2,
+    "idx": 0,
+    "x0": 1.5,
+    "x1": 2.5,
+    "y0": 0,
+    "y1": 1.3
+   },
+   "runtime": {
+    "x": 2,
+    "idx": 0,
+    "x0": 1.5,
+    "x1": 2.5,
+    "y0": 0,
+    "y1": 1.3,
+    "solid": false
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 2,
+   "kind": "rack",
+   "id": "rackA",
+   "spec": {
+    "wall": true,
+    "x0": 9,
+    "x1": 9.5,
+    "y0": 2,
+    "y1": 6.4
+   },
+   "runtime": {
+    "wall": true,
+    "x0": 9,
+    "x1": 9.5,
+    "y0": 2,
+    "y1": 6.4,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 3,
+   "kind": "plate",
+   "id": "pad1",
+   "spec": {
+    "oneWay": true,
+    "x0": 14,
+    "x1": 17.2,
+    "y0": 0.7999999999999999,
+    "y1": 1.2
+   },
+   "runtime": {
+    "oneWay": true,
+    "x0": 14,
+    "x1": 17.2,
+    "y0": 0.7999999999999999,
+    "y1": 1.2,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 4,
+   "kind": "plate",
+   "id": "pad2",
+   "spec": {
+    "oneWay": true,
+    "x0": 18.6,
+    "x1": 21.8,
+    "y0": 2,
+    "y1": 2.4
+   },
+   "runtime": {
+    "oneWay": true,
+    "x0": 18.6,
+    "x1": 21.8,
+    "y0": 2,
+    "y1": 2.4,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 5,
+   "kind": "plate",
+   "id": "pad3",
+   "spec": {
+    "oneWay": true,
+    "x0": 23.2,
+    "x1": 26.4,
+    "y0": 3.2,
+    "y1": 3.6
+   },
+   "runtime": {
+    "oneWay": true,
+    "x0": 23.2,
+    "x1": 26.4,
+    "y0": 3.2,
+    "y1": 3.6,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 6,
+   "kind": "chalk",
+   "id": "chalk",
+   "spec": {
+    "x0": 26.4,
+    "x1": 29.6,
+    "thr": 2.4,
+    "gy": 6.6
+   },
+   "runtime": {
+    "x0": 26.4,
+    "x1": 29.6,
+    "thr": 2.4,
+    "gy": 6.6,
+    "solid": false,
+    "fails": 0,
+    "latch": false,
+    "show": false
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 7,
+   "kind": "plate",
+   "id": "pad4",
+   "spec": {
+    "oneWay": true,
+    "x0": 29.6,
+    "x1": 34,
+    "y0": 4.3999999999999995,
+    "y1": 4.8
+   },
+   "runtime": {
+    "oneWay": true,
+    "x0": 29.6,
+    "x1": 34,
+    "y0": 4.3999999999999995,
+    "y1": 4.8,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 8,
+   "kind": "plate",
+   "id": "pad5",
+   "spec": {
+    "oneWay": true,
+    "x0": 35.4,
+    "x1": 38.6,
+    "y0": 5.6,
+    "y1": 6
+   },
+   "runtime": {
+    "oneWay": true,
+    "x0": 35.4,
+    "x1": 38.6,
+    "y0": 5.6,
+    "y1": 6,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 9,
+   "kind": "burnt",
+   "id": "crust1",
+   "spec": {
+    "x0": 36.8,
+    "x1": 37.9,
+    "y0": 6,
+    "y1": 8.4
+   },
+   "runtime": {
+    "x0": 36.8,
+    "x1": 37.9,
+    "y0": 6,
+    "y1": 8.4,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 10,
+   "kind": "plate",
+   "id": "pad6",
+   "spec": {
+    "oneWay": true,
+    "x0": 40,
+    "x1": 43.2,
+    "y0": 6.8,
+    "y1": 7.2
+   },
+   "runtime": {
+    "oneWay": true,
+    "x0": 40,
+    "x1": 43.2,
+    "y0": 6.8,
+    "y1": 7.2,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 11,
+   "kind": "cog",
+   "id": "c1_0",
+   "spec": {
+    "x": 15.6,
+    "y": 2.8
+   },
+   "runtime": {
+    "x": 15.6,
+    "y": 2.8,
+    "solid": false,
+    "x0": 15.2,
+    "x1": 16,
+    "y0": 2.4,
+    "y1": 3.1999999999999997
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 12,
+   "kind": "cog",
+   "id": "c1_1",
+   "spec": {
+    "x": 20.2,
+    "y": 4
+   },
+   "runtime": {
+    "x": 20.2,
+    "y": 4,
+    "solid": false,
+    "x0": 19.8,
+    "x1": 20.599999999999998,
+    "y0": 3.6,
+    "y1": 4.4
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 13,
+   "kind": "cog",
+   "id": "c1_2",
+   "spec": {
+    "x": 24.799999999999997,
+    "y": 5.199999999999999
+   },
+   "runtime": {
+    "x": 24.799999999999997,
+    "y": 5.199999999999999,
+    "solid": false,
+    "x0": 24.4,
+    "x1": 25.199999999999996,
+    "y0": 4.799999999999999,
+    "y1": 5.6
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 14,
+   "kind": "cog",
+   "id": "c1_3",
+   "spec": {
+    "x": 32,
+    "y": 6.3999999999999995
+   },
+   "runtime": {
+    "x": 32,
+    "y": 6.3999999999999995,
+    "solid": false,
+    "x0": 31.6,
+    "x1": 32.4,
+    "y0": 5.999999999999999,
+    "y1": 6.8
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 15,
+   "kind": "cog",
+   "id": "c1_4",
+   "spec": {
+    "x": 36.6,
+    "y": 7.6
+   },
+   "runtime": {
+    "x": 36.6,
+    "y": 7.6,
+    "solid": false,
+    "x0": 36.2,
+    "x1": 37,
+    "y0": 7.199999999999999,
+    "y1": 8
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 16,
+   "kind": "cog",
+   "id": "c1_5",
+   "spec": {
+    "x": 41.2,
+    "y": 8.8
+   },
+   "runtime": {
+    "x": 41.2,
+    "y": 8.8,
+    "solid": false,
+    "x0": 40.800000000000004,
+    "x1": 41.6,
+    "y0": 8.4,
+    "y1": 9.200000000000001
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 17,
+   "kind": "pad",
+   "id": "land1",
+   "spec": {
+    "oneWay": true,
+    "x0": 44.6,
+    "x1": 58.6,
+    "y0": 8,
+    "y1": 8.4
+   },
+   "runtime": {
+    "oneWay": true,
+    "x0": 44.6,
+    "x1": 58.6,
+    "y0": 8,
+    "y1": 8.4,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 18,
+   "kind": "jar",
+   "id": "jar1",
+   "spec": {
+    "x0": 46.6,
+    "x1": 48.6,
+    "y0": 8.4,
+    "y1": 9.3
+   },
+   "runtime": {
+    "x0": 46.6,
+    "x1": 48.6,
+    "y0": 8.4,
+    "y1": 9.3,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 19,
+   "kind": "nl",
+   "id": null,
+   "spec": {
+    "x": 57,
+    "idx": 1,
+    "x0": 56.5,
+    "x1": 57.5,
+    "y0": 8.4,
+    "y1": 9.700000000000001
+   },
+   "runtime": {
+    "x": 57,
+    "idx": 1,
+    "x0": 56.5,
+    "x1": 57.5,
+    "y0": 8.4,
+    "y1": 9.700000000000001,
+    "solid": false
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 20,
+   "kind": "l2bun",
+   "id": "bun1_0",
+   "spec": {
+    "x": 51,
+    "base": 8.4,
+    "px0": 44.6,
+    "px1": 58.6
+   },
+   "runtime": {
+    "x": 51,
+    "base": 8.4,
+    "px0": 44.6,
+    "px1": 58.6,
+    "solid": false,
+    "state": "nap",
+    "hp": 12,
+    "maxHp": 12,
+    "gunMult": {
+     "crossbow": 2,
+     "splinter": 2
+    },
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 8.4,
+    "x0": 50.595,
+    "x1": 51.405,
+    "y0": 8.4,
+    "y1": 9.21
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 21,
+   "kind": "l2bun",
+   "id": "bun1_1",
+   "spec": {
+    "x": 52.9,
+    "base": 8.4,
+    "px0": 44.6,
+    "px1": 58.6
+   },
+   "runtime": {
+    "x": 52.9,
+    "base": 8.4,
+    "px0": 44.6,
+    "px1": 58.6,
+    "solid": false,
+    "state": "nap",
+    "hp": 12,
+    "maxHp": 12,
+    "gunMult": {
+     "crossbow": 2,
+     "splinter": 2
+    },
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 8.4,
+    "x0": 52.495,
+    "x1": 53.305,
+    "y0": 8.4,
+    "y1": 9.21
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 22,
+   "kind": "l2bun",
+   "id": "bun1_2",
+   "spec": {
+    "x": 54.8,
+    "base": 8.4,
+    "px0": 44.6,
+    "px1": 58.6
+   },
+   "runtime": {
+    "x": 54.8,
+    "base": 8.4,
+    "px0": 44.6,
+    "px1": 58.6,
+    "solid": false,
+    "state": "nap",
+    "hp": 12,
+    "maxHp": 12,
+    "gunMult": {
+     "crossbow": 2,
+     "splinter": 2
+    },
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 8.4,
+    "x0": 54.394999999999996,
+    "x1": 55.205,
+    "y0": 8.4,
+    "y1": 9.21
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 23,
+   "kind": "l2bun",
+   "id": "bun1_3",
+   "spec": {
+    "x": 56.7,
+    "base": 8.4,
+    "px0": 44.6,
+    "px1": 58.6
+   },
+   "runtime": {
+    "x": 56.7,
+    "base": 8.4,
+    "px0": 44.6,
+    "px1": 58.6,
+    "solid": false,
+    "state": "nap",
+    "hp": 12,
+    "maxHp": 12,
+    "gunMult": {
+     "crossbow": 2,
+     "splinter": 2
+    },
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 8.4,
+    "x0": 56.295,
+    "x1": 57.105000000000004,
+    "y0": 8.4,
+    "y1": 9.21
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 24,
+   "kind": "cog",
+   "id": "c1_L",
+   "spec": {
+    "x": 50,
+    "y": 9.8
+   },
+   "runtime": {
+    "x": 50,
+    "y": 9.8,
+    "solid": false,
+    "x0": 49.6,
+    "x1": 50.4,
+    "y0": 9.4,
+    "y1": 10.200000000000001
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 25,
+   "kind": "cog",
+   "id": "c1_L2",
+   "spec": {
+    "x": 52,
+    "y": 10.3
+   },
+   "runtime": {
+    "x": 52,
+    "y": 10.3,
+    "solid": false,
+    "x0": 51.6,
+    "x1": 52.4,
+    "y0": 9.9,
+    "y1": 10.700000000000001
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 26,
+   "kind": "cog",
+   "id": "c1_L3",
+   "spec": {
+    "x": 54,
+    "y": 9.8
+   },
+   "runtime": {
+    "x": 54,
+    "y": 9.8,
+    "solid": false,
+    "x0": 53.6,
+    "x1": 54.4,
+    "y0": 9.4,
+    "y1": 10.200000000000001
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 27,
+   "kind": "plate",
+   "id": "pad7",
+   "spec": {
+    "oneWay": true,
+    "x0": 60,
+    "x1": 63.2,
+    "y0": 9.2,
+    "y1": 9.6
+   },
+   "runtime": {
+    "oneWay": true,
+    "x0": 60,
+    "x1": 63.2,
+    "y0": 9.2,
+    "y1": 9.6,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 28,
+   "kind": "fork",
+   "id": "fork1",
+   "spec": {
+    "x": 61.6,
+    "base": 9.6,
+    "off": 0
+   },
+   "runtime": {
+    "x": 61.6,
+    "base": 9.6,
+    "off": 0,
+    "solid": false,
+    "out": false,
+    "tell": false,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 29,
+   "kind": "plate",
+   "id": "pad8",
+   "spec": {
+    "oneWay": true,
+    "x0": 64.6,
+    "x1": 67.8,
+    "y0": 10.4,
+    "y1": 10.8
+   },
+   "runtime": {
+    "oneWay": true,
+    "x0": 64.6,
+    "x1": 67.8,
+    "y0": 10.4,
+    "y1": 10.8,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 30,
+   "kind": "l2bun",
+   "id": "bun2_0",
+   "spec": {
+    "x": 66.2,
+    "base": 10.8,
+    "px0": 64.6,
+    "px1": 67.8
+   },
+   "runtime": {
+    "x": 66.2,
+    "base": 10.8,
+    "px0": 64.6,
+    "px1": 67.8,
+    "solid": false,
+    "state": "nap",
+    "hp": 12,
+    "maxHp": 12,
+    "gunMult": {
+     "crossbow": 2,
+     "splinter": 2
+    },
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 10.8,
+    "x0": 65.795,
+    "x1": 66.605,
+    "y0": 10.8,
+    "y1": 11.610000000000001
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 31,
+   "kind": "plate",
+   "id": "pad9",
+   "spec": {
+    "oneWay": true,
+    "x0": 69.2,
+    "x1": 72.4,
+    "y0": 11.6,
+    "y1": 12
+   },
+   "runtime": {
+    "oneWay": true,
+    "x0": 69.2,
+    "x1": 72.4,
+    "y0": 11.6,
+    "y1": 12,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 32,
+   "kind": "fork",
+   "id": "fork2",
+   "spec": {
+    "x": 70.8,
+    "base": 12,
+    "off": 0.31
+   },
+   "runtime": {
+    "x": 70.8,
+    "base": 12,
+    "off": 0.31,
+    "solid": false,
+    "out": false,
+    "tell": false,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 33,
+   "kind": "crack",
+   "id": "pad10",
+   "spec": {
+    "oneWay": true,
+    "x0": 73.8,
+    "x1": 75.4,
+    "y0": 12.799999999999999,
+    "y1": 13.2
+   },
+   "runtime": {
+    "oneWay": true,
+    "x0": 73.8,
+    "x1": 75.4,
+    "y0": 12.799999999999999,
+    "y1": 13.2,
+    "solid": true,
+    "state": "whole",
+    "ox0": 73.8,
+    "ox1": 75.4,
+    "oy0": 12.799999999999999,
+    "oy1": 13.2,
+    "t": 0
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 34,
+   "kind": "plate",
+   "id": "pad11",
+   "spec": {
+    "oneWay": true,
+    "x0": 77,
+    "x1": 81.6,
+    "y0": 14,
+    "y1": 14.4
+   },
+   "runtime": {
+    "oneWay": true,
+    "x0": 77,
+    "x1": 81.6,
+    "y0": 14,
+    "y1": 14.4,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 35,
+   "kind": "usher",
+   "id": "usherA",
+   "spec": {
+    "px": 80.2,
+    "py": 17.6
+   },
+   "runtime": {
+    "px": 80.2,
+    "py": 17.6,
+    "solid": false,
+    "state": "idle",
+    "hp": 24,
+    "maxHp": 24,
+    "gunMult": {
+     "crossbow": 2,
+     "splinter": 2
+    },
+    "t": 0,
+    "cool": 1.2,
+    "w": 1,
+    "h": 0.8,
+    "x": 80.2,
+    "y": 17.6,
+    "x0": 79.7,
+    "x1": 80.7,
+    "y0": 17.6,
+    "y1": 18.400000000000002
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 36,
+   "kind": "ubolt",
+   "id": "usherAb",
+   "spec": {
+    "hidden": true,
+    "x": 0,
+    "y": 0,
+    "vx": 0,
+    "vy": 0,
+    "life": 0,
+    "x0": -1000000,
+    "x1": -1000000,
+    "y0": -1000000,
+    "y1": -1000000
+   },
+   "runtime": {
+    "hidden": true,
+    "x": 0,
+    "y": 0,
+    "vx": 0,
+    "vy": 0,
+    "life": 0,
+    "x0": -1000000,
+    "x1": -1000000,
+    "y0": -1000000,
+    "y1": -1000000,
+    "solid": false
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 37,
+   "kind": "plate",
+   "id": "pad12",
+   "spec": {
+    "oneWay": true,
+    "x0": 83,
+    "x1": 86.2,
+    "y0": 15.2,
+    "y1": 15.6
+   },
+   "runtime": {
+    "oneWay": true,
+    "x0": 83,
+    "x1": 86.2,
+    "y0": 15.2,
+    "y1": 15.6,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 38,
+   "kind": "cog",
+   "id": "c2_0",
+   "spec": {
+    "x": 61.6,
+    "y": 11.2
+   },
+   "runtime": {
+    "x": 61.6,
+    "y": 11.2,
+    "solid": false,
+    "x0": 61.2,
+    "x1": 62,
+    "y0": 10.799999999999999,
+    "y1": 11.6
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 39,
+   "kind": "cog",
+   "id": "c2_1",
+   "spec": {
+    "x": 66.2,
+    "y": 12.399999999999999
+   },
+   "runtime": {
+    "x": 66.2,
+    "y": 12.399999999999999,
+    "solid": false,
+    "x0": 65.8,
+    "x1": 66.60000000000001,
+    "y0": 11.999999999999998,
+    "y1": 12.799999999999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 40,
+   "kind": "cog",
+   "id": "c2_2",
+   "spec": {
+    "x": 70.8,
+    "y": 13.6
+   },
+   "runtime": {
+    "x": 70.8,
+    "y": 13.6,
+    "solid": false,
+    "x0": 70.39999999999999,
+    "x1": 71.2,
+    "y0": 13.2,
+    "y1": 14
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 41,
+   "kind": "cog",
+   "id": "c2_3",
+   "spec": {
+    "x": 75.4,
+    "y": 14.799999999999999
+   },
+   "runtime": {
+    "x": 75.4,
+    "y": 14.799999999999999,
+    "solid": false,
+    "x0": 75,
+    "x1": 75.80000000000001,
+    "y0": 14.399999999999999,
+    "y1": 15.2
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 42,
+   "kind": "cog",
+   "id": "c2_4",
+   "spec": {
+    "x": 80,
+    "y": 16
+   },
+   "runtime": {
+    "x": 80,
+    "y": 16,
+    "solid": false,
+    "x0": 79.6,
+    "x1": 80.4,
+    "y0": 15.6,
+    "y1": 16.4
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 43,
+   "kind": "cog",
+   "id": "c2_5",
+   "spec": {
+    "x": 84.6,
+    "y": 17.2
+   },
+   "runtime": {
+    "x": 84.6,
+    "y": 17.2,
+    "solid": false,
+    "x0": 84.19999999999999,
+    "x1": 85,
+    "y0": 16.8,
+    "y1": 17.599999999999998
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 44,
+   "kind": "sponge",
+   "id": "sponge1",
+   "spec": {
+    "x0": 67.8,
+    "x1": 81.2,
+    "y0": 2.4,
+    "y1": 3.8,
+    "pegs": "peg1_"
+   },
+   "runtime": {
+    "x0": 67.8,
+    "x1": 81.2,
+    "y0": 2.4,
+    "y1": 3.8,
+    "pegs": "peg1_",
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 45,
+   "kind": "peg",
+   "id": "peg1_0",
+   "spec": {
+    "hidden": true,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "runtime": {
+    "hidden": true,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999,
+    "solid": true,
+    "born": -1000000000,
+    "life": 0
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 46,
+   "kind": "peg",
+   "id": "peg1_1",
+   "spec": {
+    "hidden": true,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "runtime": {
+    "hidden": true,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999,
+    "solid": true,
+    "born": -1000000000,
+    "life": 0
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 47,
+   "kind": "peg",
+   "id": "peg1_2",
+   "spec": {
+    "hidden": true,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "runtime": {
+    "hidden": true,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999,
+    "solid": true,
+    "born": -1000000000,
+    "life": 0
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 48,
+   "kind": "peg",
+   "id": "peg1_3",
+   "spec": {
+    "hidden": true,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "runtime": {
+    "hidden": true,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999,
+    "solid": true,
+    "born": -1000000000,
+    "life": 0
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 49,
+   "kind": "peg",
+   "id": "peg1_4",
+   "spec": {
+    "hidden": true,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "runtime": {
+    "hidden": true,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999,
+    "solid": true,
+    "born": -1000000000,
+    "life": 0
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 50,
+   "kind": "peg",
+   "id": "peg1_5",
+   "spec": {
+    "hidden": true,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "runtime": {
+    "hidden": true,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999,
+    "solid": true,
+    "born": -1000000000,
+    "life": 0
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 51,
+   "kind": "burnt",
+   "id": "crustL",
+   "spec": {
+    "x0": 67.8,
+    "x1": 68.9,
+    "y0": 0,
+    "y1": 2.4
+   },
+   "runtime": {
+    "x0": 67.8,
+    "x1": 68.9,
+    "y0": 0,
+    "y1": 2.4,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 52,
+   "kind": "burnt",
+   "id": "crustR",
+   "spec": {
+    "x0": 80.1,
+    "x1": 81.2,
+    "y0": 0,
+    "y1": 2.4
+   },
+   "runtime": {
+    "x0": 80.1,
+    "x1": 81.2,
+    "y0": 0,
+    "y1": 2.4,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 53,
+   "kind": "ribbon",
+   "id": "r1",
+   "spec": {
+    "x": 74.5,
+    "y": 0.9
+   },
+   "runtime": {
+    "x": 74.5,
+    "y": 0.9,
+    "solid": false,
+    "x0": 74.1,
+    "x1": 74.9,
+    "y0": 0.5,
+    "y1": 1.3
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 54,
+   "kind": "bubble",
+   "id": "bubble1",
+   "spec": {
+    "x0": 88.4,
+    "x1": 90.6,
+    "y0": 11.2,
+    "y1": 11.6,
+    "rise": 5
+   },
+   "runtime": {
+    "x0": 88.4,
+    "x1": 90.6,
+    "y0": 11.2,
+    "y1": 11.6,
+    "rise": 5,
+    "solid": true,
+    "state": "rise",
+    "t": 0,
+    "dy": 0,
+    "baseY1": 11.6,
+    "h": 0.40000000000000036,
+    "bx0": 88.4,
+    "bx1": 90.6
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 55,
+   "kind": "pad",
+   "id": "land2",
+   "spec": {
+    "oneWay": true,
+    "x0": 87.6,
+    "x1": 101.6,
+    "y0": 16.400000000000002,
+    "y1": 16.8
+   },
+   "runtime": {
+    "oneWay": true,
+    "x0": 87.6,
+    "x1": 101.6,
+    "y0": 16.400000000000002,
+    "y1": 16.8,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 56,
+   "kind": "nl",
+   "id": null,
+   "spec": {
+    "x": 99,
+    "idx": 2,
+    "x0": 98.5,
+    "x1": 99.5,
+    "y0": 16.8,
+    "y1": 18.1
+   },
+   "runtime": {
+    "x": 99,
+    "idx": 2,
+    "x0": 98.5,
+    "x1": 99.5,
+    "y0": 16.8,
+    "y1": 18.1,
+    "solid": false
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 57,
+   "kind": "l2bun",
+   "id": "bun3_0",
+   "spec": {
+    "x": 91,
+    "base": 16.8,
+    "px0": 87.6,
+    "px1": 101.6
+   },
+   "runtime": {
+    "x": 91,
+    "base": 16.8,
+    "px0": 87.6,
+    "px1": 101.6,
+    "solid": false,
+    "state": "nap",
+    "hp": 12,
+    "maxHp": 12,
+    "gunMult": {
+     "crossbow": 2,
+     "splinter": 2
+    },
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 16.8,
+    "x0": 90.595,
+    "x1": 91.405,
+    "y0": 16.8,
+    "y1": 17.61
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 58,
+   "kind": "l2bun",
+   "id": "bun3_1",
+   "spec": {
+    "x": 93,
+    "base": 16.8,
+    "px0": 87.6,
+    "px1": 101.6
+   },
+   "runtime": {
+    "x": 93,
+    "base": 16.8,
+    "px0": 87.6,
+    "px1": 101.6,
+    "solid": false,
+    "state": "nap",
+    "hp": 12,
+    "maxHp": 12,
+    "gunMult": {
+     "crossbow": 2,
+     "splinter": 2
+    },
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 16.8,
+    "x0": 92.595,
+    "x1": 93.405,
+    "y0": 16.8,
+    "y1": 17.61
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 59,
+   "kind": "l2bun",
+   "id": "bun3_2",
+   "spec": {
+    "x": 95,
+    "base": 16.8,
+    "px0": 87.6,
+    "px1": 101.6
+   },
+   "runtime": {
+    "x": 95,
+    "base": 16.8,
+    "px0": 87.6,
+    "px1": 101.6,
+    "solid": false,
+    "state": "nap",
+    "hp": 12,
+    "maxHp": 12,
+    "gunMult": {
+     "crossbow": 2,
+     "splinter": 2
+    },
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 16.8,
+    "x0": 94.595,
+    "x1": 95.405,
+    "y0": 16.8,
+    "y1": 17.61
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 60,
+   "kind": "l2bun",
+   "id": "bun3_3",
+   "spec": {
+    "x": 97,
+    "base": 16.8,
+    "px0": 87.6,
+    "px1": 101.6
+   },
+   "runtime": {
+    "x": 97,
+    "base": 16.8,
+    "px0": 87.6,
+    "px1": 101.6,
+    "solid": false,
+    "state": "nap",
+    "hp": 12,
+    "maxHp": 12,
+    "gunMult": {
+     "crossbow": 2,
+     "splinter": 2
+    },
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 16.8,
+    "x0": 96.595,
+    "x1": 97.405,
+    "y0": 16.8,
+    "y1": 17.61
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 61,
+   "kind": "l2bun",
+   "id": "bun3_4",
+   "spec": {
+    "x": 99,
+    "base": 16.8,
+    "px0": 87.6,
+    "px1": 101.6
+   },
+   "runtime": {
+    "x": 99,
+    "base": 16.8,
+    "px0": 87.6,
+    "px1": 101.6,
+    "solid": false,
+    "state": "nap",
+    "hp": 12,
+    "maxHp": 12,
+    "gunMult": {
+     "crossbow": 2,
+     "splinter": 2
+    },
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 16.8,
+    "x0": 98.595,
+    "x1": 99.405,
+    "y0": 16.8,
+    "y1": 17.61
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 62,
+   "kind": "cog",
+   "id": "c2_L",
+   "spec": {
+    "x": 92,
+    "y": 18.3
+   },
+   "runtime": {
+    "x": 92,
+    "y": 18.3,
+    "solid": false,
+    "x0": 91.6,
+    "x1": 92.4,
+    "y0": 17.900000000000002,
+    "y1": 18.7
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 63,
+   "kind": "cog",
+   "id": "c2_L2",
+   "spec": {
+    "x": 95,
+    "y": 18.8
+   },
+   "runtime": {
+    "x": 95,
+    "y": 18.8,
+    "solid": false,
+    "x0": 94.6,
+    "x1": 95.4,
+    "y0": 18.400000000000002,
+    "y1": 19.2
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 64,
+   "kind": "cog",
+   "id": "c2_L3",
+   "spec": {
+    "x": 98,
+    "y": 18.3
+   },
+   "runtime": {
+    "x": 98,
+    "y": 18.3,
+    "solid": false,
+    "x0": 97.6,
+    "x1": 98.4,
+    "y0": 17.900000000000002,
+    "y1": 18.7
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 65,
+   "kind": "plate",
+   "id": "hiPad",
+   "spec": {
+    "oneWay": true,
+    "x0": 92,
+    "x1": 95,
+    "y0": 20.8,
+    "y1": 21.2
+   },
+   "runtime": {
+    "oneWay": true,
+    "x0": 92,
+    "x1": 95,
+    "y0": 20.8,
+    "y1": 21.2,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 66,
+   "kind": "ribbon",
+   "id": "r2",
+   "spec": {
+    "x": 93.5,
+    "y": 22.4
+   },
+   "runtime": {
+    "x": 93.5,
+    "y": 22.4,
+    "solid": false,
+    "x0": 93.1,
+    "x1": 93.9,
+    "y0": 22,
+    "y1": 22.799999999999997
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 67,
+   "kind": "glass",
+   "id": "glass",
+   "spec": {
+    "x0": 102,
+    "x1": 116,
+    "floorY": 17.5
+   },
+   "runtime": {
+    "x0": 102,
+    "x1": 116,
+    "floorY": 17.5,
+    "solid": false,
+    "run": false,
+    "done": false,
+    "t0": 0
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 68,
+   "kind": "plate",
+   "id": "pad14",
+   "spec": {
+    "oneWay": true,
+    "x0": 103,
+    "x1": 106.2,
+    "y0": 17.6,
+    "y1": 18
+   },
+   "runtime": {
+    "oneWay": true,
+    "x0": 103,
+    "x1": 106.2,
+    "y0": 17.6,
+    "y1": 18,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 69,
+   "kind": "plate",
+   "id": "pad15",
+   "spec": {
+    "oneWay": true,
+    "x0": 107.6,
+    "x1": 110.8,
+    "y0": 18.8,
+    "y1": 19.2
+   },
+   "runtime": {
+    "oneWay": true,
+    "x0": 107.6,
+    "x1": 110.8,
+    "y0": 18.8,
+    "y1": 19.2,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 70,
+   "kind": "usher",
+   "id": "usherB",
+   "spec": {
+    "px": 109.2,
+    "py": 22.4
+   },
+   "runtime": {
+    "px": 109.2,
+    "py": 22.4,
+    "solid": false,
+    "state": "idle",
+    "hp": 24,
+    "maxHp": 24,
+    "gunMult": {
+     "crossbow": 2,
+     "splinter": 2
+    },
+    "t": 0,
+    "cool": 1.2,
+    "w": 1,
+    "h": 0.8,
+    "x": 109.2,
+    "y": 22.4,
+    "x0": 108.7,
+    "x1": 109.7,
+    "y0": 22.4,
+    "y1": 23.2
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 71,
+   "kind": "ubolt",
+   "id": "usherBb",
+   "spec": {
+    "hidden": true,
+    "x": 0,
+    "y": 0,
+    "vx": 0,
+    "vy": 0,
+    "life": 0,
+    "x0": -1000000,
+    "x1": -1000000,
+    "y0": -1000000,
+    "y1": -1000000
+   },
+   "runtime": {
+    "hidden": true,
+    "x": 0,
+    "y": 0,
+    "vx": 0,
+    "vy": 0,
+    "life": 0,
+    "x0": -1000000,
+    "x1": -1000000,
+    "y0": -1000000,
+    "y1": -1000000,
+    "solid": false
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 72,
+   "kind": "plate",
+   "id": "pad16",
+   "spec": {
+    "oneWay": true,
+    "x0": 112.2,
+    "x1": 115.4,
+    "y0": 20,
+    "y1": 20.4
+   },
+   "runtime": {
+    "oneWay": true,
+    "x0": 112.2,
+    "x1": 115.4,
+    "y0": 20,
+    "y1": 20.4,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 73,
+   "kind": "plate",
+   "id": "pad17",
+   "spec": {
+    "oneWay": true,
+    "x0": 116.8,
+    "x1": 120,
+    "y0": 21.200000000000003,
+    "y1": 21.6
+   },
+   "runtime": {
+    "oneWay": true,
+    "x0": 116.8,
+    "x1": 120,
+    "y0": 21.200000000000003,
+    "y1": 21.6,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 74,
+   "kind": "drip",
+   "id": "drip1",
+   "spec": {
+    "x": 118.4,
+    "base": 21.6,
+    "topH": 5,
+    "off": 0
+   },
+   "runtime": {
+    "x": 118.4,
+    "base": 21.6,
+    "topH": 5,
+    "off": 0,
+    "solid": false,
+    "phase": "idle",
+    "used": -1,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 75,
+   "kind": "plate",
+   "id": "pad18",
+   "spec": {
+    "oneWay": true,
+    "x0": 122.2,
+    "x1": 127.4,
+    "y0": 23.6,
+    "y1": 24
+   },
+   "runtime": {
+    "oneWay": true,
+    "x0": 122.2,
+    "x1": 127.4,
+    "y0": 23.6,
+    "y1": 24,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 76,
+   "kind": "plate",
+   "id": "pad19",
+   "spec": {
+    "oneWay": true,
+    "x0": 128.8,
+    "x1": 132,
+    "y0": 24.8,
+    "y1": 25.2
+   },
+   "runtime": {
+    "oneWay": true,
+    "x0": 128.8,
+    "x1": 132,
+    "y0": 24.8,
+    "y1": 25.2,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 77,
+   "kind": "l2bun",
+   "id": "bun4_0",
+   "spec": {
+    "x": 130.4,
+    "base": 25.2,
+    "px0": 128.8,
+    "px1": 132
+   },
+   "runtime": {
+    "x": 130.4,
+    "base": 25.2,
+    "px0": 128.8,
+    "px1": 132,
+    "solid": false,
+    "state": "nap",
+    "hp": 12,
+    "maxHp": 12,
+    "gunMult": {
+     "crossbow": 2,
+     "splinter": 2
+    },
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 25.2,
+    "x0": 129.995,
+    "x1": 130.805,
+    "y0": 25.2,
+    "y1": 26.009999999999998
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 78,
+   "kind": "cog",
+   "id": "c3_0",
+   "spec": {
+    "x": 104.6,
+    "y": 19.6
+   },
+   "runtime": {
+    "x": 104.6,
+    "y": 19.6,
+    "solid": false,
+    "x0": 104.19999999999999,
+    "x1": 105,
+    "y0": 19.200000000000003,
+    "y1": 20
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 79,
+   "kind": "cog",
+   "id": "c3_1",
+   "spec": {
+    "x": 109.6,
+    "y": 20.700000000000003
+   },
+   "runtime": {
+    "x": 109.6,
+    "y": 20.700000000000003,
+    "solid": false,
+    "x0": 109.19999999999999,
+    "x1": 110,
+    "y0": 20.300000000000004,
+    "y1": 21.1
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 80,
+   "kind": "cog",
+   "id": "c3_2",
+   "spec": {
+    "x": 114.6,
+    "y": 21.8
+   },
+   "runtime": {
+    "x": 114.6,
+    "y": 21.8,
+    "solid": false,
+    "x0": 114.19999999999999,
+    "x1": 115,
+    "y0": 21.400000000000002,
+    "y1": 22.2
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 81,
+   "kind": "cog",
+   "id": "c3_3",
+   "spec": {
+    "x": 119.6,
+    "y": 22.900000000000002
+   },
+   "runtime": {
+    "x": 119.6,
+    "y": 22.900000000000002,
+    "solid": false,
+    "x0": 119.19999999999999,
+    "x1": 120,
+    "y0": 22.500000000000004,
+    "y1": 23.3
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 82,
+   "kind": "cog",
+   "id": "c3_4",
+   "spec": {
+    "x": 124.6,
+    "y": 24
+   },
+   "runtime": {
+    "x": 124.6,
+    "y": 24,
+    "solid": false,
+    "x0": 124.19999999999999,
+    "x1": 125,
+    "y0": 23.6,
+    "y1": 24.4
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 83,
+   "kind": "cog",
+   "id": "c3_5",
+   "spec": {
+    "x": 129.6,
+    "y": 25.1
+   },
+   "runtime": {
+    "x": 129.6,
+    "y": 25.1,
+    "solid": false,
+    "x0": 129.2,
+    "x1": 130,
+    "y0": 24.700000000000003,
+    "y1": 25.5
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 84,
+   "kind": "pad",
+   "id": "land3",
+   "spec": {
+    "oneWay": true,
+    "x0": 133.4,
+    "x1": 147.4,
+    "y0": 26,
+    "y1": 26.4
+   },
+   "runtime": {
+    "oneWay": true,
+    "x0": 133.4,
+    "x1": 147.4,
+    "y0": 26,
+    "y1": 26.4,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 85,
+   "kind": "nl",
+   "id": null,
+   "spec": {
+    "x": 140,
+    "idx": 3,
+    "x0": 139.5,
+    "x1": 140.5,
+    "y0": 26.4,
+    "y1": 27.7
+   },
+   "runtime": {
+    "x": 140,
+    "idx": 3,
+    "x0": 139.5,
+    "x1": 140.5,
+    "y0": 26.4,
+    "y1": 27.7,
+    "solid": false
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 86,
+   "kind": "l2bun",
+   "id": "bun5_0",
+   "spec": {
+    "x": 142,
+    "base": 26.4,
+    "px0": 133.4,
+    "px1": 147.4
+   },
+   "runtime": {
+    "x": 142,
+    "base": 26.4,
+    "px0": 133.4,
+    "px1": 147.4,
+    "solid": false,
+    "state": "nap",
+    "hp": 12,
+    "maxHp": 12,
+    "gunMult": {
+     "crossbow": 2,
+     "splinter": 2
+    },
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 26.4,
+    "x0": 141.595,
+    "x1": 142.405,
+    "y0": 26.4,
+    "y1": 27.209999999999997
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 87,
+   "kind": "l2bun",
+   "id": "bun5_1",
+   "spec": {
+    "x": 143,
+    "base": 26.4,
+    "px0": 133.4,
+    "px1": 147.4
+   },
+   "runtime": {
+    "x": 143,
+    "base": 26.4,
+    "px0": 133.4,
+    "px1": 147.4,
+    "solid": false,
+    "state": "nap",
+    "hp": 12,
+    "maxHp": 12,
+    "gunMult": {
+     "crossbow": 2,
+     "splinter": 2
+    },
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 26.4,
+    "x0": 142.595,
+    "x1": 143.405,
+    "y0": 26.4,
+    "y1": 27.209999999999997
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 88,
+   "kind": "l2bun",
+   "id": "bun5_2",
+   "spec": {
+    "x": 144,
+    "base": 26.4,
+    "px0": 133.4,
+    "px1": 147.4
+   },
+   "runtime": {
+    "x": 144,
+    "base": 26.4,
+    "px0": 133.4,
+    "px1": 147.4,
+    "solid": false,
+    "state": "nap",
+    "hp": 12,
+    "maxHp": 12,
+    "gunMult": {
+     "crossbow": 2,
+     "splinter": 2
+    },
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 26.4,
+    "x0": 143.595,
+    "x1": 144.405,
+    "y0": 26.4,
+    "y1": 27.209999999999997
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 89,
+   "kind": "l2bun",
+   "id": "bun5_3",
+   "spec": {
+    "x": 145,
+    "base": 26.4,
+    "px0": 133.4,
+    "px1": 147.4
+   },
+   "runtime": {
+    "x": 145,
+    "base": 26.4,
+    "px0": 133.4,
+    "px1": 147.4,
+    "solid": false,
+    "state": "nap",
+    "hp": 12,
+    "maxHp": 12,
+    "gunMult": {
+     "crossbow": 2,
+     "splinter": 2
+    },
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 26.4,
+    "x0": 144.595,
+    "x1": 145.405,
+    "y0": 26.4,
+    "y1": 27.209999999999997
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 90,
+   "kind": "l2bun",
+   "id": "bun5_4",
+   "spec": {
+    "x": 146,
+    "base": 26.4,
+    "px0": 133.4,
+    "px1": 147.4
+   },
+   "runtime": {
+    "x": 146,
+    "base": 26.4,
+    "px0": 133.4,
+    "px1": 147.4,
+    "solid": false,
+    "state": "nap",
+    "hp": 12,
+    "maxHp": 12,
+    "gunMult": {
+     "crossbow": 2,
+     "splinter": 2
+    },
+    "t": 0,
+    "w": 0.81,
+    "h": 0.81,
+    "y": 26.4,
+    "x0": 145.595,
+    "x1": 146.405,
+    "y0": 26.4,
+    "y1": 27.209999999999997
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 91,
+   "kind": "cog",
+   "id": "c3_L",
+   "spec": {
+    "x": 137,
+    "y": 27.9
+   },
+   "runtime": {
+    "x": 137,
+    "y": 27.9,
+    "solid": false,
+    "x0": 136.6,
+    "x1": 137.4,
+    "y0": 27.5,
+    "y1": 28.299999999999997
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 92,
+   "kind": "cog",
+   "id": "c3_L2",
+   "spec": {
+    "x": 144,
+    "y": 27.9
+   },
+   "runtime": {
+    "x": 144,
+    "y": 27.9,
+    "solid": false,
+    "x0": 143.6,
+    "x1": 144.4,
+    "y0": 27.5,
+    "y1": 28.299999999999997
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 93,
+   "kind": "suds",
+   "id": "suds",
+   "spec": {
+    "trigX": 133.4,
+    "stopY": 33
+   },
+   "runtime": {
+    "trigX": 133.4,
+    "stopY": 33,
+    "solid": false,
+    "active": false,
+    "front": -50,
+    "nextPush": 0,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 94,
+   "kind": "plate",
+   "id": "pad20",
+   "spec": {
+    "oneWay": true,
+    "x0": 149,
+    "x1": 152.2,
+    "y0": 27.200000000000003,
+    "y1": 27.6
+   },
+   "runtime": {
+    "oneWay": true,
+    "x0": 149,
+    "x1": 152.2,
+    "y0": 27.200000000000003,
+    "y1": 27.6,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 95,
+   "kind": "plate",
+   "id": "pad21",
+   "spec": {
+    "oneWay": true,
+    "x0": 153.6,
+    "x1": 156.79999999999998,
+    "y0": 28.400000000000002,
+    "y1": 28.8
+   },
+   "runtime": {
+    "oneWay": true,
+    "x0": 153.6,
+    "x1": 156.79999999999998,
+    "y0": 28.400000000000002,
+    "y1": 28.8,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 96,
+   "kind": "plate",
+   "id": "pad22",
+   "spec": {
+    "oneWay": true,
+    "x0": 158.2,
+    "x1": 161.39999999999998,
+    "y0": 29.6,
+    "y1": 30
+   },
+   "runtime": {
+    "oneWay": true,
+    "x0": 158.2,
+    "x1": 161.39999999999998,
+    "y0": 29.6,
+    "y1": 30,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 97,
+   "kind": "plate",
+   "id": "pad23",
+   "spec": {
+    "oneWay": true,
+    "x0": 162.8,
+    "x1": 166,
+    "y0": 30.800000000000004,
+    "y1": 31.200000000000003
+   },
+   "runtime": {
+    "oneWay": true,
+    "x0": 162.8,
+    "x1": 166,
+    "y0": 30.800000000000004,
+    "y1": 31.200000000000003,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 98,
+   "kind": "plate",
+   "id": "pad24",
+   "spec": {
+    "oneWay": true,
+    "x0": 167.4,
+    "x1": 170.6,
+    "y0": 32,
+    "y1": 32.4
+   },
+   "runtime": {
+    "oneWay": true,
+    "x0": 167.4,
+    "x1": 170.6,
+    "y0": 32,
+    "y1": 32.4,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 99,
+   "kind": "plate",
+   "id": "pad25",
+   "spec": {
+    "oneWay": true,
+    "x0": 172,
+    "x1": 175.2,
+    "y0": 33.2,
+    "y1": 33.6
+   },
+   "runtime": {
+    "oneWay": true,
+    "x0": 172,
+    "x1": 175.2,
+    "y0": 33.2,
+    "y1": 33.6,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 100,
+   "kind": "drip",
+   "id": "drip2",
+   "spec": {
+    "x": 155.2,
+    "base": 28.8,
+    "topH": 5,
+    "off": 1.1
+   },
+   "runtime": {
+    "x": 155.2,
+    "base": 28.8,
+    "topH": 5,
+    "off": 1.1,
+    "solid": false,
+    "phase": "idle",
+    "used": -1,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 101,
+   "kind": "drip",
+   "id": "drip3",
+   "spec": {
+    "x": 164.4,
+    "base": 31.2,
+    "topH": 5,
+    "off": 2.2
+   },
+   "runtime": {
+    "x": 164.4,
+    "base": 31.2,
+    "topH": 5,
+    "off": 2.2,
+    "solid": false,
+    "phase": "idle",
+    "used": -1,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 102,
+   "kind": "usher",
+   "id": "usherC",
+   "spec": {
+    "px": 160,
+    "py": 34.4
+   },
+   "runtime": {
+    "px": 160,
+    "py": 34.4,
+    "solid": false,
+    "state": "idle",
+    "hp": 24,
+    "maxHp": 24,
+    "gunMult": {
+     "crossbow": 2,
+     "splinter": 2
+    },
+    "t": 0,
+    "cool": 1.2,
+    "w": 1,
+    "h": 0.8,
+    "x": 160,
+    "y": 34.4,
+    "x0": 159.5,
+    "x1": 160.5,
+    "y0": 34.4,
+    "y1": 35.199999999999996
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 103,
+   "kind": "ubolt",
+   "id": "usherCb",
+   "spec": {
+    "hidden": true,
+    "x": 0,
+    "y": 0,
+    "vx": 0,
+    "vy": 0,
+    "life": 0,
+    "x0": -1000000,
+    "x1": -1000000,
+    "y0": -1000000,
+    "y1": -1000000
+   },
+   "runtime": {
+    "hidden": true,
+    "x": 0,
+    "y": 0,
+    "vx": 0,
+    "vy": 0,
+    "life": 0,
+    "x0": -1000000,
+    "x1": -1000000,
+    "y0": -1000000,
+    "y1": -1000000,
+    "solid": false
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 104,
+   "kind": "cog",
+   "id": "c4_0",
+   "spec": {
+    "x": 150.6,
+    "y": 29.2
+   },
+   "runtime": {
+    "x": 150.6,
+    "y": 29.2,
+    "solid": false,
+    "x0": 150.2,
+    "x1": 151,
+    "y0": 28.8,
+    "y1": 29.599999999999998
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 105,
+   "kind": "cog",
+   "id": "c4_1",
+   "spec": {
+    "x": 155.2,
+    "y": 30.4
+   },
+   "runtime": {
+    "x": 155.2,
+    "y": 30.4,
+    "solid": false,
+    "x0": 154.79999999999998,
+    "x1": 155.6,
+    "y0": 30,
+    "y1": 30.799999999999997
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 106,
+   "kind": "cog",
+   "id": "c4_2",
+   "spec": {
+    "x": 159.79999999999998,
+    "y": 31.599999999999998
+   },
+   "runtime": {
+    "x": 159.79999999999998,
+    "y": 31.599999999999998,
+    "solid": false,
+    "x0": 159.39999999999998,
+    "x1": 160.2,
+    "y0": 31.2,
+    "y1": 31.999999999999996
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 107,
+   "kind": "cog",
+   "id": "c4_3",
+   "spec": {
+    "x": 164.4,
+    "y": 32.8
+   },
+   "runtime": {
+    "x": 164.4,
+    "y": 32.8,
+    "solid": false,
+    "x0": 164,
+    "x1": 164.8,
+    "y0": 32.4,
+    "y1": 33.199999999999996
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 108,
+   "kind": "cog",
+   "id": "c4_4",
+   "spec": {
+    "x": 169,
+    "y": 34
+   },
+   "runtime": {
+    "x": 169,
+    "y": 34,
+    "solid": false,
+    "x0": 168.6,
+    "x1": 169.4,
+    "y0": 33.6,
+    "y1": 34.4
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 109,
+   "kind": "cog",
+   "id": "c4_5",
+   "spec": {
+    "x": 173.6,
+    "y": 35.2
+   },
+   "runtime": {
+    "x": 173.6,
+    "y": 35.2,
+    "solid": false,
+    "x0": 173.2,
+    "x1": 174,
+    "y0": 34.800000000000004,
+    "y1": 35.6
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 110,
+   "kind": "ladlebg",
+   "id": "bg1",
+   "spec": {
+    "trig": 62,
+    "px": 64,
+    "py": 30
+   },
+   "runtime": {
+    "trig": 62,
+    "px": 64,
+    "py": 30,
+    "solid": false,
+    "run": false,
+    "done": false,
+    "t0": 0
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 111,
+   "kind": "ladlebg",
+   "id": "bg2",
+   "spec": {
+    "trig": 150,
+    "px": 154,
+    "py": 44
+   },
+   "runtime": {
+    "trig": 150,
+    "px": 154,
+    "py": 44,
+    "solid": false,
+    "run": false,
+    "done": false,
+    "t0": 0
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 112,
+   "kind": "pad",
+   "id": "arena",
+   "spec": {
+    "oneWay": true,
+    "x0": 176.6,
+    "x1": 200,
+    "y0": 34.3,
+    "y1": 34.8
+   },
+   "runtime": {
+    "oneWay": true,
+    "x0": 176.6,
+    "x1": 200,
+    "y0": 34.3,
+    "y1": 34.8,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 113,
+   "kind": "nl",
+   "id": null,
+   "spec": {
+    "x": 178,
+    "idx": 4,
+    "x0": 177.5,
+    "x1": 178.5,
+    "y0": 34.8,
+    "y1": 36.099999999999994
+   },
+   "runtime": {
+    "x": 178,
+    "idx": 4,
+    "x0": 177.5,
+    "x1": 178.5,
+    "y0": 34.8,
+    "y1": 36.099999999999994,
+    "solid": false
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 114,
+   "kind": "jar",
+   "id": "jar2",
+   "spec": {
+    "x0": 178.6,
+    "x1": 180.2,
+    "y0": 34.8,
+    "y1": 35.699999999999996
+   },
+   "runtime": {
+    "x0": 178.6,
+    "x1": 180.2,
+    "y0": 34.8,
+    "y1": 35.699999999999996,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 115,
+   "kind": "tap",
+   "id": "tap",
+   "spec": {
+    "x0": 176.9,
+    "x1": 177.8,
+    "y0": 34.8,
+    "y1": 36.199999999999996
+   },
+   "runtime": {
+    "x0": 176.9,
+    "x1": 177.8,
+    "y0": 34.8,
+    "y1": 36.199999999999996,
+    "solid": false
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 116,
+   "kind": "ladle",
+   "id": "ladle",
+   "spec": {
+    "cx": 190,
+    "baseY": 34.8,
+    "wakeX": 179
+   },
+   "runtime": {
+    "cx": 190,
+    "baseY": 34.8,
+    "wakeX": 179,
+    "solid": false,
+    "fill": "#d9a63c",
+    "hp": 750,
+    "maxHp": 750,
+    "gunMult": {
+     "crossbow": 1.25,
+     "splinter": 1.25
+    },
+    "state": "slump",
+    "turned": false,
+    "staggered": false,
+    "t": 0,
+    "flingT": 1.6,
+    "jetT": 3.6,
+    "n": 0,
+    "w": 2.6,
+    "h": 1.9,
+    "x": 190,
+    "y": 34.949999999999996,
+    "x0": 188.7,
+    "x1": 191.3,
+    "y0": 34.949999999999996,
+    "y1": 36.849999999999994
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 117,
+   "kind": "fling",
+   "id": "fling0",
+   "spec": {
+    "hidden": true,
+    "u": 0,
+    "sx": 0,
+    "sy": 0,
+    "tx": 0,
+    "ty": 0,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "runtime": {
+    "hidden": true,
+    "u": 0,
+    "sx": 0,
+    "sy": 0,
+    "tx": 0,
+    "ty": 0,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999,
+    "solid": false,
+    "fill": "#bfe9ee"
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 118,
+   "kind": "fling",
+   "id": "fling1",
+   "spec": {
+    "hidden": true,
+    "u": 0,
+    "sx": 0,
+    "sy": 0,
+    "tx": 0,
+    "ty": 0,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "runtime": {
+    "hidden": true,
+    "u": 0,
+    "sx": 0,
+    "sy": 0,
+    "tx": 0,
+    "ty": 0,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999,
+    "solid": false,
+    "fill": "#bfe9ee"
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 119,
+   "kind": "fling",
+   "id": "fling2",
+   "spec": {
+    "hidden": true,
+    "u": 0,
+    "sx": 0,
+    "sy": 0,
+    "tx": 0,
+    "ty": 0,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "runtime": {
+    "hidden": true,
+    "u": 0,
+    "sx": 0,
+    "sy": 0,
+    "tx": 0,
+    "ty": 0,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999,
+    "solid": false,
+    "fill": "#bfe9ee"
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 120,
+   "kind": "jet",
+   "id": "jet",
+   "spec": {
+    "hidden": true,
+    "x": 0,
+    "startX": 177.8,
+    "fy": 34.8,
+    "endX": 201,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999
+   },
+   "runtime": {
+    "hidden": true,
+    "x": 0,
+    "startX": 177.8,
+    "fy": 34.8,
+    "endX": 201,
+    "x0": -1000000,
+    "x1": -999999,
+    "y0": -1000000,
+    "y1": -999999,
+    "solid": false,
+    "fill": "#bfe9ee"
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 121,
+   "kind": "bridge",
+   "id": "bridge",
+   "spec": {
+    "hidden": true,
+    "x0": 200,
+    "x1": 212,
+    "y0": 34.3,
+    "y1": 34.8
+   },
+   "runtime": {
+    "hidden": true,
+    "x0": 200,
+    "x1": 212,
+    "y0": 34.3,
+    "y1": 34.8,
+    "solid": true,
+    "fill": "#d9a63c"
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 122,
+   "kind": "pad",
+   "id": "sill",
+   "spec": {
+    "oneWay": true,
+    "x0": 212,
+    "x1": 224,
+    "y0": 34.3,
+    "y1": 34.8
+   },
+   "runtime": {
+    "oneWay": true,
+    "x0": 212,
+    "x1": 224,
+    "y0": 34.3,
+    "y1": 34.8,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 123,
+   "kind": "cog",
+   "id": "c5_0",
+   "spec": {
+    "x": 184,
+    "y": 36.3
+   },
+   "runtime": {
+    "x": 184,
+    "y": 36.3,
+    "solid": false,
+    "x0": 183.6,
+    "x1": 184.4,
+    "y0": 35.9,
+    "y1": 36.699999999999996
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 124,
+   "kind": "cog",
+   "id": "c5_1",
+   "spec": {
+    "x": 205,
+    "y": 36.3
+   },
+   "runtime": {
+    "x": 205,
+    "y": 36.3,
+    "solid": false,
+    "x0": 204.6,
+    "x1": 205.4,
+    "y0": 35.9,
+    "y1": 36.699999999999996
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 125,
+   "kind": "cog",
+   "id": "c5_2",
+   "spec": {
+    "x": 215,
+    "y": 36.3
+   },
+   "runtime": {
+    "x": 215,
+    "y": 36.3,
+    "solid": false,
+    "x0": 214.6,
+    "x1": 215.4,
+    "y0": 35.9,
+    "y1": 36.699999999999996
+   },
+   "duplicateId": false
+  }
+ ]
+}

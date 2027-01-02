@@ -1,0 +1,419 @@
+{
+ "schema": {
+  "version": 1,
+  "units": "KL (kitten-length world units); x right, y UP; floor surface at y=0; boxes are x0,x1,y0,y1. times in s unless the field ends in F (fixed 120 Hz steps)",
+  "meta": "row from web-playtest/levels-meta.js (null for test level 99)",
+  "fields": "every top-level field of window.BB_LEVELS[n] except entities; \"[function]\" marks code hooks",
+  "start": "BB.state() right after BB.start(n,{testMode:true,unlockAll:true})",
+  "summary": "derived: entity count per kind, night-lights, x ranges with no ground at y=0, highest box top",
+  "entities": "[{index (draw/step order), kind, id (null if authored without one), spec (as authored), runtime (after the kind make(), frame 0; x0=-1e6 means parked off-world until code places it), duplicateId}]"
+ },
+ "source": {
+  "commit": "2651e85a745865270b7196bca314160589f5bb50",
+  "dumpedBy": "blueprint/dump_levels.js"
+ },
+ "level": 99,
+ "meta": null,
+ "fields": {
+  "id": 99,
+  "lengthKL": 400,
+  "hush": {
+   "chase": false
+  },
+  "music": {
+   "main": "act-i-kitchen-foxtrot"
+  }
+ },
+ "start": {
+  "cogTotal": 1,
+  "ribbonTotal": 0,
+  "playerX": 0,
+  "playerY": 0,
+  "hushX": -30,
+  "card": null,
+  "bells": 3
+ },
+ "summary": {
+  "kinds": {
+   "nl": 1,
+   "springboard": 3,
+   "floor": 5,
+   "crackboard": 1,
+   "crust": 3,
+   "cog": 1,
+   "wall": 2,
+   "dish": 1,
+   "hazard": 1
+  },
+  "nightLights": [
+   {
+    "idx": 0,
+    "x": 1,
+    "y": 0
+   }
+  ],
+  "groundGaps": [
+   [
+    386,
+    389
+   ]
+  ],
+  "maxY": 6
+ },
+ "entities": [
+  {
+   "index": 0,
+   "kind": "nl",
+   "id": null,
+   "spec": {
+    "x": 1,
+    "idx": 0,
+    "x0": 0.5,
+    "x1": 1.5,
+    "y0": 0,
+    "y1": 1.3
+   },
+   "runtime": {
+    "x": 1,
+    "idx": 0,
+    "x0": 0.5,
+    "x1": 1.5,
+    "y0": 0,
+    "y1": 1.3,
+    "solid": false
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 1,
+   "kind": "springboard",
+   "id": null,
+   "spec": {
+    "x0": 0,
+    "x1": 55,
+    "y0": -20,
+    "y1": 0
+   },
+   "runtime": {
+    "x0": 0,
+    "x1": 55,
+    "y0": -20,
+    "y1": 0,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 2,
+   "kind": "floor",
+   "id": null,
+   "spec": {
+    "x0": 55,
+    "x1": 142,
+    "y0": -20,
+    "y1": 0
+   },
+   "runtime": {
+    "x0": 55,
+    "x1": 142,
+    "y0": -20,
+    "y1": 0,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 3,
+   "kind": "springboard",
+   "id": null,
+   "spec": {
+    "x0": 142,
+    "x1": 168,
+    "y0": -20,
+    "y1": 0
+   },
+   "runtime": {
+    "x0": 142,
+    "x1": 168,
+    "y0": -20,
+    "y1": 0,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 4,
+   "kind": "floor",
+   "id": null,
+   "spec": {
+    "x0": 168,
+    "x1": 200,
+    "y0": -20,
+    "y1": 0
+   },
+   "runtime": {
+    "x0": 168,
+    "x1": 200,
+    "y0": -20,
+    "y1": 0,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 5,
+   "kind": "crackboard",
+   "id": "crackboard",
+   "spec": {
+    "x0": 200,
+    "x1": 260,
+    "y0": -20,
+    "y1": 0
+   },
+   "runtime": {
+    "x0": 200,
+    "x1": 260,
+    "y0": -20,
+    "y1": 0,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 6,
+   "kind": "floor",
+   "id": null,
+   "spec": {
+    "x0": 260,
+    "x1": 352,
+    "y0": -20,
+    "y1": 0
+   },
+   "runtime": {
+    "x0": 260,
+    "x1": 352,
+    "y0": -20,
+    "y1": 0,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 7,
+   "kind": "springboard",
+   "id": null,
+   "spec": {
+    "x0": 352,
+    "x1": 372,
+    "y0": -20,
+    "y1": 0
+   },
+   "runtime": {
+    "x0": 352,
+    "x1": 372,
+    "y0": -20,
+    "y1": 0,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 8,
+   "kind": "floor",
+   "id": null,
+   "spec": {
+    "x0": 372,
+    "x1": 386,
+    "y0": -20,
+    "y1": 0
+   },
+   "runtime": {
+    "x0": 372,
+    "x1": 386,
+    "y0": -20,
+    "y1": 0,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 9,
+   "kind": "floor",
+   "id": null,
+   "spec": {
+    "x0": 389,
+    "x1": 400,
+    "y0": -20,
+    "y1": 0
+   },
+   "runtime": {
+    "x0": 389,
+    "x1": 400,
+    "y0": -20,
+    "y1": 0,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 10,
+   "kind": "crust",
+   "id": "crustHigh",
+   "spec": {
+    "x0": 360,
+    "x1": 361.2,
+    "y0": 2,
+    "y1": 5
+   },
+   "runtime": {
+    "x0": 360,
+    "x1": 361.2,
+    "y0": 2,
+    "y1": 5,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 11,
+   "kind": "crust",
+   "id": "crust1",
+   "spec": {
+    "x0": 60,
+    "x1": 61.2,
+    "y0": 0,
+    "y1": 1.6,
+    "revealId": "cogCrust"
+   },
+   "runtime": {
+    "x0": 60,
+    "x1": 61.2,
+    "y0": 0,
+    "y1": 1.6,
+    "revealId": "cogCrust",
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 12,
+   "kind": "cog",
+   "id": "cogCrust",
+   "spec": {
+    "x": 62.6,
+    "y": 0.8,
+    "hidden": true
+   },
+   "runtime": {
+    "x": 62.6,
+    "y": 0.8,
+    "hidden": true,
+    "solid": false,
+    "x0": 62.2,
+    "x1": 63,
+    "y0": 0.4,
+    "y1": 1.2000000000000002
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 13,
+   "kind": "wall",
+   "id": "wallPlain",
+   "spec": {
+    "wall": true,
+    "x0": 80,
+    "x1": 81.2,
+    "y0": 0,
+    "y1": 3
+   },
+   "runtime": {
+    "wall": true,
+    "x0": 80,
+    "x1": 81.2,
+    "y0": 0,
+    "y1": 3,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 14,
+   "kind": "dish",
+   "id": "dish1",
+   "spec": {
+    "x0": 100,
+    "x1": 102.4,
+    "y0": 0.3,
+    "y1": 1
+   },
+   "runtime": {
+    "x0": 100,
+    "x1": 102.4,
+    "y0": 0.3,
+    "y1": 1,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 15,
+   "kind": "wall",
+   "id": "wallKick",
+   "spec": {
+    "wall": true,
+    "x0": 120,
+    "x1": 121.2,
+    "y0": 0,
+    "y1": 5
+   },
+   "runtime": {
+    "wall": true,
+    "x0": 120,
+    "x1": 121.2,
+    "y0": 0,
+    "y1": 5,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 16,
+   "kind": "crust",
+   "id": "crustTall",
+   "spec": {
+    "x0": 140,
+    "x1": 141.2,
+    "y0": 0,
+    "y1": 6
+   },
+   "runtime": {
+    "x0": 140,
+    "x1": 141.2,
+    "y0": 0,
+    "y1": 6,
+    "solid": true
+   },
+   "duplicateId": false
+  },
+  {
+   "index": 17,
+   "kind": "hazard",
+   "id": "hazardWide",
+   "spec": {
+    "x0": 170,
+    "x1": 182,
+    "y0": 0,
+    "y1": 0.5
+   },
+   "runtime": {
+    "x0": 170,
+    "x1": 182,
+    "y0": 0,
+    "y1": 0.5,
+    "solid": false
+   },
+   "duplicateId": false
+  }
+ ]
+}

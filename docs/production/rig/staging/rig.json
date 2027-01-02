@@ -1,0 +1,1470 @@
+{
+ "_schema": {
+  "units": "KL, x right is the way Button faces, y up, measured from the pair's feet point (p.x, p.y). Angles are degrees, counterclockwise, for a kitten facing right. Mirror: when drawn flipped, negate x offsets and angles.",
+  "art": "Entries in art.json form. NodePool.figure() draws them as they are: ref is the 1.35 KL body in px, ax/ay the anchor in the crop (ay = px from the anchor up to the crop's bottom edge, negative when the anchor is inside). ref differs per Button frame on purpose: that is what makes the head one size. art.json next to this file holds the same entries.",
+  "drawOrder": [
+   "bobbin body 19.5",
+   "bobbin blink 19.6",
+   "gun 19.7 and bobbin arms 19.8 when rig.layer says behind",
+   "button 20",
+   "button blink 20.1",
+   "gun 22 and arms 22.1 when rig.layer says front",
+   "flash 24"
+  ],
+  "rig.cycle": "Run drawings in order, one per unit of p.phase: gather, push off, flight, front landing.",
+  "rig.button.<frame>": "art; saddle [x,y] where the Bobbin anchor sits; liftKL is already inside art.ay and saddle; blink overlay drawn with the same figure() call; keepout: ellipses [cx,cy,rx,ry] of the eyes and mouth, for tests only.",
+  "rig.nudge.<frame>.<key>": "Added to the saddle. key: the aim (fwd, upfwd, up, downfwd, down), seat when he is not aiming, back for the three upper back aims, back_downfwd, back_down. Down keys exist for rise and fall only: on the ground there is no down aim.",
+  "rig.bobbin.<pose>": "body, arms: two art names with the same anchor, drawn at the same point. grip [x,y] from that anchor. shift: optional offset of the whole pose, x towards the aim. Poses: aim_<a>, fire_downfwd, fire_down, seat_1, seat_2, flutter_aim_<a>.",
+  "rig.gun.<gun>": "frames alternate per volley; art anchor is the grip; muzzle [x,y] from the grip along the barrel. gripShift slides the grip along the barrel per aim.",
+  "rig.anglesDeg": "Gun rotation per aim, same as tuning aim.anglesDeg. Back aims mirror the whole Bobbin layer.",
+  "rig.autoAim": "Any other angle: pick the pose by sector, rotate the gun to the true angle, lift Bobbin by liftPerDeg x degrees off the sector angle, at most liftMax. Down sectors in the air only.",
+  "rig.lag": "Bobbin follows one drawing late. On the first drawing after Button changes frame: y += clamp((old seat y - new seat y) x frac, min, max). Then 0.",
+  "rig.kick": "kick: u runs from 1 to 0 over fx.recoil.frames after a shot. Bobbin with gun and arms moves back along the barrel by bobbinKL x u, the gun by gunKL x u more.",
+  "rig.button.<frame>.tilt": "Degrees Bobbin (body, arms, grip, blink) turns about his anchor, in Button's frame; times -1 for a back aim. The gun stays at the true aim angle. Straight down uses rig.tiltDown instead.",
+  "rig.layer": "side (forward aims) and back (back aims): behind or front, see drawOrder.",
+  "rig.firePoses": "Aims that switch to a fire_ body while shooting. Every other aim keeps aim_<a>: open eyes.",
+  "rig.airEaseS": "When rise turns to fall (or back), the change of seat glides to 0 over this time instead of jumping.",
+  "rig.flash": "Muzzle flash: frames [first half, second half], width in KL (second frame 0.6 of it), tailKL of overlap with the barrel. Points right; turn by the aim angle.",
+  "rig.flutter": "partner: the shipped button_hang frame, drawn over Bobbin, gun and arms; dx is times facing. poses.<aim>: pose, rot of body and arms about the anchor, at [x,y] of the anchor, back [x,y] for back aims. beat: the two alternating drawings.",
+  "rig.drawnMuzzle": "Information only: where the barrel ends on the fire drawing. The engine spawns shots at [0.32, 0.675]."
+ },
+ "art": {
+  "button4_run_1": {
+   "file": "button/button4_run_1.png",
+   "w": 305,
+   "h": 258,
+   "ref": 386.12,
+   "ax": 152.0,
+   "ay": -1.0,
+   "box": 0
+  },
+  "button4_run_2": {
+   "file": "button/button4_run_2.png",
+   "w": 297,
+   "h": 244,
+   "ref": 392.0,
+   "ax": 147.0,
+   "ay": -3.0,
+   "box": 0
+  },
+  "button4_run_3": {
+   "file": "button/button4_run_3.png",
+   "w": 279,
+   "h": 235,
+   "ref": 378.28,
+   "ax": 139.0,
+   "ay": -2.0,
+   "box": 0
+  },
+  "button4_run_4": {
+   "file": "button/button4_run_4.png",
+   "w": 312,
+   "h": 254,
+   "ref": 409.64,
+   "ax": 160.0,
+   "ay": 18.24,
+   "box": 0
+  },
+  "button4_idle_1": {
+   "file": "button/button4_idle_1.png",
+   "w": 306,
+   "h": 319,
+   "ref": 466.48,
+   "ax": 152.0,
+   "ay": -1.0,
+   "box": 0
+  },
+  "button4_idle_2": {
+   "file": "button/button4_idle_2.png",
+   "w": 306,
+   "h": 327,
+   "ref": 466.48,
+   "ax": 152.0,
+   "ay": -1.0,
+   "box": 0
+  },
+  "button4_land": {
+   "file": "button/button4_land.png",
+   "w": 306,
+   "h": 188,
+   "ref": 376.32,
+   "ax": 152.0,
+   "ay": -2.0,
+   "box": 0
+  },
+  "button4_rise": {
+   "file": "button/button4_rise.png",
+   "w": 288,
+   "h": 337,
+   "ref": 380.24,
+   "ax": 143.0,
+   "ay": -1.0,
+   "box": 0
+  },
+  "button4_fall": {
+   "file": "button/button4_fall.png",
+   "w": 280,
+   "h": 276,
+   "ref": 356.72,
+   "ax": 139.0,
+   "ay": -2.0,
+   "box": 0
+  },
+  "button4_skid": {
+   "file": "button/button4_skid.png",
+   "w": 324,
+   "h": 273,
+   "ref": 364.56,
+   "ax": 161.0,
+   "ay": -2.0,
+   "box": 0
+  },
+  "button4_idle_1_blink": {
+   "file": "blink/button4_idle_1_blink.png",
+   "w": 85,
+   "h": 59,
+   "ref": 466.48,
+   "ax": -31.0,
+   "ay": 200.0,
+   "box": 0
+  },
+  "button4_idle_2_blink": {
+   "file": "blink/button4_idle_2_blink.png",
+   "w": 85,
+   "h": 60,
+   "ref": 466.48,
+   "ax": -31.0,
+   "ay": 205.0,
+   "box": 0
+  },
+  "button4_run_1_blink": {
+   "file": "blink/button4_run_1_blink.png",
+   "w": 67,
+   "h": 52,
+   "ref": 386.12,
+   "ax": -60.0,
+   "ay": 162.0,
+   "box": 0
+  },
+  "button4_run_2_blink": {
+   "file": "blink/button4_run_2_blink.png",
+   "w": 67,
+   "h": 52,
+   "ref": 392.0,
+   "ax": -54.0,
+   "ay": 143.0,
+   "box": 0
+  },
+  "button4_run_3_blink": {
+   "file": "blink/button4_run_3_blink.png",
+   "w": 64,
+   "h": 53,
+   "ref": 378.28,
+   "ax": -51.0,
+   "ay": 137.0,
+   "box": 0
+  },
+  "button4_run_4_blink": {
+   "file": "blink/button4_run_4_blink.png",
+   "w": 70,
+   "h": 56,
+   "ref": 409.64,
+   "ax": -52.0,
+   "ay": 169.24,
+   "box": 0
+  },
+  "bobbin4_aim_fwd": {
+   "file": "bobbin/bobbin4_aim_fwd.png",
+   "w": 166,
+   "h": 227,
+   "ref": 300.0,
+   "ax": 81.0,
+   "ay": -40.0,
+   "box": 0
+  },
+  "bobbin4_aim_fwd_blink": {
+   "file": "blink/bobbin4_aim_fwd_blink.png",
+   "w": 51,
+   "h": 40,
+   "ref": 300.0,
+   "ax": 5.0,
+   "ay": 93.0,
+   "box": 0
+  },
+  "bobbin4_aim_fwd_arms": {
+   "file": "bobbin/bobbin4_aim_fwd_arms.png",
+   "w": 93,
+   "h": 35,
+   "ref": 300.0,
+   "ax": 8.0,
+   "ay": 41.0,
+   "box": 0
+  },
+  "bobbin4_aim_downfwd": {
+   "file": "bobbin/bobbin4_aim_downfwd.png",
+   "w": 172,
+   "h": 229,
+   "ref": 300.0,
+   "ax": 79.0,
+   "ay": -43.0,
+   "box": 0
+  },
+  "bobbin4_aim_downfwd_arms": {
+   "file": "bobbin/bobbin4_aim_downfwd_arms.png",
+   "w": 91,
+   "h": 63,
+   "ref": 300.0,
+   "ax": -1.0,
+   "ay": 0.0,
+   "box": 0
+  },
+  "bobbin4_aim_down": {
+   "file": "bobbin/bobbin4_aim_down.png",
+   "w": 180,
+   "h": 234,
+   "ref": 300.0,
+   "ax": 81.0,
+   "ay": -47.0,
+   "box": 0
+  },
+  "bobbin4_aim_down_arms": {
+   "file": "bobbin/bobbin4_aim_down_arms.png",
+   "w": 74,
+   "h": 74,
+   "ref": 300.0,
+   "ax": 7.0,
+   "ay": -5.0,
+   "box": 0
+  },
+  "bobbin4_aim_up": {
+   "file": "bobbin/bobbin4_aim_up.png",
+   "w": 154,
+   "h": 228,
+   "ref": 300.0,
+   "ax": 90.0,
+   "ay": -41.0,
+   "box": 0
+  },
+  "bobbin4_aim_up_arms": {
+   "file": "bobbin/bobbin4_aim_up_arms.png",
+   "w": 77,
+   "h": 135,
+   "ref": 300.0,
+   "ax": 13.0,
+   "ay": 50.0,
+   "box": 0
+  },
+  "bobbin4_aim_upfwd": {
+   "file": "bobbin/bobbin4_aim_upfwd.png",
+   "w": 172,
+   "h": 228,
+   "ref": 300.0,
+   "ax": 88.0,
+   "ay": -42.0,
+   "box": 0
+  },
+  "bobbin4_aim_upfwd_arms": {
+   "file": "bobbin/bobbin4_aim_upfwd_arms.png",
+   "w": 93,
+   "h": 68,
+   "ref": 300.0,
+   "ax": 9.0,
+   "ay": 39.0,
+   "box": 0
+  },
+  "bobbin4_fire_downfwd": {
+   "file": "bobbin/bobbin4_fire_downfwd.png",
+   "w": 146,
+   "h": 226,
+   "ref": 300.0,
+   "ax": 76.0,
+   "ay": -39.0,
+   "box": 0
+  },
+  "bobbin4_fire_downfwd_arms": {
+   "file": "bobbin/bobbin4_fire_downfwd_arms.png",
+   "w": 75,
+   "h": 57,
+   "ref": 300.0,
+   "ax": 5.0,
+   "ay": 13.0,
+   "box": 0
+  },
+  "bobbin4_fire_down": {
+   "file": "bobbin/bobbin4_fire_down.png",
+   "w": 182,
+   "h": 233,
+   "ref": 300.0,
+   "ax": 79.0,
+   "ay": -46.0,
+   "box": 0
+  },
+  "bobbin4_fire_down_arms": {
+   "file": "bobbin/bobbin4_fire_down_arms.png",
+   "w": 67,
+   "h": 80,
+   "ref": 300.0,
+   "ax": 8.0,
+   "ay": -11.0,
+   "box": 0
+  },
+  "bobbin4_seat_1": {
+   "file": "bobbin/bobbin4_seat_1.png",
+   "w": 150,
+   "h": 227,
+   "ref": 300.0,
+   "ax": 82.0,
+   "ay": -40.0,
+   "box": 0
+  },
+  "bobbin4_seat_1_blink": {
+   "file": "blink/bobbin4_seat_1_blink.png",
+   "w": 59,
+   "h": 41,
+   "ref": 300.0,
+   "ax": 12.0,
+   "ay": 87.0,
+   "box": 0
+  },
+  "bobbin4_seat_2": {
+   "file": "bobbin/bobbin4_seat_2.png",
+   "w": 156,
+   "h": 225,
+   "ref": 300.0,
+   "ax": 86.0,
+   "ay": -39.0,
+   "box": 0
+  },
+  "bobbin4_seat_2_blink": {
+   "file": "blink/bobbin4_seat_2_blink.png",
+   "w": 59,
+   "h": 41,
+   "ref": 300.0,
+   "ax": 12.0,
+   "ay": 87.0,
+   "box": 0
+  },
+  "bobbin4_flutter_aim_fwd": {
+   "file": "bobbin/bobbin4_flutter_aim_fwd.png",
+   "w": 213,
+   "h": 207,
+   "ref": 300.0,
+   "ax": 65.0,
+   "ay": -65.0,
+   "box": 0
+  },
+  "bobbin4_flutter_aim_fwd_arms": {
+   "file": "bobbin/bobbin4_flutter_aim_fwd_arms.png",
+   "w": 109,
+   "h": 35,
+   "ref": 300.0,
+   "ax": -39.0,
+   "ay": -6.0,
+   "box": 0
+  },
+  "bobbin4_flutter_aim_downfwd": {
+   "file": "bobbin/bobbin4_flutter_aim_downfwd.png",
+   "w": 210,
+   "h": 179,
+   "ref": 300.0,
+   "ax": 64.0,
+   "ay": -51.0,
+   "box": 0
+  },
+  "bobbin4_flutter_aim_downfwd_arms": {
+   "file": "bobbin/bobbin4_flutter_aim_downfwd_arms.png",
+   "w": 94,
+   "h": 54,
+   "ref": 300.0,
+   "ax": -33.0,
+   "ay": -33.0,
+   "box": 0
+  },
+  "bobbin4_flutter_aim_down": {
+   "file": "bobbin/bobbin4_flutter_aim_down.png",
+   "w": 235,
+   "h": 195,
+   "ref": 300.0,
+   "ax": 76.0,
+   "ay": -59.0,
+   "box": 0
+  },
+  "bobbin4_flutter_aim_down_arms": {
+   "file": "bobbin/bobbin4_flutter_aim_down_arms.png",
+   "w": 82,
+   "h": 79,
+   "ref": 300.0,
+   "ax": -17.0,
+   "ay": -59.0,
+   "box": 0
+  },
+  "mill4_a": {
+   "file": "gun/mill4_a.png",
+   "w": 204,
+   "h": 80,
+   "ref": 577.12,
+   "ax": 59.0,
+   "ay": -33.0,
+   "box": 0
+  },
+  "mill4_b": {
+   "file": "gun/mill4_b.png",
+   "w": 202,
+   "h": 75,
+   "ref": 577.12,
+   "ax": 57.0,
+   "ay": -42.0,
+   "box": 0
+  },
+  "muzzle4_1": {
+   "file": "fx/muzzle4_1.png",
+   "w": 98,
+   "h": 90,
+   "ref": 220,
+   "ax": 49.0,
+   "ay": -45.0,
+   "box": 1
+  },
+  "muzzle4_2": {
+   "file": "fx/muzzle4_2.png",
+   "w": 266,
+   "h": 220,
+   "ref": 220,
+   "ax": 133.0,
+   "ay": 0,
+   "box": 1
+  }
+ },
+ "rig": {
+  "button": {
+   "run_1": {
+    "art": "button4_run_1",
+    "saddle": [
+     0.001,
+     0.491
+    ],
+    "tilt": 0,
+    "liftKL": 0.0,
+    "keepout": {
+     "eyes": [
+      [
+       0.2797,
+       0.6573,
+       0.0629,
+       0.0804
+      ],
+      [
+       0.3986,
+       0.673,
+       0.035,
+       0.0752
+      ]
+     ],
+     "mouth": [
+      0.3077,
+      0.493,
+      0.0594,
+      0.0559
+     ]
+    },
+    "blink": "button4_run_1_blink"
+   },
+   "run_2": {
+    "art": "button4_run_2",
+    "saddle": [
+     0.0037,
+     0.4098
+    ],
+    "tilt": 0,
+    "liftKL": 0.0,
+    "keepout": {
+     "eyes": [
+      [
+       0.2555,
+       0.5863,
+       0.062,
+       0.0827
+      ],
+      [
+       0.3765,
+       0.5921,
+       0.0344,
+       0.074
+      ]
+     ],
+     "mouth": [
+      0.2729,
+      0.425,
+      0.0603,
+      0.0568
+     ]
+    },
+    "blink": "button4_run_2_blink"
+   },
+   "run_3": {
+    "art": "button4_run_3",
+    "saddle": [
+     -0.0164,
+     0.409
+    ],
+    "tilt": 0,
+    "liftKL": 0.0,
+    "keepout": {
+     "eyes": [
+      [
+       0.2516,
+       0.5871,
+       0.0625,
+       0.0874
+      ],
+      [
+       0.3676,
+       0.6013,
+       0.0321,
+       0.0732
+      ]
+     ],
+     "mouth": [
+      0.2694,
+      0.4265,
+      0.0625,
+      0.0589
+     ]
+    },
+    "blink": "button4_run_3_blink"
+   },
+   "run_4": {
+    "art": "button4_run_4",
+    "saddle": [
+     0.0053,
+     0.47
+    ],
+    "tilt": 0,
+    "liftKL": 0.07,
+    "keepout": {
+     "eyes": [
+      [
+       0.2369,
+       0.6497,
+       0.061,
+       0.0824
+      ],
+      [
+       0.358,
+       0.6693,
+       0.0346,
+       0.0725
+      ]
+     ],
+     "mouth": [
+      0.2634,
+      0.4911,
+      0.0659,
+      0.0544
+     ]
+    },
+    "blink": "button4_run_4_blink"
+   },
+   "idle_1": {
+    "art": "button4_idle_1",
+    "saddle": [
+     0.0089,
+     0.4417
+    ],
+    "tilt": 0,
+    "liftKL": 0,
+    "keepout": {
+     "eyes": [
+      [
+       0.1548,
+       0.6685,
+       0.0593,
+       0.081
+      ],
+      [
+       0.2923,
+       0.6758,
+       0.0376,
+       0.0709
+      ]
+     ],
+     "mouth": [
+      0.1968,
+      0.5137,
+      0.0608,
+      0.0535
+     ]
+    },
+    "blink": "button4_idle_1_blink"
+   },
+   "idle_2": {
+    "art": "button4_idle_2",
+    "saddle": [
+     0.0089,
+     0.4533
+    ],
+    "tilt": 0,
+    "liftKL": 0,
+    "keepout": {
+     "eyes": [
+      [
+       0.1548,
+       0.683,
+       0.0593,
+       0.081
+      ],
+      [
+       0.2923,
+       0.6902,
+       0.0376,
+       0.0738
+      ]
+     ],
+     "mouth": [
+      0.1968,
+      0.5253,
+      0.0608,
+      0.0535
+     ]
+    },
+    "blink": "button4_idle_2_blink"
+   },
+   "land": {
+    "art": "button4_land",
+    "saddle": [
+     0.0195,
+     0.2834
+    ],
+    "tilt": 0,
+    "liftKL": 0,
+    "keepout": {
+     "eyes": [
+      [
+       0.2888,
+       0.4125,
+       0.0664,
+       0.0789
+      ],
+      [
+       0.4108,
+       0.4233,
+       0.0377,
+       0.0717
+      ]
+     ],
+     "mouth": [
+      0.3049,
+      0.2404,
+      0.0682,
+      0.061
+     ]
+    }
+   },
+   "rise": {
+    "art": "button4_rise",
+    "saddle": [
+     -0.0946,
+     0.7765
+    ],
+    "tilt": -10,
+    "liftKL": 0,
+    "keepout": {
+     "eyes": [
+      [
+       0.0621,
+       0.9373,
+       0.0657,
+       0.0817
+      ],
+      [
+       0.1828,
+       0.9835,
+       0.0444,
+       0.0746
+      ]
+     ],
+     "mouth": [
+      0.1225,
+      0.7882,
+      0.0586,
+      0.0533
+     ]
+    }
+   },
+   "fall": {
+    "art": "button4_fall",
+    "saddle": [
+     -0.02,
+     0.5998
+    ],
+    "tilt": 0,
+    "liftKL": 0,
+    "keepout": {
+     "eyes": [
+      [
+       0.2441,
+       0.5033,
+       0.0587,
+       0.0795
+      ],
+      [
+       0.3709,
+       0.4768,
+       0.0454,
+       0.0681
+      ]
+     ],
+     "mouth": [
+      0.2346,
+      0.3349,
+      0.0681,
+      0.0397
+     ]
+    }
+   },
+   "skid": {
+    "art": "button4_skid",
+    "saddle": [
+     -0.2644,
+     0.4699
+    ],
+    "tilt": 0,
+    "liftKL": 0,
+    "keepout": {
+     "eyes": [
+      [
+       -0.1037,
+       0.7462,
+       0.063,
+       0.0796
+      ],
+      [
+       0.0148,
+       0.7832,
+       0.0333,
+       0.0685
+      ]
+     ],
+     "mouth": [
+      -0.0296,
+      0.5721,
+      0.0592,
+      0.0611
+     ]
+    }
+   }
+  },
+  "bobbin": {
+   "aim_fwd": {
+    "body": "bobbin4_aim_fwd",
+    "blink": "bobbin4_aim_fwd_blink",
+    "arms": "bobbin4_aim_fwd_arms",
+    "grip": [
+     0.3015,
+     0.27
+    ]
+   },
+   "aim_downfwd": {
+    "body": "bobbin4_aim_downfwd",
+    "arms": "bobbin4_aim_downfwd_arms",
+    "grip": [
+     0.324,
+     0.063
+    ]
+   },
+   "aim_down": {
+    "body": "bobbin4_aim_down",
+    "arms": "bobbin4_aim_down_arms",
+    "grip": [
+     0.2025,
+     0.045
+    ]
+   },
+   "aim_up": {
+    "body": "bobbin4_aim_up",
+    "arms": "bobbin4_aim_up_arms",
+    "grip": [
+     0.2025,
+     0.756
+    ]
+   },
+   "aim_upfwd": {
+    "body": "bobbin4_aim_upfwd",
+    "arms": "bobbin4_aim_upfwd_arms",
+    "grip": [
+     0.3015,
+     0.4185
+    ]
+   },
+   "fire_downfwd": {
+    "body": "bobbin4_fire_downfwd",
+    "arms": "bobbin4_fire_downfwd_arms",
+    "grip": [
+     0.243,
+     0.1305
+    ],
+    "shift": [
+     0.07,
+     -0.03
+    ]
+   },
+   "fire_down": {
+    "body": "bobbin4_fire_down",
+    "arms": "bobbin4_fire_down_arms",
+    "grip": [
+     0.162,
+     0.009
+    ]
+   },
+   "seat_1": {
+    "body": "bobbin4_seat_1",
+    "blink": "bobbin4_seat_1_blink"
+   },
+   "seat_2": {
+    "body": "bobbin4_seat_2",
+    "blink": "bobbin4_seat_2_blink"
+   },
+   "flutter_aim_fwd": {
+    "body": "bobbin4_flutter_aim_fwd",
+    "arms": "bobbin4_flutter_aim_fwd_arms",
+    "grip": [
+     0.54,
+     0.036
+    ]
+   },
+   "flutter_aim_downfwd": {
+    "body": "bobbin4_flutter_aim_downfwd",
+    "arms": "bobbin4_flutter_aim_downfwd_arms",
+    "grip": [
+     0.4635,
+     -0.09
+    ]
+   },
+   "flutter_aim_down": {
+    "body": "bobbin4_flutter_aim_down",
+    "arms": "bobbin4_flutter_aim_down_arms",
+    "grip": [
+     0.3465,
+     -0.2025
+    ]
+   }
+  },
+  "gun": {
+   "mill": {
+    "frames": [
+     "mill4_a",
+     "mill4_b"
+    ],
+    "muzzle": [
+     0.3322,
+     0.0
+    ],
+    "gripShift": {
+     "fwd": 0.0,
+     "upfwd": 0.0,
+     "up": 0.0,
+     "downfwd": 0.0,
+     "down": 0.0
+    }
+   }
+  },
+  "flash": {
+   "frames": [
+    "muzzle4_2",
+    "muzzle4_1"
+   ],
+   "widthKL": 0.5,
+   "tailKL": 0.04
+  },
+  "nudge": {
+   "run_1": {
+    "fwd": [
+     0.08,
+     0.03
+    ],
+    "upfwd": [
+     0,
+     0.03
+    ],
+    "up": [
+     0,
+     0.03
+    ],
+    "seat": [
+     -0.1,
+     0.01
+    ],
+    "back": [
+     0.1,
+     0.06
+    ]
+   },
+   "run_2": {
+    "fwd": [
+     0.08,
+     0.03
+    ],
+    "upfwd": [
+     0,
+     0.03
+    ],
+    "up": [
+     0,
+     0.03
+    ],
+    "seat": [
+     -0.1,
+     0.01
+    ],
+    "back": [
+     0.1,
+     0.06
+    ]
+   },
+   "run_3": {
+    "fwd": [
+     0.08,
+     0.03
+    ],
+    "upfwd": [
+     0,
+     0.03
+    ],
+    "up": [
+     0,
+     0.03
+    ],
+    "seat": [
+     -0.1,
+     0.01
+    ],
+    "back": [
+     0.1,
+     0.06
+    ]
+   },
+   "run_4": {
+    "fwd": [
+     0.08,
+     0.03
+    ],
+    "upfwd": [
+     0,
+     0.03
+    ],
+    "up": [
+     0,
+     0.03
+    ],
+    "seat": [
+     -0.1,
+     0.01
+    ],
+    "back": [
+     0.1,
+     0.06
+    ]
+   },
+   "idle_1": {
+    "fwd": [
+     0.06,
+     0.1
+    ],
+    "upfwd": [
+     0.02,
+     0.1
+    ],
+    "up": [
+     0.02,
+     0.1
+    ],
+    "seat": [
+     -0.14,
+     0.08
+    ],
+    "back": [
+     0.08,
+     0.12
+    ]
+   },
+   "idle_2": {
+    "fwd": [
+     0.06,
+     0.1
+    ],
+    "upfwd": [
+     0.02,
+     0.1
+    ],
+    "up": [
+     0.02,
+     0.1
+    ],
+    "seat": [
+     -0.14,
+     0.08
+    ],
+    "back": [
+     0.08,
+     0.12
+    ]
+   },
+   "skid": {
+    "fwd": [
+     0.02,
+     0.18
+    ],
+    "upfwd": [
+     0,
+     0.18
+    ],
+    "up": [
+     0,
+     0.18
+    ],
+    "seat": [
+     -0.06,
+     0.14
+    ],
+    "back": [
+     0,
+     0.2
+    ]
+   },
+   "land": {
+    "fwd": [
+     0.08,
+     0.02
+    ],
+    "upfwd": [
+     -0.04,
+     0.02
+    ],
+    "up": [
+     -0.04,
+     0.02
+    ],
+    "seat": [
+     -0.1,
+     0.02
+    ],
+    "back": [
+     -0.04,
+     0.02
+    ]
+   },
+   "rise": {
+    "fwd": [
+     -0.02,
+     0.11
+    ],
+    "upfwd": [
+     -0.08,
+     0.05
+    ],
+    "up": [
+     -0.08,
+     0.05
+    ],
+    "seat": [
+     -0.12,
+     -0.02
+    ],
+    "back": [
+     -0.02,
+     0.06
+    ],
+    "downfwd": [
+     0.13,
+     0.15
+    ],
+    "down": [
+     -0.31,
+     -0.055
+    ],
+    "back_downfwd": [
+     -0.01,
+     0.04
+    ],
+    "back_down": [
+     -0.01,
+     0.04
+    ]
+   },
+   "fall": {
+    "fwd": [
+     0.08,
+     -0.03
+    ],
+    "upfwd": [
+     0,
+     -0.03
+    ],
+    "up": [
+     0,
+     -0.03
+    ],
+    "seat": [
+     -0.1,
+     -0.05
+    ],
+    "back": [
+     0.04,
+     0
+    ],
+    "downfwd": [
+     0.13,
+     0.02
+    ],
+    "down": [
+     -0.2,
+     0.08
+    ],
+    "back_downfwd": [
+     0.0,
+     0.1
+    ],
+    "back_down": [
+     0.04,
+     0.1
+    ]
+   }
+  },
+  "cycle": [
+   "run_3",
+   "run_1",
+   "run_4",
+   "run_2"
+  ],
+  "layer": {
+   "side": {
+    "fwd": "behind",
+    "upfwd": "behind",
+    "up": "behind",
+    "downfwd": "behind",
+    "down": "front"
+   },
+   "back": {
+    "fwd": "behind",
+    "upfwd": "behind",
+    "up": "behind",
+    "downfwd": "behind",
+    "down": "front"
+   }
+  },
+  "tiltDown": 0,
+  "airEaseS": 0.1,
+  "firePoses": [
+   "downfwd",
+   "down"
+  ],
+  "flutter": {
+   "partner": {
+    "art": "button_hang",
+    "dx": 0.08,
+    "keepout": {
+     "eyes": [
+      [
+       0.2,
+       1.0,
+       0.055,
+       0.085
+      ],
+      [
+       0.31,
+       1.02,
+       0.04,
+       0.07
+      ]
+     ],
+     "mouth": [
+      0.237,
+      0.83,
+      0.075,
+      0.075
+     ]
+    }
+   },
+   "poses": {
+    "fwd": {
+     "pose": "flutter_aim_fwd",
+     "rot": 0,
+     "at": [
+      -0.14,
+      1.14
+     ],
+     "back": [
+      -0.06,
+      1.18
+     ]
+    },
+    "upfwd": {
+     "pose": "flutter_aim_fwd",
+     "rot": 24,
+     "at": [
+      -0.14,
+      1.15
+     ],
+     "back": [
+      -0.08,
+      1.2
+     ]
+    },
+    "up": {
+     "pose": "aim_up",
+     "rot": 0,
+     "at": [
+      -0.1,
+      1.05
+     ],
+     "back": [
+      -0.06,
+      1.1
+     ]
+    },
+    "downfwd": {
+     "pose": "flutter_aim_downfwd",
+     "rot": 0,
+     "at": [
+      0.04,
+      1.18
+     ],
+     "back": [
+      0.04,
+      1.18
+     ]
+    },
+    "down": {
+     "pose": "flutter_aim_down",
+     "rot": 0,
+     "at": [
+      0.18,
+      1.19
+     ],
+     "back": [
+      0.1,
+      1.16
+     ]
+    }
+   },
+   "beat": [
+    {
+     "dy": 0.03,
+     "rot": 2,
+     "sy": 1.0
+    },
+    {
+     "dy": -0.03,
+     "rot": -2,
+     "sy": 0.96
+    }
+   ]
+  },
+  "lag": {
+   "frac": 0.6,
+   "min": -0.03,
+   "max": 0.08
+  },
+  "kick": {
+   "gunKL": 0.05,
+   "bobbinKL": 0.02
+  },
+  "anglesDeg": {
+   "fwd": 0,
+   "upfwd": 55,
+   "up": 90,
+   "downfwd": -45,
+   "down": -90
+  },
+  "autoAim": {
+   "sectorsDeg": {
+    "down": [
+     -90,
+     -67.5
+    ],
+    "downfwd": [
+     -67.5,
+     -22.5
+    ],
+    "fwd": [
+     -22.5,
+     27.5
+    ],
+    "upfwd": [
+     27.5,
+     72.5
+    ],
+    "up": [
+     72.5,
+     90
+    ]
+   },
+   "liftPerDeg": {
+    "fwd": 0.003,
+    "upfwd": 0,
+    "up": 0,
+    "downfwd": 0.008,
+    "down": 0.015
+   },
+   "liftMax": 0.15
+  },
+  "drawnMuzzle": {
+   "run_1": {
+    "fwd": [
+     0.715,
+     0.791
+    ],
+    "upfwd": [
+     0.493,
+     1.212
+    ],
+    "up": [
+     0.204,
+     1.609
+    ]
+   },
+   "run_2": {
+    "fwd": [
+     0.717,
+     0.71
+    ],
+    "upfwd": [
+     0.496,
+     1.13
+    ],
+    "up": [
+     0.206,
+     1.528
+    ]
+   },
+   "run_3": {
+    "fwd": [
+     0.697,
+     0.709
+    ],
+    "upfwd": [
+     0.476,
+     1.13
+    ],
+    "up": [
+     0.186,
+     1.527
+    ]
+   },
+   "run_4": {
+    "fwd": [
+     0.719,
+     0.77
+    ],
+    "upfwd": [
+     0.497,
+     1.191
+    ],
+    "up": [
+     0.208,
+     1.588
+    ]
+   },
+   "idle_1": {
+    "fwd": [
+     0.703,
+     0.812
+    ],
+    "upfwd": [
+     0.521,
+     1.232
+    ],
+    "up": [
+     0.231,
+     1.63
+    ]
+   },
+   "idle_2": {
+    "fwd": [
+     0.703,
+     0.823
+    ],
+    "upfwd": [
+     0.521,
+     1.244
+    ],
+    "up": [
+     0.231,
+     1.641
+    ]
+   },
+   "land": {
+    "fwd": [
+     0.733,
+     0.573
+    ],
+    "upfwd": [
+     0.472,
+     0.994
+    ],
+    "up": [
+     0.182,
+     1.392
+    ]
+   },
+   "rise": {
+    "fwd": [
+     0.561,
+     1.1
+    ],
+    "upfwd": [
+     0.386,
+     1.458
+    ],
+    "up": [
+     0.156,
+     1.868
+    ],
+    "downfwd": [
+     0.532,
+     0.778
+    ],
+    "down": [
+     -0.243,
+     0.398
+    ]
+   },
+   "fall": {
+    "fwd": [
+     0.694,
+     0.84
+    ],
+    "upfwd": [
+     0.472,
+     1.26
+    ],
+    "up": [
+     0.183,
+     1.658
+    ],
+    "downfwd": [
+     0.588,
+     0.515
+    ],
+    "down": [
+     -0.058,
+     0.357
+    ]
+   },
+   "skid": {
+    "fwd": [
+     0.389,
+     0.92
+    ],
+    "upfwd": [
+     0.228,
+     1.341
+    ],
+    "up": [
+     -0.062,
+     1.738
+    ]
+   }
+  }
+ }
+}

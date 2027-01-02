@@ -1,0 +1,934 @@
+{
+ "sources": [
+  {
+   "file": "Art/Reference/21-platform-kit-acts-i-ii.png",
+   "blob": "097637537886eb01e94ddec7ca55c9450ac79ccd"
+  },
+  {
+   "file": "Art/Reference/22-platform-kit-acts-iii-v.png",
+   "blob": "6202e6755cb0057af3fbff43c0471ade3e433630"
+  },
+  {
+   "file": "web-playtest/assets/art/bg_window.png",
+   "blob": "8a76bc11f196ef33622f60896cb864be66d7bb41"
+  },
+  {
+   "file": "web-playtest/assets/art/matchbox.png",
+   "blob": "4be284b5a0add9521297edba21d9b808652c3d29"
+  },
+  {
+   "file": "Art/Pack/07_pinocchio_levels_part1/p_act1_02_workshop_hearth.png",
+   "blob": "32447214f0db54f7e11c7f0bd6158050e527ff11"
+  },
+  {
+   "file": "Art/Pack/07_pinocchio_levels_part1/p_act1_03_pantry_shelves.png",
+   "blob": "9e397c67d3e7cd6b6ad6b57a7b61c2ea71419898"
+  },
+  {
+   "file": "Art/Pack/07_pinocchio_levels_part1/p_act1_04_clock_nook.png",
+   "blob": "2a1c0b8c47cc12fc206fcd396dd5010707371bb3"
+  },
+  {
+   "file": "Art/Pack/07_pinocchio_levels_part1/p_act1_05_midground_counter.png",
+   "blob": "5bd5b0bbe75c0c5a62228e3fc641a6e77f6d02da"
+  },
+  {
+   "file": "Art/Pack/07_pinocchio_levels_part1/p_act1_07_hanging_ceiling.png",
+   "blob": "12ca6805ec5d92f758aa8b248ddb7df9cde639c2"
+  }
+ ],
+ "notes": [
+  "Drawer: the inked cutlery is baked into the 123 px/KL back tiles (1.6x on iPhone, 2.3x on iPad) and is dressing only, x 28..40 kept clear for the seesaw. If its line looks soft in the simulator, ship it as separate sprites.",
+  "gate_door.png reads as a graduated tallboy in the composite; if it still looks stamped in the simulator it is a HUMAN cupboard door (direction D8). It is 1.34 KL wide on a 1 KL collision box.",
+  "Line numbers were read from a working tree with uncommitted edits to GameScene.swift (HEAD above). Search for the anchor in brackets.",
+  "counter_strip.png is NOT a file-only swap: drawFloor reads its period and UVs from art.json, so set counter_strip w=1010 h=178. Also remove the floorI line and recolour or remove the floor/floorK flat fills and the plum drawerTop fill.",
+  "Counter end caps line up only if strip tiling starts at the floor's own x0 (today it starts at multiples of the period).",
+  "sack_far.png is 1.1 x 1.3 KL (direction D1: REF22 sack at 0.75x); tuning combat.sack.slump says 3.2 x 2.3 KL. Tuning not changed: a human picks. Its place moves from tuning spotsKL to wall tile coordinates.",
+  "Derived (not cut from art), needs the owner's OK: contact shadow blobs, shadow band, wall floor vignette, post and plank shade gradients, drawer soft shadows, colour grades, and the flat ink behind keyed notches in counter_strip, the counter and gate rebuilds (rectified tiles, narrowed drawer fronts), the gate side shadow, mean-matching of the three replaced wall patches. Fallback for the blob: REF12 floor shadow (about 180,330,420,372)."
+ ],
+ "head": "4b46ba410e66afda169547389eeb930e90b5fcc5",
+ "units": "KL (tuning.json). view height 5.832 KL. No @2x masters exist: px_per_kl is the native density kept.",
+ "art_branch": "origin/cursor/cuphead-pinocchio-art-pack-019b",
+ "wall_sequence": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6
+ ],
+ "pieces": [
+  {
+   "name": "wall/wall_00.png",
+   "px": [
+    660,
+    718
+   ],
+   "px_per_kl": 123.06,
+   "size_kl": [
+    5.3632,
+    5.8346
+   ],
+   "source": "PACK p_act1_02/03/04 plates + web-playtest/assets/art/bg_window.png",
+   "anchor": "x = tile left edge; y0=-0.87916 KL, y1=4.9572 KL (same box as art.json wall_N)",
+   "plug": "baked/wall_N.png for N in 0..54 = wall/wall_(N%16); set art.json wall_N.file",
+   "code": [
+    "ButtonBobbin/Game/GameScene.swift:319  [assets.art(\"wall_0\")]",
+    "tools/export_swift_assets.js:240  [shot('wall_' + i]"
+   ]
+  },
+  {
+   "name": "wall/wall_01.png",
+   "px": [
+    660,
+    718
+   ],
+   "px_per_kl": 123.06,
+   "size_kl": [
+    5.3632,
+    5.8346
+   ],
+   "source": "PACK p_act1_02/03/04 plates + web-playtest/assets/art/bg_window.png",
+   "anchor": "x = tile left edge; y0=-0.87916 KL, y1=4.9572 KL (same box as art.json wall_N)",
+   "plug": "baked/wall_N.png for N in 0..54 = wall/wall_(N%16); set art.json wall_N.file",
+   "code": [
+    "ButtonBobbin/Game/GameScene.swift:319  [assets.art(\"wall_0\")]",
+    "tools/export_swift_assets.js:240  [shot('wall_' + i]"
+   ]
+  },
+  {
+   "name": "wall/wall_02.png",
+   "px": [
+    660,
+    718
+   ],
+   "px_per_kl": 123.06,
+   "size_kl": [
+    5.3632,
+    5.8346
+   ],
+   "source": "PACK p_act1_02/03/04 plates + web-playtest/assets/art/bg_window.png",
+   "anchor": "x = tile left edge; y0=-0.87916 KL, y1=4.9572 KL (same box as art.json wall_N)",
+   "plug": "baked/wall_N.png for N in 0..54 = wall/wall_(N%16); set art.json wall_N.file",
+   "code": [
+    "ButtonBobbin/Game/GameScene.swift:319  [assets.art(\"wall_0\")]",
+    "tools/export_swift_assets.js:240  [shot('wall_' + i]"
+   ]
+  },
+  {
+   "name": "wall/wall_03.png",
+   "px": [
+    660,
+    718
+   ],
+   "px_per_kl": 123.06,
+   "size_kl": [
+    5.3632,
+    5.8346
+   ],
+   "source": "PACK p_act1_02/03/04 plates + web-playtest/assets/art/bg_window.png",
+   "anchor": "x = tile left edge; y0=-0.87916 KL, y1=4.9572 KL (same box as art.json wall_N)",
+   "plug": "baked/wall_N.png for N in 0..54 = wall/wall_(N%16); set art.json wall_N.file",
+   "code": [
+    "ButtonBobbin/Game/GameScene.swift:319  [assets.art(\"wall_0\")]",
+    "tools/export_swift_assets.js:240  [shot('wall_' + i]"
+   ]
+  },
+  {
+   "name": "wall/wall_04.png",
+   "px": [
+    660,
+    718
+   ],
+   "px_per_kl": 123.06,
+   "size_kl": [
+    5.3632,
+    5.8346
+   ],
+   "source": "PACK p_act1_02/03/04 plates + web-playtest/assets/art/bg_window.png",
+   "anchor": "x = tile left edge; y0=-0.87916 KL, y1=4.9572 KL (same box as art.json wall_N)",
+   "plug": "baked/wall_N.png for N in 0..54 = wall/wall_(N%16); set art.json wall_N.file",
+   "code": [
+    "ButtonBobbin/Game/GameScene.swift:319  [assets.art(\"wall_0\")]",
+    "tools/export_swift_assets.js:240  [shot('wall_' + i]"
+   ]
+  },
+  {
+   "name": "wall/wall_05.png",
+   "px": [
+    660,
+    718
+   ],
+   "px_per_kl": 123.06,
+   "size_kl": [
+    5.3632,
+    5.8346
+   ],
+   "source": "PACK p_act1_02/03/04 plates + web-playtest/assets/art/bg_window.png",
+   "anchor": "x = tile left edge; y0=-0.87916 KL, y1=4.9572 KL (same box as art.json wall_N)",
+   "plug": "baked/wall_N.png for N in 0..54 = wall/wall_(N%16); set art.json wall_N.file",
+   "code": [
+    "ButtonBobbin/Game/GameScene.swift:319  [assets.art(\"wall_0\")]",
+    "tools/export_swift_assets.js:240  [shot('wall_' + i]"
+   ]
+  },
+  {
+   "name": "wall/wall_06.png",
+   "px": [
+    660,
+    718
+   ],
+   "px_per_kl": 123.06,
+   "size_kl": [
+    5.3632,
+    5.8346
+   ],
+   "source": "PACK p_act1_02/03/04 plates + web-playtest/assets/art/bg_window.png",
+   "anchor": "x = tile left edge; y0=-0.87916 KL, y1=4.9572 KL (same box as art.json wall_N)",
+   "plug": "baked/wall_N.png for N in 0..54 = wall/wall_(N%16); set art.json wall_N.file",
+   "code": [
+    "ButtonBobbin/Game/GameScene.swift:319  [assets.art(\"wall_0\")]",
+    "tools/export_swift_assets.js:240  [shot('wall_' + i]"
+   ]
+  },
+  {
+   "name": "wall/wall_07.png",
+   "px": [
+    660,
+    718
+   ],
+   "px_per_kl": 123.06,
+   "size_kl": [
+    5.3632,
+    5.8346
+   ],
+   "source": "PACK p_act1_02/03/04 plates + web-playtest/assets/art/bg_window.png",
+   "anchor": "x = tile left edge; y0=-0.87916 KL, y1=4.9572 KL (same box as art.json wall_N)",
+   "plug": "baked/wall_N.png for N in 0..54 = wall/wall_(N%16); set art.json wall_N.file",
+   "code": [
+    "ButtonBobbin/Game/GameScene.swift:319  [assets.art(\"wall_0\")]",
+    "tools/export_swift_assets.js:240  [shot('wall_' + i]"
+   ]
+  },
+  {
+   "name": "wall/wall_08.png",
+   "px": [
+    660,
+    718
+   ],
+   "px_per_kl": 123.06,
+   "size_kl": [
+    5.3632,
+    5.8346
+   ],
+   "source": "PACK p_act1_02/03/04 plates + web-playtest/assets/art/bg_window.png",
+   "anchor": "x = tile left edge; y0=-0.87916 KL, y1=4.9572 KL (same box as art.json wall_N)",
+   "plug": "baked/wall_N.png for N in 0..54 = wall/wall_(N%16); set art.json wall_N.file",
+   "code": [
+    "ButtonBobbin/Game/GameScene.swift:319  [assets.art(\"wall_0\")]",
+    "tools/export_swift_assets.js:240  [shot('wall_' + i]"
+   ]
+  },
+  {
+   "name": "wall/wall_09.png",
+   "px": [
+    660,
+    718
+   ],
+   "px_per_kl": 123.06,
+   "size_kl": [
+    5.3632,
+    5.8346
+   ],
+   "source": "PACK p_act1_02/03/04 plates + web-playtest/assets/art/bg_window.png",
+   "anchor": "x = tile left edge; y0=-0.87916 KL, y1=4.9572 KL (same box as art.json wall_N)",
+   "plug": "baked/wall_N.png for N in 0..54 = wall/wall_(N%16); set art.json wall_N.file",
+   "code": [
+    "ButtonBobbin/Game/GameScene.swift:319  [assets.art(\"wall_0\")]",
+    "tools/export_swift_assets.js:240  [shot('wall_' + i]"
+   ]
+  },
+  {
+   "name": "wall/wall_10.png",
+   "px": [
+    660,
+    718
+   ],
+   "px_per_kl": 123.06,
+   "size_kl": [
+    5.3632,
+    5.8346
+   ],
+   "source": "PACK p_act1_02/03/04 plates + web-playtest/assets/art/bg_window.png",
+   "anchor": "x = tile left edge; y0=-0.87916 KL, y1=4.9572 KL (same box as art.json wall_N)",
+   "plug": "baked/wall_N.png for N in 0..54 = wall/wall_(N%16); set art.json wall_N.file",
+   "code": [
+    "ButtonBobbin/Game/GameScene.swift:319  [assets.art(\"wall_0\")]",
+    "tools/export_swift_assets.js:240  [shot('wall_' + i]"
+   ]
+  },
+  {
+   "name": "wall/wall_11.png",
+   "px": [
+    660,
+    718
+   ],
+   "px_per_kl": 123.06,
+   "size_kl": [
+    5.3632,
+    5.8346
+   ],
+   "source": "PACK p_act1_02/03/04 plates + web-playtest/assets/art/bg_window.png",
+   "anchor": "x = tile left edge; y0=-0.87916 KL, y1=4.9572 KL (same box as art.json wall_N)",
+   "plug": "baked/wall_N.png for N in 0..54 = wall/wall_(N%16); set art.json wall_N.file",
+   "code": [
+    "ButtonBobbin/Game/GameScene.swift:319  [assets.art(\"wall_0\")]",
+    "tools/export_swift_assets.js:240  [shot('wall_' + i]"
+   ]
+  },
+  {
+   "name": "wall/wall_12.png",
+   "px": [
+    660,
+    718
+   ],
+   "px_per_kl": 123.06,
+   "size_kl": [
+    5.3632,
+    5.8346
+   ],
+   "source": "PACK p_act1_02/03/04 plates + web-playtest/assets/art/bg_window.png",
+   "anchor": "x = tile left edge; y0=-0.87916 KL, y1=4.9572 KL (same box as art.json wall_N)",
+   "plug": "baked/wall_N.png for N in 0..54 = wall/wall_(N%16); set art.json wall_N.file",
+   "code": [
+    "ButtonBobbin/Game/GameScene.swift:319  [assets.art(\"wall_0\")]",
+    "tools/export_swift_assets.js:240  [shot('wall_' + i]"
+   ]
+  },
+  {
+   "name": "wall/wall_13.png",
+   "px": [
+    660,
+    718
+   ],
+   "px_per_kl": 123.06,
+   "size_kl": [
+    5.3632,
+    5.8346
+   ],
+   "source": "PACK p_act1_02/03/04 plates + web-playtest/assets/art/bg_window.png",
+   "anchor": "x = tile left edge; y0=-0.87916 KL, y1=4.9572 KL (same box as art.json wall_N)",
+   "plug": "baked/wall_N.png for N in 0..54 = wall/wall_(N%16); set art.json wall_N.file",
+   "code": [
+    "ButtonBobbin/Game/GameScene.swift:319  [assets.art(\"wall_0\")]",
+    "tools/export_swift_assets.js:240  [shot('wall_' + i]"
+   ]
+  },
+  {
+   "name": "wall/wall_14.png",
+   "px": [
+    660,
+    718
+   ],
+   "px_per_kl": 123.06,
+   "size_kl": [
+    5.3632,
+    5.8346
+   ],
+   "source": "PACK p_act1_02/03/04 plates + web-playtest/assets/art/bg_window.png",
+   "anchor": "x = tile left edge; y0=-0.87916 KL, y1=4.9572 KL (same box as art.json wall_N)",
+   "plug": "baked/wall_N.png for N in 0..54 = wall/wall_(N%16); set art.json wall_N.file",
+   "code": [
+    "ButtonBobbin/Game/GameScene.swift:319  [assets.art(\"wall_0\")]",
+    "tools/export_swift_assets.js:240  [shot('wall_' + i]"
+   ]
+  },
+  {
+   "name": "wall/wall_15.png",
+   "px": [
+    660,
+    718
+   ],
+   "px_per_kl": 123.06,
+   "size_kl": [
+    5.3632,
+    5.8346
+   ],
+   "source": "PACK p_act1_02/03/04 plates + web-playtest/assets/art/bg_window.png",
+   "anchor": "x = tile left edge; y0=-0.87916 KL, y1=4.9572 KL (same box as art.json wall_N)",
+   "plug": "baked/wall_N.png for N in 0..54 = wall/wall_(N%16); set art.json wall_N.file",
+   "code": [
+    "ButtonBobbin/Game/GameScene.swift:319  [assets.art(\"wall_0\")]",
+    "tools/export_swift_assets.js:240  [shot('wall_' + i]"
+   ]
+  },
+  {
+   "name": "drawer/drawer_0.png",
+   "px": [
+    984,
+    718
+   ],
+   "px_per_kl": 123.06,
+   "size_kl": [
+    7.9961,
+    5.8346
+   ],
+   "source": "PACK p_act1_04 planks and post, p_act1_05 beam, p_act1_07 hanging spoons, REF21 spoon (76,272,292,416) and fork (308,228,484,416) cut off their tile base",
+   "anchor": "x0=-6 x1=2 y0=-0.87916 y1=4.9572 KL (world locked)",
+   "plug": "drop-in for baked/drawer_0.png",
+   "art_json": {
+    "x0": -6,
+    "x1": 2,
+    "y0": -0.87916,
+    "y1": 4.9572
+   },
+   "code": [
+    "ButtonBobbin/Game/GameScene.swift:339  [assets.has(\"drawer_\\(i)\")]",
+    "tools/export_swift_assets.js:251  [shot('drawer_' + i]"
+   ]
+  },
+  {
+   "name": "drawer/drawer_1.png",
+   "px": [
+    985,
+    718
+   ],
+   "px_per_kl": 123.06,
+   "size_kl": [
+    8.0042,
+    5.8346
+   ],
+   "source": "PACK p_act1_04 planks and post, p_act1_05 beam, p_act1_07 hanging spoons, REF21 spoon (76,272,292,416) and fork (308,228,484,416) cut off their tile base",
+   "anchor": "x0=2 x1=10 y0=-0.87916 y1=4.9572 KL (world locked)",
+   "plug": "drop-in for baked/drawer_1.png",
+   "art_json": {
+    "x0": 2,
+    "x1": 10,
+    "y0": -0.87916,
+    "y1": 4.9572
+   },
+   "code": [
+    "ButtonBobbin/Game/GameScene.swift:339  [assets.has(\"drawer_\\(i)\")]",
+    "tools/export_swift_assets.js:251  [shot('drawer_' + i]"
+   ]
+  },
+  {
+   "name": "drawer/drawer_2.png",
+   "px": [
+    984,
+    718
+   ],
+   "px_per_kl": 123.06,
+   "size_kl": [
+    7.9961,
+    5.8346
+   ],
+   "source": "PACK p_act1_04 planks and post, p_act1_05 beam, p_act1_07 hanging spoons, REF21 spoon (76,272,292,416) and fork (308,228,484,416) cut off their tile base",
+   "anchor": "x0=10 x1=18 y0=-0.87916 y1=4.9572 KL (world locked)",
+   "plug": "drop-in for baked/drawer_2.png",
+   "art_json": {
+    "x0": 10,
+    "x1": 18,
+    "y0": -0.87916,
+    "y1": 4.9572
+   },
+   "code": [
+    "ButtonBobbin/Game/GameScene.swift:339  [assets.has(\"drawer_\\(i)\")]",
+    "tools/export_swift_assets.js:251  [shot('drawer_' + i]"
+   ]
+  },
+  {
+   "name": "drawer/drawer_3.png",
+   "px": [
+    985,
+    718
+   ],
+   "px_per_kl": 123.06,
+   "size_kl": [
+    8.0042,
+    5.8346
+   ],
+   "source": "PACK p_act1_04 planks and post, p_act1_05 beam, p_act1_07 hanging spoons, REF21 spoon (76,272,292,416) and fork (308,228,484,416) cut off their tile base",
+   "anchor": "x0=18 x1=26 y0=-0.87916 y1=4.9572 KL (world locked)",
+   "plug": "drop-in for baked/drawer_3.png",
+   "art_json": {
+    "x0": 18,
+    "x1": 26,
+    "y0": -0.87916,
+    "y1": 4.9572
+   },
+   "code": [
+    "ButtonBobbin/Game/GameScene.swift:339  [assets.has(\"drawer_\\(i)\")]",
+    "tools/export_swift_assets.js:251  [shot('drawer_' + i]"
+   ]
+  },
+  {
+   "name": "drawer/drawer_4.png",
+   "px": [
+    984,
+    718
+   ],
+   "px_per_kl": 123.06,
+   "size_kl": [
+    7.9961,
+    5.8346
+   ],
+   "source": "PACK p_act1_04 planks and post, p_act1_05 beam, p_act1_07 hanging spoons, REF21 spoon (76,272,292,416) and fork (308,228,484,416) cut off their tile base",
+   "anchor": "x0=26 x1=34 y0=-0.87916 y1=4.9572 KL (world locked)",
+   "plug": "drop-in for baked/drawer_4.png",
+   "art_json": {
+    "x0": 26,
+    "x1": 34,
+    "y0": -0.87916,
+    "y1": 4.9572
+   },
+   "code": [
+    "ButtonBobbin/Game/GameScene.swift:339  [assets.has(\"drawer_\\(i)\")]",
+    "tools/export_swift_assets.js:251  [shot('drawer_' + i]"
+   ]
+  },
+  {
+   "name": "drawer/drawer_5.png",
+   "px": [
+    985,
+    718
+   ],
+   "px_per_kl": 123.06,
+   "size_kl": [
+    8.0042,
+    5.8346
+   ],
+   "source": "PACK p_act1_04 planks and post, p_act1_05 beam, p_act1_07 hanging spoons, REF21 spoon (76,272,292,416) and fork (308,228,484,416) cut off their tile base",
+   "anchor": "x0=34 x1=42 y0=-0.87916 y1=4.9572 KL (world locked)",
+   "plug": "drop-in for baked/drawer_5.png",
+   "art_json": {
+    "x0": 34,
+    "x1": 42,
+    "y0": -0.87916,
+    "y1": 4.9572
+   },
+   "code": [
+    "ButtonBobbin/Game/GameScene.swift:339  [assets.has(\"drawer_\\(i)\")]",
+    "tools/export_swift_assets.js:251  [shot('drawer_' + i]"
+   ]
+  },
+  {
+   "name": "drawer/drawer_6.png",
+   "px": [
+    984,
+    718
+   ],
+   "px_per_kl": 123.06,
+   "size_kl": [
+    7.9961,
+    5.8346
+   ],
+   "source": "PACK p_act1_04 planks and post, p_act1_05 beam, p_act1_07 hanging spoons, REF21 spoon (76,272,292,416) and fork (308,228,484,416) cut off their tile base",
+   "anchor": "x0=42 x1=50 y0=-0.87916 y1=4.9572 KL (world locked)",
+   "plug": "drop-in for baked/drawer_6.png",
+   "art_json": {
+    "x0": 42,
+    "x1": 50,
+    "y0": -0.87916,
+    "y1": 4.9572
+   },
+   "code": [
+    "ButtonBobbin/Game/GameScene.swift:339  [assets.has(\"drawer_\\(i)\")]",
+    "tools/export_swift_assets.js:251  [shot('drawer_' + i]"
+   ]
+  },
+  {
+   "name": "counter_strip.png",
+   "px": [
+    1010,
+    178
+   ],
+   "px_per_kl": 178.0,
+   "size_kl": [
+    5.6742,
+    1.0
+   ],
+   "source": "REF21 counter: 13 whole tiles cut joint to joint (rectified), drawers y590..692 x289..1289",
+   "anchor": "image top = walking surface y1; 5 px wrap padding each side (the engine skips them)",
+   "plug": "drop-in for art/counter_strip.png (Swift drawFloor draws it 1 KL high, period 1000/178 = 5.618 KL)",
+   "code": [
+    "ButtonBobbin/Game/GameScene.swift:350  [assets.art(\"counter_strip\")]"
+   ]
+  },
+  {
+   "name": "counter_cap_left.png",
+   "px": [
+    256,
+    178
+   ],
+   "px_per_kl": 178.0,
+   "size_kl": [
+    1.4382,
+    1.0
+   ],
+   "source": "REF21 counter left end",
+   "anchor": "top-left = (floor x0, y1)",
+   "plug": "optional: at floor x0 = 340 (after the tea bath); needs code in drawFloor",
+   "code": [
+    "ButtonBobbin/Game/GameScene.swift:350  [assets.art(\"counter_strip\")]"
+   ]
+  },
+  {
+   "name": "counter_cap_right.png",
+   "px": [
+    234,
+    178
+   ],
+   "px_per_kl": 178.0,
+   "size_kl": [
+    1.3146,
+    1.0
+   ],
+   "source": "REF21 counter right end",
+   "anchor": "top-right = (floor x1, y1)",
+   "plug": "optional: at floor x1 = 332.4 (before the tea bath); needs code in drawFloor",
+   "code": [
+    "ButtonBobbin/Game/GameScene.swift:350  [assets.art(\"counter_strip\")]"
+   ]
+  },
+  {
+   "name": "counter_under.png",
+   "px": [
+    1000,
+    118
+   ],
+   "px_per_kl": 178.0,
+   "size_kl": [
+    5.618,
+    0.6629
+   ],
+   "source": "REF21 drawer band, darkened",
+   "anchor": "top = y1 - 1 KL",
+   "plug": "optional: replaces the two flat fills floor%d / floorK%d in drawFloor",
+   "code": [
+    "ButtonBobbin/Game/GameScene.swift:350  [assets.art(\"counter_strip\")]"
+   ]
+  },
+  {
+   "name": "drawer_floor_strip.png",
+   "px": [
+    912,
+    178
+   ],
+   "px_per_kl": 178.0,
+   "size_kl": [
+    5.1236,
+    1.0
+   ],
+   "source": "REF22 timber truss (638,1244,1540,1328), contrast x0.85",
+   "anchor": "image top = walking surface; 5 px wrap padding each side",
+   "plug": "same format as counter_strip; use for floor x < 46 (needs a key switch in drawFloor)",
+   "code": [
+    "ButtonBobbin/Game/GameScene.swift:345  [private func drawFloor]"
+   ]
+  },
+  {
+   "name": "ledge_saucerA.png",
+   "px": [
+    533,
+    137
+   ],
+   "px_per_kl": 130.0,
+   "size_kl": [
+    4.1,
+    1.0538
+   ],
+   "source": "REF21 long-shelf plank (y71..116) over REF22 truss boards (y1268..1332)",
+   "anchor": "art.json box x0=-0.05 x1=4.050 y0=-0.0526 y1=1.0, offset by entity x0; plank top = entity y1",
+   "plug": "drop-in for baked/ledge_saucerA.png",
+   "art_json": {
+    "x0": -0.05,
+    "x1": 4.05,
+    "y0": -0.05263,
+    "y1": 1.0
+   },
+   "code": [
+    "ButtonBobbin/Game/GameScene.swift:385  [baked(key, \"ledge_\" + e.id]",
+    "tools/export_swift_assets.js:232  [shot('ledge_' + e.id]"
+   ]
+  },
+  {
+   "name": "ledge_saucerB.png",
+   "px": [
+    793,
+    150
+   ],
+   "px_per_kl": 130.0,
+   "size_kl": [
+    6.1,
+    1.1538
+   ],
+   "source": "REF21 long-shelf plank (y71..116) over REF22 truss boards (y1268..1332)",
+   "anchor": "art.json box x0=-0.05 x1=6.050 y0=-0.0526 y1=1.1, offset by entity x0; plank top = entity y1",
+   "plug": "drop-in for baked/ledge_saucerB.png",
+   "art_json": {
+    "x0": -0.05,
+    "x1": 6.05,
+    "y0": -0.05263,
+    "y1": 1.1
+   },
+   "code": [
+    "ButtonBobbin/Game/GameScene.swift:385  [baked(key, \"ledge_\" + e.id]",
+    "tools/export_swift_assets.js:232  [shot('ledge_' + e.id]"
+   ]
+  },
+  {
+   "name": "ledge_dresser.png",
+   "px": [
+    1053,
+    98
+   ],
+   "px_per_kl": 130.0,
+   "size_kl": [
+    8.1,
+    0.7538
+   ],
+   "source": "REF21 long-shelf plank (y71..116) over REF22 truss boards (y1268..1332)",
+   "anchor": "art.json box x0=-0.05 x1=8.055 y0=-0.0526 y1=0.7, offset by entity x0; plank top = entity y1",
+   "plug": "drop-in for baked/ledge_dresser.png",
+   "art_json": {
+    "x0": -0.05,
+    "x1": 8.05526,
+    "y0": -0.05263,
+    "y1": 0.7
+   },
+   "code": [
+    "ButtonBobbin/Game/GameScene.swift:385  [baked(key, \"ledge_\" + e.id]",
+    "tools/export_swift_assets.js:232  [shot('ledge_' + e.id]"
+   ]
+  },
+  {
+   "name": "shelf_cap_left.png",
+   "px": [
+    180,
+    184
+   ],
+   "px_per_kl": 130.0,
+   "size_kl": [
+    1.3846,
+    1.4154
+   ],
+   "source": "REF21 long shelf and bracket shelf",
+   "anchor": "plank top = 8 px below image top; mid repeats in x",
+   "plug": "three-slice shelf; no Level 1 slot uses it yet",
+   "code": []
+  },
+  {
+   "name": "shelf_mid.png",
+   "px": [
+    500,
+    106
+   ],
+   "px_per_kl": 130.0,
+   "size_kl": [
+    3.8462,
+    0.8154
+   ],
+   "source": "REF21 long shelf and bracket shelf",
+   "anchor": "plank top = 8 px below image top; mid repeats in x",
+   "plug": "three-slice shelf; no Level 1 slot uses it yet",
+   "code": []
+  },
+  {
+   "name": "shelf_cap_right.png",
+   "px": [
+    180,
+    184
+   ],
+   "px_per_kl": 130.0,
+   "size_kl": [
+    1.3846,
+    1.4154
+   ],
+   "source": "REF21 long shelf and bracket shelf",
+   "anchor": "plank top = 8 px below image top; mid repeats in x",
+   "plug": "three-slice shelf; no Level 1 slot uses it yet",
+   "code": []
+  },
+  {
+   "name": "sack_far.png",
+   "px": [
+    142,
+    159
+   ],
+   "px_per_kl": 123.06,
+   "size_kl": [
+    1.1539,
+    1.2921
+   ],
+   "source": "REF22 patched sack (1808,92,2012,316) at 0.75x, wall grade",
+   "anchor": "bottom centre = a painted shelf top in the wall layer, see wall_anchors",
+   "plug": "replaces the code-drawn slump: drawSlump draws this as a child of the wall (moves 1:1 with the wall tiles, parallax 0.5), keeps its fade in / out",
+   "wall_anchors": [
+    {
+     "wall_tile": 12,
+     "x_px": 220,
+     "y_px_from_top": 298,
+     "on": "hearth lower shelf"
+    },
+    {
+     "wall_tile": 3,
+     "x_px": 330,
+     "y_px_from_top": 362,
+     "on": "pantry middle shelf"
+    }
+   ],
+   "code": [
+    "ButtonBobbin/Game/GameScene.swift:462  [private func drawSlump]"
+   ]
+  },
+  {
+   "name": "wall.png",
+   "px": [
+    212,
+    2760
+   ],
+   "px_per_kl": 300.0,
+   "size_kl": [
+    0.7067,
+    9.2
+   ],
+   "source": "web-playtest/assets/art/matchbox.png, PACK p_act1_04 post",
+   "anchor": "art.json box x0=-0.15 x1=0.5583 y0=-0.1 y1=9.1, offset by entity x0",
+   "plug": "drop-in for baked/wall.png (roomWall)",
+   "art_json": {
+    "x0": -0.15,
+    "x1": 0.55833,
+    "y0": -0.1,
+    "y1": 9.1
+   },
+   "code": [
+    "ButtonBobbin/Game/GameScene.swift:388  [baked(key, \"wall\", dx: e.x0]"
+   ]
+  },
+  {
+   "name": "gate_door.png",
+   "px": [
+    268,
+    1246
+   ],
+   "px_per_kl": 178.0,
+   "size_kl": [
+    1.5056,
+    7.0
+   ],
+   "source": "REF21: eight different counter drawer fronts as a graduated tallboy, the counter's end edges and plinth, three counter tiles as the top",
+   "anchor": "bottom-left of the png = (gate x0, y0): face the player walks into is at x0; body 1.34 x 7 KL, so it overhangs x1 by 0.34 KL (behind the gate, unreachable); last 30 px = soft shadow on the wall",
+   "plug": "replaces door() fills in GameScene.swift (entity id gate); browser game.js:3449 drawDresserDoor",
+   "code": [
+    "ButtonBobbin/Game/GameScene.swift:450  [private func door(]"
+   ]
+  },
+  {
+   "name": "shadow_contact.png",
+   "px": [
+    256,
+    64
+   ],
+   "px_per_kl": 200,
+   "size_kl": [
+    1.28,
+    0.32
+   ],
+   "source": "blurred ellipse (direction 2.6)",
+   "anchor": "centre = feet; draw 0.8 x sprite width, height = width/4",
+   "plug": "under every standing sprite on wall or wood",
+   "code": [
+    "ButtonBobbin/Game/GameScene.swift:553  [private func drawPlayer]",
+    "web-playtest/game.js:2767  [function contactShadows]"
+   ]
+  },
+  {
+   "name": "shadow_contact_warm.png",
+   "px": [
+    256,
+    64
+   ],
+   "px_per_kl": 200,
+   "size_kl": [
+    1.28,
+    0.32
+   ],
+   "source": "blurred ellipse (direction 2.6)",
+   "anchor": "centre = feet",
+   "plug": "under every standing sprite on the cream counter tiles",
+   "code": [
+    "ButtonBobbin/Game/GameScene.swift:553  [private func drawPlayer]",
+    "web-playtest/game.js:2767  [function contactShadows]"
+   ]
+  },
+  {
+   "name": "shadow_band.png",
+   "px": [
+    16,
+    64
+   ],
+   "px_per_kl": 130.0,
+   "size_kl": [
+    0.1231,
+    0.4923
+   ],
+   "source": "alpha gradient",
+   "anchor": "top = underside of a plank; stretch in x",
+   "plug": "under shelves and one-way platforms, on the wall",
+   "code": [
+    "ButtonBobbin/Game/GameScene.swift:553  [private func drawPlayer]",
+    "web-playtest/game.js:2767  [function contactShadows]"
+   ]
+  }
+ ]
+}

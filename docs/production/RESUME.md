@@ -1,0 +1,16 @@
+# Where the work stands and what to do next (2 Jan 2027)
+
+This folder keeps the specs and prepared art that were only in a temporary workspace. File paths inside the notes that start with a temporary scratch folder now mean this folder (`docs/production/`). Large previews were left out.
+
+Owner decisions: Swift only. Paid upfront (docs/pricing.md). All 15 levels in the first release, bundled in the app. Not a children's game: eerie 1930s midnight cartoon. Weapon levels approved (25 and 50 cogs). No new drawings until Grok is available again; never generate art. Owner approved the tone direction and the kitten motion direction on 2 Jan.
+
+Done: Levels 1 to 3, new interface, film look and harmoniser merged on the working branch. Art from pull requests 9, 10 and 11 is copied file by file; those are not merged.
+
+Next, in order:
+1. Finish the running check of the merged build (simulator screenshots, review, fixes).
+2. Tone wave, in parallel packages: lighting (`tone/INTEGRATE.md`), faces, foes and boss entrances, kitten rig (`rig/INTEGRATE.md`), title, menus and words (`tone/words`, translations need a native read), new flour cloud look.
+3. Levels 4 to 15: shared mechanics, then one package per level (`acts/shared.md`, `acts/act2.md` to `act5.md`, `acts/levelNN.json`, `acts/BUILD.md` if present, checker in `acts/check`).
+4. Accessibility, performance, saves, controller, Game Center, audio pass, App Store material (`blueprint/PLAN.md`).
+5. Owner only: TestFlight signing, play on a real iPhone, price entry, native Japanese read.
+
+Proof before claiming anything: `swift test`, green iOS CI, and simulator screenshots that were looked at.

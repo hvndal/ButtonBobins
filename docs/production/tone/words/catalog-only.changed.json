@@ -1,0 +1,35 @@
+[
+  {
+    "key": "levels.soon",
+    "en": "Not yet showing",
+    "de": "Noch nicht im Programm",
+    "fr": "Pas encore à l'affiche",
+    "es": "Aún no en cartelera",
+    "pt-BR": "Ainda fora de cartaz",
+    "ja": "近日上映",
+    "ko": "상영 예정",
+    "context": "Level select: a level that is not built yet. Said once at the foot of the screen or read by VoiceOver, never repeated on every card. Cinema wording."
+  },
+  {
+    "key": "caption.sfx.jump",
+    "en": "[jump]",
+    "de": "[Sprung]",
+    "fr": "[saut]",
+    "es": "[salto]",
+    "pt-BR": "[pulo]",
+    "ja": "［ジャンプ］",
+    "ko": "[점프]",
+    "context": "Sound caption for a kitten jump. Names the action, no cartoon word. Shown in square brackets."
+  },
+  {
+    "key": "caption.sfx.rider_hit",
+    "en": "[yelp and knock]",
+    "de": "[Aufjaulen und Aufprall]",
+    "fr": "[cri et choc]",
+    "es": "[quejido y golpe]",
+    "pt-BR": "[grito e pancada]",
+    "ja": "［悲鳴とゴツンという音］",
+    "ko": "[비명과 둔탁한 소리]",
+    "context": "Sound caption for a rider hit: a short cry, then a knock. Shown in square brackets."
+  }
+]

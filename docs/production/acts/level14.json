@@ -1,0 +1,592 @@
+{
+ "schema": 2,
+ "level": 14,
+ "id": "L14",
+ "type": "climb",
+ "act": 5,
+ "titleKey": "level.14",
+ "bpm": 120,
+ "lengthKL": 10.3,
+ "pitY": -6,
+ "start": {
+  "facing": 1,
+  "x": 2,
+  "y": 0,
+  "leader": "button"
+ },
+ "music": "M1-main-theme-larkspur-swing",
+ "musicWanted": "act-v-clockwork",
+ "exit": {
+  "x0": 0,
+  "x1": 10.3,
+  "y0": 85,
+  "y1": 90,
+  "gatedBy": "pendulum"
+ },
+ "camera": {
+  "mode": "climb",
+  "x0": 0,
+  "x1": 10.3
+ },
+ "hush": {
+  "mode": "dress"
+ },
+ "gun": {
+  "id": "spring",
+  "atS": 118,
+  "source": "hairspring"
+ },
+ "tick": {
+  "beats": 1,
+  "bpm": 120,
+  "setBy": "vox",
+  "tempoRamp": [
+   [
+    50,
+    120
+   ],
+   [
+    63,
+    132
+   ]
+  ]
+ },
+ "difficulty": {
+  "story": {
+   "tick": "every 4th beat (every 2nd in the rewind)",
+   "scrambleS": 2.4,
+   "chimeBeats": 6,
+   "bossHp": 0.75,
+   "bossCheckpoint": "phase",
+   "heavies": 0,
+   "enemiesPerWave": -1
+  },
+  "regular": {
+   "tick": "every 2nd beat (every beat in the rewind)",
+   "scrambleS": 1.6,
+   "chimeBeats": 8,
+   "bossHp": 1.0,
+   "bossCheckpoint": "start",
+   "heavies": 2,
+   "enemiesPerWave": 0
+  }
+ },
+ "sections": [
+  {
+   "id": "alone",
+   "beat": "introduce",
+   "x0": 0,
+   "x1": 10.3,
+   "y0": -1,
+   "y1": 14,
+   "dwellS": 27,
+   "moves": [
+    "solo",
+    "dash",
+    "rise",
+    "kick",
+    "scramble",
+    "rope",
+    "carrier"
+   ]
+  },
+  {
+   "id": "search",
+   "beat": "introduce",
+   "x0": 0,
+   "x1": 10.3,
+   "y0": 14.01,
+   "y1": 23.99,
+   "dwellS": 16,
+   "moves": [
+    "solo",
+    "dash",
+    "rise",
+    "kick",
+    "scramble",
+    "rope",
+    "carrier"
+   ]
+  },
+  {
+   "id": "hoard",
+   "beat": "develop",
+   "x0": 0,
+   "x1": 10.3,
+   "y0": 24,
+   "y1": 28.7,
+   "dwellS": 18,
+   "moves": [
+    "solo",
+    "dash",
+    "rise",
+    "kick",
+    "scramble",
+    "rope",
+    "carrier"
+   ]
+  },
+  {
+   "id": "hairspring",
+   "beat": "develop",
+   "x0": 0,
+   "x1": 10.3,
+   "y0": 28.71,
+   "y1": 34.99,
+   "dwellS": 14
+  },
+  {
+   "id": "chime",
+   "beat": "twist",
+   "x0": 0,
+   "x1": 10.3,
+   "y0": 35,
+   "y1": 49.99,
+   "dwellS": 10
+  },
+  {
+   "id": "train",
+   "beat": "develop",
+   "x0": 0,
+   "x1": 10.3,
+   "y0": 50,
+   "y1": 62.99,
+   "dwellS": 4
+  },
+  {
+   "id": "rewind",
+   "beat": "finale",
+   "x0": 0,
+   "x1": 10.3,
+   "y0": 63,
+   "y1": 75,
+   "dwellS": 10
+  },
+  {
+   "id": "balcony",
+   "beat": "lull",
+   "x0": 0,
+   "x1": 10.3,
+   "y0": 75,
+   "y1": 75.5,
+   "dwellS": 6
+  },
+  {
+   "id": "pendulum",
+   "beat": "fight",
+   "x0": 0,
+   "x1": 10.3,
+   "y0": 75.5,
+   "y1": 84
+  }
+ ],
+ "timeline": [
+  {
+   "at": 0,
+   "id": "silence",
+   "do": "no band, only the tick; Button looks at the empty seat"
+  },
+  {
+   "on": "trigger:reunion",
+   "id": "reunion",
+   "steps": [
+    [
+     0,
+     "Bobbin in the small cape among his own guns; he looks at the cape, then at Button"
+    ],
+    [
+     1.6,
+     "he throws it off, it floats down the shaft"
+    ],
+    [
+     2.2,
+     "a champion Usher dives at Button, input stays on"
+    ],
+    [
+     2.6,
+     "the first flick fires by itself"
+    ],
+    [
+     3.0,
+     "hug, 1 s, thimble slips, Bobbin pushes it up himself"
+    ],
+    [
+     4.0,
+     "lid webs burst, flick, Swap, Toss and Pocket are back"
+    ]
+   ]
+  },
+  {
+   "on": "trigger:rewind",
+   "id": "rewind",
+   "steps": [
+    [
+     0,
+     "one bar plays backward, the tick reverses"
+    ],
+    [
+     0.8,
+     "gears turn the other way, rubble flies back into pads"
+    ],
+    [
+     1.2,
+     "grey Hush falls past as scenery"
+    ],
+    [
+     30,
+     "time snaps forward; every pad already built stays, gears go back to every 2nd beat"
+    ]
+   ]
+  },
+  {
+   "at": "y40",
+   "id": "pendulumPass1",
+   "do": "the great bob crosses far behind"
+  },
+  {
+   "at": "y60",
+   "id": "pendulumPass2",
+   "do": "the bob crosses nearer, its web tears"
+  }
+ ],
+ "boss": {
+  "id": "pendulum",
+  "entity": "pend",
+  "hp": 1150,
+  "weak": [
+   "spring"
+  ],
+  "resist": [
+   "glass"
+  ],
+  "scale": 1.0,
+  "arena": {
+   "x0": 0,
+   "x1": 10.3,
+   "y0": 77.9,
+   "y1": 83.4
+  },
+  "freed": {
+   "gag": "the web bursts, the bob polishes itself on its own rod and holds still, politely, like a lift",
+   "leaves": "facePlate",
+   "ride": "swings the pair up through the plate onto the clock face"
+  },
+  "phases": [
+   {
+    "id": "swing",
+    "share": 50,
+    "attacks": [
+     {
+      "id": "bigSwing",
+      "weight": 3,
+      "tellS": 0.8,
+      "activeS": 1.5,
+      "recoverS": 1.1,
+      "threats": 1,
+      "dashable": false,
+      "answer": "be on a pad, or jump it on the floor",
+      "tellLook": "hauled to one wall, chain creaks, pencil line along the floor to the other wall",
+      "bells": 1,
+      "n": {
+       "shape": "wave",
+       "speedPtS": 1150,
+       "widthPt": 200,
+       "reachPt": 1700,
+       "heightPt": [
+        0,
+        200
+       ],
+       "path": "flat: the chain pays out, he skims the floor wall to wall and passes under the 268 pt pads"
+      }
+     },
+     {
+      "id": "drop",
+      "weight": 2,
+      "tellS": 0.7,
+      "activeS": 0.4,
+      "recoverS": 1.3,
+      "threats": 1,
+      "dashable": true,
+      "answer": "step out of the shadow, then shoot the coral bolt",
+      "tellLook": "he stops over you, chain rattles, the shadow is fixed from here",
+      "bells": 1,
+      "n": {
+       "shape": "shadow",
+       "shadowPt": 140,
+       "aim": "feet"
+      }
+     },
+     {
+      "id": "chimeRing",
+      "weight": 1,
+      "tellS": 0.75,
+      "activeS": 1.5,
+      "recoverS": 1.0,
+      "threats": 2,
+      "dashable": false,
+      "answer": "jump the ring as it crosses the floor",
+      "tellLook": "he taps the plate twice",
+      "bells": 1,
+      "n": {
+       "shape": "wave",
+       "speedPtS": 640,
+       "widthPt": 60,
+       "reachPt": 950,
+       "heightPt": [
+        0,
+        110
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "id": "teeth",
+    "share": 50,
+    "turn": "arena",
+    "setChangeS": 2.5,
+    "change": "webbed cogs roll out of both walls; one side pad at a time is shut for 6 s, warned 1 s, the middle pad never",
+    "closes": {
+     "pads": [
+      "side0",
+      "side1"
+     ],
+     "holdS": 6,
+     "warnS": 1,
+     "never": "side2"
+    },
+    "attacks": [
+     {
+      "id": "bigSwing",
+      "weight": 2,
+      "tellS": 0.7,
+      "activeS": 1.4,
+      "recoverS": 1.1,
+      "threats": 1,
+      "dashable": false,
+      "answer": "be on an open pad, or jump it",
+      "tellLook": "hauled to one wall, chain creaks",
+      "bells": 1,
+      "n": {
+       "shape": "wave",
+       "speedPtS": 1250,
+       "widthPt": 200,
+       "reachPt": 1700,
+       "heightPt": [
+        0,
+        200
+       ]
+      }
+     },
+     {
+      "id": "toothThrow",
+      "weight": 3,
+      "tellS": 0.6,
+      "activeS": 1.6,
+      "recoverS": 1.2,
+      "threats": 4,
+      "dashable": true,
+      "answer": "stand between two teeth; a spring bead jams the cog",
+      "tellLook": "four teeth stand up on the cog, one click each, pencil lines show the fan",
+      "bells": 1,
+      "n": {
+       "shape": "shots",
+       "shots": 4,
+       "shotPtS": 560,
+       "gapPt": 300,
+       "jam": "any spring bead on the cog: no teeth for 3 s"
+      }
+     },
+     {
+      "id": "drop",
+      "weight": 1,
+      "tellS": 0.7,
+      "activeS": 0.4,
+      "recoverS": 1.3,
+      "threats": 1,
+      "dashable": true,
+      "answer": "step out of the shadow",
+      "tellLook": "chain rattles, the shadow is fixed",
+      "bells": 1,
+      "n": {
+       "shape": "shadow",
+       "shadowPt": 140,
+       "aim": "feet"
+      }
+     }
+    ]
+   }
+  ],
+  "camp": {
+   "stillS": 3,
+   "pick": "drop",
+   "note": "a pair that stays on one stand for 3 s is the next target; the aimed attack goes to the height of its feet"
+  }
+ },
+ "entities": [
+  {"k": "floor", "id": "f", "x0": 0, "x1": 10.3, "y0": -4, "y1": 0, "surf": "brass"},
+  {"k": "wall", "id": "wl", "x0": -1, "x1": 0, "y0": 0, "y1": 92},
+  {"k": "wall", "id": "wr", "x0": 10.3, "x1": 11.3, "y0": 0, "y1": 92},
+  {"k": "nl", "id": "nl0", "x": 1.2, "idx": 0, "x0": 0.7, "x1": 1.7, "y0": 0, "y1": 1.3},
+  {"k": "tickGear", "id": "g0", "x0": 1.6, "x1": 3.8, "y0": 1.1, "y1": 1.4, "path": [[0, 0], [1.4, 0]], "beats": 2, "surf": "brass"},
+  {"k": "tickGear", "id": "g1", "x0": 5, "x1": 7, "y0": 2.4, "y1": 2.7, "path": [[0, 0], [1.5, 0]], "beats": 2, "surf": "brass"},
+  {"k": "pad", "id": "p0", "x0": 7.6, "x1": 9.8, "y0": 3.7, "y1": 4.0, "surf": "brass"},
+  {"k": "pad", "id": "p1", "x0": 4.6, "x1": 6.8, "y0": 4.7, "y1": 5.0, "surf": "brass"},
+  {"k": "cog", "id": "c0", "x": 3.2, "y": 2.2},
+  {"k": "cog", "id": "c1", "x": 6.6, "y": 3.5},
+  {"k": "cog", "id": "c2", "x": 8.7, "y": 4.8},
+  {"k": "beetle", "id": "bt0", "x": 7, "y": 0, "n": {"asleep": 1}},
+  {"k": "ledge", "id": "web0L", "x0": 0, "x1": 4.4, "y0": 7.0, "y1": 7.3, "surf": "brass"},
+  {"k": "ledge", "id": "web0R", "x0": 7.2, "x1": 10.3, "y0": 7.0, "y1": 7.3, "surf": "brass"},
+  {"k": "crust", "id": "web0", "x0": 4.4, "x1": 7.2, "y0": 7.0, "y1": 7.3, "opensBy": "rise"},
+  {"k": "relic", "id": "hoardMill", "x": 1.4, "y": 8.1, "n": {"gun": "pepper"}},
+  {"k": "usher", "id": "au0", "x": 8.6, "y": 9.6, "trig": 0, "n": {"torch": 1, "avoid": 1}},
+  {"k": "cloth", "id": "felt0", "x0": 2.6, "x1": 4.2, "y0": 7.3, "y1": 10.5, "surf": "cloth"},
+  {"k": "tickGear", "id": "g2", "x0": 5.4, "x1": 7.4, "y0": 11.1, "y1": 11.4, "path": [[0, 0], [0, 0.7]], "beats": 2, "surf": "brass"},
+  {"k": "pad", "id": "p2", "x0": 7.9, "x1": 9.8, "y0": 12.4, "y1": 12.7, "surf": "brass"},
+  {"k": "cog", "id": "c3", "x": 3.4, "y": 11.3},
+  {"k": "cog", "id": "c4", "x": 6.4, "y": 12.4},
+  {"k": "pad", "id": "land0", "x0": 0.8, "x1": 9.5, "y0": 13.6, "y1": 14, "surf": "brass"},
+  {"k": "nl", "id": "nl1", "x": 8.4, "idx": 1, "x0": 7.9, "x1": 8.9, "y0": 14, "y1": 15.3},
+  {"k": "dbun", "id": "arena0w0m0", "room": "arena0", "x": 5, "y": 14},
+  {"k": "dbun", "id": "arena0w0m1", "room": "arena0", "x": 7, "y": 14},
+  {"k": "usher", "id": "arena0w0m2", "room": "arena0", "x": 6, "y": 16.6},
+  {"k": "dbun", "id": "arena0w1m0", "room": "arena0", "x": 4, "y": 14},
+  {"k": "dbun", "id": "arena0w1m1", "room": "arena0", "x": 8, "y": 14},
+  {"k": "dbun", "id": "arena0w1m2", "room": "arena0", "x": 6, "y": 14},
+  {"k": "arena", "id": "arena0", "x0": 0.8, "x1": 9.5, "y0": 14, "y1": 18, "waves": [["arena0w0m0", "arena0w0m1", "arena0w0m2"], ["arena0w1m0", "arena0w1m1", "arena0w1m2"]], "dwellS": 16, "n": {"solo": 1, "locks": 0, "rule": "the Headbutt is the only weapon; the landing does not lock, climbing past is allowed"}},
+  {"k": "relic", "id": "hoardBow", "x": 1.6, "y": 14.8, "n": {"gun": "crossbow"}},
+  {"k": "wall", "id": "plateL", "x0": 3.1, "x1": 3.6, "y0": 15.6, "y1": 19.2, "wall": true, "surf": "wood"},
+  {"k": "wall", "id": "plateR", "x0": 6.25, "x1": 6.75, "y0": 15.6, "y1": 19.2, "wall": true, "surf": "wood"},
+  {"k": "pad", "id": "p3", "x0": 7.3, "x1": 9.6, "y0": 19.7, "y1": 20, "surf": "brass"},
+  {"k": "pad", "id": "p4", "x0": 0.5, "x1": 2.7, "y0": 19.7, "y1": 20, "surf": "brass"},
+  {"k": "tickGear", "id": "w0", "x0": 4.1, "x1": 6, "y0": 20.9, "y1": 21.2, "path": [[0, 0], [1.1, 0.8], [0, 1.6], [-1.1, 0.8], [0, 0]], "beats": 2, "surf": "brass", "phase": 0.0},
+  {"k": "tickGear", "id": "w1", "x0": 4.1, "x1": 6, "y0": 20.9, "y1": 21.2, "path": [[0, 0], [1.1, 0.8], [0, 1.6], [-1.1, 0.8], [0, 0]], "beats": 2, "surf": "brass", "phase": 0.25},
+  {"k": "tickGear", "id": "w2", "x0": 4.1, "x1": 6, "y0": 20.9, "y1": 21.2, "path": [[0, 0], [1.1, 0.8], [0, 1.6], [-1.1, 0.8], [0, 0]], "beats": 2, "surf": "brass", "phase": 0.5},
+  {"k": "relic", "id": "hoardMatch", "x": 1.5, "y": 20.8, "n": {"gun": "match"}},
+  {"k": "beetle", "id": "bt1", "x": 8.6, "y": 20},
+  {"k": "pad", "id": "hoardFloor", "x0": 0, "x1": 10.3, "y0": 23.6, "y1": 24, "surf": "wood"},
+  {"k": "nl", "id": "nl2", "x": 1.5, "idx": 2, "x0": 1.0, "x1": 2.0, "y0": 24, "y1": 25.3},
+  {"k": "page", "id": "hoardWeb", "x0": 5, "x1": 5.3, "y0": 24, "y1": 28.4, "opensBy": "dash"},
+  {"k": "trigger", "id": "reunion", "event": "reunion", "x0": 6.4, "x1": 8.4, "y0": 24, "y1": 26},
+  {"k": "relic", "id": "hoardCork", "x": 9.6, "y": 24.8, "n": {"gun": "cork"}},
+  {"k": "cameo", "id": "bobbinCape", "who": "bobbinCape", "x0": 7, "x1": 8, "y0": 24, "y1": 25},
+  {"k": "door", "id": "hoardLid", "x0": 0, "x1": 10.3, "y0": 28.4, "y1": 28.7, "opensBy": "switch:reunion", "surf": "cloth"},
+  {"k": "pad", "id": "p5", "x0": 6.1, "x1": 8.1, "y0": 25.2, "y1": 25.5, "surf": "wood"},
+  {"k": "pad", "id": "p6", "x0": 8.3, "x1": 10, "y0": 26.6, "y1": 26.9, "surf": "wood"},
+  {"k": "pad", "id": "p6b", "x0": 0.4, "x1": 2.6, "y0": 25.2, "y1": 25.5, "surf": "wood"},
+  {"k": "pad", "id": "p6c", "x0": 2.9, "x1": 4.7, "y0": 26.6, "y1": 26.9, "surf": "wood"},
+  {"k": "pickup", "id": "hairspring", "gun": "spring", "respawnS": 12, "x0": 1, "x1": 2.4, "y0": 28.7, "y1": 29.5},
+  {"k": "pad", "id": "p7", "x0": 0, "x1": 4.4, "y0": 28.4, "y1": 28.7, "surf": "brass"},
+  {"k": "pad", "id": "p7b", "x0": 5.6, "x1": 10.3, "y0": 28.4, "y1": 28.7, "surf": "brass"},
+  {"k": "pad", "id": "p8", "x0": 6, "x1": 8.4, "y0": 29.8, "y1": 30.1, "surf": "brass"},
+  {"k": "switch", "id": "clutch", "x0": 0.3, "x1": 1.1, "y0": 32.2, "y1": 33, "n": {"hitBy": "gun:spring,toss,carry:cork", "bank": "brassPlate"}},
+  {"k": "ledge", "id": "brassPlate", "x0": 9.7, "x1": 10.3, "y0": 30.6, "y1": 32.6, "surf": "metal"},
+  {"k": "pad", "id": "p9", "x0": 2.4, "x1": 5, "y0": 31.2, "y1": 31.5, "surf": "brass"},
+  {"k": "ledge", "id": "shutterL", "x0": 0, "x1": 3.2, "y0": 33.1, "y1": 33.4, "surf": "brass"},
+  {"k": "ledge", "id": "shutterR", "x0": 6.6, "x1": 10.3, "y0": 33.1, "y1": 33.4, "surf": "brass"},
+  {"k": "door", "id": "shutter", "x0": 3.2, "x1": 6.6, "y0": 33.1, "y1": 33.4, "opensBy": "switch:clutch"},
+  {"k": "beetle", "id": "bt2", "x": 7.6, "y": 30.1},
+  {"k": "cog", "id": "c5", "x": 7, "y": 31},
+  {"k": "cog", "id": "c6", "x": 3.6, "y": 32.4},
+  {"k": "spawner", "id": "corks1", "what": "cork", "respawnS": 12, "x0": 9.2, "x1": 9.9, "y0": 28.7, "y1": 29.3},
+  {"k": "pad", "id": "land1", "x0": 0.8, "x1": 9.5, "y0": 34.6, "y1": 35, "surf": "brass"},
+  {"k": "nl", "id": "nl3", "x": 8.4, "idx": 3, "x0": 7.9, "x1": 8.9, "y0": 35, "y1": 36.3},
+  {"k": "dbun", "id": "arena1w0m0", "room": "arena1", "x": 3, "y": 35},
+  {"k": "dbun", "id": "arena1w0m1", "room": "arena1", "x": 7, "y": 35},
+  {"k": "usher", "id": "arena1w0m2", "room": "arena1", "x": 5, "y": 37.8},
+  {"k": "usher", "id": "arena1w0m3", "room": "arena1", "x": 8, "y": 38},
+  {"k": "beetle", "id": "arena1w1m0", "room": "arena1", "x": 2, "y": 35},
+  {"k": "beetle", "id": "arena1w1m1", "room": "arena1", "x": 8, "y": 35},
+  {"k": "usher", "id": "arena1w1m2", "room": "arena1", "x": 3, "y": 38},
+  {"k": "usher", "id": "arena1w1m3", "room": "arena1", "x": 5, "y": 38.2},
+  {"k": "dbun", "id": "arena1w1m4", "room": "arena1", "x": 6, "y": 35},
+  {"k": "arena", "id": "arena1", "x0": 0.8, "x1": 9.5, "y0": 35, "y1": 39, "waves": [["arena1w0m0", "arena1w0m1", "arena1w0m2", "arena1w0m3"], ["arena1w1m0", "arena1w1m1", "arena1w1m2", "arena1w1m3", "arena1w1m4"]], "dwellS": 28},
+  {"k": "tickGear", "id": "g3", "x0": 1, "x1": 3.4, "y0": 36.1, "y1": 36.4, "path": [[0, 0], [1.5, 0]], "beats": 2, "surf": "brass"},
+  {"k": "pad", "id": "p10", "x0": 5, "x1": 7.6, "y0": 37.5, "y1": 37.8, "surf": "brass"},
+  {"k": "pad", "id": "bellA", "x0": 2.2, "x1": 7.8, "y0": 38.9, "y1": 39.2, "surf": "brass"},
+  {"k": "lift", "id": "chimeA", "x0": 3.4, "x1": 6.8, "y0": 40, "y1": 41.5, "beats": 8, "n": {"chime": 1, "liftPt": 300, "stunS": 1.2, "ringPtS": 700, "tellBeats": 2}},
+  {"k": "pad", "id": "p11", "x0": 6.9, "x1": 9.6, "y0": 41.9, "y1": 42.2, "surf": "brass"},
+  {"k": "chimeHammer", "id": "hammer", "x0": 0.4, "x1": 1.7, "y0": 42.8, "y1": 43.4, "surf": "brass", "ribbon": "r1"},
+  {"k": "ribbon", "id": "r1", "x": 1, "y": 44.1},
+  {"k": "pad", "id": "p12", "x0": 3.6, "x1": 5.9, "y0": 43.3, "y1": 43.6, "surf": "brass"},
+  {"k": "lift", "id": "chimeB", "x0": 3.2, "x1": 7.2, "y0": 44.4, "y1": 45.9, "beats": 8, "n": {"chime": 1, "liftPt": 300, "stunS": 1.2, "ringPtS": 700, "tellBeats": 2}},
+  {"k": "pad", "id": "p13", "x0": 0.5, "x1": 3, "y0": 46.3, "y1": 46.6, "surf": "brass"},
+  {"k": "teeth", "id": "jaw0", "x0": 6.4, "x1": 7.4, "y0": 45.8, "y1": 46.7, "beats": 2, "off": 1, "tellS": 0.5},
+  {"k": "sniper", "id": "sn0", "x": 9, "y": 46.2},
+  {"k": "beetle", "id": "bt3", "x": 8, "y": 42.2},
+  {"k": "launcher", "id": "spr0", "x0": 4, "x1": 5.6, "y0": 47.9, "y1": 48.2, "launchPt": 476, "surf": "metal", "beats": 2},
+  {"k": "cog", "id": "c7", "x": 5, "y": 41},
+  {"k": "cog", "id": "c8", "x": 5, "y": 41.9},
+  {"k": "cog", "id": "c9", "x": 5, "y": 45.6},
+  {"k": "cog", "id": "c10", "x": 4.8, "y": 49.6},
+  {"k": "pad", "id": "land2", "x0": 0.8, "x1": 9.5, "y0": 49.6, "y1": 50, "surf": "brass"},
+  {"k": "nl", "id": "nl4", "x": 8.4, "idx": 4, "x0": 7.9, "x1": 8.9, "y0": 50, "y1": 51.3},
+  {"k": "usher", "id": "arena2w0m0", "room": "arena2", "x": 3, "y": 52.8},
+  {"k": "usher", "id": "arena2w0m1", "room": "arena2", "x": 5, "y": 53.2},
+  {"k": "usher", "id": "arena2w0m2", "room": "arena2", "x": 7, "y": 52.8},
+  {"k": "beetle", "id": "arena2w0m3", "room": "arena2", "x": 8, "y": 50},
+  {"k": "dbun", "id": "arena2w1m0", "room": "arena2", "x": 2, "y": 50},
+  {"k": "dbun", "id": "arena2w1m1", "room": "arena2", "x": 4, "y": 50},
+  {"k": "dbun", "id": "arena2w1m2", "room": "arena2", "x": 7, "y": 50},
+  {"k": "beetle", "id": "arena2w1m3", "room": "arena2", "x": 5, "y": 50},
+  {"k": "heavy", "id": "arena2w1m4", "room": "arena2", "x": 8.4, "y": 50},
+  {"k": "arena", "id": "arena2", "x0": 0.8, "x1": 9.5, "y0": 50, "y1": 54, "waves": [["arena2w0m0", "arena2w0m1", "arena2w0m2", "arena2w0m3"], ["arena2w1m0", "arena2w1m1", "arena2w1m2", "arena2w1m3", "arena2w1m4"]], "dwellS": 28, "n": {"chime": "stuns both waves every 8 beats"}},
+  {"k": "pad", "id": "p14", "x0": 0.6, "x1": 2.8, "y0": 51.2, "y1": 51.5, "surf": "brass"},
+  {"k": "rope", "id": "chain0", "x": 4.4, "y0": 51.7, "y1": 55.4, "surf": "metal"},
+  {"k": "pad", "id": "p15", "x0": 5.4, "x1": 7.4, "y0": 54.7, "y1": 55, "surf": "brass"},
+  {"k": "rope", "id": "drumChain", "x": 9.4, "y0": 55.4, "y1": 59.6, "surf": "metal"},
+  {"k": "ledge", "id": "drum", "x0": 8.6, "x1": 10.2, "y0": 59.8, "y1": 60.4, "surf": "brass", "oneWay": true},
+  {"k": "ribbon", "id": "r2", "x": 9.4, "y": 61.2},
+  {"k": "tickGear", "id": "t0", "x0": 2.6, "x1": 4.6, "y0": 56.0, "y1": 56.3, "path": [[0, 0], [-0.9, 1], [0, 2], [0.9, 1], [0, 0]], "beats": 2, "surf": "brass", "phase": 0.0},
+  {"k": "tickGear", "id": "t1", "x0": 2.6, "x1": 4.6, "y0": 56.0, "y1": 56.3, "path": [[0, 0], [-0.9, 1], [0, 2], [0.9, 1], [0, 0]], "beats": 2, "surf": "brass", "phase": 0.5},
+  {"k": "tickGear", "id": "t2", "x0": 5, "x1": 7, "y0": 59.0, "y1": 59.3, "path": [[0, 0], [0, 0.9]], "beats": 2, "surf": "brass"},
+  {"k": "pad", "id": "p16", "x0": 1.2, "x1": 3.6, "y0": 60.4, "y1": 60.7, "surf": "brass"},
+  {"k": "pad", "id": "p17", "x0": 4.6, "x1": 7, "y0": 61.6, "y1": 61.9, "surf": "brass"},
+  {"k": "beetle", "id": "bt4", "x": 6.4, "y": 55},
+  {"k": "sniper", "id": "sn1", "x": 1, "y": 58.6},
+  {"k": "cog", "id": "c11", "x": 4.4, "y": 56},
+  {"k": "cog", "id": "c12", "x": 2, "y": 61.6},
+  {"k": "cog", "id": "c13", "x": 5.8, "y": 62.8},
+  {"k": "pad", "id": "land3", "x0": 0.8, "x1": 9.5, "y0": 62.6, "y1": 63, "surf": "brass"},
+  {"k": "nl", "id": "nl5", "x": 8.4, "idx": 5, "x0": 7.9, "x1": 8.9, "y0": 63, "y1": 64.3},
+  {"k": "beetle", "id": "arena3w0m0", "room": "arena3", "x": 3, "y": 63},
+  {"k": "beetle", "id": "arena3w0m1", "room": "arena3", "x": 7, "y": 63},
+  {"k": "usher", "id": "arena3w0m2", "room": "arena3", "x": 4, "y": 66},
+  {"k": "usher", "id": "arena3w0m3", "room": "arena3", "x": 6, "y": 66.3},
+  {"k": "usher", "id": "arena3w1m0", "room": "arena3", "x": 2, "y": 66},
+  {"k": "usher", "id": "arena3w1m1", "room": "arena3", "x": 5, "y": 66.4},
+  {"k": "usher", "id": "arena3w1m2", "room": "arena3", "x": 8, "y": 66},
+  {"k": "dbun", "id": "arena3w1m3", "room": "arena3", "x": 4, "y": 63},
+  {"k": "heavy", "id": "arena3w1m4", "room": "arena3", "x": 8, "y": 63},
+  {"k": "arena", "id": "arena3", "x0": 0.8, "x1": 9.5, "y0": 63, "y1": 67, "waves": [["arena3w0m0", "arena3w0m1", "arena3w0m2", "arena3w0m3"], ["arena3w1m0", "arena3w1m1", "arena3w1m2", "arena3w1m3", "arena3w1m4"]], "dwellS": 28, "n": {"tempo": 132}},
+  {"k": "trigger", "id": "rewind", "event": "rewind30s", "appearsBy": "room:arena3", "x0": 0.8, "x1": 9.5, "y0": 63, "y1": 64, "n": {"note": "fires when the landing is cleared, never during the fight"}},
+  {"k": "rewindPad", "id": "rp0", "x0": 1, "x1": 3.4, "y0": 64.2, "y1": 64.5, "surf": "brass", "n": {"assembleS": 0.8, "stays": "once built it never goes, also after the 30 s"}},
+  {"k": "tickGear", "id": "rw1", "x0": 4.4, "x1": 6.6, "y0": 65.7, "y1": 66, "path": [[0, 0.0], [0, -0.6]], "beats": 1, "surf": "brass", "n": {"reversed": 1}},
+  {"k": "rewindPad", "id": "rp2", "x0": 7.4, "x1": 9.6, "y0": 67.2, "y1": 67.5, "surf": "brass", "n": {"assembleS": 0.8, "stays": "once built it never goes, also after the 30 s"}},
+  {"k": "tickGear", "id": "rw3", "x0": 4.2, "x1": 6.4, "y0": 68.7, "y1": 69, "path": [[0, 0.0], [0, -0.6]], "beats": 1, "surf": "brass", "n": {"reversed": 1}},
+  {"k": "rewindPad", "id": "rp4", "x0": 1, "x1": 3.2, "y0": 70.1, "y1": 70.4, "surf": "brass", "n": {"assembleS": 0.8, "stays": "once built it never goes, also after the 30 s"}},
+  {"k": "tickGear", "id": "rw5", "x0": 4.2, "x1": 6.6, "y0": 71.5, "y1": 71.8, "path": [[0, 0.0], [0, -0.6]], "beats": 1, "surf": "brass", "n": {"reversed": 1}},
+  {"k": "rewindPad", "id": "rp6", "x0": 7.2, "x1": 9.4, "y0": 73.0, "y1": 73.3, "surf": "brass", "n": {"assembleS": 0.8, "stays": "once built it never goes, also after the 30 s"}},
+  {"k": "teeth", "id": "jaw1", "x0": 0.2, "x1": 0.9, "y0": 68.2, "y1": 69.4, "beats": 4, "off": 2, "tellS": 0.5},
+  {"k": "ribbon", "id": "r3", "x": 9.7, "y": 71.2, "needs": "breakaway"},
+  {"k": "coralTarget", "id": "moonDial", "x": 9.7, "y": 71.2},
+  {"k": "cog", "id": "c14", "x": 5.5, "y": 66.9},
+  {"k": "cog", "id": "c15", "x": 5.3, "y": 69.9},
+  {"k": "cog", "id": "c16", "x": 5.4, "y": 72.7},
+  {"k": "beetle", "id": "bt5", "x": 8.6, "y": 67.5},
+  {"k": "pad", "id": "land4", "x0": 0.8, "x1": 9.5, "y0": 74.6, "y1": 75, "surf": "brass"},
+  {"k": "nl", "id": "nl6", "x": 2, "idx": 6, "x0": 1.5, "x1": 2.5, "y0": 75, "y1": 76.3},
+  {"k": "pad", "id": "p18", "x0": 5.6, "x1": 8.4, "y0": 76.2, "y1": 76.5, "surf": "brass"},
+  {"k": "pad", "id": "p18b", "x0": 2, "x1": 4, "y0": 77.0, "y1": 77.3, "surf": "brass"},
+  {"k": "pad", "id": "arenaFloor", "x0": 0.3, "x1": 10, "y0": 78.0, "y1": 78.4, "surf": "brass"},
+  {"k": "midboss", "id": "pend", "boss": "pendulum", "dormant": true, "wake": {"x0": 0, "x1": 10.3, "y0": 78.4, "y1": 80.4}, "x0": 4.4, "x1": 5.9, "y0": 78.4, "y1": 82.4},
+  {"k": "pad", "id": "side0", "x0": 0.5, "x1": 2.3, "y0": 79.55, "y1": 79.85, "surf": "brass"},
+  {"k": "pad", "id": "side1", "x0": 8, "x1": 9.8, "y0": 79.55, "y1": 79.85, "surf": "brass"},
+  {"k": "pad", "id": "side2", "x0": 4.2, "x1": 6.1, "y0": 81.0, "y1": 81.3, "surf": "brass"},
+  {"k": "ledge", "id": "facePlate", "x0": 0, "x1": 10.3, "y0": 83.1, "y1": 83.4, "opensBy": "kill:pend", "surf": "brass"},
+  {"k": "pad", "id": "p19", "x0": 1.4, "x1": 3.6, "y0": 82.4, "y1": 82.7, "surf": "brass"},
+  {"k": "pad", "id": "p20", "x0": 4.6, "x1": 7, "y0": 83.5, "y1": 83.8, "surf": "brass"},
+  {"k": "pad", "id": "top", "x0": 0.8, "x1": 9.5, "y0": 84.6, "y1": 85, "surf": "brass"}
+ ]
+}

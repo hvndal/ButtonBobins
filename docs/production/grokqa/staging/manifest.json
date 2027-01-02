@@ -1,0 +1,1037 @@
+{
+ "units": {
+  "px_per_KL": 342.0,
+  "kitten_frame_ref": 461.7,
+  "note": "anchor is [x,y] in canvas px, y down. Rider/sack anchor = ground point under the character. Muzzle/grip offsets are KL from the anchor, +x = facing direction, +y = up.",
+  "sack_px_per_KL_note": "sack frames keep source resolution at 310.9 px/KL; idle_1 stands 3.4 KL (entity box is 4.5 x 3.4 KL)"
+ },
+ "assets": {
+  "mill_crank_a": {
+   "file": "gun/mill_crank_a.png",
+   "canvas": [
+    260,
+    140
+   ],
+   "anchor_muzzle": [
+    244,
+    70
+   ],
+   "grip_by_pose": {
+    "fwd": [
+     102.0,
+     70
+    ],
+    "upfwd": [
+     102.0,
+     70
+    ],
+    "up": [
+     102.0,
+     70
+    ],
+    "downfwd": [
+     124.0,
+     70
+    ],
+    "down": [
+     136.0,
+     70
+    ]
+   },
+   "wKL": 0.76,
+   "hKL": 0.409
+  },
+  "mill_crank_b": {
+   "file": "gun/mill_crank_b.png",
+   "canvas": [
+    260,
+    140
+   ],
+   "anchor_muzzle": [
+    244,
+    70
+   ],
+   "grip_by_pose": {
+    "fwd": [
+     102.0,
+     70
+    ],
+    "upfwd": [
+     102.0,
+     70
+    ],
+    "up": [
+     102.0,
+     70
+    ],
+    "downfwd": [
+     124.0,
+     70
+    ],
+    "down": [
+     136.0,
+     70
+    ]
+   },
+   "wKL": 0.76,
+   "hKL": 0.409
+  },
+  "mill_full_a": {
+   "file": "gun/mill_full_a.png",
+   "canvas": [
+    260,
+    140
+   ],
+   "anchor_muzzle": [
+    244,
+    70
+   ],
+   "grip_by_pose": {
+    "fwd": [
+     102.0,
+     70
+    ],
+    "upfwd": [
+     102.0,
+     70
+    ],
+    "up": [
+     102.0,
+     70
+    ],
+    "downfwd": [
+     124.0,
+     70
+    ],
+    "down": [
+     136.0,
+     70
+    ]
+   },
+   "wKL": 0.76,
+   "hKL": 0.409
+  },
+  "mill_full_b": {
+   "file": "gun/mill_full_b.png",
+   "canvas": [
+    260,
+    140
+   ],
+   "anchor_muzzle": [
+    244,
+    70
+   ],
+   "grip_by_pose": {
+    "fwd": [
+     102.0,
+     70
+    ],
+    "upfwd": [
+     102.0,
+     70
+    ],
+    "up": [
+     102.0,
+     70
+    ],
+    "downfwd": [
+     124.0,
+     70
+    ],
+    "down": [
+     136.0,
+     70
+    ]
+   },
+   "wKL": 0.76,
+   "hKL": 0.409
+  },
+  "mill_half_a": {
+   "file": "gun/mill_half_a.png",
+   "canvas": [
+    260,
+    140
+   ],
+   "anchor_muzzle": [
+    244,
+    70
+   ],
+   "grip_by_pose": {
+    "fwd": [
+     102.0,
+     70
+    ],
+    "upfwd": [
+     102.0,
+     70
+    ],
+    "up": [
+     102.0,
+     70
+    ],
+    "downfwd": [
+     124.0,
+     70
+    ],
+    "down": [
+     136.0,
+     70
+    ]
+   },
+   "wKL": 0.76,
+   "hKL": 0.409
+  },
+  "mill_half_b": {
+   "file": "gun/mill_half_b.png",
+   "canvas": [
+    260,
+    140
+   ],
+   "anchor_muzzle": [
+    244,
+    70
+   ],
+   "grip_by_pose": {
+    "fwd": [
+     102.0,
+     70
+    ],
+    "upfwd": [
+     102.0,
+     70
+    ],
+    "up": [
+     102.0,
+     70
+    ],
+    "downfwd": [
+     124.0,
+     70
+    ],
+    "down": [
+     136.0,
+     70
+    ]
+   },
+   "wKL": 0.76,
+   "hKL": 0.409
+  },
+  "mill_empty_a": {
+   "file": "gun/mill_empty_a.png",
+   "canvas": [
+    260,
+    140
+   ],
+   "anchor_muzzle": [
+    244,
+    70
+   ],
+   "grip_by_pose": {
+    "fwd": [
+     102.0,
+     70
+    ],
+    "upfwd": [
+     102.0,
+     70
+    ],
+    "up": [
+     102.0,
+     70
+    ],
+    "downfwd": [
+     124.0,
+     70
+    ],
+    "down": [
+     136.0,
+     70
+    ]
+   },
+   "wKL": 0.76,
+   "hKL": 0.409
+  },
+  "mill_empty_b": {
+   "file": "gun/mill_empty_b.png",
+   "canvas": [
+    260,
+    140
+   ],
+   "anchor_muzzle": [
+    244,
+    70
+   ],
+   "grip_by_pose": {
+    "fwd": [
+     102.0,
+     70
+    ],
+    "upfwd": [
+     102.0,
+     70
+    ],
+    "up": [
+     102.0,
+     70
+    ],
+    "downfwd": [
+     124.0,
+     70
+    ],
+    "down": [
+     136.0,
+     70
+    ]
+   },
+   "wKL": 0.76,
+   "hKL": 0.409
+  },
+  "mill_lv2": {
+   "file": "gun/mill_lv2.png",
+   "canvas": [
+    260,
+    140
+   ],
+   "anchor_muzzle": [
+    244,
+    70
+   ],
+   "grip_by_pose": {
+    "fwd": [
+     102.0,
+     70
+    ],
+    "upfwd": [
+     102.0,
+     70
+    ],
+    "up": [
+     102.0,
+     70
+    ],
+    "downfwd": [
+     124.0,
+     70
+    ],
+    "down": [
+     136.0,
+     70
+    ]
+   },
+   "wKL": 0.76,
+   "hKL": 0.409
+  },
+  "mill_lv3": {
+   "file": "gun/mill_lv3.png",
+   "canvas": [
+    260,
+    140
+   ],
+   "anchor_muzzle": [
+    244,
+    70
+   ],
+   "grip_by_pose": {
+    "fwd": [
+     102.0,
+     70
+    ],
+    "upfwd": [
+     102.0,
+     70
+    ],
+    "up": [
+     102.0,
+     70
+    ],
+    "downfwd": [
+     124.0,
+     70
+    ],
+    "down": [
+     136.0,
+     70
+    ]
+   },
+   "wKL": 0.76,
+   "hKL": 0.409
+  },
+  "mill_tossed": {
+   "file": "gun/mill_tossed.png",
+   "canvas": [
+    162,
+    124
+   ],
+   "anchor": [
+    81.0,
+    62.0
+   ],
+   "wKL": 0.474,
+   "hKL": 0.363
+  },
+  "mill_pickup": {
+   "file": "gun/mill_pickup.png",
+   "canvas": [
+    114,
+    308
+   ],
+   "anchor": [
+    57.0,
+    308
+   ],
+   "wKL": 0.333,
+   "hKL": 0.901
+  },
+  "rider_aim_fwd": {
+   "file": "rider/rider_aim_fwd.png",
+   "paws_overlay": "rider/rider_aim_fwd_paws.png",
+   "canvas": [
+    435,
+    509
+   ],
+   "anchor": [
+    219,
+    506
+   ],
+   "grip_px": [
+    289,
+    272
+   ],
+   "grip_KL": [
+    0.205,
+    0.684
+   ],
+   "muzzle_px": [
+    431.0,
+    272.0
+   ],
+   "muzzle_KL": [
+    0.62,
+    0.684
+   ],
+   "gun_angle_deg": 0,
+   "gun_layer": "over",
+   "draw_order": "body, gun, paws",
+   "art_json": {
+    "ref": 461.7,
+    "w": 435,
+    "h": 509,
+    "ax": 219,
+    "ay": -3
+   },
+   "verdict": "interim",
+   "reason": "reads clearly; paws grip; Button mid-gallop only",
+   "check": {
+    "button_head_area_covered_by_mill": 0.112,
+    "samples_on_rider_pixels_of_26_ahead_of_muzzle": 0
+   }
+  },
+  "rider_aim_upfwd": {
+   "file": "rider/rider_aim_upfwd.png",
+   "paws_overlay": "rider/rider_aim_upfwd_paws.png",
+   "canvas": [
+    435,
+    509
+   ],
+   "anchor": [
+    219,
+    506
+   ],
+   "grip_px": [
+    304,
+    217
+   ],
+   "grip_KL": [
+    0.249,
+    0.845
+   ],
+   "muzzle_px": [
+    404.4,
+    116.6
+   ],
+   "muzzle_KL": [
+    0.542,
+    1.139
+   ],
+   "gun_angle_deg": 45,
+   "gun_layer": "behind",
+   "draw_order": "gun, body, paws",
+   "art_json": {
+    "ref": 461.7,
+    "w": 435,
+    "h": 509,
+    "ax": 219,
+    "ay": -3
+   },
+   "verdict": "interim",
+   "reason": "reads clearly; mill behind the pair; Button mid-gallop only",
+   "check": {
+    "button_head_area_covered_by_mill": 0.0,
+    "samples_on_rider_pixels_of_26_ahead_of_muzzle": 0
+   }
+  },
+  "rider_aim_up": {
+   "file": "rider/rider_aim_up.png",
+   "paws_overlay": "rider/rider_aim_up_paws.png",
+   "canvas": [
+    435,
+    509
+   ],
+   "anchor": [
+    219,
+    506
+   ],
+   "grip_px": [
+    236,
+    146
+   ],
+   "grip_KL": [
+    0.05,
+    1.053
+   ],
+   "muzzle_px": [
+    236.0,
+    4.0
+   ],
+   "muzzle_KL": [
+    0.05,
+    1.468
+   ],
+   "gun_angle_deg": 90,
+   "gun_layer": "behind",
+   "draw_order": "gun, body, paws",
+   "art_json": {
+    "ref": 461.7,
+    "w": 435,
+    "h": 509,
+    "ax": 219,
+    "ay": -3
+   },
+   "verdict": "interim",
+   "reason": "reads clearly; mill behind arm and head; muzzle 1.47 KL above ground",
+   "check": {
+    "button_head_area_covered_by_mill": 0.0,
+    "samples_on_rider_pixels_of_26_ahead_of_muzzle": 0
+   }
+  },
+  "rider_aim_downfwd": {
+   "file": "rider/rider_aim_downfwd.png",
+   "paws_overlay": "rider/rider_aim_downfwd_paws.png",
+   "canvas": [
+    435,
+    509
+   ],
+   "anchor": [
+    219,
+    506
+   ],
+   "grip_px": [
+    234,
+    315
+   ],
+   "grip_KL": [
+    0.044,
+    0.558
+   ],
+   "muzzle_px": [
+    318.9,
+    399.9
+   ],
+   "muzzle_KL": [
+    0.292,
+    0.31
+   ],
+   "gun_angle_deg": -45,
+   "gun_layer": "over",
+   "draw_order": "body, gun, paws",
+   "art_json": {
+    "ref": 461.7,
+    "w": 435,
+    "h": 509,
+    "ax": 219,
+    "ay": -3
+   },
+   "verdict": "reject",
+   "reason": "mill lies over Button ear and cheek and the flash covers his face; no 45 degree line from these paws clears his head",
+   "check": {
+    "button_head_area_covered_by_mill": 0.312,
+    "samples_on_rider_pixels_of_26_ahead_of_muzzle": 10
+   }
+  },
+  "rider_aim_down": {
+   "file": "rider/rider_aim_down.png",
+   "paws_overlay": "rider/rider_aim_down_paws.png",
+   "canvas": [
+    435,
+    509
+   ],
+   "anchor": [
+    219,
+    506
+   ],
+   "grip_px": [
+    198,
+    368
+   ],
+   "grip_KL": [
+    -0.061,
+    0.404
+   ],
+   "muzzle_px": [
+    198.0,
+    476.0
+   ],
+   "muzzle_KL": [
+    -0.061,
+    0.088
+   ],
+   "gun_angle_deg": -90,
+   "gun_layer": "over",
+   "draw_order": "body, gun, paws",
+   "art_json": {
+    "ref": 461.7,
+    "w": 435,
+    "h": 509,
+    "ax": 219,
+    "ay": -3
+   },
+   "verdict": "reject on ground",
+   "reason": "muzzle 0.09 KL above the floor, flash and shot go into the counter; usable only airborne, with shots drawn behind the pair",
+   "check": {
+    "button_head_area_covered_by_mill": 0.0,
+    "samples_on_rider_pixels_of_26_ahead_of_muzzle": 0
+   }
+  },
+  "button_shot_lv2": {
+   "file": "fx/button_shot_lv2.png",
+   "canvas": [
+    328,
+    426
+   ],
+   "anchor": [
+    147,
+    213
+   ],
+   "wKL": 0.959,
+   "hKL": 1.246,
+   "head_KL": 0.28,
+   "faces": "+x, rotate to velocity about anchor"
+  },
+  "button_shot_lv3": {
+   "file": "fx/button_shot_lv3.png",
+   "canvas": [
+    328,
+    426
+   ],
+   "anchor": [
+    147,
+    213
+   ],
+   "wKL": 0.959,
+   "hKL": 1.246,
+   "head_KL": 0.32,
+   "faces": "+x, rotate to velocity about anchor"
+  },
+  "pepper_shot_lv2": {
+   "file": "fx/pepper_shot_lv2.png",
+   "canvas": [
+    219,
+    82
+   ],
+   "anchor": [
+    182,
+    41
+   ],
+   "wKL": 0.64,
+   "hKL": 0.24,
+   "head_KL": 0.17,
+   "faces": "+x, rotate to velocity about anchor"
+  },
+  "pepper_shot_lv3": {
+   "file": "fx/pepper_shot_lv3.png",
+   "canvas": [
+    219,
+    82
+   ],
+   "anchor": [
+    182,
+    41
+   ],
+   "wKL": 0.64,
+   "hKL": 0.24,
+   "head_KL": 0.2,
+   "faces": "+x, rotate to velocity about anchor"
+  },
+  "flash_lv2": {
+   "file": "fx/flash_lv2.png",
+   "canvas": [
+    398,
+    298
+   ],
+   "anchor": [
+    198,
+    149
+   ],
+   "wKL": 1.164,
+   "hKL": 0.871,
+   "head_KL": 0.65,
+   "faces": "+x, rotate to velocity about anchor"
+  },
+  "flash_lv3": {
+   "file": "fx/flash_lv3.png",
+   "canvas": [
+    398,
+    298
+   ],
+   "anchor": [
+    198,
+    149
+   ],
+   "wKL": 1.164,
+   "hKL": 0.871,
+   "head_KL": 0.85,
+   "faces": "+x, rotate to velocity about anchor"
+  },
+  "sack_idle_1": {
+   "file": "sack/sack_idle_1.png",
+   "canvas": [
+    1116,
+    1083
+   ],
+   "anchor": [
+    558,
+    1079
+   ],
+   "frame_scale": 1.0,
+   "faces": "-x (left)",
+   "px_per_KL": 310.9,
+   "box_KL": {
+    "x0": -1.795,
+    "x1": 1.795,
+    "y0": -0.013,
+    "y1": 3.471
+   },
+   "drawn_KL": [
+    1.82,
+    3.4
+   ]
+  },
+  "sack_idle_2": {
+   "file": "sack/sack_idle_2.png",
+   "canvas": [
+    1116,
+    1083
+   ],
+   "anchor": [
+    558,
+    1079
+   ],
+   "frame_scale": 1.06,
+   "faces": "-x (left)",
+   "px_per_KL": 310.9,
+   "box_KL": {
+    "x0": -1.795,
+    "x1": 1.795,
+    "y0": -0.013,
+    "y1": 3.471
+   },
+   "drawn_KL": [
+    1.85,
+    3.32
+   ]
+  },
+  "sack_windup": {
+   "file": "sack/sack_windup.png",
+   "canvas": [
+    1116,
+    1083
+   ],
+   "anchor": [
+    558,
+    1079
+   ],
+   "frame_scale": 1.08,
+   "faces": "-x (left)",
+   "px_per_KL": 310.9,
+   "box_KL": {
+    "x0": -1.795,
+    "x1": 1.795,
+    "y0": -0.013,
+    "y1": 3.471
+   },
+   "drawn_KL": [
+    2.21,
+    3.27
+   ]
+  },
+  "sack_slam": {
+   "file": "sack/sack_slam.png",
+   "canvas": [
+    1116,
+    1083
+   ],
+   "anchor": [
+    558,
+    1079
+   ],
+   "frame_scale": 1.1,
+   "faces": "-x (left)",
+   "px_per_KL": 310.9,
+   "box_KL": {
+    "x0": -1.795,
+    "x1": 1.795,
+    "y0": -0.013,
+    "y1": 3.471
+   },
+   "drawn_KL": [
+    2.62,
+    2.82
+   ]
+  },
+  "sack_hurt": {
+   "file": "sack/sack_hurt.png",
+   "canvas": [
+    1116,
+    1083
+   ],
+   "anchor": [
+    558,
+    1079
+   ],
+   "frame_scale": 1.08,
+   "faces": "-x (left)",
+   "px_per_KL": 310.9,
+   "box_KL": {
+    "x0": -1.795,
+    "x1": 1.795,
+    "y0": -0.013,
+    "y1": 3.471
+   },
+   "drawn_KL": [
+    2.31,
+    3.3
+   ]
+  },
+  "sack_slump": {
+   "file": "sack/sack_slump.png",
+   "canvas": [
+    1116,
+    1083
+   ],
+   "anchor": [
+    558,
+    1079
+   ],
+   "frame_scale": 1.04,
+   "faces": "-x (left)",
+   "px_per_KL": 310.9,
+   "box_KL": {
+    "x0": -1.795,
+    "x1": 1.795,
+    "y0": -0.013,
+    "y1": 3.471
+   },
+   "drawn_KL": [
+    1.72,
+    3.44
+   ]
+  },
+  "sack_freed": {
+   "file": "sack/sack_freed.png",
+   "canvas": [
+    1116,
+    1083
+   ],
+   "anchor": [
+    558,
+    1079
+   ],
+   "frame_scale": 1.01,
+   "faces": "front",
+   "px_per_KL": 310.9,
+   "box_KL": {
+    "x0": -1.795,
+    "x1": 1.795,
+    "y0": -0.013,
+    "y1": 3.471
+   },
+   "drawn_KL": [
+    2.31,
+    3.4
+   ]
+  },
+  "purr_0": {
+   "file": "hud/purr_0.png",
+   "canvas": [
+    144,
+    144
+   ],
+   "anchor": [
+    72,
+    72
+   ],
+   "screen_pt": 64,
+   "ring_fit_source": [
+    63.5,
+    63.7,
+    43.1
+   ]
+  },
+  "purr_1": {
+   "file": "hud/purr_1.png",
+   "canvas": [
+    144,
+    144
+   ],
+   "anchor": [
+    72,
+    72
+   ],
+   "screen_pt": 64,
+   "ring_fit_source": [
+    64.3,
+    62.7,
+    43.2
+   ]
+  },
+  "purr_2": {
+   "file": "hud/purr_2.png",
+   "canvas": [
+    144,
+    144
+   ],
+   "anchor": [
+    72,
+    72
+   ],
+   "screen_pt": 64,
+   "ring_fit_source": [
+    63.4,
+    62.5,
+    43.2
+   ]
+  },
+  "purr_3": {
+   "file": "hud/purr_3.png",
+   "canvas": [
+    144,
+    144
+   ],
+   "anchor": [
+    72,
+    72
+   ],
+   "screen_pt": 64,
+   "ring_fit_source": [
+    63.6,
+    62.6,
+    43.3
+   ]
+  },
+  "purr_4": {
+   "file": "hud/purr_4.png",
+   "canvas": [
+    144,
+    144
+   ],
+   "anchor": [
+    72,
+    72
+   ],
+   "screen_pt": 64,
+   "ring_fit_source": [
+    63.7,
+    62.8,
+    43.4
+   ]
+  },
+  "purr_5": {
+   "file": "hud/purr_5.png",
+   "canvas": [
+    144,
+    144
+   ],
+   "anchor": [
+    72,
+    72
+   ],
+   "screen_pt": 64,
+   "ring_fit_source": [
+    63.4,
+    63.6,
+    43.3
+   ]
+  },
+  "purr_full_a": {
+   "file": "hud/purr_full_a.png",
+   "canvas": [
+    144,
+    144
+   ],
+   "anchor": [
+    72,
+    72
+   ],
+   "screen_pt": 64,
+   "ring_fit_source": [
+    63.9,
+    63.2,
+    43.3
+   ]
+  },
+  "purr_full_b": {
+   "file": "hud/purr_full_b.png",
+   "canvas": [
+    144,
+    144
+   ],
+   "anchor": [
+    72,
+    72
+   ],
+   "screen_pt": 64,
+   "ring_fit_source": [
+    63.8,
+    62.8,
+    43.2
+   ]
+  },
+  "_rider_source": {
+   "colour_match": "per-channel LUT to kit medians (orange, cream, ink); no repaint"
+  }
+ },
+ "size_basis": {
+  "rider": "Button body matched to shipped rider_run_1 (342 px/KL). Off-model: by thimble width Bobbin head is about a quarter smaller than in shipped frames; pair is 1.17 KL tall against 1.23 KL for rider_run_1.",
+  "mill": "1 mill px = 1 rider px: 0.59 KL long incl. crank. review2 interim 0.53 KL; shipped heldgun drawn 0.75 x 0.52 KL; direction.md B2 canvas 0.90 x 0.52 KL.",
+  "mill_pickup": "0.9 KL tall (direction.md 2.7); shipped set_shaker drawn 0.76 x 0.88 KL.",
+  "shots": "pepper 0.17 KL = tuning radiusPt as drawShots uses it; button 0.28/0.32 KL follows direction.md (0.3); the app today draws the flick at 0.21 KL.",
+  "flash": "lv2 0.65 KL = design-v3 heavy 120 px; lv3 0.85 KL has no spec.",
+  "sack": "idle_1 3.4 KL tall = entity height; drawn about 1.8 KL wide inside a 4.5 KL wide hit box (mismatch). Order display spec 560x620 would give about 3.9 KL."
+ },
+ "sack_mood_map": {
+  "fight": [
+   "sack_idle_1",
+   "sack_idle_2"
+  ],
+  "turned": "NO FRAME",
+  "dazed": "sack_hurt (stand-in)",
+  "slump": "sack_slump",
+  "freed": "sack_freed",
+  "on e.hurtF": "sack_hurt",
+  "no app state yet": [
+   "sack_windup",
+   "sack_slam"
+  ]
+ },
+ "derived": [
+  "gun/mill_crank_b: mill_b crank spliced onto mill_a barrel (small ink nick at the knob join)",
+  "gun/mill_full|half|empty: one synthesized oval window (glass from mill_empty, corns from mill_half) on mill_a barrel; Grok full/half/empty are NOT used (three different barrels and window shapes)",
+  "rider/*: per-channel colour LUT toward kit medians; paws overlays are masks of the same frames",
+  "sack/*: per-frame rescale 1.00 to 1.10 by shoe and patch size",
+  "purr_*: rescaled to one ring radius and centred"
+ ],
+ "notes": [
+  "All five aims are one mid-gallop frame each: no standing, jump or flutter variants.",
+  "lv2/lv3 mill, shots and flashes: design-v3 has no upgrade tiers."
+ ]
+}

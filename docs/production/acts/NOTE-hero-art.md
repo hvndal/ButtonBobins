@@ -1,0 +1,1 @@
+Hero aim and run-while-shooting art is already ordered in grok/grokbot-order-2-fixes.md as layers (Button without Bobbin, Bobbin aiming separately). Do not order baked pair frames or gripping poses again.

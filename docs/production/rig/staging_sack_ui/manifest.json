@@ -1,0 +1,853 @@
+{
+ "units": {
+  "sack_px_per_KL": 310.9,
+  "fx_px_per_KL": 342.0,
+  "hud": "192 px = 64 pt at 3x",
+  "note": "anchor is [x,y] in canvas px, y down. Sack anchor is the ground point between the shoes, the same in every frame."
+ },
+ "replaces": "grokqa/staging/sack/* (same px/KL and feet point; this canvas is 81 px taller, anchor y 1144 instead of 1079)",
+ "assets": {
+  "sack_idle_1": {
+   "file": "sack/sack_idle_1.png",
+   "canvas": [
+    1116,
+    1164
+   ],
+   "anchor": [
+    558,
+    1144
+   ],
+   "px_per_KL": 310.9,
+   "frame_scale": 1.0,
+   "drawn_KL": [
+    1.85,
+    3.4
+   ],
+   "box_KL": {
+    "x0": -1.795,
+    "x1": 1.795,
+    "y0": -0.064,
+    "y1": 3.68
+   },
+   "source": "batch3, hands replaced with batch9 mittens",
+   "grade": "full drain",
+   "verdict": "use",
+   "file_drained": "sack_drained/sack_idle_1.png",
+   "file_web": "web/web_idle_1.png"
+  },
+  "sack_idle_2": {
+   "file": "sack/sack_idle_2.png",
+   "canvas": [
+    1116,
+    1164
+   ],
+   "anchor": [
+    558,
+    1144
+   ],
+   "px_per_KL": 310.9,
+   "frame_scale": 1.06,
+   "drawn_KL": [
+    1.87,
+    3.32
+   ],
+   "box_KL": {
+    "x0": -1.795,
+    "x1": 1.795,
+    "y0": -0.064,
+    "y1": 3.68
+   },
+   "source": "batch3, hands replaced with batch9 mittens",
+   "grade": "full drain",
+   "verdict": "use",
+   "file_drained": "sack_drained/sack_idle_2.png",
+   "file_web": "web/web_idle_2.png"
+  },
+  "sack_hurt": {
+   "file": "sack/sack_hurt.png",
+   "canvas": [
+    1116,
+    1164
+   ],
+   "anchor": [
+    558,
+    1144
+   ],
+   "px_per_KL": 310.9,
+   "frame_scale": 1.08,
+   "drawn_KL": [
+    2.33,
+    3.3
+   ],
+   "box_KL": {
+    "x0": -1.795,
+    "x1": 1.795,
+    "y0": -0.064,
+    "y1": 3.68
+   },
+   "source": "batch3, hands replaced with batch9 mittens",
+   "grade": "full drain",
+   "verdict": "use",
+   "file_drained": "sack_drained/sack_hurt.png",
+   "file_web": "web/web_hurt.png"
+  },
+  "sack_slump": {
+   "file": "sack/sack_slump.png",
+   "canvas": [
+    1116,
+    1164
+   ],
+   "anchor": [
+    558,
+    1144
+   ],
+   "px_per_KL": 310.9,
+   "frame_scale": 1.04,
+   "drawn_KL": [
+    1.79,
+    3.44
+   ],
+   "box_KL": {
+    "x0": -1.795,
+    "x1": 1.795,
+    "y0": -0.064,
+    "y1": 3.68
+   },
+   "source": "batch3, hands replaced with batch9 mittens",
+   "grade": "half drain",
+   "verdict": "use",
+   "file_drained": "sack_drained/sack_slump.png",
+   "file_web": "web/web_slump.png"
+  },
+  "sack_windup": {
+   "file": "sack/sack_windup.png",
+   "canvas": [
+    1116,
+    1164
+   ],
+   "anchor": [
+    558,
+    1144
+   ],
+   "px_per_KL": 310.9,
+   "frame_scale": 1.08,
+   "drawn_KL": [
+    2.2,
+    3.27
+   ],
+   "box_KL": {
+    "x0": -1.795,
+    "x1": 1.795,
+    "y0": -0.064,
+    "y1": 3.68
+   },
+   "source": "batch3, hands replaced with batch9 mittens",
+   "grade": "full drain",
+   "verdict": "use (raised open mittens now, not fists)",
+   "file_drained": "sack_drained/sack_windup.png",
+   "file_web": "web/web_windup.png"
+  },
+  "sack_slam": {
+   "file": "sack/sack_slam.png",
+   "canvas": [
+    1116,
+    1164
+   ],
+   "anchor": [
+    558,
+    1144
+   ],
+   "px_per_KL": 310.9,
+   "frame_scale": 1.1,
+   "drawn_KL": [
+    2.62,
+    2.82
+   ],
+   "box_KL": {
+    "x0": -1.795,
+    "x1": 1.795,
+    "y0": -0.064,
+    "y1": 3.68
+   },
+   "source": "batch3, hands replaced with batch9 mittens",
+   "grade": "full drain",
+   "verdict": "use (padded mittens now, not fists)",
+   "file_drained": "sack_drained/sack_slam.png",
+   "file_web": "web/web_slam.png"
+  },
+  "sack_freed": {
+   "file": "sack/sack_freed.png",
+   "canvas": [
+    1116,
+    1164
+   ],
+   "anchor": [
+    558,
+    1144
+   ],
+   "px_per_KL": 310.9,
+   "frame_scale": 1.01,
+   "drawn_KL": [
+    2.3,
+    3.4
+   ],
+   "box_KL": {
+    "x0": -1.795,
+    "x1": 1.795,
+    "y0": -0.064,
+    "y1": 3.68
+   },
+   "source": "batch3, hands replaced with batch9 mittens",
+   "grade": "none (freed)",
+   "verdict": "use"
+  },
+  "sack_burp_1": {
+   "file": "sack/sack_burp_1.png",
+   "canvas": [
+    1116,
+    1164
+   ],
+   "anchor": [
+    558,
+    1144
+   ],
+   "px_per_KL": 310.9,
+   "frame_scale": 1.03,
+   "drawn_KL": [
+    2.28,
+    3.48
+   ],
+   "box_KL": {
+    "x0": -1.795,
+    "x1": 1.795,
+    "y0": -0.064,
+    "y1": 3.68
+   },
+   "source": "batch9 (7c55d2f), colour matched",
+   "grade": "full drain",
+   "verdict": "use",
+   "file_drained": "sack_drained/sack_burp_1.png",
+   "file_web": "web/web_burp_1.png"
+  },
+  "sack_burp_2": {
+   "file": "sack/sack_burp_2.png",
+   "canvas": [
+    1116,
+    1164
+   ],
+   "anchor": [
+    558,
+    1144
+   ],
+   "px_per_KL": 310.9,
+   "frame_scale": 1.03,
+   "drawn_KL": [
+    2.17,
+    3.56
+   ],
+   "box_KL": {
+    "x0": -1.795,
+    "x1": 1.795,
+    "y0": -0.064,
+    "y1": 3.68
+   },
+   "source": "batch9 (7c55d2f), colour matched",
+   "grade": "full drain",
+   "verdict": "use; eyes are droopy, not crossed as ordered",
+   "file_drained": "sack_drained/sack_burp_2.png",
+   "file_web": "web/web_burp_2.png"
+  },
+  "sack_ripped_1": {
+   "file": "sack/sack_ripped_1.png",
+   "canvas": [
+    1116,
+    1164
+   ],
+   "anchor": [
+    558,
+    1144
+   ],
+   "px_per_KL": 310.9,
+   "frame_scale": 1.045,
+   "drawn_KL": [
+    2.56,
+    3.35
+   ],
+   "box_KL": {
+    "x0": -1.795,
+    "x1": 1.795,
+    "y0": -0.064,
+    "y1": 3.68
+   },
+   "source": "batch9 (7c55d2f), colour matched",
+   "grade": "full drain",
+   "verdict": "use",
+   "file_drained": "sack_drained/sack_ripped_1.png",
+   "file_web": "web/web_ripped_1.png"
+  },
+  "sack_ripped_2": {
+   "file": "sack/sack_ripped_2.png",
+   "canvas": [
+    1116,
+    1164
+   ],
+   "anchor": [
+    558,
+    1144
+   ],
+   "px_per_KL": 310.9,
+   "frame_scale": 1.045,
+   "drawn_KL": [
+    2.31,
+    2.96
+   ],
+   "box_KL": {
+    "x0": -1.795,
+    "x1": 1.795,
+    "y0": -0.064,
+    "y1": 3.68
+   },
+   "source": "batch9 (7c55d2f), colour matched",
+   "grade": "full drain",
+   "verdict": "use; body sags as ordered, so it is shorter on purpose",
+   "file_drained": "sack_drained/sack_ripped_2.png",
+   "file_web": "web/web_ripped_2.png"
+  },
+  "sack_ripped_hurt": {
+   "file": "sack/sack_ripped_hurt.png",
+   "canvas": [
+    1116,
+    1164
+   ],
+   "anchor": [
+    558,
+    1144
+   ],
+   "px_per_KL": 310.9,
+   "frame_scale": 0.97,
+   "drawn_KL": [
+    1.84,
+    3.44
+   ],
+   "box_KL": {
+    "x0": -1.795,
+    "x1": 1.795,
+    "y0": -0.064,
+    "y1": 3.68
+   },
+   "source": "batch9 (7c55d2f), colour matched",
+   "grade": "full drain",
+   "verdict": "use as a quick flinch only: the tear runs through the patch here but sits right of the patch in ripped_1/2, and the flour is gone. Redraw when convenient",
+   "file_drained": "sack_drained/sack_ripped_hurt.png",
+   "file_web": "web/web_ripped_hurt.png",
+   "use": "one beat"
+  },
+  "sack_sneeze_1": {
+   "file": "sack/sack_sneeze_1.png",
+   "canvas": [
+    1116,
+    1164
+   ],
+   "anchor": [
+    558,
+    1144
+   ],
+   "px_per_KL": 310.9,
+   "frame_scale": 1.06,
+   "drawn_KL": [
+    2.26,
+    3.45
+   ],
+   "box_KL": {
+    "x0": -1.795,
+    "x1": 1.795,
+    "y0": -0.064,
+    "y1": 3.68
+   },
+   "source": "batch9 (7c55d2f), colour matched",
+   "grade": "none (freed)",
+   "verdict": "use"
+  },
+  "sack_sneeze_2": {
+   "file": "sack/sack_sneeze_2.png",
+   "canvas": [
+    1116,
+    1164
+   ],
+   "anchor": [
+    558,
+    1144
+   ],
+   "px_per_KL": 310.9,
+   "frame_scale": 0.98,
+   "drawn_KL": [
+    1.94,
+    3.32
+   ],
+   "box_KL": {
+    "x0": -1.795,
+    "x1": 1.795,
+    "y0": -0.064,
+    "y1": 3.68
+   },
+   "source": "batch9 (7c55d2f), colour matched",
+   "grade": "none (freed)",
+   "verdict": "use; mirrored to face left like the other frames. Blue patch then sits left of centre, about 0.25 KL from its place in sneeze_1",
+   "use": "once"
+  },
+  "web_loose": {
+   "file": "web/web_loose.png",
+   "canvas": [
+    620,
+    670
+   ],
+   "note": "whole drape, recoloured, for the shake-off when he is freed (let it fall and fade)"
+  },
+  "pour_wide_1": {
+   "file": "fx/pour_wide_1.png",
+   "canvas": [
+    256,
+    800
+   ],
+   "anchor": [
+    128,
+    800
+   ],
+   "px_per_KL": 342,
+   "size_KL": [
+    0.749,
+    2.339
+   ],
+   "stream_width_KL": [
+    0.57,
+    0.65
+   ],
+   "tile_y": true,
+   "verdict": "interim"
+  },
+  "pour_wide_2": {
+   "file": "fx/pour_wide_2.png",
+   "canvas": [
+    256,
+    800
+   ],
+   "anchor": [
+    128,
+    800
+   ],
+   "px_per_KL": 342,
+   "size_KL": [
+    0.749,
+    2.339
+   ],
+   "stream_width_KL": [
+    0.57,
+    0.65
+   ],
+   "tile_y": true,
+   "verdict": "interim"
+  },
+  "pour_wide_3": {
+   "file": "fx/pour_wide_3.png",
+   "canvas": [
+    256,
+    800
+   ],
+   "anchor": [
+    128,
+    800
+   ],
+   "px_per_KL": 342,
+   "size_KL": [
+    0.749,
+    2.339
+   ],
+   "stream_width_KL": [
+    0.57,
+    0.65
+   ],
+   "tile_y": true,
+   "verdict": "interim"
+  },
+  "pour_wide_4": {
+   "file": "fx/pour_wide_4.png",
+   "canvas": [
+    256,
+    800
+   ],
+   "anchor": [
+    128,
+    800
+   ],
+   "px_per_KL": 342,
+   "size_KL": [
+    0.749,
+    2.339
+   ],
+   "stream_width_KL": [
+    0.57,
+    0.65
+   ],
+   "tile_y": true,
+   "verdict": "interim"
+  },
+  "pour_wide_5": {
+   "file": "fx/pour_wide_5.png",
+   "canvas": [
+    256,
+    800
+   ],
+   "anchor": [
+    128,
+    800
+   ],
+   "px_per_KL": 342,
+   "size_KL": [
+    0.749,
+    2.339
+   ],
+   "stream_width_KL": [
+    0.57,
+    0.65
+   ],
+   "tile_y": true,
+   "verdict": "interim"
+  },
+  "pour_wide_6": {
+   "file": "fx/pour_wide_6.png",
+   "canvas": [
+    256,
+    800
+   ],
+   "anchor": [
+    128,
+    800
+   ],
+   "px_per_KL": 342,
+   "size_KL": [
+    0.749,
+    2.339
+   ],
+   "stream_width_KL": [
+    0.57,
+    0.65
+   ],
+   "tile_y": true,
+   "verdict": "interim"
+  },
+  "pour_splash_back": {
+   "file": "fx/pour_splash_back.png",
+   "canvas": [
+    538,
+    358
+   ],
+   "anchor": [
+    274,
+    311
+   ],
+   "anchor_note": "floor line, centre of the crown",
+   "px_per_KL": 342,
+   "upscaled": 1.4,
+   "order": "splash_back, pour_wide (bottom end at anchor y minus 12 px), splash_front, splash_steam",
+   "verdict": "use"
+  },
+  "pour_splash_front": {
+   "file": "fx/pour_splash_front.png",
+   "canvas": [
+    538,
+    358
+   ],
+   "anchor": [
+    274,
+    311
+   ],
+   "anchor_note": "floor line, centre of the crown",
+   "px_per_KL": 342,
+   "upscaled": 1.4,
+   "order": "splash_back, pour_wide (bottom end at anchor y minus 12 px), splash_front, splash_steam",
+   "verdict": "use"
+  },
+  "pour_splash_steam": {
+   "file": "fx/pour_splash_steam.png",
+   "canvas": [
+    538,
+    358
+   ],
+   "anchor": [
+    274,
+    311
+   ],
+   "anchor_note": "floor line, centre of the crown",
+   "px_per_KL": 342,
+   "upscaled": 1.4,
+   "order": "splash_back, pour_wide (bottom end at anchor y minus 12 px), splash_front, splash_steam",
+   "verdict": "use"
+  },
+  "purr_0": {
+   "file": "hud/purr_0.png",
+   "canvas": [
+    192,
+    192
+   ],
+   "anchor": [
+    96,
+    96
+   ],
+   "screen_pt": 64,
+   "ring_radius_px": 74.2,
+   "verdict": "use; face against tail is still Herman's choice"
+  },
+  "purr_1": {
+   "file": "hud/purr_1.png",
+   "canvas": [
+    192,
+    192
+   ],
+   "anchor": [
+    96,
+    96
+   ],
+   "screen_pt": 64,
+   "ring_radius_px": 74.2,
+   "verdict": "use; face against tail is still Herman's choice"
+  },
+  "purr_2": {
+   "file": "hud/purr_2.png",
+   "canvas": [
+    192,
+    192
+   ],
+   "anchor": [
+    96,
+    96
+   ],
+   "screen_pt": 64,
+   "ring_radius_px": 74.2,
+   "verdict": "use; face against tail is still Herman's choice"
+  },
+  "purr_3": {
+   "file": "hud/purr_3.png",
+   "canvas": [
+    192,
+    192
+   ],
+   "anchor": [
+    96,
+    96
+   ],
+   "screen_pt": 64,
+   "ring_radius_px": 74.2,
+   "verdict": "use; face against tail is still Herman's choice"
+  },
+  "purr_4": {
+   "file": "hud/purr_4.png",
+   "canvas": [
+    192,
+    192
+   ],
+   "anchor": [
+    96,
+    96
+   ],
+   "screen_pt": 64,
+   "ring_radius_px": 74.2,
+   "verdict": "use; face against tail is still Herman's choice"
+  },
+  "purr_5": {
+   "file": "hud/purr_5.png",
+   "canvas": [
+    192,
+    192
+   ],
+   "anchor": [
+    96,
+    96
+   ],
+   "screen_pt": 64,
+   "ring_radius_px": 74.2,
+   "verdict": "use; face against tail is still Herman's choice"
+  },
+  "purr_full_a": {
+   "file": "hud/purr_full_a.png",
+   "canvas": [
+    192,
+    192
+   ],
+   "anchor": [
+    96,
+    96
+   ],
+   "screen_pt": 64,
+   "ring_radius_px": 74.2,
+   "verdict": "use; face against tail is still Herman's choice"
+  },
+  "purr_full_b": {
+   "file": "hud/purr_full_b.png",
+   "canvas": [
+    192,
+    192
+   ],
+   "anchor": [
+    96,
+    96
+   ],
+   "screen_pt": 64,
+   "ring_radius_px": 74.2,
+   "verdict": "use; face against tail is still Herman's choice"
+  },
+  "pour_on_1": {
+   "file": "fx/pour_on_1.png",
+   "canvas": [
+    616,
+    1402
+   ],
+   "x0": -0.9,
+   "x1": 0.9,
+   "y0": -0.2,
+   "y1": 3.9,
+   "verdict": "interim, drop-in for the baked pour pictures (same box)"
+  },
+  "pour_on_2": {
+   "file": "fx/pour_on_2.png",
+   "canvas": [
+    616,
+    1402
+   ],
+   "x0": -0.9,
+   "x1": 0.9,
+   "y0": -0.2,
+   "y1": 3.9,
+   "verdict": "interim, drop-in for the baked pour pictures (same box)"
+  },
+  "pour_on_3": {
+   "file": "fx/pour_on_3.png",
+   "canvas": [
+    616,
+    1402
+   ],
+   "x0": -0.9,
+   "x1": 0.9,
+   "y0": -0.2,
+   "y1": 3.9,
+   "verdict": "interim, drop-in for the baked pour pictures (same box)"
+  },
+  "pour_on_4": {
+   "file": "fx/pour_on_4.png",
+   "canvas": [
+    616,
+    1402
+   ],
+   "x0": -0.9,
+   "x1": 0.9,
+   "y0": -0.2,
+   "y1": 3.9,
+   "verdict": "interim, drop-in for the baked pour pictures (same box)"
+  },
+  "pour_on_5": {
+   "file": "fx/pour_on_5.png",
+   "canvas": [
+    616,
+    1402
+   ],
+   "x0": -0.9,
+   "x1": 0.9,
+   "y0": -0.2,
+   "y1": 3.9,
+   "verdict": "interim, drop-in for the baked pour pictures (same box)"
+  },
+  "pour_on_6": {
+   "file": "fx/pour_on_6.png",
+   "canvas": [
+    616,
+    1402
+   ],
+   "x0": -0.9,
+   "x1": 0.9,
+   "y0": -0.2,
+   "y1": 3.9,
+   "verdict": "interim, drop-in for the baked pour pictures (same box)"
+  },
+  "pour_drip": {
+   "file": "fx/pour_drip.png",
+   "canvas": [
+    616,
+    1402
+   ],
+   "x0": -0.9,
+   "x1": 0.9,
+   "y0": -0.2,
+   "y1": 3.9,
+   "verdict": "interim, drop-in for the baked pour pictures (same box)"
+  },
+  "pour_off": {
+   "file": "fx/pour_off.png",
+   "canvas": [
+    616,
+    1402
+   ],
+   "x0": -0.9,
+   "x1": 0.9,
+   "y0": -0.2,
+   "y1": 3.9,
+   "verdict": "interim, drop-in for the baked pour pictures (same box)"
+  }
+ },
+ "grade": {
+  "qa_ref": "qa.md 3.1",
+  "formula": "sat 0.55 about Rec.601 luma, then 25% toward #8b8f96, then brightness 0.85; t mixes with the original",
+  "full": [
+   "idle",
+   "windup",
+   "slam",
+   "hurt",
+   "burp",
+   "ripped"
+  ],
+  "half": [
+   "slump"
+  ],
+  "none": [
+   "freed",
+   "sneeze"
+  ],
+  "warning": "sack_drained/* already has the grade baked in. Use either sack/* with a shader or sack_drained/*, never both."
+ },
+ "colour_match": "per-channel curve taking batch9 cream, shade, patch, shoe and ink medians to the batch3 medians",
+ "sack_mood_map": {
+  "fight": [
+   "sack_idle_1",
+   "sack_idle_2"
+  ],
+  "burp (bunnies)": [
+   "sack_burp_1",
+   "sack_burp_2"
+  ],
+  "cloud tell": "sack_windup",
+  "turned": [
+   "sack_ripped_1",
+   "sack_ripped_2"
+  ],
+  "turned, on hurt": "sack_ripped_hurt",
+  "hurt and dazed": "sack_hurt",
+  "slump": "sack_slump",
+  "freed": [
+   "sack_sneeze_1",
+   "sack_sneeze_2",
+   "sack_freed"
+  ],
+  "no app state yet": "sack_slam"
+ },
+ "gaps": [
+  "pour: interim, usable. Body shading and highlight motion are computed from the delivered outline and ribbons; a drawn pour with a tapered spout end and its own splash would be better. 6 frames at 12 fps, loop exactly",
+  "needs redraw for mittens: none",
+  "pour_drip and pour_off have no Grok drawing; TeapotPainter asks for both",
+  "see verdicts for ripped_hurt and sneeze_2"
+ ],
+ "rules": {
+  "drain": "file_drained + web, OR the in-game drain shader on the clean file. Never both.",
+  "sack_sneeze_2": "show once per sneeze, never in a loop with sack_sneeze_1 (the blue patch hops 0.25 KL)",
+  "sack_ripped_hurt": "one-beat flinch only",
+  "pour_wide": "interim until batch 13",
+  "purr": "face or tail meter is still Herman's choice"
+ }
+}
