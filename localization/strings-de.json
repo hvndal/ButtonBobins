@@ -81,6 +81,7 @@
   "char.hush": "die Stille",
   "char.crackle": "Oller Knister",
   "char.sack": "Opa Mehlsack",
+  "char.ladle": "Die Schöpfkelle",
   "char.snipsnap": "Schnipp & Schnapp",
   "char.mangle": "die Mangel",
   "char.vox": "Maestro Vox",
@@ -189,6 +190,7 @@
   "opening.steam": "Frau Brühmann dampft einen Schlüssel. Hinauf!",
   "opening.skip_hint": "Zum Überspringen tippen",
   "card.shelf": "Button & Bobbin in Regal-Rallye",
+  "card.sink": "Button & Bobbin in Sturm im Spülbecken",
   "load.failed": "Etwas wurde nicht geladen.",
   "load.retry": "Erneut versuchen"
 }

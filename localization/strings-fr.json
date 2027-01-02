@@ -81,6 +81,7 @@
   "char.hush": "la Sourdine",
   "char.crackle": "Vieux Grésillon",
   "char.sack": "Le Vieux Sac",
+  "char.ladle": "La Louche",
   "char.snipsnap": "Clic & Clac",
   "char.mangle": "l'Essoreuse",
   "char.vox": "Maestro Vox",
@@ -189,6 +190,7 @@
   "opening.steam": "Mamie Théière fait une clé de vapeur. En haut !",
   "opening.skip_hint": "Touche pour passer",
   "card.shelf": "Button & Bobbin dans Haut les étagères",
+  "card.sink": "Button & Bobbin dans Tempête dans un évier",
   "load.failed": "Le chargement a échoué.",
   "load.retry": "Réessayer"
 }

@@ -81,6 +81,7 @@
   "char.hush": "el Silencio",
   "char.crackle": "Viejo Chispas",
   "char.sack": "Viejo Saco",
+  "char.ladle": "El Cucharón",
   "char.snipsnap": "Tris y Tras",
   "char.mangle": "la Estrujadora",
   "char.vox": "Maestro Bocina",
@@ -189,6 +190,7 @@
   "opening.steam": "Doña Tetera sopla una llave de vapor. ¡Arriba!",
   "opening.skip_hint": "Toca para saltar",
   "card.shelf": "Button y Bobbin en De repisa en repisa",
+  "card.sink": "Button y Bobbin en Con el agua al cuello",
   "load.failed": "Algo no se ha cargado.",
   "load.retry": "Reintentar"
 }
