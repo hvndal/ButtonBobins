@@ -352,6 +352,11 @@ window.BB_TUNING = Object.freeze({
   }
  },
  "camera": {
+  "boss": {
+   "padKL": 0.5,
+   "pairEdgeKL": 0.8,
+   "note": "PLAYTEST. Levels 1 to 3 in the Swift app. While a boss is awake the picture is moved so that all of him, with padKL beside him, stands clear of the touch buttons, as long as the pair keeps pairEdgeKL to the near side of the picture."
+  },
   "own": {
    "fallPt": 120,
    "glideS": 0.5,

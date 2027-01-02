@@ -95,6 +95,7 @@ extension GameScene {
     func apply(_ new: SaveModel.Settings) {
         let refilm = settings.film != new.film || settings.reduceFlashing != new.reduceFlashing || settings.reduceShake != new.reduceShake
         settings = new
+        game.take(reduceShake: new.reduceShake, reduceFlashing: new.reduceFlashing, touchPounce: new.touchPounce)
         controls.layout(size: size, safe: safe, leftHanded: new.leftHanded)
         if refilm { film = nil; shader = nil; layoutFilm() }
     }

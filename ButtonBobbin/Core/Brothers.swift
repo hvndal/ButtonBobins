@@ -168,7 +168,8 @@ extension Game {
 
     private func leap() -> Bool {
         guard p.held < 0, toss == nil, let i = awayTarget() else { return false }
-        if p.leader == .bobbin { swapLeader() }
+        // The first tap of a double tap may just have put Bobbin in front: he swaps back without waiting.
+        if p.leader == .bobbin { p.swapCool = 0; swapLeader() }
         scarf = 0
         p.m.low = false
         away = Away(left: mv.awayF, x: p.x, y: p.y + k.bodyH * 0.7, target: i)

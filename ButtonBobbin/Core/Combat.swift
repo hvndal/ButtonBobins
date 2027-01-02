@@ -271,8 +271,8 @@ extension Game {
         let dashing = purr.dashLeft > 0, lunge = p.hb.ph == 1 && !(head.own && p.leader == .bobbin)      // a Tail-Spin hurts nobody
         if !dashing && !lunge { return }
         let serial = dashing ? "d\(purr.serial)" : "h\(p.hb.serial)"
-        var x0 = p.x - k.hurtW * 0.5, x1 = p.x + k.hurtW * 0.5 + (lunge ? p.facing * (40 * k.pt) : 0)
-        if x1 < x0 { swap(&x0, &x1) }
+        let reach = lunge ? 40 * k.pt : 0          // ahead of his head, whichever way he goes
+        let x0 = p.x - k.hurtW * 0.5 - (p.facing < 0 ? reach : 0), x1 = p.x + k.hurtW * 0.5 + (p.facing > 0 ? reach : 0)
         for e in ents where enemyHit(e, x0, x1, p.y, p.y + k.hurtH) && e.bodyHit != serial {
             if lunge && !dashing && head.own && e.def.boss {          // a boss feels the head once in a while only
                 if let f = e.num["dashF"], Double(frame) - f < Double(mv.bossDashF) { continue }
