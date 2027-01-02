@@ -95,29 +95,6 @@ def tea():
     write(path, c * 0.12 + to * 0.88, al)
 
 
-def hot(name):
-    path = find(name)
-    c, al = split(source(path))
-    L = c @ GREY
-    r, g, b = c[..., 0], c[..., 1], c[..., 2]
-    red = ease(r - np.maximum(g, b), 0.10, 0.26)
-    warm = red * ease(g / np.maximum(r, 1e-6), 0.78, 0.55)                  # his face, teeth and gloves keep their cream
-    lum = np.clip(L / 0.50, 0, 1)
-    fine = ni.gaussian_filter(np.random.default_rng(7).normal(size=L.shape), (0.7, 2.2)) * 0.10      # the brushed steel of the other set
-    metal = ramp(np.clip(lum + fine * (lum > 0.25), 0, 1), [(0, INK * 255), (0.25, (70, 26, 18)), (0.55, (146, 50, 28)), (0.85, (188, 82, 44)), (1, (216, 128, 76))])
-    out = c * (1 - warm[..., None]) + metal * warm[..., None]
-    if name == 'crackle_hot_1':                                             # the one drawing whose gloves were red too
-        h, w = L.shape
-        m = Image.new('L', (w, h), 0); d = ImageDraw.Draw(m)
-        d.polygon([(0, int(h * .775)), (int(w * .13), int(h * .775)), (int(w * .20), int(h * .86)), (int(w * .17), h), (0, h)], fill=255)
-        d.polygon([(int(w * .76), int(h * .80)), (w, int(h * .76)), (w, h), (int(w * .76), h)], fill=255)
-        glove = np.asarray(m.filter(ImageFilter.GaussianBlur(2))).astype(float)[..., None] / 255
-        cream = ramp(np.clip(L / 0.52, 0, 1), [(0, INK * 255), (0.35, (96, 66, 42)), (0.6, (214, 176, 126)), (1, (244, 218, 176))])
-        keep = (ease(al, 0.85, 0.98) * ease(red + (L < 0.25), 0.2, 0.6))[..., None] * glove
-        out = out * (1 - keep) + cream * keep
-    write(path, out, al)
-
-
 def outlines(name, mute=0.86):
     """Purple, blue or black lines to brown ink, loud yellow a little quieter."""
     path = find(name)
@@ -181,7 +158,6 @@ if __name__ == '__main__':
         for i in range(4): wall(f'sinkwall_{j}_{i}', 0.88, 0.72, 0.80, 0.26, 1.0)
     for n in ('crocks', 'hearth', 'nook', 'pantry', 'planks', 'post'): wall('wall3_' + n, 0.92, 0.82, 0.94, 0.08, 0.8)
     glass(); tea(); health()
-    for n in ('hot_1', 'hot_2', 'roar'): hot('crackle_' + n)
     calm_red('crackle_dazed')
     for n in ('blast_1', 'blast_2'): outlines(n)
     cream('web')
