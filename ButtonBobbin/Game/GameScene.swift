@@ -51,7 +51,8 @@ final class GameScene: SKScene {
         scaleMode = .resizeFill
         backgroundColor = Ink.rgb(0xd79c98)
         addChild(camera2)
-        camera2.addChild(back)
+        back.zPosition = -1
+        addChild(back)
         camera2.addChild(world)
         addChild(front)
         controls.node.zPosition = 300
@@ -81,9 +82,7 @@ final class GameScene: SKScene {
         game.viewW = Double(size.width / sc)
         controls.layout(size: size, safe: safe, leftHanded: settings.leftHanded)
         if settings.film != .off {
-            shader = Film.shader(size: size)
-            let level = "film.\(settings.film.rawValue).grade"
-            shader?.uniformNamed("u_strength")?.floatValue = Float(t.d(level))
+            shader = Film.shader(size: size, tuning: t, level: settings.film.rawValue)
             shouldEnableEffects = true
         }
     }
@@ -143,6 +142,7 @@ final class GameScene: SKScene {
             if framesShown == 20 { DebugLaunch.markReady() }
         }
         drainEvents()
+        if !halted { AudioManager.shared.resumeAfterJingle() }
         render()
         if game.screen == .clear && !clearSent {
             clearSent = true
@@ -246,7 +246,7 @@ final class GameScene: SKScene {
         let a = assets.art(name)
         guard a.h > 0 else { return }
         if a.ref > 0 {
-            let s = game.k.bodyH / a.ref
+            let s = (a.box ? height : game.k.bodyH) / a.ref
             var x = cx + (a.w / 2 - a.ax) * s
             if flip { x = 2 * cx - x }
             place(key, a.texture, world, x: x, y: feet + (a.ay + a.h / 2) * s, w: a.w * s, h: a.h * s, z: z, alpha: alpha, flip: flip, rotation: rotation)
@@ -288,6 +288,7 @@ final class GameScene: SKScene {
         let z = CGFloat(g.zoom), pivot = CGPoint(x: w / 2, y: h * CGFloat(g.k.groundFrac))
         camera2.setScale(z)
         camera2.position = CGPoint(x: pivot.x * (1 - z) + shake.x, y: pivot.y * (1 - z) + shake.y)
+        back.position = shake
         world.setScale(sc)
         world.position = CGPoint(x: -CGFloat(g.camX) * sc, y: -CGFloat(g.camBottom) * sc)
 
@@ -412,7 +413,7 @@ final class GameScene: SKScene {
             if e.id != "spoonL" { return }
             let right = g.byId(e.mate)?.tip ?? 0
             baked(key, e.tip < 0 ? "seesaw_left" : (right < 0 ? "seesaw_right" : "seesaw_flat"), z: 5)
-        case .bowl: baked(key, e.cracked ? "set_bowl_cracked" : "set_bowl", z: 5)
+        case .bowl: baked(key, e.cracked ? "set_bowl_cracked" : "set_bowl", dx: cx, z: 5)
         case .tin: baked(key, e.open ? "set_tin_open" : "set_tin", dy: e.dentF > 0 ? -0.1 : 0, z: 5)
         case .shaker: baked(key, e.awake ? "set_shaker" : "set_shaker_asleep", z: 5)
         case .teacup: baked(key, "teacup", dy: e.y1 - e.top0, z: 5)
@@ -596,7 +597,7 @@ final class GameScene: SKScene {
         } else if g.gunAmmo != nil && p.carry < 0 {
             let recoil = g.frame - p.recoilF, frames = Int(t.d("fx.recoil.frames"))
             let kick = !settings.reduceShake && recoil >= 0 && recoil < frames ? (1 - Double(recoil) / Double(frames)) * t.d("fx.recoil.distKL") : 0
-            place("mill", mill.texture, world, x: paws.x - p.facing * kick, y: paws.y - 0.08, w: 0.72, h: 0.72, z: 22, rotation: -p.facing * .pi / 2)
+            baked("gun", "heldgun", dx: paws.x - p.facing * kick, dy: paws.y, z: 22, flip: flip)
         }
     }
 

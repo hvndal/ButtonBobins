@@ -63,7 +63,7 @@ const PPK = 190;   // pixels per KL of the baked pictures (1080 / 5.832 rounded 
     if (seen[base]) throw new Error('duplicate art name ' + base);
     seen[base] = true;
     fs.copyFileSync(path.join(WEB, a.src), path.join(OUT, 'art', base));
-    art[name] = { file: 'art/' + base, w: a.w, h: a.h, ref: a.ref || 0, ax: a.ax || 0, ay: a.ay || 0 };
+    art[name] = { file: 'art/' + base, w: a.w, h: a.h, ref: a.ref || 0, ax: a.ax || 0, ay: a.ay || 0, box: a.box || 0 };
   }
 
   const extract = (file, name) => {
@@ -151,8 +151,9 @@ const PPK = 190;   // pixels per KL of the baked pictures (1080 / 5.832 rounded 
     }
     ents = [];
     for (const [name, extra] of [['bowl', {}], ['bowl_cracked', { cracked: 1 }]]) {
-      const b = mk(spec('bowl1'), extra); const w = b.x1 - b.x0;
-      shot('set_' + name, b.x0 - 0.5, b.x1 + 0.5, -0.1, b.y1 + 0.5, () => draw(b));
+      const s1 = spec('bowl1'), w = s1.x1 - s1.x0;
+      const b = mk(s1, Object.assign({ x0: -w / 2, x1: w / 2 }, extra));
+      shot('set_' + name, -w / 2 - 0.5, w / 2 + 0.5, -0.1, b.y1 + 0.5, () => draw(b));
     }
     for (const [name, extra] of [['tin', {}], ['tin_open', { open: 1 }]]) {
       const b = mk(spec('tin'), extra);
@@ -198,6 +199,16 @@ const PPK = 190;   // pixels per KL of the baked pictures (1080 / 5.832 rounded 
     const s = TU.combat.cube.sizePt * (TU.body.heightKL / 250);
     shot('cube', -0.05, s + 0.05, -0.05, s + 0.05, () => { g.lineJoin = 'round'; local.cube(0, 0, s, s, 0); });
     shot('mill', -0.7, 0.7, -0.7, 0.7, () => local.drawMill(g, 0, 0, 0));
+    // The Pepper Mill in Bobbin's paws (game.js drawHeldGun: the small barrel, facing right, drawn 1.3 times).
+    shot('heldgun', -0.45, 0.45, -0.25, 0.4, () => {
+      g.scale(1.3, 1.3); g.strokeStyle = '#1c1a2b'; g.lineWidth = 0.035; g.lineJoin = 'round'; g.lineCap = 'round';
+      const path = pts => { g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.closePath(); g.fill(); g.stroke(); };
+      g.fillStyle = '#8a5a34'; path([-0.17, -0.1, 0.22, -0.07, 0.22, 0.07, -0.17, 0.1]);
+      g.fillStyle = '#c9a36a'; g.beginPath(); g.ellipse(-0.19, 0, 0.06, 0.12, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = '#5a3a2a'; path([0.22, -0.075, 0.29, -0.075, 0.29, 0.075, 0.22, 0.075]);
+      g.fillStyle = '#f3d27a'; g.beginPath(); g.moveTo(-0.05, 0.09); g.lineTo(-0.05, 0.19); g.stroke();
+      g.beginPath(); g.arc(-0.05, 0.2, 0.04, 0, Math.PI * 2); g.fill(); g.stroke();
+    });
 
     // Wooden plank ledges (game.js drawLedge): one picture per size used by a plain ledge.
     const PLANK = { y: 1, h: 42, l: 1, cap: 19, mid: 20, midW: 295, r: 315 }, D = TU.render.ledge;

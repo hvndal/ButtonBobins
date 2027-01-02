@@ -10,6 +10,7 @@ final class AudioManager {
 
     private var music: AVAudioPlayer?
     private var track = ""
+    private var loopTrack = ""
     private var voices: [String: [AVAudioPlayer]] = [:]
 
     private init() {
@@ -27,10 +28,17 @@ final class AudioManager {
         if name == track, music?.isPlaying == true { return }
         music?.stop()
         track = name
+        if loop { loopTrack = name }
         music = player(name)
         music?.numberOfLoops = loop ? -1 : 0
         music?.volume = musicOn ? 0.6 : 0
         music?.play()
+    }
+
+    /// A one-off cue (the retry jingle after a fall) hands back to the level's loop when it ends.
+    /// The clear jingle is not followed by anything.
+    func resumeAfterJingle() {
+        if track == "retry-jingle", music?.isPlaying == false, !loopTrack.isEmpty { playMusic(loopTrack, loop: true) }
     }
 
     func pauseMusic(_ paused: Bool) {

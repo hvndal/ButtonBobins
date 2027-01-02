@@ -27,7 +27,7 @@ struct GameView: View {
                 OptionsView(save: save, onBack: { screen = .title })
             case .game:
                 if let scene {
-                    SpriteView(scene: scene, preferredFramesPerSecond: 120).ignoresSafeArea()
+                    SpriteView(scene: scene, preferredFramesPerSecond: 120).ignoresSafeArea().id(ObjectIdentifier(scene))
                 }
                 if paused {
                     PauseView(save: save, onResume: { setPaused(false) }, onRestart: { start(1) }, onLeave: { leave(.levels) })
