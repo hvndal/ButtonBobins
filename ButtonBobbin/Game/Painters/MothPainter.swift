@@ -5,7 +5,7 @@ import UIKit
 @MainActor
 enum MothPainter {
     static let all: [Kind: KindPainter] = [
-        .moth: KindPainter { s, d in
+        .moth: KindPainter(shadow: ContactShadow(width: 0.9, z: 11, moves: true)) { s, d in
             if d.e.state == .idle || d.e.state == .wait { return }
             let down = d.e.state == .knocked || d.e.state == .stunned
             let dd = d.e.sx - d.e.x, dive = !down && dd > 0.4 && dd <= 4.2

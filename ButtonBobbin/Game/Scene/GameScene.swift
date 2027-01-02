@@ -223,6 +223,7 @@ final class GameScene: SKScene {
         let viewL = g.camX - g.viewW * 0.5 * (1 / g.zoom - 1), viewR = g.camX + g.viewW * 0.5 * (1 + 1 / g.zoom)
         painter.backdrop(self, viewL, viewR)
         for (i, e) in g.ents.enumerated() { drawEntity(i, e, viewL, viewR) }
+        drawShadows(viewL, viewR)
         drawShots()
         drawPlayer()
         drawHush()
