@@ -19,3 +19,5 @@ Next, in order:
 6. Owner only: TestFlight signing, play on a real iPhone, price entry, native Japanese read.
 
 Proof before claiming anything: `swift test`, green iOS CI, and simulator screenshots that were looked at.
+
+Running jobs to resume if cut off: `wf_e9aa3fe9-7bb` (Levels 1 to 3 check and fixes) and `wf_c0ce5658-51b` (Levels 4 to 15, script `build-levels-4-15-wf_c0ce5658-51b.js`; it also covers steps 2 to 4 above). Resume each with its run id; do not start a second copy.
