@@ -196,10 +196,10 @@ extension Game {
         if e.hp <= 0 {
             e.hp = 0; e.dead = true
             sfx("enemy-pop")
-            shakeF = frame; shakeAmp = k.shakeKill * (e.k == .dbunBig ? 3 : 1)
-            onKill(e, why)
+            shakeF = frame; shakeAmp = k.shakeKill * e.def.killShake
+            e.def.onKill?(self, e, why)
         } else {
-            onDamage(e, why)
+            e.def.onDamage?(self, e, why)
         }
     }
 

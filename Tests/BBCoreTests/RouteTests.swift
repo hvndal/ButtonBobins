@@ -9,9 +9,9 @@ final class RouteTests: XCTestCase {
 
     static func load(_ path: String) throws -> JSONValue { try JSONValue.load(root.appendingPathComponent(path)) }
 
-    static func newGame(_ start: RunStart = RunStart()) throws -> Game {
+    static func newGame(_ start: RunStart = RunStart(), level: LevelDef = Level01.def) throws -> Game {
         let tuning = Tuning(try load("tuning/tuning.json"))
-        return Game(level: try load("ButtonBobbin/Resources/Level1/level1.json"), tuning: tuning, start: start)
+        return Game(level: level, layout: try load("ButtonBobbin/Resources/Level\(level.id)/level\(level.id).json"), tuning: tuning, start: start)
     }
 
     static func route() throws -> [StepInput] {

@@ -1,27 +1,20 @@
 import Foundation
 
-/// The kinds of web-playtest/level1.js. Raw values are the browser's kind names.
-enum Kind: String, Sendable {
-    case floor, ledge, wall, roomWall, cog, ribbon, nl, box, dbun, dbunBig, moth, fx, hintSpot, bowl, tin, shaker
-    case seesaw, teacup, swingCup, teabed, raft, pour, rollLid, flour, dune, sack, sackFar, sleeper, lockRoom
+/// What an entity is doing. Each family file adds its own names in an extension; these are the shared ones.
+struct Phase: Equatable, Sendable, CustomStringConvertible {
+    let name: String
+    init(_ name: String) { self.name = name }
+    var description: String { name }
 
-    var isSolid: Bool {
-        switch self {
-        case .floor, .ledge, .wall, .roomWall, .bowl, .tin, .shaker, .seesaw, .teacup, .swingCup, .teabed, .raft: return true
-        default: return false
-        }
-    }
-}
-
-enum Phase: Equatable, Sendable {
-    case none, nap, wait, hop, idle, swoop, knocked, stunned, recover, gone                    // enemies
-    case loose, carried, flying, falling, hidden                                              // boxes
-    case ring, tip, whole, dissolve, pourOff, drip, pourOn, slump, fight, active, done        // set pieces
+    static let none = Phase("none"), wait = Phase("wait"), idle = Phase("idle"), gone = Phase("gone")
+    static let active = Phase("active"), done = Phase("done")
+    static let loose = Phase("loose"), carried = Phase("carried"), flying = Phase("flying"), falling = Phase("falling"), hidden = Phase("hidden")
 }
 
 /// One thing in the level: the browser's entity object with its fields. A class so a night-light snapshot is a copy.
 final class Entity {
-    var k: Kind = .floor
+    private(set) var def: KindDef
+    var k: Kind { def.kind }
     var id = ""
     var x0 = 0.0, x1 = 0.0, y0 = 0.0, y1 = 0.0, x = 0.0, y = 0.0, w = 0.0, h = 0.0
     var hidden = false, solid = false, oneWay = false, wall = false, dead = false
@@ -44,14 +37,20 @@ final class Entity {
     var top0 = 0.0, u = 0.0, offsetS = 0.0, cycleS = 0.0, phase = 0.0, cx = 0.0, e = 0.0
     var spanX0 = 0.0, baseY = 0.0, lift = 0.0, spanKL = 0.0, speedKLs = 0.0, phaseKL = 0.0, dir = 1.0, ang = 0.0
     var age = 0.0, restY = 0.0, rise = 0.0, sink = 0.0, cloudT = 0.0, burpT = 0.0
+    /// Numbers only one kind needs, by name. New kinds keep theirs here and do not add fields above.
+    var num: [String: Double] = [:]
+    /// The entity as the level JSON has it, for settings only one kind reads.
+    private(set) var spec: JSONValue = .null
 
-    init() {}
+    private init(def: KindDef) { self.def = def }
 
-    init(spec: JSONValue) {
+    /// Traps on a kind the level's registry does not have.
+    init(spec: JSONValue, kinds: [Kind: KindDef]) {
         func s(_ key: String) -> String { spec[key].str ?? "" }
         func d(_ key: String) -> Double { spec[key].num ?? 0 }
-        guard let kind = Kind(rawValue: s("k")) else { preconditionFailure("unknown entity kind \(s("k"))") }
-        k = kind
+        guard let found = kinds[Kind(rawValue: s("k"))] else { preconditionFailure("unknown entity kind \(s("k"))") }
+        def = found
+        self.spec = spec
         id = s("id"); popId = s("popId"); mate = s("mate"); art = s("art"); fill = s("fill"); ribbon = s("ribbon")
         hintId = s("hintId"); hintKey = s("hintKey"); room = s("room"); gate = s("gate")
         x0 = d("x0"); x1 = d("x1"); y0 = d("y0"); y1 = d("y1"); x = d("x"); y = d("y")
@@ -62,12 +61,12 @@ final class Entity {
         spanX0 = d("spanX0"); baseY = d("baseY"); restY = d("restY")
         reveals = spec["reveals"].list.compactMap { $0.str }
         waves = spec["waves"].list.map { $0.list.compactMap { $0.str } }
-        solid = kind.isSolid
+        solid = def.solid
     }
 
     func copy() -> Entity {
-        let c = Entity()
-        c.k = k; c.id = id; c.x0 = x0; c.x1 = x1; c.y0 = y0; c.y1 = y1; c.x = x; c.y = y; c.w = w; c.h = h
+        let c = Entity(def: def)
+        c.num = num; c.spec = spec; c.id = id; c.x0 = x0; c.x1 = x1; c.y0 = y0; c.y1 = y1; c.x = x; c.y = y; c.w = w; c.h = h
         c.hidden = hidden; c.solid = solid; c.oneWay = oneWay; c.wall = wall; c.dead = dead; c.hp = hp; c.maxHp = maxHp
         c.state = state; c.popId = popId; c.mate = mate; c.art = art; c.fill = fill; c.ribbon = ribbon; c.hintId = hintId
         c.hintKey = hintKey; c.room = room; c.gate = gate; c.reveals = reveals; c.waves = waves; c.wave = wave; c.burp = burp

@@ -49,13 +49,13 @@ struct RunStart {
     var options = Options()
     var opening = false            // the painted opening and the title card
     var seenOpening = false
-    var spiceRack = false          // Level 2 cleared: the third ribbon is reachable
-    var pockets = ["flick"]
+    var cleared: Set<Int> = []     // the levels cleared so far
     var startX = 0.0               // debug: start part-way along
 }
 
-/// One run of Level 1 at a fixed 120 Hz, a port of web-playtest/game.js. Deterministic: no random, no wall clock.
+/// One run of a level at a fixed 120 Hz, a port of web-playtest/game.js. Deterministic: no random, no wall clock.
 final class Game {
+    let level: LevelDef
     let k: Tuning
     let lengthKL: Double
     let levelCycleBeatS: Double
@@ -116,27 +116,29 @@ final class Game {
         var wake: (left: Int, total: Int)?
     }
 
-    init(level: JSONValue, tuning: Tuning, start: RunStart = RunStart()) {
+    init(level: LevelDef, layout: JSONValue, tuning: Tuning, start: RunStart = RunStart()) {
+        self.level = level
         k = tuning
         options = start.options
-        pockets = start.pockets
-        lengthKL = level.d("lengthKL")
-        levelCycleBeatS = 60 / tuning.raw.d("beat.bpmByLevel.1")
-        ents = level["entities"].list.map { Entity(spec: $0) }
+        pockets = Levels.pockets(cleared: start.cleared)
+        lengthKL = layout.d("lengthKL")
+        levelCycleBeatS = 60 / tuning.raw.d("beat.bpmByLevel.\(level.id)")
+        let kinds = level.kinds
+        ents = layout["entities"].list.map { Entity(spec: $0, kinds: kinds) }
         for (i, e) in ents.enumerated() where !e.id.isEmpty { index[e.id] = i }
         cogTotal = ents.filter { $0.k == .cog }.count
         ribbonTotal = ents.filter { $0.k == .ribbon }.count
-        if start.spiceRack { flags["spiceRack"] = 1 }
-        for e in ents { make(e) }
+        for (other, name) in level.flagsIfCleared where start.cleared.contains(other) { flags[name] = 1 }
+        for e in ents { e.def.make?(self, e) }
         let sx = max(0, min(start.startX, lengthKL - 1))
         resetPlayer(sx, 0)
         bells = maxBells
         hushX = sx - k.hushStart
         checkpointState = snapshot(sx, 0)
         resetCamera()
-        events.append(.music("act-i-kitchen-foxtrot", loop: true))
+        events.append(.music(level.music, loop: true))
         if start.opening && sx == 0 {
-            if start.seenOpening { openCard(.title) }
+            if start.seenOpening || !level.paintedOpening { openCard(.title) }
             else { cardQueue.append(.title); openCard(.opening) }
         }
     }
@@ -168,8 +170,8 @@ final class Game {
         currentCheckpoint = e.idx
         if !options.pauseHush { hushX = min(hushX, e.x - k.nlPush) }
         hushSlack = 0
-        // The refill sleeper at the Old Sack's light: a pair that has held the Mill gets it full, once a run.
-        if e.idx == 4 && millEver && !refilled.contains(e.idx) { refilled.insert(e.idx); giveGun() }
+        // A refill light: a pair that has held the Mill gets it full, once a run.
+        if level.refillLights.contains(e.idx) && millEver && !refilled.contains(e.idx) { refilled.insert(e.idx); giveGun() }
         checkpointState = snapshot(e.x, e.y0)
         events.append(.checkpoint)
         sfx("night-light-checkpoint")
