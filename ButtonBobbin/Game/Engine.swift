@@ -35,7 +35,7 @@ final class GameState {
         self.meta = meta
         self.entities = LevelBuilder.build(meta)
         self.onEvent = onEvent
-        let startY = meta.type == .climb ? 0 : 0
+        let startY = 0.0
         self.player = (0, startY, 0, 0, 1, true, 0, 0, T.bells, 0, 0, .flick, .max, false)
         self.shots = []
         self.cameraX = 0
@@ -74,7 +74,8 @@ final class GameState {
         if vx != 0 { player.facing = vx > 0 ? 1 : -1 }
         player.vx = vx
         // --- jump (buffer + coyote), variable height cut
-        if input.jump { player.jumpBufferUntil = simT + T.bufferS }
+        if input.jump, !jumpWasDown { player.jumpBufferUntil = simT + T.bufferS }
+        jumpWasDown = input.jump
         if player.jumpBufferUntil > simT, (p.grounded || p.coyoteUntil > simT) {
             player.vy = T.jumpLaunchKLs
             player.grounded = false
@@ -84,7 +85,7 @@ final class GameState {
         }
         if !input.jump, p.vy > 0, !p.grounded { player.vy *= pow(T.cutFactor, T.dt * 60) }
         let g = p.vy > 0 ? T.gravityRise : T.gravityFall
-        player.vy = max(p.vy - g * T.dt, -T.fallCapKLs)
+        player.vy = max(player.vy - g * T.dt, -T.fallCapKLs)
         // --- integrate + collide
         player.x += vx * T.dt
         player.x = max(0, min(player.x, meta.lengthKL - 0.1))
@@ -203,6 +204,7 @@ final class GameState {
     }
 
     private var fireAt = 0.0
+    private var jumpWasDown = false
 
     private func fire() {
         guard let g = player.gun else { return }

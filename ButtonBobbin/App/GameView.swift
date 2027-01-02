@@ -50,17 +50,9 @@ struct GameView: View {
     private func startLevel(_ id: Int) {
         guard let meta = Levels.meta(id), meta.act == 1 || save.unlocked else { return }
         levelId = id
-        let state = GameState(meta: meta) { event in
-            switch event {
-            case "shot": AudioManager.shared.playSfx("flick-shot")
-            case "kill": AudioManager.shared.playSfx("enemy-pop")
-            case "hit": AudioManager.shared.playSfx("rider-hit")
-            case "cog": AudioManager.shared.playSfx("cog-pickup")
-            default: break
-            }
-        }
-        scene = GameScene(state: state) { [weak self] in
-            guard let self else { return }
+        var events: [String] = []
+        let state = GameState(meta: meta) { events.append($0) }
+        scene = GameScene(state: state, drainEvents: { defer { events.removeAll() }; return events }) {
             lastCogs = state.cogs
             lastRibbons = state.ribbons.count
             let s = Int(state.simT)

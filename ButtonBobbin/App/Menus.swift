@@ -3,6 +3,9 @@ import SwiftUI
 /// SwiftUI menus over the SpriteKit game: 1930s cinema-programme look (ink-blue panels,
 /// butter and gold, coral accents). Every word comes from the string catalog.
 
+/// Looks a runtime-built key up in the string catalog.
+func L(_ key: String) -> String { String(localized: String.LocalizationValue(key)) }
+
 struct Palette {
     static let ink = Color(red: 0.11, green: 0.10, blue: 0.17)
     static let panel = Color(red: 0.16, green: 0.14, blue: 0.23)
@@ -70,7 +73,7 @@ struct LevelSelectView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     ForEach(1...5, id: \.self) { act in
-                        Text(String(localized: "act.\(act)"))
+                        Text(L("act.\(act)"))
                             .font(.title.bold()).foregroundStyle(Palette.gold)
                         HStack(spacing: 16) {
                             ForEach(Levels.all.filter { $0.act == act }) { lv in
@@ -79,7 +82,7 @@ struct LevelSelectView: View {
                                     if save.unlocked || lv.act == 1 { onPick(lv.id) }
                                 } label: {
                                     VStack(spacing: 6) {
-                                        Text(String(localized: lv.titleKey)).font(.headline)
+                                        Text(L(lv.titleKey)).font(.headline)
                                         if cleared {
                                             Text("\u{2699} \(save.result(lv.id)?.cogs ?? 0)  \u{1F380} \(save.result(lv.id)?.ribbons ?? 0)")
                                                 .font(.caption)
@@ -115,7 +118,9 @@ struct OptionsView: View {
                 Toggle(String(localized: "settings.extra_hit"), isOn: $save.settings.extraHit).foregroundStyle(Palette.butter)
                 Toggle(String(localized: "settings.auto_aim"), isOn: $save.settings.autoAim).foregroundStyle(Palette.butter)
                 Button(String(localized: "menu.back"), action: onBack).foregroundStyle(Palette.gold)
-            }.padding()
+            }
+            .padding()
+            .onDisappear { save.persist() }
         }
     }
 }
@@ -133,7 +138,7 @@ struct ResultsView: View {
         ZStack {
             Palette.ink.opacity(0.92).ignoresSafeArea()
             VStack(spacing: 14) {
-                Text(String(localized: level.titleKey)).font(.system(size: 40, weight: .black)).foregroundStyle(Palette.butter)
+                Text(L(level.titleKey)).font(.system(size: 40, weight: .black)).foregroundStyle(Palette.butter)
                 Text("\(String(localized: "results.cogs")) \(cogs)   \(String(localized: "results.ribbons_count")) \(ribbons)/3   \(String(localized: "results.time")) \(time)")
                     .font(.title3).foregroundStyle(Palette.gold)
                 if !isLast { menuButton("results.next", onNext) }

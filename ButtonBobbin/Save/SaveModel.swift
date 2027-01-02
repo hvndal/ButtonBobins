@@ -1,7 +1,9 @@
+import Combine
 import Foundation
 
 /// Persisted save (UserDefaults; iCloud key-value lands with M12). Cleared levels,
 /// best cogs/ribbons, settings, and the one non-consumable unlock flag.
+@MainActor
 final class SaveModel: ObservableObject {
     struct Settings: Codable {
         var reduceShake = false
@@ -30,7 +32,7 @@ final class SaveModel: ObservableObject {
     func recordClear(_ level: Int, cogs: Int, ribbons: Int) {
         let prev = cleared[level]
         cleared[level] = LevelResult(cogs: max(prev?.cogs ?? 0, cogs), ribbons: max(prev?.ribbons ?? 0, ribbons))
-        save()
+        persist()
     }
 
     private func load() {
@@ -40,7 +42,7 @@ final class SaveModel: ObservableObject {
         unlocked = s.unlocked
     }
 
-    private func save() {
+    func persist() {
         let snap = Snapshot(cleared: cleared.mapValues { .init(cogs: $0.cogs, ribbons: $0.ribbons) }, settings: settings, unlocked: unlocked)
         if let d = try? JSONEncoder().encode(snap) { UserDefaults.standard.set(d, forKey: Self.key) }
     }

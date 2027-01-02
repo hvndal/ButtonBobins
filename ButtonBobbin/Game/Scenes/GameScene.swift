@@ -11,12 +11,14 @@ final class GameScene: SKScene {
     private var buttons: [SKShapeNode] = []
     private var held: Set<String> = []
     private let onDone: () -> Void
+    private let drainEvents: () -> [String]
     private var lastUpdate = 0.0
     private var doneFired = false
     private var bossMusicStarted = false
 
-    init(state: GameState, onDone: @escaping () -> Void) {
+    init(state: GameState, drainEvents: @escaping () -> [String], onDone: @escaping () -> Void) {
         self.state = state
+        self.drainEvents = drainEvents
         self.onDone = onDone
         self.hudCogs = SKLabelNode(fontNamed: "AvenirNext-Bold")
         self.hudRibbons = SKLabelNode(fontNamed: "AvenirNext-Bold")
@@ -43,7 +45,7 @@ final class GameScene: SKScene {
     }
 
     private func makeButtons() {
-        let defs = [("left", "◀", 110, 110), ("right", "▶", 230, 110), ("jump", "JUMP", size.width - 150, 110),
+        let defs: [(String, String, CGFloat, CGFloat)] = [("left", "◀", 110, 110), ("right", "▶", 230, 110), ("jump", "JUMP", size.width - 150, 110),
                     ("throw", "THROW", size.width - 290, 210), ("special", "★", size.width - 290, 110)]
         for (name, text, x, y) in defs {
             let b = SKShapeNode(rectOf: CGSize(width: name == "throw" ? 110 : 90, height: 90), cornerRadius: 18)
@@ -101,6 +103,10 @@ final class GameScene: SKScene {
         if held.contains("special") { inp.special = true }
         state.input = inp
         state.update(dt)
+        for e in drainEvents() {
+            let sfx = ["shot": "flick-shot", "kill": "enemy-pop", "hit": "rider-hit", "cog": "cog-pickup"][e]
+            if let sfx { AudioManager.shared.playSfx(sfx, in: self) }
+        }
         if state.bossAwake, !bossMusicStarted, let cue = state.meta.bossMusic {
             bossMusicStarted = true
             AudioManager.shared.playMusic(cue, in: self)
