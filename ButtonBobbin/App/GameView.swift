@@ -2,8 +2,8 @@ import SpriteKit
 import SwiftUI
 
 /// Root view: a small screen state machine. Menus are SwiftUI (Menus.swift); play is a SpriteKit GameScene over the
-/// Foundation-only simulation in Core. Level 1 is built; the others show as coming soon, and Acts II to V also stay
-/// behind the one non-consumable unlock.
+/// Foundation-only simulation in Core. Level 1 is built; the others show as coming soon. The game is paid up front, so
+/// nothing is locked behind a purchase.
 struct GameView: View {
     struct Results { let cogs, cogTotal, ribbons, hits: Int; let time: String; let best: Bool }
 
@@ -83,7 +83,7 @@ struct GameView: View {
     }
 
     private func start(_ level: Int, debug: DebugLaunch = DebugLaunch()) {
-        guard Levels.isBuilt(level), level <= 3 || save.unlocked else { return }
+        guard Levels.isBuilt(level), level == 1 || save.cleared[level - 1] != nil else { return }
         guard let tuningURL = Bundle.main.url(forResource: "tuning", withExtension: "json"),
               let tuning = try? JSONValue.load(tuningURL),
               let levelURL = Assets.url("level1.json"),

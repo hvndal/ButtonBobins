@@ -1,6 +1,6 @@
 import StoreKit
 
-/// Owns the StoreKit 2 transaction listener. Purchase flow is built in M12.
+/// Unused: the game is paid up front. Owns the StoreKit 2 transaction listener. Purchase flow is built in M12.
 @MainActor
 final class StoreManager {
     private var updatesTask: Task<Void, Never>?

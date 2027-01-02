@@ -101,17 +101,15 @@ struct LevelSelectView: View {
     }
 
     private func room(_ id: Int) -> some View {
-        let open = Levels.isBuilt(id)
-        let locked = id > 3 && !save.unlocked
+        // Paid up front: no locks to buy past. A room opens when the one before it is cleared.
+        let open = Levels.isBuilt(id) && (id == 1 || save.cleared[id - 1] != nil)
         let result = save.cleared[id]
         return Button { onPick(id) } label: {
             VStack(alignment: .leading, spacing: 4) {
                 Text("\(id)  \(L("level.\(id)"))").font(.subheadline.bold()).multilineTextAlignment(.leading)
                 if let result {
                     Text("\(L("levels.cleared"))  \(L("hud.cogs")) \(result.cogs)  \(L("results.ribbons")) \(result.ribbons.count)/3").font(.caption)
-                } else if locked {
-                    Label(L("levels.locked"), systemImage: "lock.fill").font(.caption)
-                } else if !open {
+                } else if !Levels.isBuilt(id) {
                     Text(L("levels.soon")).font(.caption)
                 }
             }
@@ -121,7 +119,7 @@ struct LevelSelectView: View {
             .background(open ? Palette.gold : Palette.night, in: RoundedRectangle(cornerRadius: 10))
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(open ? Palette.ink : Palette.gold.opacity(0.6), lineWidth: 2))
         }
-        .disabled(!open || locked)
+        .disabled(!open)
     }
 }
 

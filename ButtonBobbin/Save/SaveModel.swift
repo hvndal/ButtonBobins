@@ -33,22 +33,19 @@ final class SaveModel: ObservableObject {
     @Published var cleared: [Int: LevelResult] = [:] { didSet { persist() } }
     @Published var settings = Settings() { didSet { apply(); persist() } }
     @Published var seenOpening = false { didSet { persist() } }
-    /// The one non-consumable (com.hermanify.buttonbobbin.unlock). Nothing sets it until the purchase flow is built.
-    @Published var unlocked = false { didSet { persist() } }
 
     private var loading = false
 
     private struct Snapshot: Codable {
         var cleared: [Int: LevelResult]
         var settings: Settings
-        var unlocked: Bool
         var seenOpening: Bool
     }
 
     init() {
         loading = true
         if let d = UserDefaults.standard.data(forKey: Self.key), let s = try? JSONDecoder().decode(Snapshot.self, from: d) {
-            cleared = s.cleared; settings = s.settings; unlocked = s.unlocked; seenOpening = s.seenOpening
+            cleared = s.cleared; settings = s.settings; seenOpening = s.seenOpening
         }
         loading = false
         apply()
@@ -70,7 +67,7 @@ final class SaveModel: ObservableObject {
 
     private func persist() {
         if loading { return }
-        let snap = Snapshot(cleared: cleared, settings: settings, unlocked: unlocked, seenOpening: seenOpening)
+        let snap = Snapshot(cleared: cleared, settings: settings, seenOpening: seenOpening)
         if let d = try? JSONEncoder().encode(snap) { UserDefaults.standard.set(d, forKey: Self.key) }
     }
 }

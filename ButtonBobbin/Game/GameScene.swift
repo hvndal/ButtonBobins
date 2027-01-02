@@ -596,7 +596,7 @@ final class GameScene: SKScene {
         } else if g.gunAmmo != nil && p.carry < 0 {
             let recoil = g.frame - p.recoilF, frames = Int(t.d("fx.recoil.frames"))
             let kick = !settings.reduceShake && recoil >= 0 && recoil < frames ? (1 - Double(recoil) / Double(frames)) * t.d("fx.recoil.distKL") : 0
-            place("mill", mill.texture, world, x: paws.x - p.facing * kick, y: paws.y, w: 1.0, h: 1.0, z: 22, rotation: -p.facing * .pi / 2)
+            place("mill", mill.texture, world, x: paws.x - p.facing * kick, y: paws.y - 0.08, w: 0.72, h: 0.72, z: 22, rotation: -p.facing * .pi / 2)
         }
     }
 

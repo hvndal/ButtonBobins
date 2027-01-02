@@ -344,3 +344,8 @@
 ## 2027-01-02 · Film filter (browser playtest)
 - `web-playtest/film.js`: old-cartoon WebGL overlay from the pack shader, Options Film Off/Soft/Full (7 languages), CSS fallback (file://, software GL, slow frames). Render only; test 207.
 - Left: frame time on a real phone GPU (only software GL measured); Swift app untouched.
+
+## 2027-01-02 · Swift Level 1 playable, CI green with simulator screenshots
+- ButtonBobbin/Core replays the browser route step for step (`swift test`); art and audio come from `node tools/export_swift_assets.js`.
+- CI builds, tests and photographs the app (artifact `screenshots`). Paid upfront: no locks; StoreKit files unused.
+- Left: Levels 2 to 15, on-device feel, sound and haptics unheard, iPad check on hardware, Game Center and iCloud.
