@@ -213,16 +213,17 @@
   var VOLUME_KEYS = ['music', 'sfx'];   // options with three states: 0 off, 1 low, 2 full (gains in tuning audio)
   var VOLUME_LABEL = ['settings.off', 'settings.volume_low', 'settings.volume_full'];
   var OPT_KEYS = ['music', 'sfx', 'gameSpeed', 'extraHit', 'autoAim', 'pauseHush', 'outlines', 'reduceFlashing', 'reduceShake',
-    'captions', 'leftHanded', 'touchPounce'];
+    'captions', 'leftHanded', 'touchPounce', 'film'];
+  var FILM_KEYS = ['off', 'soft', 'full'], FILM_LABEL = ['settings.off', 'settings.film_soft', 'settings.film_full'];
   var OPT_LABEL = { music: 'settings.music', sfx: 'settings.sfx', gameSpeed: 'settings.speed', extraHit: 'settings.extra_hit', autoAim: 'settings.auto_aim',
     pauseHush: 'settings.pause_hush', outlines: 'settings.outlines', reduceFlashing: 'settings.reduce_flash',
     reduceShake: 'settings.reduce_shake', captions: 'settings.sound_captions', leftHanded: 'settings.left_handed',
-    touchPounce: 'settings.touch_pounce' };
+    touchPounce: 'settings.touch_pounce', film: 'settings.film' };
 
   function defaultOptions() {
     return { music: 2, sfx: 2, gameSpeed: SPEEDS[0], extraHit: false, autoAim: false, pauseHush: false, outlines: false,
       reduceFlashing: false, reduceShake: false, captions: false, leftHanded: false,
-      touchPounce: TU.pounce.touchAuto.onByDefault };
+      touchPounce: TU.pounce.touchAuto.onByDefault, film: 'soft' };
   }
   var O = defaultOptions();
 
@@ -243,6 +244,8 @@
   // Fail open: if audio.js is missing or did not run, the game plays on without sound effects.
   var SND = window.BB_SND || { init: function () {}, play: function () {}, hold: function () {}, jingle: function () { return false; }, stopJingle: function () {},
     music: function () {}, levels: function () {}, info: function () { return {}; } };
+  // Fail open: without film.js the picture is simply unfiltered.
+  var FILM = window.BB_FILM || { draw: function () {}, info: function () { return { level: 'off', path: 'off' }; } };
   var audioState = { elTrack: null, track: null, el: null, unlocked: false, sfxCount: 0, pool: {}, resume: null, held: false };
   var K = {};          // kind definitions
   var S = null;        // run state
@@ -888,6 +891,7 @@
       if (!src || !(k in src)) continue;
       if (k === 'gameSpeed') { if (SPEEDS.indexOf(src[k]) >= 0) { O[k] = src[k]; any = true; } }
       else if (VOLUME_KEYS.indexOf(k) >= 0) { if (VOLUME_LABEL[src[k]] !== undefined) { O[k] = src[k]; any = true; } }
+      else if (k === 'film') { if (FILM_KEYS.indexOf(src[k]) >= 0) { O[k] = src[k]; any = true; } }
       else if (typeof src[k] === 'boolean') { O[k] = src[k]; any = true; }
     }
     return any;
@@ -4253,6 +4257,15 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       drawHudText();
       drawCard();
     }
+    drawFilm();
+  }
+
+  // The film filter over the finished frame (film.js). Off in test mode and under automation unless a test asks for it, so screenshots stay
+  // stable. The grain follows the sim clock; only the screens with no run use the page clock.
+  var filmForce = null;
+  function drawFilm() {
+    var level = gate.up ? 'off' : (filmForce || ((testMode || navigator.webdriver) ? 'off' : O.film));
+    FILM.draw(cv, level, S ? S.simT : performance.now() / 1000, { freeze: O.reduceFlashing, still: O.reduceShake, force: !!filmForce });
   }
 
   // ---------- screens and DOM ----------
@@ -4480,6 +4493,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       return T('settings.speed_' + Math.round(O.gameSpeed * 100));
     }
     if (VOLUME_KEYS.indexOf(k) >= 0) return T(VOLUME_LABEL[O[k]]);
+    if (k === 'film') return T(FILM_LABEL[FILM_KEYS.indexOf(O.film)]);
     return O[k] ? T('settings.on') : T('settings.off');
   }
 
@@ -4511,6 +4525,8 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     } else if (VOLUME_KEYS.indexOf(k) >= 0) {
       O[k] = (O[k] + 1) % VOLUME_LABEL.length;
       applyVolumes();
+    } else if (k === 'film') {
+      O.film = FILM_KEYS[(FILM_KEYS.indexOf(O.film) + 1) % FILM_KEYS.length];
     } else if (k === 'leftHanded') {
       O.leftHanded = !O.leftHanded;
       applyLeftHanded();
@@ -5014,11 +5030,18 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     // press sets it (coyote and buffer figures, the plant-band auto aim, the touch auto-pounce). A no-op outside test mode.
     setInputSource: function (src) { if (!testMode || (src !== 'touch' && src !== 'controller')) return false; inputSrc = src; hintSrc = src; return true; },
     state: function () { return stateObj(); },
+    // The film filter (film.js). force: 'off', 'soft' or 'full' overrides the option (it is off in test mode and under automation), null lifts
+    // the override. Returns which path drew the last frame.
+    film: function (force) {
+      if (force !== undefined) { filmForce = FILM_KEYS.indexOf(force) >= 0 ? force : null; renderFrame(); }
+      return FILM.info();
+    },
     options: function (obj) {
       if (obj) {
         for (var k in obj) {
           if (OPT_KEYS.indexOf(k) < 0) continue;
           if (VOLUME_KEYS.indexOf(k) >= 0) { if (VOLUME_LABEL[obj[k]] !== undefined) O[k] = obj[k]; }
+          else if (k === 'film') { if (FILM_KEYS.indexOf(obj[k]) >= 0) O[k] = obj[k]; }
           else O[k] = (k === 'gameSpeed') ? obj[k] : !!obj[k];
         }
         applyOptionEffects();
