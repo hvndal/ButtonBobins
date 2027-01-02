@@ -43,6 +43,7 @@
 
   var L = {
     id: 10,
+    backdropArt: 'wall_parlour',
     lengthKL: LEVEL_KL,
     hush: { chase: false },
     moves: { headbutt: true, purr: true },

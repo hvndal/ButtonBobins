@@ -769,7 +769,10 @@
     loadGroup('level');   // the fidget and victory frames come with the first level started, not with the title
     if (isFinite(S.chaseX)) loadGroup('chase');   // panic frames only for a level with a marked chase
     // The art of what this level holds (a kind's artGroup), its own backdrop, and Act I's muzzle pops.
-    S.ents.forEach(function (e) { if (K[e.k] && K[e.k].artGroup) loadGroup(K[e.k].artGroup); });
+    S.ents.forEach(function (e) {
+      var group = K[e.k] && K[e.k].artGroup;
+      if (group) loadGroup(typeof group === 'function' ? group(e) : group);   // a function: one kind, art per skin
+    });
     if (L.backdropArt && ART.list[L.backdropArt]) loadGroup(ART.list[L.backdropArt].lazy);
     if (actOne()) loadGroup('fx1');
     if (S.L.opening) {

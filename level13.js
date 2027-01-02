@@ -43,6 +43,7 @@
 
   var L = {
     id: 13,
+    backdropArt: 'wall_belfry',
     lengthKL: LEVEL_KL,
     hush: { chase: false },
     moves: { headbutt: true, purr: true },

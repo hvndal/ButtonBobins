@@ -755,7 +755,18 @@ window.BB_TUNING = Object.freeze({
    "crackleWiden": 1.2,
    "mortarKL": 0.9,
    "forkWash": 0.45,
-   "backdropVeil": 0.3
+   "backdropVeil": 0.3,
+   "bossNote": "PLAYTEST. Draw only, boxes unchanged. Acts II to V bosses: bossScale is each boss frame's reference height as a multiple of its box height, bossBeatS the seconds per idle frame, bossAttackPoseS how long the attack frame shows after an attack is spawned, bossRimPx the cream rim that lifts them off the painted walls.",
+   "bossScale": {
+    "pin": 1.15,
+    "shears": 1.05,
+    "mangle": 1.1,
+    "gramophone": 1.25,
+    "spider": 1.2
+   },
+   "bossBeatS": 0.4,
+   "bossAttackPoseS": 0.7,
+   "bossRimPx": 2
   },
   "pickupPop": {
    "note": "PLAYTEST. Draw only, boxes unchanged. Cogs and ribbons: haloKL is how far the soft gold halo reaches past the sprite, rimKL the warm cream rim, inkKL the ink line outside it, bobKL and bobS the bob, glintKL, glintS and glintEveryS the glint.",

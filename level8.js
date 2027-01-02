@@ -44,6 +44,7 @@
 
   var L = {
     id: 8,
+    backdropArt: 'wall_pipes',
     lengthKL: LEVEL_KL,
     clearMinY: CLEAR_MIN_Y,
     camera: { climb: true },

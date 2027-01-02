@@ -43,6 +43,7 @@
 
   var L = {
     id: 7,
+    backdropArt: 'wall_bath',
     lengthKL: LEVEL_KL,
     hush: { chase: false },
     moves: { headbutt: true, purr: true },

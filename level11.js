@@ -44,6 +44,7 @@
 
   var L = {
     id: 11,
+    backdropArt: 'wall_books',
     lengthKL: LEVEL_KL,
     clearMinY: CLEAR_MIN_Y,
     camera: { climb: true },
