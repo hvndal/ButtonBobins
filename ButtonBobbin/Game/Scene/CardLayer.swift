@@ -35,6 +35,7 @@ extension GameScene {
             let ph = Double(h) * 0.55
             place("freed", a.texture, hud, x: w / 2, y: h * 0.46, w: ph * (a.x1 - a.x0) / max(0.01, a.y1 - a.y0), h: ph, z: 201)
             label("t2", L(game.level.bossKey), hud, x: w / 2, y: h * 0.12, size: 24, color: Ink.cream, z: 201)
+        case .cut: drawCutCard(card)
         case .sneeze, .scale:
             break
         }

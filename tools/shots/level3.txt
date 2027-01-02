@@ -1,0 +1,17 @@
+# Level 3. The number is the replay tick (route3.json, hit-stops counted).
+l3-title 3 -bbLevel 3 -bbOpening
+l3-wall 2 -bbLevel 3 -bbReplay 1480 -bbStay
+l3-butter 2 -bbLevel 3 -bbReplay 5120 -bbStay
+l3-wait 2 -bbLevel 3 -bbReplay 10000 -bbStay
+l3-sneeze 2 -bbLevel 3 -bbReplay 10230 -bbStay
+l3-mortar 2 -bbLevel 3 -bbReplay 10490 -bbStay
+l3-blast 2 -bbLevel 3 -bbReplay 10580 -bbStay
+l3-phase2 2 -bbLevel 3 -bbReplay 16060 -bbStay
+l3-whip-tell 2 -bbLevel 3 -bbReplay 16640 -bbStay
+l3-whip 2 -bbLevel 3 -bbReplay 16710 -bbStay
+l3-burners 2 -bbLevel 3 -bbReplay 24300 -bbStay
+l3-tray 2 -bbLevel 3 -bbReplay 25388 -bbStay
+l3-knots 2 -bbLevel 3 -bbReplay 25620 -bbStay
+l3-freed 2 -bbLevel 3 -bbReplay 25760 -bbStay
+l3-slice 2 -bbLevel 3 -bbReplay 26700 -bbStay
+l3-cut 2 -bbLevel 3 -bbReplay 27040 -bbStay

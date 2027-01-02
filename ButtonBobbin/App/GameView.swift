@@ -99,9 +99,9 @@ struct GameView: View {
         var run = RunStart()
         run.options = Options(extraHit: s.extraHit, autoAim: s.autoAim, pauseHush: s.pauseHush, touchPounce: s.touchPounce,
                               outlines: s.outlines, reduceShake: s.reduceShake, reduceFlashing: s.reduceFlashing)
-        run.opening = debug.replayFrom == nil && (debug.level == nil || debug.opening)
+        run.opening = debug.replayFrom == nil ? debug.level == nil || debug.opening : def.replayFromTitle
         run.seenOpening = save.seenOpening && !debug.opening
-        run.cleared = cleared
+        run.cleared = debug.level == nil ? cleared : cleared.union(1..<level)
         if debug.level == nil { save.seenOpening = true }
         Assets.shared.open(level: level)
         let game = Game(level: def, layout: layout, tuning: Tuning(tuning), start: run)

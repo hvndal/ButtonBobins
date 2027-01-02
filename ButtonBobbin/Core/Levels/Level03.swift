@@ -5,5 +5,6 @@ enum Level03 {
                               titleCardKey: "card.crackle", bossKey: "char.crackle", freedArt: "crackle_freed_card",
                               hushOff: true,            // the fight and the pursuit are the pressure
                               endlessAmmo: true,        // the Pocket gun lasts the level
-                              exitCard: .cut)           // the Mother's tail
+                              exitCard: .cut,           // the grey stripe on Mother
+                              replayFromTitle: true)
 }

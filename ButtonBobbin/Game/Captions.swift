@@ -13,5 +13,8 @@ enum Captions {
         "bobbin-bark": "caption.sfx.refuse", "flick-shot": "caption.sfx.flick", "pepper-shot": "caption.sfx.pepper",
         "sneeze-cloud": "caption.sfx.sneeze", "enemy-pop": "caption.sfx.pop", "gun-wake": "caption.sfx.wake",
         "cup-ring": "caption.sfx.ring", "boss-telegraph": "caption.boss_warning",
+        "toast-mortar": "caption.sfx.mortar", "caramel-jam": "caption.sfx.jam", "cord-whip": "caption.sfx.whip",
+        "burner-on": "caption.sfx.burner", "egg-cup-spring": "caption.sfx.eggcup", "crumb-tray": "caption.sfx.tray",
+        "toaster-ding": "caption.sfx.ding",
     ]
 }
