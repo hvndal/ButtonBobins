@@ -35,15 +35,16 @@ STRIPS = [
 # Painted, line-free walls, whole: one per room, each loaded only by the levels that hang it.
 P1, P2 = '07_pinocchio_levels_part1/p_', '08_pinocchio_levels_part2/p_'
 BACKDROPS = [
-    (P1 + 'act2_02_tailor_table', 'wall_table'), (P1 + 'act2_01_multiplane_far', 'wall_spools'),
-    (P1 + 'act2_03_haberdashery_wall', 'wall_haberdashery'), (P1 + 'act3_03_bath_alcove', 'wall_bath'),
+    (P1 + 'act2_01_multiplane_far', 'wall_spools'), (P1 + 'act3_03_bath_alcove', 'wall_bath'),
     (P1 + 'act3_05_midground_pipes', 'wall_pipes'), (P1 + 'act3_01_multiplane_far', 'wall_arches'),
-    (P2 + 'act4_01_multiplane_far', 'wall_parlour'), (P2 + 'act4_04_parlour_bookshelf', 'wall_books'),
+    (P2 + 'act4_01_multiplane_far', 'wall_parlour'),
     (P2 + 'act4_05_midground_parlour', 'wall_chairs'), (P2 + 'act5_05_cobweb_belfry', 'wall_belfry'),
     (P2 + 'act5_04_gear_cathedral', 'wall_gears'), (P2 + 'act5_01_multiplane_far', 'wall_face'),
 ]
 BACKDROP_W = 960
 BACKDROP_EDGE = 0.035
+FLOOR_CUT = {'wall_arches': 0.3}   # the share cut off the bottom: its floor mist would read as the Hush
+SHADOWED = ('vox_1', 'vox_2', 'pin_idle', 'pin_freed')   # frames with the sheet's grey ground shadow under them
 
 
 def key_ground(pic, sheet):
@@ -56,6 +57,14 @@ def key_ground(pic, sheet):
     if n:
         big = np.flatnonzero(np.bincount(lab.ravel()) > 80)
         pic[:, :, 3] = np.where(ndimage.binary_dilation(np.isin(lab, big[big > 0])), 0, pic[:, :, 3])
+
+
+def key_shadow(pic, box):
+    """Keys out the colourless ground shadow in the bottom of a frame (the figure's own greys are above it)."""
+    rgb = pic[:, :, :3].astype(int)
+    grey = (rgb.max(axis=2) - rgb.min(axis=2) <= 16) & (rgb.mean(axis=2) > 70)
+    grey[:box[3] - round(0.13 * (box[3] - box[1]))] = False
+    pic[:, :, 3] = np.where(grey, 0, pic[:, :, 3])
 
 
 def rows(pack, web, commit):
@@ -83,6 +92,10 @@ def rows(pack, web, commit):
         k = height / (ref_box[3] - ref_box[1])
         for n, name in wanted.items():
             pic, box = cuts[n]
+            if name in SHADOWED:
+                key_shadow(pic, box)
+                ys = np.nonzero(pic[:, :, 3] > 24)[0]
+                box = (box[0], box[1], box[2], int(ys.max()) + 1)
             im = Image.fromarray(pic).crop(box)
             im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
             # Every boss frame stands centred on its own bottom.
@@ -91,7 +104,7 @@ def rows(pack, web, commit):
         file = stem + '.png'
         im = Image.open(os.path.join(pack, file)).convert('RGB')
         dx, dy = round(im.width * BACKDROP_EDGE), round(im.height * BACKDROP_EDGE)
-        im = im.crop((dx, dy, im.width - dx, im.height - dy))   # the plates' torn paper edges would show where tiles mirror
+        im = im.crop((dx, dy, im.width - dx, im.height - dy - round(im.height * FLOOR_CUT.get(name, 0))))   # the plates' torn paper edges would show where tiles mirror
         im = im.resize((BACKDROP_W, round(im.height * BACKDROP_W / im.width)), Image.LANCZOS)
         add(name, 'Art/Pack/' + file, im, name, 68)
     return out

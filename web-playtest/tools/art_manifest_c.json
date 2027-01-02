@@ -1273,7 +1273,7 @@
    "name": "pin_idle",
    "file": "assets/art/acts/pin_idle.webp",
    "w": 303,
-   "h": 300,
+   "h": 299,
    "source": "Art/Pack/transparent_sprites/11_bosses_part1__boss_act2_02_idle_snip_transparent.png",
    "commit": "2be086a",
    "lazy": "boss_pin",
@@ -1286,7 +1286,7 @@
     23,
     263,
     307,
-    544
+    543
    ]
   },
   {
@@ -1313,7 +1313,7 @@
    "name": "pin_freed",
    "file": "assets/art/acts/pin_freed.webp",
    "w": 286,
-   "h": 284,
+   "h": 283,
    "source": "Art/Pack/transparent_sprites/11_bosses_part1__boss_act2_08_knockout_defeat_transparent.png",
    "commit": "2be086a",
    "lazy": "boss_pin",
@@ -1326,7 +1326,7 @@
     945,
     211,
     1259,
-    522
+    521
    ]
   },
   {
@@ -1513,7 +1513,7 @@
    "name": "vox_1",
    "file": "assets/art/acts/vox_1.webp",
    "w": 204,
-   "h": 320,
+   "h": 319,
    "source": "Art/Pack/transparent_sprites/14_clocks_props_fx_expanded__prp_01_gramophone_horn_transparent.png",
    "commit": "2be086a",
    "lazy": "boss_gramophone",
@@ -1526,14 +1526,14 @@
     31,
     137,
     304,
-    566
+    565
    ]
   },
   {
    "name": "vox_2",
    "file": "assets/art/acts/vox_2.webp",
    "w": 199,
-   "h": 300,
+   "h": 299,
    "source": "Art/Pack/transparent_sprites/14_clocks_props_fx_expanded__prp_01_gramophone_horn_transparent.png",
    "commit": "2be086a",
    "lazy": "boss_gramophone",
@@ -1546,7 +1546,7 @@
     642,
     165,
     909,
-    567
+    566
    ]
   },
   {
@@ -1650,15 +1650,6 @@
    ]
   },
   {
-   "name": "wall_table",
-   "file": "assets/art/acts/wall_table.webp",
-   "w": 960,
-   "h": 541,
-   "source": "Art/Pack/07_pinocchio_levels_part1/p_act2_02_tailor_table.png",
-   "commit": "2be086a",
-   "lazy": "wall_table"
-  },
-  {
    "name": "wall_spools",
    "file": "assets/art/acts/wall_spools.webp",
    "w": 960,
@@ -1666,15 +1657,6 @@
    "source": "Art/Pack/07_pinocchio_levels_part1/p_act2_01_multiplane_far.png",
    "commit": "2be086a",
    "lazy": "wall_spools"
-  },
-  {
-   "name": "wall_haberdashery",
-   "file": "assets/art/acts/wall_haberdashery.webp",
-   "w": 960,
-   "h": 541,
-   "source": "Art/Pack/07_pinocchio_levels_part1/p_act2_03_haberdashery_wall.png",
-   "commit": "2be086a",
-   "lazy": "wall_haberdashery"
   },
   {
    "name": "wall_bath",
@@ -1698,7 +1680,7 @@
    "name": "wall_arches",
    "file": "assets/art/acts/wall_arches.webp",
    "w": 960,
-   "h": 541,
+   "h": 366,
    "source": "Art/Pack/07_pinocchio_levels_part1/p_act3_01_multiplane_far.png",
    "commit": "2be086a",
    "lazy": "wall_arches"
@@ -1711,15 +1693,6 @@
    "source": "Art/Pack/08_pinocchio_levels_part2/p_act4_01_multiplane_far.png",
    "commit": "2be086a",
    "lazy": "wall_parlour"
-  },
-  {
-   "name": "wall_books",
-   "file": "assets/art/acts/wall_books.webp",
-   "w": 960,
-   "h": 541,
-   "source": "Art/Pack/08_pinocchio_levels_part2/p_act4_04_parlour_bookshelf.png",
-   "commit": "2be086a",
-   "lazy": "wall_books"
   },
   {
    "name": "wall_chairs",

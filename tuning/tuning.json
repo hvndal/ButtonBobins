@@ -631,7 +631,10 @@
       "forkWash": 0.45,
       "backdropVeil": 0.3,
       "bossNote": "PLAYTEST. Draw only, boxes unchanged. Acts II to V bosses: bossScale is each boss frame's reference height as a multiple of its box height, bossBeatS the seconds per idle frame, bossAttackPoseS how long the attack frame shows after an attack is spawned, bossRimPx the cream rim that lifts them off the painted walls.",
-      "bossScale": { "pin": 1.15, "shears": 1.05, "mangle": 1.1, "gramophone": 1.25, "spider": 1.2 },
+      "bossScale": { "pin": 1.0, "shears": 1.15, "mangle": 1.05, "gramophone": 1.05, "spider": 1.05 },
+      "bossWiden": { "gramophone": 1.2 },
+      "bossAttackAfterS": 1.2,
+      "bossHopKL": 0.05,
       "bossBeatS": 0.4,
       "bossAttackPoseS": 0.7,
       "bossRimPx": 2
