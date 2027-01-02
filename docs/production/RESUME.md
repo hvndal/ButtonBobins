@@ -4,6 +4,8 @@ This folder keeps the specs and prepared art that were only in a temporary works
 
 Owner decisions: Swift only. Paid upfront (docs/pricing.md). All 15 levels in the first release, bundled in the app. Not a children's game: eerie 1930s midnight cartoon. Weapon levels approved (25 and 50 cogs). No new drawings until Grok is available again; never generate art. Owner approved the tone direction and the kitten motion direction on 2 Jan.
 
+Built to grow (owner, 2 Jan): ship 15 levels first, then add levels, sprites and upgrades in updates. So: levels, enemies, guns and upgrade values stay data files; new art drops in by name without code changes; saves carry a version number and must survive new levels and upgrades. Permanent upgrades are a later update, not launch scope.
+
 Done: Levels 1 to 3, new interface, film look and harmoniser merged on the working branch. Art from pull requests 9, 10 and 11 is copied file by file; those are not merged.
 
 Next, in order:
