@@ -251,7 +251,9 @@
     touch: function (e, E) { if (!e.dead && e.state === 'hop') E.hit(false, 'bunny'); },
     draw: function (g, e, E) {
       if (e.hidden) return;
-      var sz = e.state === 'nap' ? 0.9 : 1, cx = (e.x0 + e.x1) / 2;
+      var sz = e.state === 'nap' ? 0.9 : 1, cx = (e.x0 + e.x1) / 2, A = window.BB_ACT1, nap = e.state === 'nap';
+      var box = { x0: e.x0, x1: e.x1, y0: e.y0, y1: e.y0 + (e.y1 - e.y0) * E.tuning.level1.dress.bunnyArtScale * sz };
+      if (A && A.bunnyArt(g, E, A.bunnyPose(E, nap, false, e.t, DB.hopS), box, !nap && E.player().x < cx, 1, false, flash(e, E))) return;
       ink(g, E.hazardInk()); g.fillStyle = flash(e, E) ? '#fff2f0' : '#c9b6e4';
       g.beginPath(); g.ellipse(cx, e.y0 + 0.4 * sz, 0.4 * sz, 0.36 * sz, 0, 0, Math.PI * 2); g.fill(); g.stroke();
       g.fillStyle = '#1c1a2b';
@@ -293,6 +295,18 @@
     draw: function (g, e, E) {
       if (e.hidden) return;
       var cx = (e.x0 + e.x1) / 2, cy = e.y0 + 0.4, up = e.wing ? 0.5 : 0.15;
+      // The Moth Usher: wings beating, and the torch raised through the wind-up; it turns to face the pair.
+      var name = e.wing ? 'moth_torch' : (!E.option('reduceShake') && Math.floor(e.t / E.tuning.render.art.mothFlapS) % 2 ? 'moth_flap_2' : 'moth_flap_1');
+      var H = (e.y1 - e.y0) * E.tuning.level1.dress.mothArtScale, box = { x0: e.x0, x1: e.x1, y0: cy - H * 0.5, y1: cy + H * 0.5 };
+      if (E.spriteRect(name, box)) {
+        g.save();
+        if (E.player().x < cx) { g.translate(cx, 0); g.scale(-1, 1); g.translate(-cx, 0); }
+        if (E.option('outlines')) E.spriteTint(name, { x0: box.x0, x1: box.x1, y0: box.y0 - 0.04, y1: box.y1 + 0.1 }, '#1c1a2b', 1, 1);
+        E.sprite(name, box);
+        if (flash(e, E)) E.spriteTint(name, box, '#fff2f0', 1, 0.85);
+        g.restore();
+        return;
+      }
       ink(g, E.hazardInk()); g.fillStyle = flash(e, E) ? '#fff2f0' : '#d9c8ee';
       g.beginPath(); g.moveTo(cx, cy); g.quadraticCurveTo(cx - 0.9, cy + up * 2, cx - 0.55, cy - 0.1); g.closePath(); g.fill(); g.stroke();
       g.beginPath(); g.moveTo(cx, cy); g.quadraticCurveTo(cx + 0.9, cy + up * 2, cx + 0.55, cy - 0.1); g.closePath(); g.fill(); g.stroke();
@@ -315,6 +329,7 @@
 
   // Fork: jabs up from its pad on the beat. A 0.3 s lift tells it; out for forkOutS at the top of every second beat (PLAYTEST).
   defineKind('fork', {
+    artGroup: 'fork',
     make: function (e) { e.out = false; e.tell = false; away(e); },
     step: function (e, E) {
       var period = E.beatS() * L2.forkBeats, tt = (E.frame() * DT + (e.off || 0)) % period;
@@ -326,6 +341,16 @@
     touch: function (e, E) { if (e.out) E.hit(false, 'fork'); },
     draw: function (g, e, E) {
       var h = e.out ? 1.5 : (e.tell ? 0.55 : 0.25);
+      // The living fork rises out of its pad: the whole figure (its out box is 1.5 high), showing only h of it.
+      var box = { x0: e.x - 0.3, x1: e.x + 0.3, y0: e.base + h - 1.5, y1: e.base + h };
+      if (E.spriteRect('fork_jab', box)) {
+        g.save(); g.beginPath(); g.rect(e.x - 1, e.base, 2, 2); g.clip();
+        E.spriteTint('fork_jab', { x0: box.x0, x1: box.x1, y0: box.y0, y1: box.y1 + E.hazardInk() * 0.6 }, '#1c1a2b', 1, 1);
+        E.sprite('fork_jab', box);
+        E.spriteTint('fork_jab', box, FORK, 1, E.tuning.render.art.forkWash);   // brass-gold, not grey
+        g.restore();
+        return;
+      }
       ink(g, E.hazardInk()); g.fillStyle = FORK;
       g.fillRect(e.x - 0.07, e.base, 0.14, h * 0.8); g.strokeRect(e.x - 0.07, e.base, 0.14, h * 0.8);
       for (var i = -1; i <= 1; i++) { g.fillRect(e.x + i * 0.2 - 0.04, e.base + h * 0.75, 0.08, h * 0.25); g.strokeRect(e.x + i * 0.2 - 0.04, e.base + h * 0.75, 0.08, h * 0.25); }
@@ -335,6 +360,7 @@
   // Drip: a drop falls onto a pad every dripEveryS (hazard while it falls); the crown splash that follows bounces the pair
   // 1.4x a jump's apex (v3). Timings are PLAYTEST.
   defineKind('drip', {
+    artGroup: 'splash',
     make: function (e) { e.phase = 'idle'; e.used = -1; away(e); },
     step: function (e, E) {
       var T = L2.dripEveryS, tt = E.frame() * DT + (e.off || 0), cyc = Math.floor(tt / T), u = tt - cyc * T;
@@ -361,6 +387,8 @@
       if (e.phase === 'fall') {
         ink(g, E.hazardInk()); g.fillStyle = AQUA;
         g.beginPath(); g.moveTo(e.x, e.dy + 0.3); g.quadraticCurveTo(e.x + 0.3, e.dy - 0.1, e.x, e.dy - 0.3); g.quadraticCurveTo(e.x - 0.3, e.dy - 0.1, e.x, e.dy + 0.3); g.fill(); g.stroke();
+      } else if (e.phase === 'splash' && E.sprite('splash_1', { x0: e.x - 0.9, x1: e.x + 0.9, y0: e.base, y1: e.base + 0.9 })) {
+        return;
       } else if (e.phase === 'splash') {
         ink(g, 0.05); g.fillStyle = AQUA;
         for (var i = -2; i <= 2; i++) { var hh = 0.5 - Math.abs(i) * 0.12; g.beginPath(); g.moveTo(e.x + i * 0.3 - 0.1, e.base); g.lineTo(e.x + i * 0.3, e.base + hh); g.lineTo(e.x + i * 0.3 + 0.1, e.base); g.fill(); g.stroke(); }

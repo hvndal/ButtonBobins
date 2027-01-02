@@ -171,14 +171,19 @@
       }
     },
     touch: function (e, E) { if (e.state === 'blast') E.hit(false, 'mortar'); },
-    draw: function (g, e) {
+    draw: function (g, e, E) {
       if (e.state === 'idle') return;
       var u = e.state === 'fly' ? Math.min(1, e.t / VO.mortarFlightS) : 1;
       if (e.state === 'fly') {
         dashed(g, true); ink(g, 0.07); g.fillStyle = C.shadow;   // the landing shadow, with a dashed ring
         g.beginPath(); g.ellipse(e.tx, 0.06, VO.shadowRadiusKL * (0.4 + 0.6 * u), 0.2, 0, 0, Math.PI * 2); g.fill(); g.stroke(); dashed(g, false);
-        ink(g, 0.08); g.fillStyle = e.fill; rect(g, e);
-        g.fillStyle = C.crust; g.fillRect(e.x0 + 0.1, e.y0 + 0.1, 0.6, 0.12);
+        var th = E.tuning.render.art.mortarKL, mx = (e.x0 + e.x1) / 2, my = (e.y0 + e.y1) / 2;
+        var tb = { x0: mx - th / 2, x1: mx + th / 2, y0: my - th / 2, y1: my + th / 2 }, ik = E.hazardInk();
+        E.spriteTint('toast_slice', { x0: tb.x0, x1: tb.x1, y0: tb.y0 - ik, y1: tb.y1 + ik }, '#1c1a2b', 1, 1);   // inked: it hurts to touch
+        if (!E.sprite('toast_slice', tb)) {
+          ink(g, 0.08); g.fillStyle = e.fill; rect(g, e);
+          g.fillStyle = C.crust; g.fillRect(e.x0 + 0.1, e.y0 + 0.1, 0.6, 0.12);
+        }
       } else {
         ink(g, 0.08); g.fillStyle = C.burnerHot;
         g.beginPath();
@@ -389,6 +394,7 @@
   function gate(E, id, on) { var g = E.byId(id); if (!g) return; g.hidden = !on; }
 
   defineKind('crackle', {
+    artGroup: 'crackle',
     solid: true, ahead: 'wall',
     make: function (e) {
       e.fill = C.chrome; e.hp = CK.hp; e.maxHp = CK.hp; e.gunMult = { pepper: CK.weakMult };
@@ -537,9 +543,20 @@
     draw: function (g, e, E) {
       var x0 = e.x0, cx = x0 + BODY_W / 2, fr_ = flash(e, E);
       var freed = e.state === 'freed', t = E.t();
-      // body
-      ink(g, E.hazardInk ? 0.1 : 0.1); g.fillStyle = fr_ ? C.chromeHit : e.fill;
-      g.beginPath(); g.moveTo(x0, 0.1); g.lineTo(x0, BODY_H - 0.4); g.quadraticCurveTo(x0, BODY_H, x0 + 0.5, BODY_H); g.lineTo(x0 + BODY_W - 0.5, BODY_H); g.quadraticCurveTo(x0 + BODY_W, BODY_H, x0 + BODY_W, BODY_H - 0.4); g.lineTo(x0 + BODY_W, 0.1); g.closePath(); g.fill(); g.stroke();
+      // The pack's toaster: bouncing on the stove, glowing between phases, red hot on the run, grinning once freed. It is drawn a little wider
+      // than it is, to fill its box; the slots, vent, lever and hp bar stay where the sim has them, drawn over it. The old inked body until it loads.
+      var AT = E.tuning.render.art, beat = E.option('reduceShake') ? 0 : Math.floor(t / AT.crackleBobS) % 2;
+      var name = freed ? 'crackle_2' : e.state === 'trans' ? 'crackle_glow' : e.state === 'pursuit' ? (beat ? 'crackle_hot_2' : 'crackle_hot_1') : 'crackle_1';
+      var bob = name === 'crackle_1' && beat && e.state !== 'sleep' ? 0.97 : 1;   // a small bounce while he fights
+      var R = E.spriteRect(name, { x0: x0, x1: x0 + BODY_W, y0: 0, y1: BODY_H * bob });
+      var aw = R ? (R.x1 - R.x0) * AT.crackleWiden : 0, drawn = !!R && E.spriteBox(name, cx - aw / 2, R.y0, aw, R.y1 - R.y0);
+      if (drawn) {
+        if (fr_) E.spriteBox(name, cx - aw / 2, R.y0, aw, R.y1 - R.y0, C.chromeHit, 0.85);
+        E.noteDraw('crackle:' + name);
+      } else {
+        ink(g, 0.1); g.fillStyle = fr_ ? C.chromeHit : e.fill;
+        g.beginPath(); g.moveTo(x0, 0.1); g.lineTo(x0, BODY_H - 0.4); g.quadraticCurveTo(x0, BODY_H, x0 + 0.5, BODY_H); g.lineTo(x0 + BODY_W - 0.5, BODY_H); g.quadraticCurveTo(x0 + BODY_W, BODY_H, x0 + BODY_W, BODY_H - 0.4); g.lineTo(x0 + BODY_W, 0.1); g.closePath(); g.fill(); g.stroke();
+      }
       // slots on top
       for (var i = 0; i < 3; i++) {
         var sx = slotX(e, i), s = e['s' + i];
@@ -557,8 +574,9 @@
       ink(g, 0.06); g.fillStyle = '#fff6e0';
       var ey = 2.1;
       if (e.sneezeF > 0) {   // the sneeze hurt drawing: eyes squeezed, puffs out of the vent
-        g.beginPath(); g.moveTo(x0 + 0.5, ey); g.lineTo(x0 + 1.0, ey + 0.15); g.moveTo(x0 + 1.4, ey + 0.15); g.lineTo(x0 + 1.9, ey); g.stroke();
+        if (!drawn) { g.beginPath(); g.moveTo(x0 + 0.5, ey); g.lineTo(x0 + 1.0, ey + 0.15); g.moveTo(x0 + 1.4, ey + 0.15); g.lineTo(x0 + 1.9, ey); g.stroke(); }
         for (var p = 0; p < 3; p++) { g.fillStyle = 'rgba(255,226,122,0.9)'; g.beginPath(); g.arc(x0 - 0.2 - p * 0.35, 0.9 + p * 0.25, 0.22, 0, Math.PI * 2); g.fill(); g.stroke(); }
+      } else if (drawn) {   // the art has its own face, dial and legs
       } else if (freed) {
         g.beginPath(); g.arc(x0 + 0.8, ey, 0.2, Math.PI, 0); g.arc(x0 + 1.6, ey, 0.2, Math.PI, 0); g.stroke();
         g.beginPath(); g.arc(x0 + 1.2, ey - 0.3, 0.5, 0.2, Math.PI - 0.2); g.stroke();
@@ -568,9 +586,10 @@
         g.beginPath(); g.moveTo(x0 + 0.5, ey + 0.5); g.lineTo(x0 + 1.9, ey + 0.4); g.stroke();
       }
       ink(g, 0.05); g.fillStyle = '#3b2f3a';   // the vent: three slits low on the front
-      for (var v = 0; v < 3; v++) g.fillRect(x0 + 0.12, 0.55 + v * 0.28, 0.55, 0.12);
-      g.strokeStyle = '#1c1a2b'; g.beginPath(); g.arc(x0 + BODY_W - 0.7, 1.4, 0.28, 0, Math.PI * 2); g.stroke();
-      if (e.state === 'pursuit' || e.state === 'trans') { ink(g, 0.09); g.beginPath(); g.moveTo(x0 + 1, 0.1); g.lineTo(x0 + 0.6 + Math.sin(t * 14) * 0.3, -0.3); g.moveTo(x0 + 3, 0.1); g.lineTo(x0 + 3.4 - Math.sin(t * 14) * 0.3, -0.3); g.stroke(); }
+      for (var v = 0; v < 3; v++) g.fillRect(x0 + (drawn ? 0.7 : 0.12), 0.55 + v * 0.28, 0.55, 0.12);   // on the pack toaster's front, inside the vent's hit band
+      g.strokeStyle = '#1c1a2b';
+      if (!drawn) { g.beginPath(); g.arc(x0 + BODY_W - 0.7, 1.4, 0.28, 0, Math.PI * 2); g.stroke(); }
+      if (!drawn && (e.state === 'pursuit' || e.state === 'trans')) { ink(g, 0.09); g.beginPath(); g.moveTo(x0 + 1, 0.1); g.lineTo(x0 + 0.6 + Math.sin(t * 14) * 0.3, -0.3); g.moveTo(x0 + 3, 0.1); g.lineTo(x0 + 3.4 - Math.sin(t * 14) * 0.3, -0.3); g.stroke(); }
       if (e.phase === 3 && e.state !== 'freed') {   // the lever
         ink(g, 0.12); g.beginPath(); g.moveTo(x0 + 0.4, BODY_H - 0.3); g.lineTo(x0 - 0.9, 4.6); g.stroke();
         g.fillStyle = '#e0664f'; g.beginPath(); g.arc(x0 - 0.9, 4.6, 0.25, 0, Math.PI * 2); g.fill(); g.stroke();
@@ -646,6 +665,7 @@
 
   var L = {
     id: 3,
+    backdropArt: 'bg_stove',
     lengthKL: LEN,
     // A Stage ending in a boss: the Hush does not creep (the fight and the pursuit are the pressure), and it never chases.
     hush: { chase: false, creep: false, off: true },
