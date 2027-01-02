@@ -35,7 +35,7 @@ STRIPS = {
     RIDER + 'rider_dash_headbutt_4f': (300, MAIN, None, {1: 'rider_dash_1', 2: 'rider_dash_2', 3: 'rider_dash_3'}),
     RIDER + 'rider_throw_attack_4f': (334, MAIN, None, {2: 'rider_throw_2', 3: 'rider_throw_3'}),
     RIDER + 'rider_hurt_dazed_4f': (342, ALL, None, {1: 'rider_hurt_1'}),
-    MORE + 'duo_11_panic_run': (334, ALL, 'level', {2: 'rider_panic_2', 3: 'rider_panic_3', 4: 'rider_panic_4'}),
+    MORE + 'duo_11_panic_run': (334, ALL, 'chase', {2: 'rider_panic_2', 3: 'rider_panic_3', 4: 'rider_panic_4'}),
     MORE + 'duo_10_victory_dance': (368, ALL, 'level', {1: 'rider_victory_1', 2: 'rider_victory_2', 3: 'rider_victory_3', 4: 'rider_victory_4'}),
     RIDER + 'bobbin_solo_flutter_throw_4f': (422, MAIN, None, {1: 'bobbin_flutter', 2: 'bobbin_flutter_2'}),
     MORE + 'bobbin_01_idle_hop': (422, MAIN, None, {2: 'bobbin_stand'}),
@@ -86,7 +86,8 @@ def main(pack):
     for strip, ref, keep, lazy, wanted in jobs:
         source = f'Art/Pack/transparent_sprites/{strip}_transparent.png'
         cut = frames(os.path.join(pack, 'transparent_sprites', f'{strip}_transparent.png'), keep)
-        foot = max(box[3] for _, box, _ in cut)
+        used = {n for s, _, _, _, w in jobs if s == strip for n in w}
+        foot = max(cut[n - 1][1][3] for n in used)   # one foot line per strip, from the frames the game uses
         k = REF / ref
         for n, name in wanted.items():
             pic, box, cx = cut[n - 1]

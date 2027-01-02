@@ -293,7 +293,7 @@
       // Button puffs his chest and points at Old Tock, then walks on.
       var step = o.still ? 1 : 1 + (Math.floor(t / 0.2) % 2);
       var pose = walk > 0 ? 'button_walk_' + step : (bu < 0.12 ? 'button_dare_1' : (bu < 0.32 ? 'button_dare_2' : 'button_dare_3'));
-      kitten(g, o, pose, butX, FL, H * 0.3, 1, pulse, '#e87a2a');
+      kitten(g, o, pose, butX, FL, H * 0.27, 1, pulse, '#e87a2a');
       if (out >= 1) {
         var tug = o.still ? 0 : Math.sin(bu * 40) * 0.04 * (1 - walk);
         var pull = o.still || Math.floor(t / 0.2) % 2 ? 'bobbin_tug_1' : 'bobbin_tug_2';   // tugging his thimble on

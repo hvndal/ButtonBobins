@@ -7663,14 +7663,21 @@ async function t178(browser) {
 // (Bobbin visible on the sprite) and the scarf tail flicks; replays are identical. Screenshots at 0 s, 1.5 s, 3 s at both sizes.
 async function t179(browser) {
   const shots = [], problems = [], seen = new Set();
-  let pose0 = '', poseLate = '', states = [];
+  let pose0 = '', poseLate = '', states = [], settled = false;
   for (const [w, h] of [[1280, 600], [844, 390]]) {
     try {
       const { page } = await newGame(browser, { viewport: { width: w, height: h }, opts: { startX: 70 } });
       await page.evaluate((NONE) => { BB.setInput({ ...NONE, right: true, axisX: 1 }); BB.advance(90); BB.setInput(NONE); BB.advance(1); }, NONE_IN);
       await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
       const early = await page.evaluate(() => BB.state().layout.draws.filter((d) => d.indexOf('pose:') === 0));
-      if (w === 1280) pose0 = early.join(',');
+      if (w === 1280) {
+        pose0 = early.join(',');
+        // the settle dip just after the stop
+        for (let i = 0; i < 20; i++) {
+          const d = await page.evaluate(async () => { BB.advance(3); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); return BB.state().layout.draws; });
+          if (d.includes('idle:settle')) { settled = true; break; }
+        }
+      }
       await shotTo(page, `idle-0s-${w}x${h}`, shots);
       for (const sec of [1.5, 3]) {
         await page.evaluate((n) => BB.advance(n), sec === 1.5 ? 89 : 90);
@@ -7688,7 +7695,7 @@ async function t179(browser) {
     } catch (e) { problems.push(`${w}x${h}: ${firstLine(e.message)}`); }
   }
   const has = (x) => states.includes(x);
-  return { pass: problems.length === 0 && pose0.includes('pose:rider_') && states.includes('pose:rider_idle_1') && states.includes('pose:rider_fidget_3') && has('blink:bobbin') && has('idle:tail') && shots.length === 6,
+  return { pass: problems.length === 0 && pose0.includes('pose:rider_') && states.includes('pose:rider_idle_1') && states.includes('pose:rider_fidget_3') && has('blink:bobbin') && has('idle:tail') && settled && shots.length === 6,
     detail: `just stopped: ${pose0}; over 30 s: ${states.join(' ')}; ${shots.length} screenshots${problems.length ? ' | ' + problems.join(' | ') : ''}` };
 }
 
@@ -8898,7 +8905,7 @@ const TESTS = [
   { n: 175, name: 'Opening: skip or full viewing is saved as seen (save v1), a replay goes straight to the title card, old and junk saves load as not seen', run: t175 },
   { n: 176, name: 'Opening: the Pocket pick offers the flick on a fresh live save and adds the Pepper Mill after Level 1; the pick fires pocket', run: t176 },
   { n: 177, name: 'Opening: Reduce flashing swaps the iris for a plain fade', run: t177 },
-  { n: 179, name: 'Idle: the run frame eases into the idle bounce and yawn fidget, blinks and tail flick draw; screenshots at 0, 1.5 and 3 s at both sizes', run: t179 },
+  { n: 179, name: 'Idle: the run frame eases into the idle bounce and yawn fidget, settle dip, blinks and tail flick draw; screenshots at 0, 1.5 and 3 s at both sizes', run: t179 },
   { n: 180, name: 'Touch auto-pounce: a touch jump over coral pounces once (option on by default), not over a plain floor, with the option off or on keyboard and controller; a spent coral surface does not trigger it', run: t180 },
   { n: 182, name: 'Touch disc declutter: no two discs meet at 1280x600 and 844x390 in the Pepper Mill, tea pit and Old Sack arena, none under minDiscPx, inert Special recedes, dark ink border; a forced overlap is nudged then shrunk', run: t182 },
   { n: 183, name: 'Standing after a Swap: idle frames, no run frame or mid-air legs, chip and leader-coloured scarf for a moment then gone, before and after screenshots differ at both sizes', run: t183 },

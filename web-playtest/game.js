@@ -765,7 +765,8 @@
     // with no card (a replay's recorded steps begin at step 0), unless a test opts in with BB.start(1, {testMode: true, opening: true}). Seen once,
     // a replay goes straight to the title card (a retry too). Level 3 keeps its own title card, in test mode as before.
     var standing = testMode && opts && isFinite(opts.startX);   // a test standing part-way along skips every card
-    loadGroup('level');   // the fidget, panic and victory frames come with the first level started, not with the title
+    loadGroup('level');   // the fidget and victory frames come with the first level started, not with the title
+    if (isFinite(S.chaseX)) loadGroup('chase');   // panic frames only for a level with a marked chase
     if (S.L.opening) {
       loadGroup('opening');
       if ((!testMode || (opts && opts.opening === true)) && !standing) {
@@ -2893,7 +2894,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       if (EVTS[i].type === 'throw') return S.simT - EVTS[i].t < THROW_POSE_S * 0.5 ? 'rider_throw_2' : 'rider_throw_3';
     }
     if (P.hb.ph === 1) return 'rider_dash_' + (1 + Math.min(2, Math.floor(P.hb.age / Math.round(AN.dashFrameS * FPS))));
-    if (P.pounce) return 'rider_dash_3';   // no pounce frame in the pack without an extra head: the full stretch
+    if (P.pounce) return 'rider_dash_3';   // stand-in: the pack's pair dive has a second Button head, its pounce strip is Button without Bobbin
     var walking = Math.abs(P.vx) >= EPS;
     if (P.carry >= 0) return walking ? (Math.floor(P.phase / 2) % 2 ? 'button_carry_4' : 'button_carry_3') : 'button_carry_1';
     if (!P.grounded) return P.vy > 0 ? 'rider_jump_2' : 'rider_jump_3';
@@ -2974,7 +2975,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       } else if (Math.abs(P.vx) < EPS && P.hb.ph === 0) {
         r.y = 1 + AN.breathAmp * Math.sin(2 * Math.PI * S.simT / AN.breathPeriodS);   // breathing while the pair stands
         var su = (f - view.moveF - AN_IDLE_F) / AN_SETTLE_F;   // the settle after a stop: a short dip and back, as the pose eases in
-        if (su >= 0 && su < 1) { var sv = Math.sin(Math.PI * su); r.y -= AN.settleY * sv; r.x += AN.settleY * 0.6 * sv; }
+        if (su >= 0 && su < 1) { LAY.draws.push('idle:settle'); var sv = Math.sin(Math.PI * su); r.y -= AN.settleY * sv; r.x += AN.settleY * 0.6 * sv; }
       }
       if (P.carry >= 0) r.y *= 1.03;   // reaching up with the load
     } else {
@@ -3641,14 +3642,14 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
     rider_fidget_1: { head: [0.48, 0.74] }, rider_fidget_2: { head: [0.48, 0.74] }, rider_fidget_3: { head: [0.48, 0.74] }, rider_fidget_4: { head: [0.48, 0.74] },
     bobbin_flutter: { bob: [[0.636, 0.604], [0.758, 0.604]], er: [0.036, 0.048] }
   };
-  var BTN_EYE = [0.04, 0.04], BOB_EYE = [0.028, 0.04];
+  var BTN_EYE = [0.027, 0.042], BOB_EYE = [0.028, 0.042];
   var INK = '#1c1a2b', CORAL = '#ff7a6b';
 
   // A closed eye: a fur-coloured oval over the open eye and an inked lid line.
   function lid(rect, c, er, fill) {
     var rw = rect.x1 - rect.x0, rh = rect.y1 - rect.y0, x = rect.x0 + c[0] * rw, y = rect.y0 + c[1] * rh, rx = er[0] * rw, ry = er[1] * rh;
     g.fillStyle = fill; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = INK; g.lineWidth = inkW(view.sc * 0.03); g.lineCap = 'round';
+    g.strokeStyle = INK; g.lineWidth = inkW(view.sc * 0.018); g.lineCap = 'round';
     g.beginPath(); g.moveTo(x - rx * 0.9, y + ry * 0.15); g.quadraticCurveTo(x, y - ry * 0.9, x + rx * 0.9, y + ry * 0.15); g.stroke();
     g.lineCap = 'butt';
   }
@@ -5229,6 +5230,7 @@ var XB_MAG = Math.round(XB.magazineS * XB.perS);      // bolts in a full 25 s ma
       else if (live && S && S.screen === 'play') { acc += dtReal * FPS * O.gameSpeed; runAccumulator(); }
       // A paused run still steps once per frame, so P or Esc (read in mergeInputs) can end the pause.
       else if (live && S && S.screen === 'pause') step();
+      else if (live && S && S.screen === 'clear') view.clearF += dtReal * FPS;   // only the results card's dance keeps time
       try { menuPadTick(now); } catch (e) { console.error(e); }
       try { renderFrame(); } catch (e) { console.error(e); }
       requestAnimationFrame(frame);

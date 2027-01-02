@@ -666,13 +666,13 @@ Owner complaint: the cats looked like the same two sprites. Audit of `riderPose(
 | Standing still | the last run frame for `idleEaseS`, then `rider_idle_1/4` with a `rider_idle_3` hop | `idleFrameS`; Reduce shake holds frame 1 |
 | Standing a while | `rider_fidget_1` to `4` (stretch, yawn, thimble) | after `fidgetAfterS`, every `fidgetEveryS` |
 | Walking and running | `rider_run_1` to `4`, `floor(P.phase) % 4` | rate follows the speed |
-| Running in a marked chase | `rider_panic_2` to `4` | panic |
+| Running in a marked chase | `rider_panic_2` to `4` | lazy group `chase`; no built level has a marked chase, so not yet seen in play |
 | Skid | `rider_skid` (the braced crouch frame) | the pack's skid strip puts a second thimble on Button |
 | Takeoff, rise, fall | `rider_jump_2` rising, `rider_jump_3` falling | |
 | Touchdown, 0.2 s | `rider_jump_1` | plus the landing squash |
 | Wall-kick lock | `rider_jump_2` | the pack's wall strip has a wall drawn in |
 | Headbutt lunge | `rider_dash_1` to `3` by lunge age | |
-| Purr Dash, pounce | `rider_dash_3` | no separate pounce frame |
+| Purr Dash, pounce | `rider_dash_3` | pounce is a stand-in: the pack's pair dive (ground pound 3) has a second Button head and `button_03_leap_pounce` is Button without Bobbin |
 | Throw (0.25 s after a release) | `rider_throw_2`, then `3` | the matchbox and swoosh are cropped off `3` |
 | Carrying | `button_carry_1` standing, `3`/`4` walking, `bobbin_stand` behind | the procedural arms only show if the frame has not loaded |
 | Flutter | `bobbin_flutter`/`_2` raised `flutterLiftKL`, `button_hang` below | |
@@ -681,7 +681,7 @@ Owner complaint: the cats looked like the same two sprites. Audit of `riderPose(
 | Results card | `rider_victory_1` to `4` on `#clear-art` | `victoryFrameS`; Reduce flashing holds frame 1 |
 | Opening | sneak, dare, walk, Bobbin hop and thimble-tug frames | lazy group `opening` |
 
-Loading: fidget, panic and victory are the lazy group `level` (asked for at the first level start), the opening's frames are `opening`; neither counts in the title gate. Not used: parry, double jump, boomerang, slingshot, cape (non-canon); wall slide, ledge climb, rope climb (drawn-in props; the sim has no ledge or rope state); grey smoke frames (dash 4, land 4); ground-pound 3 (an extra head).
+Loading: fidget and victory are the lazy group `level` (asked for at the first level start), panic is `chase`, the opening's frames are `opening`; neither counts in the title gate. Not used: parry, double jump, boomerang, slingshot, cape (non-canon); wall slide, ledge climb, rope climb (drawn-in props; the sim has no ledge or rope state); grey smoke frames (dash 4, land 4); ground-pound 3 (an extra head).
 
 **Life (draw transform about the feet, `drawPlayer`).**
 - **Squash and stretch.** Touchdown squash y 0.82, x 1.14 easing out over 0.2 s (weighted down for a short hop: a fall of 0.3 s or more is full); takeoff stretch y 1.10, x 0.92 for 0.12 s on a jump (not a walk-off); an air stretch of up to 6 percent by vertical speed; a 3 percent reach while carrying.

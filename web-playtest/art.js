@@ -244,7 +244,7 @@ window.BB_ART_MANIFEST = {
     "h": 245,
     "ref": 300,
     "ax": 127,
-    "ay": 9
+    "ay": 0
   },
   "rider_jump_2": {
     "src": "assets/art/kit/rider_jump_2.webp",
@@ -252,7 +252,7 @@ window.BB_ART_MANIFEST = {
     "h": 321,
     "ref": 300,
     "ax": 114,
-    "ay": 36
+    "ay": 27
   },
   "rider_jump_3": {
     "src": "assets/art/kit/rider_jump_3.webp",
@@ -260,7 +260,7 @@ window.BB_ART_MANIFEST = {
     "h": 276,
     "ref": 300,
     "ax": 137,
-    "ay": 25
+    "ay": 15
   },
   "rider_skid": {
     "src": "assets/art/kit/rider_skid.webp",
@@ -268,7 +268,7 @@ window.BB_ART_MANIFEST = {
     "h": 268,
     "ref": 300,
     "ax": 118,
-    "ay": 7
+    "ay": 0
   },
   "rider_dash_1": {
     "src": "assets/art/kit/rider_dash_1.webp",
@@ -276,7 +276,7 @@ window.BB_ART_MANIFEST = {
     "h": 256,
     "ref": 300,
     "ax": 126,
-    "ay": 18
+    "ay": 8
   },
   "rider_dash_2": {
     "src": "assets/art/kit/rider_dash_2.webp",
@@ -284,7 +284,7 @@ window.BB_ART_MANIFEST = {
     "h": 252,
     "ref": 300,
     "ax": 140,
-    "ay": 10
+    "ay": 0
   },
   "rider_dash_3": {
     "src": "assets/art/kit/rider_dash_3.webp",
@@ -292,7 +292,7 @@ window.BB_ART_MANIFEST = {
     "h": 238,
     "ref": 300,
     "ax": 225,
-    "ay": 21
+    "ay": 11
   },
   "rider_throw_2": {
     "src": "assets/art/kit/rider_throw_2.webp",
@@ -300,7 +300,7 @@ window.BB_ART_MANIFEST = {
     "h": 278,
     "ref": 300,
     "ax": 124,
-    "ay": 2
+    "ay": 1
   },
   "rider_throw_3": {
     "src": "assets/art/kit/rider_throw_3.webp",
@@ -308,7 +308,7 @@ window.BB_ART_MANIFEST = {
     "h": 281,
     "ref": 300,
     "ax": 135,
-    "ay": 1
+    "ay": 0
   },
   "rider_hurt_1": {
     "src": "assets/art/kit/rider_hurt_1.webp",
@@ -316,7 +316,7 @@ window.BB_ART_MANIFEST = {
     "h": 273,
     "ref": 300,
     "ax": 125,
-    "ay": 5
+    "ay": 0
   },
   "rider_panic_2": {
     "src": "assets/art/kit/rider_panic_2.webp",
@@ -324,8 +324,8 @@ window.BB_ART_MANIFEST = {
     "h": 336,
     "ref": 300,
     "ax": 145,
-    "ay": 16,
-    "lazy": "level"
+    "ay": 9,
+    "lazy": "chase"
   },
   "rider_panic_3": {
     "src": "assets/art/kit/rider_panic_3.webp",
@@ -333,8 +333,8 @@ window.BB_ART_MANIFEST = {
     "h": 322,
     "ref": 300,
     "ax": 153,
-    "ay": 25,
-    "lazy": "level"
+    "ay": 18,
+    "lazy": "chase"
   },
   "rider_panic_4": {
     "src": "assets/art/kit/rider_panic_4.webp",
@@ -342,8 +342,8 @@ window.BB_ART_MANIFEST = {
     "h": 334,
     "ref": 300,
     "ax": 137,
-    "ay": 7,
-    "lazy": "level"
+    "ay": 0,
+    "lazy": "chase"
   },
   "rider_victory_1": {
     "src": "assets/art/kit/rider_victory_1.webp",
