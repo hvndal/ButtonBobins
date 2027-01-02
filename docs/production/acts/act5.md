@@ -62,7 +62,7 @@ V says about 5 minutes; this estimates at 5:33. The legs between lights are near
 One arc jumps to 3 more targets within 350 pt. Water and brass carry it. The fan also turns from a thrown cork or a dash, and the refill beside it returns every 12 s, so walking past the gun never blocks the level.
 
 ## Enemies
-66 enemies: 20 `dbun`, 31 `usher`, 12 `sheetBun`, 3 `heavy`. Boss preview: the Count on the far rafters (`countRafters`).
+60 enemies: 20 `dbun`, 25 `usher`, 12 `sheetBun`, 3 `heavy`. Boss preview: the Count on the far rafters (`countRafters`).
 
 | Enemy | Health | Tell s | Active s | Recover s | What it does | Answer |
 |---|---|---|---|---|---|---|

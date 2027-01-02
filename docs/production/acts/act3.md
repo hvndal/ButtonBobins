@@ -86,7 +86,7 @@ Checker: 0 errors. Estimated 4:19 to the Captain, about 5:03 with the fight (V: 
 
 He is the tub's old water heater: copper, eight pipe arms, a captain's cap, and the loofah he is named for lashed to one arm as a club.
 
-Arena: x 410 to 428, ankle-deep water, three floating sponges at a plain jump's height. He wakes when you pass x 412. Clock test: 44 s with the intro at 22 damage a second, coral spot open 34% of the time. Coral spot: the tap in the middle of his face, tinted coral.
+Arena: x 417.83 to 428.2 (one screen, no zoom), ankle-deep water, two floating sponges at a plain jump's height. He wakes when you pass x 419. Clock test: 44 s with the intro at 22 damage a second, coral spot open 34% of the time. Coral spot: the tap in the middle of his face, tinted coral.
 
 | Phase | Attack (weight) | Tell | Active | Recover | Bells | Read and answer |
 |---|---|---|---|---|---|---|

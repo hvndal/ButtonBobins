@@ -379,7 +379,7 @@ Backgrounds: far W `acts/wall_parlour.webp`. The pelmet: P `p_act4_07_hanging_dr
 | Boss health | 713 / 750 / 2,550 | 950 / 1,000 / 3,400 | 1,188 / 1,250 / 4,250 |
 | Clear time at 22 a second | 37 s / 39 s / 2:03 | 48 s / 50 s / 2:41 | - |
 | Boss restart | Vox at the start of the phase | start of the fight | start of the fight |
-| Tells | 1.25x (**default**) | as in the tables | 0.4 s |
+| Tells | as in the tables | as in the tables | 0.4 s |
 | Dodge window | 0.16 s | 0.10 s | 0.08 s |
 | Resisted gun | 0.9x | 0.8x | 0.8x |
 | Breakaway | every 25 s | every 35 s | every 50 s |

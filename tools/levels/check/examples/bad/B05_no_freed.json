@@ -1,0 +1,190 @@
+{
+"schema": 2,
+"level": 6,
+"id": "L06",
+"type": "boss",
+"act": 2,
+"titleKey": "level.6",
+"bpm": 150,
+"music": "act-2",
+"lengthKL": 40,
+"pitY": -6,
+"start": {
+"x": 1,
+"y": 0,
+"facing": 1,
+"leader": "button"
+},
+"exit": {
+"x0": 38,
+"x1": 40,
+"y0": -1,
+"y1": 4,
+"gatedBy": "kill:shears"
+},
+"camera": {
+"mode": "fixed",
+"screens": [
+{
+"id": "fight",
+"x0": 20,
+"y0": -0.9
+}
+]
+},
+"hush": {
+"mode": "off"
+},
+"sections": [
+{
+"id": "walk",
+"beat": "introduce",
+"x0": 0,
+"x1": 18,
+"y0": -1,
+"y1": 9
+},
+{
+"id": "fight",
+"beat": "fight",
+"x0": 18,
+"x1": 36,
+"y0": -1,
+"y1": 9
+}
+],
+"entities": [
+{
+"k": "floor",
+"id": "f",
+"x0": -5,
+"x1": 40,
+"y0": -20,
+"y1": 0
+},
+{
+"k": "boss",
+"id": "shears",
+"boss": "snipsnap",
+"x0": 27,
+"x1": 31,
+"y0": 0,
+"y1": 4
+},
+{
+"k": "spawner",
+"id": "thimbles",
+"what": "thimble",
+"respawnS": 12,
+"x0": 21,
+"x1": 22,
+"y0": 0,
+"y1": 0.7
+},
+{
+"k": "bossWall",
+"id": "door",
+"x0": 36,
+"x1": 36.5,
+"y0": 0,
+"y1": 9,
+"opensBy": "kill:shears"
+}
+],
+"boss": {
+"id": "snipsnap",
+"entity": "shears",
+"hp": 2600,
+"weak": [
+"thread"
+],
+"resist": [
+"pin"
+],
+"arena": {
+"x0": 18,
+"x1": 36
+},
+"freed": {},
+"phases": [
+{
+"id": "p1",
+"share": 35,
+"attacks": [
+{
+"id": "cut",
+"weight": 1,
+"tellS": 0.8,
+"activeS": 0.5,
+"recoverS": 1.2,
+"threats": 2,
+"dashable": false,
+"answer": "see script"
+},
+{
+"id": "snip",
+"weight": 1,
+"tellS": 0.8,
+"activeS": 0.5,
+"recoverS": 1.2,
+"threats": 2,
+"dashable": true,
+"answer": "see script"
+}
+]
+},
+{
+"id": "p2",
+"share": 35,
+"attacks": [
+{
+"id": "wheel",
+"weight": 1,
+"tellS": 0.8,
+"activeS": 0.5,
+"recoverS": 1.2,
+"threats": 2,
+"dashable": false,
+"answer": "see script"
+},
+{
+"id": "pincer",
+"weight": 1,
+"tellS": 0.8,
+"activeS": 0.5,
+"recoverS": 1.2,
+"threats": 2,
+"dashable": true,
+"answer": "see script"
+}
+]
+},
+{
+"id": "p3",
+"share": 30,
+"attacks": [
+{
+"id": "cut",
+"weight": 1,
+"tellS": 0.8,
+"activeS": 0.5,
+"recoverS": 1.2,
+"threats": 2,
+"dashable": false,
+"answer": "see script"
+},
+{
+"id": "snip",
+"weight": 1,
+"tellS": 0.8,
+"activeS": 0.5,
+"recoverS": 1.2,
+"threats": 2,
+"dashable": true,
+"answer": "see script"
+}
+]
+}
+]
+}
+}

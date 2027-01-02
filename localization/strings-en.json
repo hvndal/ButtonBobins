@@ -471,8 +471,9 @@
   },
   {
     "key": "card.snipsnap",
-    "en": "Snip & Snap in A Close Shave",
-    "context": "Boss title card in the style of a 1930s cartoon short: '[Character] in [Short title]'. Keep the format; make the short title a pun that works in your language."
+    "en": "Snip & Snap in A Cut Above",
+    "context": "Title card, a film title: \"<who> in <pun>\". Dry, old cinema. A cut above: better than the rest, and a cut.",
+    "max_chars": 48
   },
   {
     "key": "card.mangle",
@@ -481,8 +482,9 @@
   },
   {
     "key": "card.vox",
-    "en": "Maestro Vox in Grand Finale",
-    "context": "Boss title card in the style of a 1930s cartoon short: '[Character] in [Short title]'. Keep the format; make the short title a pun that works in your language."
+    "en": "Maestro Vox in Play It Again",
+    "context": "Title card, a film title: \"<who> in <pun>\". Dry, old cinema. Play it again: what one says to a band; he plays your own shots back.",
+    "max_chars": 48
   },
   {
     "key": "card.cobweb",
@@ -1083,5 +1085,731 @@
     "en": "%1$d of %2$d",
     "context": "VoiceOver only, never seen: how many out of how many, for the Purr meter and the cogs. First number is what the player has, second the total.",
     "max_chars": 30
+  },
+  {
+    "key": "char.pincushion",
+    "en": "Madame Pincushion",
+    "context": "Boss or mid-boss name on his burst and on the Freed! card. Name. A pincushion with the airs of a seamstress.",
+    "max_chars": 28
+  },
+  {
+    "key": "char.dressform",
+    "en": "The Dress Form",
+    "context": "Boss or mid-boss name on his burst and on the Freed! card. Name. A headless dressmaker's dummy.",
+    "max_chars": 28
+  },
+  {
+    "key": "char.loofah",
+    "en": "Captain Loofah",
+    "context": "Boss or mid-boss name on his burst and on the Freed! card. Name. An old copper water heater with a captain's cap; the loofah is his club.",
+    "max_chars": 28
+  },
+  {
+    "key": "char.silverfish_queen",
+    "en": "The Silverfish Queen",
+    "context": "Boss or mid-boss name on his burst and on the Freed! card. Name. Silverfish is the insect, not a fish.",
+    "max_chars": 28
+  },
+  {
+    "key": "char.tempo",
+    "en": "Tempo",
+    "context": "Boss or mid-boss name on his burst and on the Freed! card. Name. A metronome.",
+    "max_chars": 28
+  },
+  {
+    "key": "char.jack",
+    "en": "Jack Sprang",
+    "context": "Boss or mid-boss name on his burst and on the Freed! card. Name. A jack-in-the-box.",
+    "max_chars": 28
+  },
+  {
+    "key": "char.duel",
+    "en": "Count Cobweb, En Garde",
+    "context": "Boss or mid-boss name on his burst and on the Freed! card. Name. The Count as a fencer, Level 13. \"En garde\" is the fencing call.",
+    "max_chars": 32
+  },
+  {
+    "key": "char.pendulum",
+    "en": "The Pendulum",
+    "context": "Boss or mid-boss name on his burst and on the Freed! card. Name. The pendulum of the grandfather clock.",
+    "max_chars": 28
+  },
+  {
+    "key": "card.tempo",
+    "en": "Tempo in Right on Time",
+    "context": "Title card, a film title: \"<who> in <pun>\". Dry, old cinema. Right on time: punctual, and a metronome.",
+    "max_chars": 48
+  },
+  {
+    "key": "card.jack",
+    "en": "Jack Sprang in Don't Turn the Crank",
+    "context": "Title card, a film title: \"<who> in <pun>\". Dry, old cinema. The crank of a jack-in-the-box.",
+    "max_chars": 48
+  },
+  {
+    "key": "card.duel",
+    "en": "Count Cobweb in A Lesson in Manners",
+    "context": "Title card, a film title: \"<who> in <pun>\". Dry, old cinema. The Count fences; manners are his weapon.",
+    "max_chars": 48
+  },
+  {
+    "key": "card.pendulum",
+    "en": "The Pendulum in Swing Time",
+    "context": "Title card, a film title: \"<who> in <pun>\". Dry, old cinema. Swing: the movement, and the music.",
+    "max_chars": 48
+  },
+  {
+    "key": "gun.pin",
+    "en": "Pin Gun",
+    "context": "Name of a gun (a household object Bobbin shoots), on the Pocket choice. Noun. A pin tin cranked like a machine gun.",
+    "max_chars": 24
+  },
+  {
+    "key": "gun.thread",
+    "en": "Thread Seeker",
+    "context": "Name of a gun (a household object Bobbin shoots), on the Pocket choice. Noun. A needle threader whose thread finds its target.",
+    "max_chars": 24
+  },
+  {
+    "key": "gun.soap",
+    "en": "Soap Bar",
+    "context": "Name of a gun (a household object Bobbin shoots), on the Pocket choice. Noun.",
+    "max_chars": 24
+  },
+  {
+    "key": "gun.match",
+    "en": "Lucifer Match",
+    "context": "Name of a gun (a household object Bobbin shoots), on the Pocket choice. Noun. Lucifer is the old word for a kitchen match, nothing religious.",
+    "max_chars": 24
+  },
+  {
+    "key": "gun.glass",
+    "en": "Magnifying Glass",
+    "context": "Name of a gun (a household object Bobbin shoots), on the Pocket choice. Noun.",
+    "max_chars": 24
+  },
+  {
+    "key": "gun.cork",
+    "en": "Cork Popper",
+    "context": "Name of a gun (a household object Bobbin shoots), on the Pocket choice. Noun. A toy pop gun with a cork.",
+    "max_chars": 24
+  },
+  {
+    "key": "gun.firefly",
+    "en": "Firefly Jar",
+    "context": "Name of a gun (a household object Bobbin shoots), on the Pocket choice. Noun.",
+    "max_chars": 24
+  },
+  {
+    "key": "gun.hatpin",
+    "en": "Hat-pin Rod",
+    "context": "Name of a gun (a household object Bobbin shoots), on the Pocket choice. Noun. A hat-pin used as a lightning rod.",
+    "max_chars": 24
+  },
+  {
+    "key": "gun.spring",
+    "en": "Spring Ricochet",
+    "context": "Name of a gun (a household object Bobbin shoots), on the Pocket choice. Noun. A clock spring that shoots bouncing beads.",
+    "max_chars": 24
+  },
+  {
+    "key": "tutorial.thimble",
+    "en": "Down lifts it. Throw drops it. Aim for a head.",
+    "context": "Hint on a strip beside play. One or two very short, dry sentences. A thimble is lifted by ducking over it and dropped on an enemy's head.",
+    "max_chars": 60
+  },
+  {
+    "key": "tutorial.zip",
+    "en": "Jump to a thread. It does the rest.",
+    "context": "Hint on a strip beside play. One or two very short, dry sentences. A zip line of thread.",
+    "max_chars": 60
+  },
+  {
+    "key": "tutorial.pin",
+    "en": "Pins hold in coral cork. Briefly.",
+    "context": "Hint on a strip beside play. One or two very short, dry sentences. Pins shot into coral cork are footholds for 2 seconds.",
+    "max_chars": 60
+  },
+  {
+    "key": "tutorial.tightrope",
+    "en": "Thread takes Bobbin. Not Button.",
+    "context": "Hint on a strip beside play. One or two very short, dry sentences. Only Bobbin may lead on thread; Button is too heavy.",
+    "max_chars": 60
+  },
+  {
+    "key": "tutorial.scramble",
+    "en": "Push into cloth to climb. Claws tire.",
+    "context": "Hint on a strip beside play. One or two very short, dry sentences. Climbing cloth with the claws uses strength.",
+    "max_chars": 60
+  },
+  {
+    "key": "tutorial.rear_gunner",
+    "en": "Hanging? Keep throwing.",
+    "context": "Hint on a strip beside play. One or two very short, dry sentences. While the pair hangs, Bobbin can still shoot behind them.",
+    "max_chars": 60
+  },
+  {
+    "key": "tutorial.hinge",
+    "en": "The screw. The hinge.",
+    "context": "Hint on a strip beside play. One or two very short, dry sentences. The screw lying on the floor must be thrown at the hinge of the shears.",
+    "max_chars": 48
+  },
+  {
+    "key": "tutorial.quack",
+    "en": "Hold a direction. He does the rest.",
+    "context": "Hint on a strip beside play. One or two very short, dry sentences. He: Admiral Quack, a rubber duck the pair rides.",
+    "max_chars": 60
+  },
+  {
+    "key": "tutorial.keys_sponge",
+    "en": "Down to lift, X to throw. It bounces.",
+    "context": "Hint on a strip beside play. One or two very short, dry sentences. Keyboard: key names Down and X stay. A thrown sponge is a trampoline.",
+    "max_chars": 60
+  },
+  {
+    "key": "tutorial.touch_sponge",
+    "en": "Stick down to lift, Throw to throw. It bounces.",
+    "context": "Hint on a strip beside play. One or two very short, dry sentences. Touch: Throw is the button name. A thrown sponge is a trampoline.",
+    "max_chars": 60
+  },
+  {
+    "key": "tutorial.match",
+    "en": "Duck to keep it dry.",
+    "context": "Hint on a strip beside play. One or two very short, dry sentences. It: the lit match. Ducking shields it from a drip.",
+    "max_chars": 60
+  },
+  {
+    "key": "tutorial.drum",
+    "en": "Ride the paddle up.",
+    "context": "Hint on a strip beside play. One or two very short, dry sentences. The paddles inside a washing drum carry the pair up.",
+    "max_chars": 60
+  },
+  {
+    "key": "tutorial.flash",
+    "en": "The boards are there, even in the dark.",
+    "context": "Hint on a strip beside play. One or two very short, dry sentences. Floor boards that only show in lightning.",
+    "max_chars": 60
+  },
+  {
+    "key": "tutorial.solo_rise",
+    "en": "Up and Special: Button breaks the web above.",
+    "context": "Hint on a strip beside play. One or two very short, dry sentences. Level 14: Button is alone. Up and Special together.",
+    "max_chars": 60
+  },
+  {
+    "key": "tutorial.bank",
+    "en": "Bounce a bead off the brass.",
+    "context": "Hint on a strip beside play. One or two very short, dry sentences. A bead that bounces off a brass plate hits what is round the corner.",
+    "max_chars": 60
+  },
+  {
+    "key": "tutorial.chime",
+    "en": "Jump into the ring.",
+    "context": "Hint on a strip beside play. One or two very short, dry sentences. The chime of the clock sends out a ring that lifts the pair.",
+    "max_chars": 60
+  },
+  {
+    "key": "tutorial.friends",
+    "en": "Land a heavy throw to call a friend.",
+    "context": "Hint on a strip beside play. One or two very short, dry sentences. Last fight: a freed boss answers every EX or carried throw that lands.",
+    "max_chars": 60
+  },
+  {
+    "key": "tutorial.turn_key",
+    "en": "Hold Throw to turn the key.",
+    "context": "Hint on a strip beside play. One or two very short, dry sentences. Ending, playable: winding the grandfather clock.",
+    "max_chars": 60
+  },
+  {
+    "key": "phase.vox.1",
+    "en": "Overture",
+    "context": "Lettering at the start of a boss phase, like a programme number. Noun. Music.",
+    "max_chars": 24
+  },
+  {
+    "key": "phase.vox.2",
+    "en": "Scratch",
+    "context": "Lettering at the start of a boss phase, like a programme number. Noun. A record scratch.",
+    "max_chars": 24
+  },
+  {
+    "key": "phase.vox.3",
+    "en": "Encore",
+    "context": "Lettering at the start of a boss phase, like a programme number. Noun. The extra piece at the end of a concert.",
+    "max_chars": 24
+  },
+  {
+    "key": "phase.15.waltz",
+    "en": "The Waltz",
+    "context": "Lettering at the start of a boss phase, like a programme number. Noun.",
+    "max_chars": 24
+  },
+  {
+    "key": "phase.15.web",
+    "en": "The Web",
+    "context": "Lettering at the start of a boss phase, like a programme number. Noun.",
+    "max_chars": 24
+  },
+  {
+    "key": "phase.15.friends",
+    "en": "The Friends",
+    "context": "Lettering at the start of a boss phase, like a programme number. Noun.",
+    "max_chars": 24
+  },
+  {
+    "key": "phase.15.second",
+    "en": "One Second",
+    "context": "Lettering at the start of a boss phase, like a programme number. Noun. The last second before midnight.",
+    "max_chars": 24
+  },
+  {
+    "key": "freed.tempo",
+    "en": "His own time, at last.",
+    "context": "Small line under Freed! when a boss is himself again. One dry sentence. He: the metronome.",
+    "max_chars": 40
+  },
+  {
+    "key": "freed.jack",
+    "en": "The lid stays open.",
+    "context": "Small line under Freed! when a boss is himself again. One dry sentence. The lid of the jack-in-the-box.",
+    "max_chars": 40
+  },
+  {
+    "key": "freed.vox",
+    "en": "The band goes home.",
+    "context": "Small line under Freed! when a boss is himself again. One dry sentence. The band: the toy army that had to march to his music.",
+    "max_chars": 40
+  },
+  {
+    "key": "charm.screw",
+    "en": "Loose Screw",
+    "context": "Name of a small trophy that hangs on Bobbin after an act boss. Noun. The loose screw of Snip and Snap.",
+    "max_chars": 28
+  },
+  {
+    "key": "charm.peg",
+    "en": "Clothes Peg",
+    "context": "Name of a small trophy that hangs on Bobbin after an act boss. Noun. From the Mangle.",
+    "max_chars": 28
+  },
+  {
+    "key": "charm.tuningfork",
+    "en": "Vox's Tuning Fork",
+    "context": "Name of a small trophy that hangs on Bobbin after an act boss. Noun.",
+    "max_chars": 28
+  },
+  {
+    "key": "award.hornblock",
+    "en": "Blocked Horn",
+    "context": "Name of a boss ribbon: a toy block thrown into the gramophone horn. Noun.",
+    "max_chars": 28
+  },
+  {
+    "key": "story.13.mangle",
+    "en": "The Mangle wrings out the storm. He has done worse.",
+    "context": "Story line on a card or strip, read in silence. One short, dry sentence, no narrator cheering. The freed Mangle from Level 9 wrings out rain.",
+    "max_chars": 60
+  },
+  {
+    "key": "story.13.bow",
+    "en": "The Count bows, and takes Bobbin.",
+    "context": "Story line on a card or strip, read in silence. One short, dry sentence, no narrator cheering.",
+    "max_chars": 60
+  },
+  {
+    "key": "story.13.alone",
+    "en": "Button is alone.",
+    "context": "Story line on a card or strip, read in silence. One short, dry sentence, no narrator cheering.",
+    "max_chars": 60
+  },
+  {
+    "key": "cut.ears",
+    "en": "Mother is grey to the ears.",
+    "context": "Cut-scene line: the grey of the Hush has reached sleeping Mother's ears. Calm and ominous, one sentence.",
+    "max_chars": 48
+  },
+  {
+    "key": "cut.back",
+    "en": "The grey climbs Mother's back.",
+    "context": "Cut-scene line after Act III: the grey stripe of the Hush climbs sleeping Mother's back. Calm and ominous, one sentence.",
+    "max_chars": 48
+  },
+  {
+    "key": "story.14.empty",
+    "en": "Nobody on his back.",
+    "context": "Story line on a card or strip, read in silence. One short, dry sentence, no narrator cheering. Button's back without Bobbin.",
+    "max_chars": 48
+  },
+  {
+    "key": "story.14.found",
+    "en": "Found him.",
+    "context": "Story line on a card or strip, read in silence. One short, dry sentence, no narrator cheering.",
+    "max_chars": 48
+  },
+  {
+    "key": "story.14.cape",
+    "en": "The cape did not suit him.",
+    "context": "Story line on a card or strip, read in silence. One short, dry sentence, no narrator cheering. Bobbin throws off the cape the Count gave him.",
+    "max_chars": 48
+  },
+  {
+    "key": "story.14.back",
+    "en": "Old Tock slips. Time runs backward.",
+    "context": "Story line on a card or strip, read in silence. One short, dry sentence, no narrator cheering. Old Tock: the grandfather clock.",
+    "max_chars": 60
+  },
+  {
+    "key": "story.15.usher",
+    "en": "Nothing hits him. He checks twice.",
+    "context": "Story line on a card or strip, read in silence. One short, dry sentence, no narrator cheering. The Usher moth, on whose head something has landed in every act.",
+    "max_chars": 60
+  },
+  {
+    "key": "story.15.web",
+    "en": "Snip.",
+    "context": "Story line on a card or strip, read in silence. One short, dry sentence, no narrator cheering. A web thread is cut.",
+    "max_chars": 24
+  },
+  {
+    "key": "story.15.friends",
+    "en": "He is outnumbered.",
+    "context": "Story line on a card or strip, read in silence. One short, dry sentence, no narrator cheering. He: the Count.",
+    "max_chars": 48
+  },
+  {
+    "key": "story.15.second",
+    "en": "One second left.",
+    "context": "Story line on a card or strip, read in silence. One short, dry sentence, no narrator cheering.",
+    "max_chars": 48
+  },
+  {
+    "key": "story.15.key",
+    "en": "Button steps back.",
+    "context": "Story line on a card or strip, read in silence. One short, dry sentence, no narrator cheering. He lets his little brother wind the clock.",
+    "max_chars": 48
+  },
+  {
+    "key": "story.15.hat",
+    "en": "The Count lifts his hat.",
+    "context": "Story line on a card or strip, read in silence. One short, dry sentence, no narrator cheering.",
+    "max_chars": 48
+  },
+  {
+    "key": "story.15.dawn",
+    "en": "Six o'clock. Mother first.",
+    "context": "Story line on a card or strip, read in silence. One short, dry sentence, no narrator cheering. Morning: colour returns to the house, to Mother before anything else.",
+    "max_chars": 48
+  },
+  {
+    "key": "story.15.roof",
+    "en": "A roof no broom can find.",
+    "context": "Story line on a card or strip, read in silence. One short, dry sentence, no narrator cheering. Their new home, behind the pendulum.",
+    "max_chars": 48
+  },
+  {
+    "key": "story.15.end",
+    "en": "The End. A Button & Bobbin Cartoon.",
+    "context": "Last card of the film. \"Cartoon\": an animated film.",
+    "max_chars": 60
+  },
+  {
+    "key": "caption.sfx.pins",
+    "en": "[pins rattle]",
+    "context": "Sound caption in square brackets: pins in a tin, or quills. Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.zip",
+    "en": "[thread zips]",
+    "context": "Sound caption in square brackets: sliding along a taut thread. Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.tape",
+    "en": "[tape measure snaps home]",
+    "context": "Sound caption in square brackets: a tape measure rolls itself in. Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.buttons",
+    "en": "[buttons slide]",
+    "context": "Sound caption in square brackets: a heap of buttons slides. Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.needle",
+    "en": "[needle hammers]",
+    "context": "Sound caption in square brackets: the sewing machine at work. Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.creak",
+    "en": "[dress stand creaks]",
+    "context": "Sound caption in square brackets: the dressmaker's dummy moves. Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.snip.6",
+    "en": "[blades close]",
+    "context": "Sound caption in square brackets: a pair of shears closes (Level 6). Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.paper",
+    "en": "[paper falls]",
+    "context": "Sound caption in square brackets: a cut piece of pattern paper falls. Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.quack",
+    "en": "[one low honk]",
+    "context": "Sound caption in square brackets: a rubber duck, deep as a ship's horn. Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.soap",
+    "en": "[wet thud]",
+    "context": "Sound caption in square brackets: a soap bar lands. Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.croc",
+    "en": "[clothespin snaps]",
+    "context": "Sound caption in square brackets: a clothespin with teeth. Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.silverfish",
+    "en": "[something skitters]",
+    "context": "Sound caption in square brackets: an insect runs across the floor. Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.plug",
+    "en": "[chain clanks, water roars]",
+    "context": "Sound caption in square brackets: the bath plug is pulled. Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.match",
+    "en": "[a match is struck]",
+    "context": "Sound caption in square brackets: a match is lit. Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.match_out",
+    "en": "[the match goes out]",
+    "context": "Sound caption in square brackets: the match dies; also tells players who cannot hear it. Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.waterdrip",
+    "en": "[water drips]",
+    "context": "Sound caption in square brackets: one drop of water. Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.hammer.8",
+    "en": "[pipes clank below]",
+    "context": "Sound caption in square brackets: water hammer in old pipes (Level 8), a warning. Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.organ",
+    "en": "[organ pipe sings]",
+    "context": "Sound caption in square brackets: air in an organ pipe. Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.queen",
+    "en": "[scales rustle]",
+    "context": "Sound caption in square brackets: the Silverfish Queen moves in the dark. Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.drum",
+    "en": "[drum clunks]",
+    "context": "Sound caption in square brackets: the washing drum is about to turn, a warning. Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.rollers",
+    "en": "[rollers grind]",
+    "context": "Sound caption in square brackets: the wringer's rollers. Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.missed_chime",
+    "en": "[the clock misses a stroke]",
+    "context": "Sound caption in square brackets: story: the grandfather clock leaves out one stroke. Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.soldiers",
+    "en": "[drum roll]",
+    "context": "Sound caption in square brackets: tin soldiers are about to fire. Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.key_note",
+    "en": "[piano note]",
+    "context": "Sound caption in square brackets: the pair steps on a piano key. Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.hammer.10",
+    "en": "[felt thump]",
+    "context": "Sound caption in square brackets: felt hammers inside a piano (Level 10). Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.tick.10",
+    "en": "[loud ticking]",
+    "context": "Sound caption in square brackets: the metronome gets ready to strike (Level 10). Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.crank",
+    "en": "[crank winding]",
+    "context": "Sound caption in square brackets: the jack-in-the-box is wound up. Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.jingle",
+    "en": "[bells jingle]",
+    "context": "Sound caption in square brackets: the real box among three jingles. Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.marble",
+    "en": "[glass rolling]",
+    "context": "Sound caption in square brackets: a big glass marble rolls. Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.scratch",
+    "en": "[record scratches]",
+    "context": "Sound caption in square brackets: the needle is dragged over the record; gravity changes. Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.inhale.12",
+    "en": "[deep breath in]",
+    "context": "Sound caption in square brackets: the gramophone horn breathes in before a blast (Level 12). Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.lullaby",
+    "en": "[soft lullaby]",
+    "context": "Sound caption in square brackets: the freed gramophone plays. Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.thunder",
+    "en": "[thunder rumbles]",
+    "context": "Sound caption in square brackets: thunder. Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.gust",
+    "en": "[wind rises]",
+    "context": "Sound caption in square brackets: a gust that pushes the pair. Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.arc",
+    "en": "[lightning crackles]",
+    "context": "Sound caption in square brackets: an electric arc from the hat-pin. Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.trap",
+    "en": "[mousetrap snaps]",
+    "context": "Sound caption in square brackets: a mousetrap closes. Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.wardrobe",
+    "en": "[wardrobe crashes down]",
+    "context": "Sound caption in square brackets: a wardrobe falls over. Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.monocle",
+    "en": "[monocle pops out]",
+    "context": "Sound caption in square brackets: the Count's monocle falls out. Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.tick.14",
+    "en": "[tick]",
+    "context": "Sound caption in square brackets: one tick of the great clock (Level 14). Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.chime",
+    "en": "[bell rings out]",
+    "context": "Sound caption in square brackets: the clock's chime hammer. Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.beetle",
+    "en": "[beetle winds up]",
+    "context": "Sound caption in square brackets: a clockwork beetle before it charges. Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.rewind",
+    "en": "[time runs backward]",
+    "context": "Sound caption in square brackets: the music and the clock run backward. Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.bead",
+    "en": "[bead bounces]",
+    "context": "Sound caption in square brackets: a bead ricochets. Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.cape",
+    "en": "[cape sweeps]",
+    "context": "Sound caption in square brackets: the Count's cape crosses the floor. Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.snip.15",
+    "en": "[thread is cut]",
+    "context": "Sound caption in square brackets: the Count cuts a strand of his web (Level 15). Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.inhale.15",
+    "en": "[long breath in]",
+    "context": "Sound caption in square brackets: the Count breathes in before the Hush (Level 15). Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.hand",
+    "en": "[minute hand hums]",
+    "context": "Sound caption in square brackets: the minute hand of the great clock. Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "caption.sfx.key",
+    "en": "[key turns]",
+    "context": "Sound caption in square brackets: the winding key turns. Draft in six languages, for native review.",
+    "max_chars": 32
+  },
+  {
+    "key": "cut.hip",
+    "en": "The grey is past her hip.",
+    "context": "Cut-scene line after Act II: the grey stripe of the Hush has passed sleeping Mother's hip. Calm and ominous, one sentence.",
+    "max_chars": 48
+  },
+  {
+    "key": "cut.music",
+    "en": "She hears the band. She does not wake.",
+    "context": "Cut-scene line after Act IV: sleeping Mother turns one ear to far music; the grey holds her. Calm and ominous.",
+    "max_chars": 60
   }
 ]
