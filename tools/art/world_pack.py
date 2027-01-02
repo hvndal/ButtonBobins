@@ -114,7 +114,7 @@ def one(im):
 fork = one(key(kit.crop((338, 222, 450, 345)), 14, 24)); fork = fit(fork, fork.width * 1.3, fork.height * 1.3).rotate(-62, expand=True, resample=Image.BICUBIC)
 for i, x in enumerate((-2.4, 3.1, 9.2, 13.6, 21.4, 25.6, 41.2)):    # cutlery lying at the back of it, clear of the seesaw
     c = trim((spoon, fork, spoon)[i % 3]); c = fit(c, c.width * DP / 185, c.height * DP / 185); c = c.transpose(Image.FLIP_LEFT_RIGHT) if i % 2 else c
-    c = grade(c, .8, .74, (60, 40, 28), .12); px_, py_ = round((x - X0) * DP), 697 - c.height + 1
+    c = grade(c, .8, .78, (96, 62, 36), .34); px_, py_ = round((x - X0) * DP), 697 - c.height + 1
     sh = Image.new('RGBA', dw.size); ImageDraw.Draw(sh).ellipse((px_ - 4, 687, px_ + c.width + 4, 703), fill=(10, 8, 12, 150)); dw.alpha_composite(sh.filter(ImageFilter.GaussianBlur(4))); dw.alpha_composite(c, (px_, py_))
 for i in range(7):
     a_ = round(i * 8 * DP); b_ = min(dw.width, a_ + 8 * DP)
