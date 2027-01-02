@@ -1,0 +1,1462 @@
+{
+ "Level1/art/bowl.png": {
+  "in": "9d679bc3e4de8dfc",
+  "out": "423886bc4df9c2a0",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/art/bowl_cracked.png": {
+  "in": "5a30eae6147fc964",
+  "out": "afff457104e06da4",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/art/brewster_awake.webp": {
+  "in": "5bf87413d7b74775",
+  "out": "0857b81fef2911e8",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/art/brewster_doze.webp": {
+  "in": "295c6bc9d568cf66",
+  "out": "11463e1b54a104a3",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/art/brewster_puff.webp": {
+  "in": "632f79def4e20308",
+  "out": "34db44f93df53221",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/art/cream_jug.webp": {
+  "in": "5b18c4495bb580ca",
+  "out": "6b6bcbac34d9051a",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/art/cup.png": {
+  "in": "157174460f9b7a17",
+  "out": "f41eb8623118d0f3",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/art/fork.png": {
+  "in": "ddc0a30beff2469b",
+  "out": "29e7c0d80beef354",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/art/fork_jab.webp": {
+  "in": "43a70034c56ba8fc",
+  "out": "741f299a60b2ad79",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/art/matchbox.png": {
+  "in": "f82f54dc73bd7b66",
+  "out": "dfc109c9429238b7",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/art/matchbox_broken.png": {
+  "in": "e3b95d2d3e5e6dcb",
+  "out": "c0b784f174adb454",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/art/saucer.png": {
+  "in": "4d8de7b5c130f84e",
+  "out": "039075294a53b2c3",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/art/shaker.png": {
+  "in": "38e17c6e738a37f4",
+  "out": "046a4372b5d9ef0d",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/art/shelf_bracket.png": {
+  "in": "0350c87c69add3d4",
+  "out": "4504d1716325b7be",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/art/shelf_long.png": {
+  "in": "68b1e96d51c89091",
+  "out": "905fb2ff8567fa57",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/art/shelf_short.png": {
+  "in": "8c61910c7e883f21",
+  "out": "6684240145d3536a",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/art/spoon.png": {
+  "in": "875353a980081280",
+  "out": "8509773fbad4babb",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/art/tin_cookie.png": {
+  "in": "997356eb289cf6a5",
+  "out": "7d786b6c106017f1",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/baked/set_shaker.png": {
+  "in": "0ab567540abaf605",
+  "out": "c463bf8d1befb1ce",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/sack/art/sack_freed.webp": {
+  "in": "db87675d6d52e3c8",
+  "out": "e8b016244890870c",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/sack/art/sack_hurt.webp": {
+  "in": "5b2c7a3be10abf0b",
+  "out": "7a81d6c3687d7e2f",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/sack/art/sack_idle_1.webp": {
+  "in": "637c5cf749a85312",
+  "out": "4e5b70e6e34741fc",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/sack/art/sack_idle_2.webp": {
+  "in": "6f003a38c8fca2bf",
+  "out": "4c4cc32ca7e29876",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/sack/art/sack_slam.webp": {
+  "in": "bd0bd6ffaa3a8379",
+  "out": "c5cb736ac97ec1f6",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/sack/art/sack_slump.webp": {
+  "in": "1b664b5cda3c311e",
+  "out": "69382546653adb86",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/sack/art/sack_windup.webp": {
+  "in": "c3a57a55874b74ef",
+  "out": "3f1f0bdacc1bb260",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/world/art/dune.png": {
+  "in": "b9ff052d0cca4485",
+  "out": "4f58b0fc7200f87d",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/world/art/flour.png": {
+  "in": "dddebeea6de7b881",
+  "out": "392aacb94225782a",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/world/art/hung_cupA.png": {
+  "in": "8fbac5864fd3452b",
+  "out": "fdced4dcff38880a",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/world/art/hung_cupC.png": {
+  "in": "a94dd6badb15bb1f",
+  "out": "600c8d1a4d95d312",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/world/art/hung_cupH.png": {
+  "in": "8a72d334ef4b8f92",
+  "out": "e90f488d1278ae18",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/world/art/hung_rig.png": {
+  "in": "4029d9ca7aa89995",
+  "out": "1faf0a1a3fe77ddb",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/world/art/ledge_dresser.png": {
+  "in": "eb77f0add823c3f2",
+  "out": "c33efef0b45b25cf",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/world/art/ledge_saucerA.png": {
+  "in": "f38bf9f30d1a314a",
+  "out": "797a5bf2155ac03a",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/world/art/ledge_saucerB.png": {
+  "in": "15364b28416bb78b",
+  "out": "fb0a928203a24ee8",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/world/art/lid.png": {
+  "in": "11238b4579c359ef",
+  "out": "3533dc44ada146c3",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/world/art/pot_saucer0.png": {
+  "in": "37c0fc654bc72b9c",
+  "out": "1fa3406f2d9c8f2b",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/world/art/pot_saucer1.png": {
+  "in": "4478871a4c3a082a",
+  "out": "01e1a41cf51850e9",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/world/art/pot_saucer2.png": {
+  "in": "3a48ae68f3c6eed9",
+  "out": "20edf9f484989485",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/world/art/pot_spout1.png": {
+  "in": "80f3fd72aedbed77",
+  "out": "c3f9ef9b6fa69941",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/world/art/pour_drip.png": {
+  "in": "38ff6c64e537dd19",
+  "out": "32e9d288d74cf11f",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/world/art/pour_off.png": {
+  "in": "9c2e86edbba56b79",
+  "out": "ac5be29e2bb987a8",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/world/art/pour_on.png": {
+  "in": "d9abb1bc08a0e227",
+  "out": "5fc8c217e8d568a2",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/world/art/sack_far.png": {
+  "in": "b40570c9ecf8a8a6",
+  "out": "76dead4bc7e71e5b",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/world/art/seesaw_flat.png": {
+  "in": "254e6423d023d1a6",
+  "out": "cff7a8750d46011b",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/world/art/seesaw_left.png": {
+  "in": "dc3c9cd858a7e0ba",
+  "out": "e43c54baea8684e0",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/world/art/seesaw_right.png": {
+  "in": "0eebcad5f71af9bc",
+  "out": "4d4efc68293ac9bb",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/world/art/set_bowl.png": {
+  "in": "9eab896f200e1a10",
+  "out": "f4acf27abb9cf802",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/world/art/set_bowl_cracked.png": {
+  "in": "ee725277721d8936",
+  "out": "e5f065a4e5732e29",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/world/art/set_shaker_asleep.png": {
+  "in": "16400474820dc87b",
+  "out": "b1fa474a73e2e99d",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/world/art/set_tin.png": {
+  "in": "8d8f5b6ca0b4595c",
+  "out": "d5e48cd7f3b71d48",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/world/art/set_tin_open.png": {
+  "in": "83d47469af600f87",
+  "out": "8e1d1498e9051bb7",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/world/art/sleeper.png": {
+  "in": "cbc12fd77930f26d",
+  "out": "fba2b82e855a70a5",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/world/art/tea_counter_left.png": {
+  "in": "759e4996051b2734",
+  "out": "ab84c130b2b67fb4",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/world/art/tea_counter_right.png": {
+  "in": "092e64d07de77ea4",
+  "out": "870643143db971b2",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/world/art/tea_drop.png": {
+  "in": "f0967162fd95bdb2",
+  "out": "3a02e05edaf7e1d9",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/world/art/tea_pot_far.png": {
+  "in": "63fc822841cd5dd7",
+  "out": "4a8b8fa64544a2d7",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/world/art/tea_rope.png": {
+  "in": "c048633a56397734",
+  "out": "894979e3d2165dbc",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/world/art/tea_splash_1.png": {
+  "in": "c3187ae248c507d5",
+  "out": "da69f0b3db9d25e4",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/world/art/tea_splash_2.png": {
+  "in": "c9d9ec784af0b8aa",
+  "out": "482887f38532e980",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/world/art/tea_stream_1.png": {
+  "in": "283993ebd56d6ff4",
+  "out": "3486e1df9faf92eb",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/world/art/tea_stream_2.png": {
+  "in": "37da504934855632",
+  "out": "70f1982a66c6483c",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/world/art/tea_stream_3.png": {
+  "in": "444e0fa451cc8b05",
+  "out": "e410d7507d656cf4",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/world/art/teabed.png": {
+  "in": "a3feaa92b1b1521f",
+  "out": "81950334a406ec81",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/world/art/teacup.png": {
+  "in": "7715e24363573a09",
+  "out": "44b00d9f9cfca35f",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level1/packs/world/art/wall.png": {
+  "in": "72c56bc063c986d9",
+  "out": "3115e9807eb66adb",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level2/packs/sink/bracket_l.png": {
+  "in": "64d379f633975e84",
+  "out": "2044d1f95a685098",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level2/packs/sink/bracket_r.png": {
+  "in": "2e04c8eb7d730d90",
+  "out": "50a0ded2338ec891",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level2/packs/sink/crumb_0.png": {
+  "in": "0b0b4cad589854b9",
+  "out": "a2695424c4556947",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level2/packs/sink/crumb_1.png": {
+  "in": "04727caa6fb853dd",
+  "out": "db9c63be9aab252c",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level2/packs/sink/crumb_2.png": {
+  "in": "db3a1af1a7d3b915",
+  "out": "f6154305953f36a7",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level2/packs/sink/crust.png": {
+  "in": "af6558930455c309",
+  "out": "7f43bf6557f59c81",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level2/packs/sink/fling.png": {
+  "in": "d29cf66ee5b869dd",
+  "out": "cde31e5abf3e4e6a",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level2/packs/sink/fork.png": {
+  "in": "48c4ef2ba35fdcf3",
+  "out": "829746aea0602dcd",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level2/packs/sink/fork_low.png": {
+  "in": "a2d4cb2884c894f0",
+  "out": "815a3a9c7b297f7b",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level2/packs/sink/fork_tell.png": {
+  "in": "d0cbfd0e2e2087ae",
+  "out": "2cd479fdf6a311bc",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level2/packs/sink/jar_asleep.png": {
+  "in": "81fb9865d1909745",
+  "out": "86139feda5efc0e3",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level2/packs/sink/jar_awake.png": {
+  "in": "bc336ff54304f4bd",
+  "out": "f84250a78fe03c10",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level2/packs/sink/jar_web.png": {
+  "in": "4cd950d508f6ba6b",
+  "out": "8c2d9868a9883233",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level2/packs/sink/jet.png": {
+  "in": "129df43e7a7d736b",
+  "out": "de135e511fdba955",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level2/packs/sink/ladle_dazed.png": {
+  "in": "b1ae78ceaf5472be",
+  "out": "0bc00216a633a55c",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level2/packs/sink/ladle_far.png": {
+  "in": "86c60b2269bea29b",
+  "out": "41f8f99f5fb0c7d2",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level2/packs/sink/ladle_fight.png": {
+  "in": "8eb00ee5826a9405",
+  "out": "32b53461471b75c2",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level2/packs/sink/ladle_freed.png": {
+  "in": "c26086f6f9736a1f",
+  "out": "496929624c4f3c5f",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level2/packs/sink/ladle_handle.png": {
+  "in": "0afe3c3f55851ce2",
+  "out": "1a18712fb499851f",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level2/packs/sink/ladle_slump.png": {
+  "in": "991e997e0717f3f8",
+  "out": "f4eb7f2bdaf7bb95",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level2/packs/sink/ladle_turned.png": {
+  "in": "260f59fd1859ef7c",
+  "out": "8e6dbe48b75f266f",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level2/packs/sink/peg.png": {
+  "in": "c4eecb7ef6b9451a",
+  "out": "594baa580c5e82b1",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level2/packs/sink/post_m.png": {
+  "in": "21b912780082ebc7",
+  "out": "5a28f6695d8ed125",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level2/packs/sink/rail_l.png": {
+  "in": "781b3b9634e2d6cc",
+  "out": "8b8fea775dd7bcf5",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level2/packs/sink/rail_m.png": {
+  "in": "fba0e2b1498ed851",
+  "out": "239b3a78610724d1",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level2/packs/sink/rail_r.png": {
+  "in": "9fcd3f2074aa3200",
+  "out": "7fd760f20d37cc00",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level2/packs/sink/slab_l.png": {
+  "in": "ddd17a6c9a614fc5",
+  "out": "25bb5ed2fdc0f874",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level2/packs/sink/slab_m.png": {
+  "in": "e376c1843cc6bd47",
+  "out": "e547aaf3b91eb870",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level2/packs/sink/slab_r.png": {
+  "in": "38011f01d3d5e9bc",
+  "out": "98afb0baec1f63ea",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level2/packs/sink/splash_0.png": {
+  "in": "fd69200bf5398bf3",
+  "out": "fdcd68905b204b77",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level2/packs/sink/splash_1.png": {
+  "in": "23cd2013d43f727b",
+  "out": "f1f3f29fffeb899a",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level2/packs/sink/sponge.png": {
+  "in": "b1a654d2b38202f8",
+  "out": "e9bb163024506552",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level2/packs/sink/tap.png": {
+  "in": "f6bb12bc1e82404e",
+  "out": "f6372d3e56aa70e3",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level2/packs/sink/tap_strain.png": {
+  "in": "e7c6454e5b4ea951",
+  "out": "bada97d19f36a88c",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level2/packs/sink/tile_falling.png": {
+  "in": "3ff17378d8abf3be",
+  "out": "331c7700685efee5",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level2/packs/sink/tile_whole.png": {
+  "in": "a9ff469b1f6755cc",
+  "out": "80dffbfd4cfd30a8",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level2/packs/sink/zzz.png": {
+  "in": "b963bb2cd0d164b7",
+  "out": "01defcdf47fd2688",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level3/packs/stove/art/blast_1.png": {
+  "in": "9aa2c1956fd2efd4",
+  "out": "9b31b9e44a95d891",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level3/packs/stove/art/blast_2.png": {
+  "in": "04cc7953945a3e5e",
+  "out": "4b64b40926cb48ed",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level3/packs/stove/art/bowl3.png": {
+  "in": "318911c57b02a84e",
+  "out": "c45188d5a6d29df6",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level3/packs/stove/art/burner_glow.png": {
+  "in": "6aea49a53790b04d",
+  "out": "d8eb9460d718a41e",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level3/packs/stove/art/burner_hot_1.png": {
+  "in": "ad8aadb90903a5ea",
+  "out": "ef016e6966265413",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level3/packs/stove/art/burner_hot_2.png": {
+  "in": "b33861edb8dc19ee",
+  "out": "e799542a1d2f72ca",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level3/packs/stove/art/burner_off.png": {
+  "in": "0c8e708492f4d9ae",
+  "out": "d9cfd1f91470b8d7",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level3/packs/stove/art/butter_11.png": {
+  "in": "8fb07f8cfb760a44",
+  "out": "2451276afc3313a8",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level3/packs/stove/art/butter_30.png": {
+  "in": "b8a2f3cd80b7ac67",
+  "out": "b69cc86b51581507",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level3/packs/stove/art/butter_44.png": {
+  "in": "f41d666c2faf9073",
+  "out": "43a6ace4c90e6001",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level3/packs/stove/art/caramel.png": {
+  "in": "e029307cf2fa2a59",
+  "out": "0d113de45996e1cf",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level3/packs/stove/art/crackle_dazed.png": {
+  "in": "d8f8c5e05942d486",
+  "out": "96d1eaba975c00b0",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level3/packs/stove/art/crackle_fight_1.png": {
+  "in": "266f5416ec175b9f",
+  "out": "4f8c7ca33a509d79",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level3/packs/stove/art/crackle_fight_2.png": {
+  "in": "551b4a9e31ea75f1",
+  "out": "7195026b75b75816",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level3/packs/stove/art/crackle_freed.png": {
+  "in": "ab944c521cb80eff",
+  "out": "e7a18fb2ec1e0753",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level3/packs/stove/art/crackle_freed_card.png": {
+  "in": "36183806fd3db82f",
+  "out": "11a554dd2374fc7f",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level3/packs/stove/art/crackle_glow.png": {
+  "in": "6fb79d6e5b2abab5",
+  "out": "6ab61810f8d2d716",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level3/packs/stove/art/crackle_hot_1.png": {
+  "in": "ef8b0a4b56330afd",
+  "out": "12d7118420c66128",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level3/packs/stove/art/crackle_hot_2.png": {
+  "in": "8f48b9484679af60",
+  "out": "cdabb9026222fa50",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level3/packs/stove/art/crackle_load.png": {
+  "in": "37b37e325f582081",
+  "out": "db0638bb715e78ad",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level3/packs/stove/art/crackle_roar.png": {
+  "in": "9061b262792e6d9a",
+  "out": "a02552d943d90843",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level3/packs/stove/art/crackle_wait.png": {
+  "in": "a4ce7ad519c54367",
+  "out": "87269805f30e9698",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level3/packs/stove/art/egg_base.png": {
+  "in": "abcb0e289931c5c6",
+  "out": "bd47b564bac3c286",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level3/packs/stove/art/egg_spring.png": {
+  "in": "b704cb87daf0442d",
+  "out": "f9a8a68eab1343c8",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level3/packs/stove/art/egg_top.png": {
+  "in": "723e458b925c7295",
+  "out": "68d9d9bc1de58629",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level3/packs/stove/art/gate3.png": {
+  "in": "68509a9789a733ee",
+  "out": "7d24b60a0951c93d",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level3/packs/stove/art/knot.png": {
+  "in": "cafb15e64e3df7d6",
+  "out": "7833215d0bce9519",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level3/packs/stove/art/landing.png": {
+  "in": "853c623e1909d5d7",
+  "out": "9eaf477ec03442c9",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level3/packs/stove/art/lever.png": {
+  "in": "4e511ea5594c4304",
+  "out": "8c6bc0b839ef29f6",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level3/packs/stove/art/lid3.png": {
+  "in": "9d9bd6f41aaf2715",
+  "out": "8ea82f62fe56becd",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level3/packs/stove/art/mortar.png": {
+  "in": "cf06009881cb193d",
+  "out": "93828f71ca5ddf35",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level3/packs/stove/art/slice3.png": {
+  "in": "4e5af8c5d0d046aa",
+  "out": "4b5ac2dd4611f616",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level3/packs/stove/art/slice_butter.png": {
+  "in": "98d1782a2c5c0eff",
+  "out": "8e5b331a3e3f9955",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level3/packs/stove/art/slot_flame.png": {
+  "in": "eab6e8f54a34bfcd",
+  "out": "5c295e51838fc93d",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level3/packs/stove/art/tap.png": {
+  "in": "116bee0fadcb51f8",
+  "out": "cbac74e1cc4a4c9e",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level3/packs/stove/art/timer_top.png": {
+  "in": "533393ed53c9ffdf",
+  "out": "9f7a09b0d0e2f567",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level3/packs/stove/art/timer_wheel.png": {
+  "in": "7b7731c93e33f197",
+  "out": "2e1ed658738de0a3",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level3/packs/stove/art/toastwall.png": {
+  "in": "b1a3f82a065c9bde",
+  "out": "182773b5378e23ce",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level3/packs/stove/art/tray.png": {
+  "in": "d489f540a530c209",
+  "out": "f2df7390f16b6f46",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level3/packs/stove/art/web.png": {
+  "in": "7f35c1e8163f868d",
+  "out": "a4c2b38544f20f77",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level3/packs/stove/art/whip_active.png": {
+  "in": "27ee41afc4517aaa",
+  "out": "b349b820cafe13bc",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Level3/packs/stove/art/whip_tell.png": {
+  "in": "db0f50a256e0c01a",
+  "out": "8012d20a82bbdc52",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/bobbin_flutter.webp": {
+  "in": "24d3ec2b202498e5",
+  "out": "81bdb28c77628e18",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/bobbin_flutter_2.webp": {
+  "in": "45248f7d123ace1f",
+  "out": "4d41432d114a70a1",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/bobbin_hop.webp": {
+  "in": "069f82f87ee4d4d4",
+  "out": "6fe3cf98a5050ff1",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/bobbin_stand.webp": {
+  "in": "e4ac83140cfb4c48",
+  "out": "ffec190845c3e007",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/bobbin_tug_1.webp": {
+  "in": "8804b140cf288174",
+  "out": "2d99fd6dc69b7671",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/bobbin_tug_2.webp": {
+  "in": "4512677386597c6b",
+  "out": "a24d2096b04d88ff",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/bunny_pop.webp": {
+  "in": "6261c9520ea3011a",
+  "out": "cc83ff83b679f92d",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/button_carry_1.webp": {
+  "in": "eab7eb2ed9df9893",
+  "out": "efb807638c36e0ea",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/button_carry_3.webp": {
+  "in": "5839730d5bf54372",
+  "out": "e8a884e27759e2f7",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/button_carry_4.webp": {
+  "in": "8997e402443a7a99",
+  "out": "a04afe8d22516b56",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/button_dare_1.webp": {
+  "in": "812bfb290acfdbf9",
+  "out": "90d34f7f4847c037",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/button_dare_2.webp": {
+  "in": "4efa0b51508fdebc",
+  "out": "5f40d0691e49fac3",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/button_dare_3.webp": {
+  "in": "a370ec85fc6c2f35",
+  "out": "1bcedb013d8318fb",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/button_hang.webp": {
+  "in": "68814d369e7a240f",
+  "out": "b854db1d922783ad",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/button_walk_1.webp": {
+  "in": "93634299f5bd87b7",
+  "out": "7b206cf5c50801d7",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/button_walk_2.webp": {
+  "in": "3a8c4892a85ed7ef",
+  "out": "7aaa4eabd13b6eb6",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/cog.png": {
+  "in": "debecfe3c15b2be9",
+  "out": "2a5503f4194b13cc",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/cog_edge.png": {
+  "in": "1b2ba7ceb35de215",
+  "out": "45d47e97167d26f7",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/moth_dive_1.webp": {
+  "in": "9c05e0e136e8438d",
+  "out": "fecb396613750c15",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/moth_dive_2.webp": {
+  "in": "65174ad3efcdf06d",
+  "out": "af7d25e37611d2c1",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/moth_flap_1.webp": {
+  "in": "61fd93e91fd790c9",
+  "out": "a92f47550a3ea31d",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/moth_flap_2.webp": {
+  "in": "ac5d4b42e38f5b99",
+  "out": "422b4d25e8a73dfc",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/moth_torch.webp": {
+  "in": "a779eb0f3b1a3e5c",
+  "out": "2552bbcf0ddf301e",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/muzzle_1.webp": {
+  "in": "2725423ff853282a",
+  "out": "c8ca74ed4276b996",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/nightlight_lit.png": {
+  "in": "08a8dc98c4bffa5a",
+  "out": "2526518c8ac25d8d",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/nightlight_off.png": {
+  "in": "866c39001dfd14e3",
+  "out": "818edce9d465c6ad",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/ribbon.png": {
+  "in": "f5a6a76ee7935c66",
+  "out": "4a317ba08204ad27",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/rider_dash_1.webp": {
+  "in": "d61949eb06b27aec",
+  "out": "afdf2297e80bdebe",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/rider_dash_2.webp": {
+  "in": "46115c894ffef32d",
+  "out": "cc225a8cf24f85da",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/rider_dash_3.webp": {
+  "in": "32a7e25387cc234a",
+  "out": "9efc85afd5e80202",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/rider_fidget_1.webp": {
+  "in": "a35a9fd7bd3ab2da",
+  "out": "20735d9ea2912173",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/rider_fidget_2.webp": {
+  "in": "09f57624de6c838a",
+  "out": "96bdf1cefbc4076f",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/rider_fidget_3.webp": {
+  "in": "1d75402cc051ca7b",
+  "out": "060231fdfcc3a4dc",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/rider_fidget_4.webp": {
+  "in": "69742fd80a7ac563",
+  "out": "d06799a65980876a",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/rider_hurt_1.webp": {
+  "in": "40f5fa966dc49828",
+  "out": "020b9430b06d0742",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/rider_idle_1.webp": {
+  "in": "31d687448f77cd0e",
+  "out": "6438081777b72456",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/rider_idle_3.webp": {
+  "in": "e45cbb38db941d19",
+  "out": "5de93ce65abd6c26",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/rider_idle_4.webp": {
+  "in": "09de2f567785b534",
+  "out": "9b495ed650d72fd2",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/rider_jump_1.webp": {
+  "in": "139a0a7f7acd9d55",
+  "out": "4ece8e425f810287",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/rider_jump_2.webp": {
+  "in": "a62bbcb01adaf4ed",
+  "out": "3f0e99632203bb7c",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/rider_jump_3.webp": {
+  "in": "72949c48a9b753f2",
+  "out": "299c40c75149f01d",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/rider_panic_2.webp": {
+  "in": "c21f39c56ed2f850",
+  "out": "e13b311cee60afdc",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/rider_panic_3.webp": {
+  "in": "6aee5990e1b3f641",
+  "out": "5cdf958bf8a61d56",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/rider_panic_4.webp": {
+  "in": "a5dbb747a44b056b",
+  "out": "72e0d4cc73a6d7f9",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/rider_run_1.webp": {
+  "in": "8d0b387f38b3e21c",
+  "out": "80fe1ff3cbd76b07",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/rider_run_2.webp": {
+  "in": "2f8cfac8b667d02a",
+  "out": "f5181bcb23237bb9",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/rider_run_3.webp": {
+  "in": "ac280aaeddd44939",
+  "out": "594d8e13322130ad",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/rider_run_4.webp": {
+  "in": "a66721f79c9956ce",
+  "out": "6486368e9a7bb709",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/rider_skid.webp": {
+  "in": "7fabafc70278b6d3",
+  "out": "3d4a0571c9dad8ef",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/rider_throw_2.webp": {
+  "in": "b395bbb531622230",
+  "out": "68a6f03468395560",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/rider_throw_3.webp": {
+  "in": "0486344b01d76d36",
+  "out": "ce4d7ef8dc29ffcb",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/rider_victory_1.webp": {
+  "in": "da32c58c3ed71a14",
+  "out": "f31e61c824106ce4",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/rider_victory_2.webp": {
+  "in": "ca5ae264067d7f5a",
+  "out": "90c0c5bd3619b270",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/rider_victory_3.webp": {
+  "in": "74f00203e477444c",
+  "out": "d488394e71d52d94",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/art/rider_victory_4.webp": {
+  "in": "cb8f3fcc82c7464c",
+  "out": "c192399c8c60e27f",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/baked/bunny_hop.png": {
+  "in": "d870724c9f84adbd",
+  "out": "1313ec551838bc93",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/baked/bunny_hop_big.png": {
+  "in": "05d1d7da1784fde5",
+  "out": "496ced89ef5fd193",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/baked/bunny_land.png": {
+  "in": "f65a3aa9e5241469",
+  "out": "928147f0b907d657",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/baked/bunny_land_big.png": {
+  "in": "e818c932bb1728af",
+  "out": "87587a4628c9561a",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/baked/bunny_nap.png": {
+  "in": "05a2ffe7baaf9043",
+  "out": "0d6118b3a7c81a90",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/baked/bunny_nap_big.png": {
+  "in": "baedf479f4a62da8",
+  "out": "5c0bb874aa7fb9a0",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/baked/bunny_wake.png": {
+  "in": "1de402143900f5a8",
+  "out": "35da8c5562e19cfb",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/baked/bunny_wake_big.png": {
+  "in": "b952c025486f64ee",
+  "out": "769610e19df919fd",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/crossbow/bolt.png": {
+  "in": "33dfa337407958b3",
+  "out": "f75b7b4ac8adf325",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/crossbow/held_crossbow.png": {
+  "in": "76e651268a703255",
+  "out": "ba18bfa8f39af6c0",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/crossbow/held_crossbow_draw.png": {
+  "in": "4bf7250c2c361fac",
+  "out": "85bc61f4fff040ff",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/crossbow/held_crossbow_loose.png": {
+  "in": "cef662970a8b6f51",
+  "out": "49e4f174c5666e48",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/crossbow/splinter.png": {
+  "in": "a2dbacc6c5a29661",
+  "out": "da2fe4728ca7b219",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/aim_idle_1_fwd.webp": {
+  "in": "174f3cc236c5b416",
+  "out": "287e5550264f89c5",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/aim_idle_1_up.webp": {
+  "in": "02350aeab965c86d",
+  "out": "a13a46fe06769703",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/aim_idle_1_upfwd.webp": {
+  "in": "d2e674b65d297205",
+  "out": "ecb371337b6a102d",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/aim_idle_4_fwd.webp": {
+  "in": "b62bc6c4d1eb2c05",
+  "out": "a004e1a7ce5fa8db",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/aim_idle_4_up.webp": {
+  "in": "e794443babd0b619",
+  "out": "2d8f96f03f892c14",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/aim_idle_4_upfwd.webp": {
+  "in": "b40d8270a515b3ea",
+  "out": "598554d940ec869d",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/aim_jump_1_fwd.webp": {
+  "in": "6e2b01454ee8f6eb",
+  "out": "4bbc1d0b6db39d11",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/aim_jump_1_up.webp": {
+  "in": "c16889aae05832f2",
+  "out": "3e268afe490a5eca",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/aim_jump_1_upfwd.webp": {
+  "in": "d36ac137b58f8c3b",
+  "out": "02f0a81006ce162f",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/aim_jump_2_down.webp": {
+  "in": "3f2bb3134078494c",
+  "out": "e1b15aef2f65dd66",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/aim_jump_2_downfwd.webp": {
+  "in": "4b56570d4a88aa52",
+  "out": "80f24519d5482c9c",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/aim_jump_2_fwd.webp": {
+  "in": "95ec435e04bcb9f7",
+  "out": "50fb153f9a0ec9c5",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/aim_jump_2_up.webp": {
+  "in": "a47ea6823b6f3231",
+  "out": "6c2b06f4209e852f",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/aim_jump_2_upfwd.webp": {
+  "in": "82837d100d425c52",
+  "out": "075599a0e7e2dbb2",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/aim_jump_3_fwd.webp": {
+  "in": "d388589501c01eb3",
+  "out": "1891dcbb1d7e208f",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/aim_run_1_fwd.webp": {
+  "in": "de9b9df84f797eed",
+  "out": "6ea10e22b415e31d",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/aim_run_1_up.webp": {
+  "in": "cc54343e2e2b5201",
+  "out": "f4d93128da7762da",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/aim_run_1_upfwd.webp": {
+  "in": "e048a2f9c17f2acc",
+  "out": "30e432cd091b0b27",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/aim_run_2_fwd.webp": {
+  "in": "6c004526fbb9f0bc",
+  "out": "f3d1722eb5a4660c",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/aim_run_2_up.webp": {
+  "in": "ba7f3bcc0d2e17ce",
+  "out": "38953671b459c490",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/aim_run_2_upfwd.webp": {
+  "in": "9f1018f1d813c486",
+  "out": "c276b3c444c8c6ea",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/aim_run_3_fwd.webp": {
+  "in": "eab4157892eaf80b",
+  "out": "bed9fa45006d5fff",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/aim_run_3_up.webp": {
+  "in": "4a70187feb46e21d",
+  "out": "3ca61215b4364d9b",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/aim_run_3_upfwd.webp": {
+  "in": "d7e1e555c395d247",
+  "out": "d49e7fd93e789b3e",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/aim_run_4_fwd.webp": {
+  "in": "4bf83fea9c8acd2e",
+  "out": "7c432def27d09995",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/aim_run_4_up.webp": {
+  "in": "d6d8c1cf503bfb99",
+  "out": "c4aa9fbb8631e905",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/aim_run_4_upfwd.webp": {
+  "in": "fbaf0f42dd9c18f5",
+  "out": "046e7f2527f77800",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/aim_skid_fwd.webp": {
+  "in": "093492c30c6c8ec9",
+  "out": "0b7a5f9e546b4be5",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/aim_skid_up.webp": {
+  "in": "b0d0e6ee3b464090",
+  "out": "bb0f7601447ab779",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/aim_skid_upfwd.webp": {
+  "in": "b8f7615951000917",
+  "out": "5ec446fef765910b",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/fx_break_button_1.webp": {
+  "in": "55b8fc9f159cc360",
+  "out": "ae76a5632ca0bcda",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/fx_break_button_2.webp": {
+  "in": "23fe96ae643d6f87",
+  "out": "f1bf69dadad350ae",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/fx_break_flick_1.webp": {
+  "in": "77bf887db8e455ee",
+  "out": "ac1009d7d2db9c65",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/fx_break_flick_2.webp": {
+  "in": "ab10eef4cebf35d6",
+  "out": "6f4267e2ae665e00",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/fx_cloud_1.webp": {
+  "in": "848d1b712d51d170",
+  "out": "b904c50741fa75fd",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/fx_cloud_2.webp": {
+  "in": "116ca41d98360b1d",
+  "out": "8c40dec636c2a7ee",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/fx_collect_1.webp": {
+  "in": "d057c84a8d6c74e4",
+  "out": "013688a2b5bfc145",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/fx_collect_2.webp": {
+  "in": "656d0021f25055c2",
+  "out": "96ce8cc7d939c47b",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/fx_collect_3.webp": {
+  "in": "a2a60e7c8f71a7ad",
+  "out": "b5e229432548356f",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/fx_collect_4.webp": {
+  "in": "52e07229f2aef296",
+  "out": "3dd975583c2be3e1",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/fx_dash_1.webp": {
+  "in": "77feeadc8012848e",
+  "out": "7cfd20b365f7a6a0",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/fx_dash_2.webp": {
+  "in": "3f0420d825ce1457",
+  "out": "afbb2ec4a5dc0623",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/fx_dash_3.webp": {
+  "in": "5c616640074ab581",
+  "out": "9fd7cd6701920f8d",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/fx_dash_4.webp": {
+  "in": "396e94743393cfd6",
+  "out": "d7ee51dd2d404d40",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/fx_dust_1.webp": {
+  "in": "6a98e10570fbe025",
+  "out": "f0cec8d43358bbc3",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/fx_dust_2.webp": {
+  "in": "bab89352655daa9d",
+  "out": "3478cce1656ec049",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/fx_dust_3.webp": {
+  "in": "3de6deb3324eb199",
+  "out": "61cbb52cf95af8c8",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/fx_dust_4.webp": {
+  "in": "56d0887776ea8a08",
+  "out": "91829414ad0f296d",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/fx_hit_1.webp": {
+  "in": "05487fbc338f744b",
+  "out": "1561bb00364e31e8",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/fx_hit_2.webp": {
+  "in": "77b5f634f6c98602",
+  "out": "88a4e8900f5f254b",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/fx_hit_3.webp": {
+  "in": "ae86c26b2ebc9726",
+  "out": "17317b4c739172e3",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/fx_hit_4.webp": {
+  "in": "758da846437e995b",
+  "out": "76ba778733feea70",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/fx_puff.webp": {
+  "in": "9a785d59fe00f836",
+  "out": "3f36f7d23d2b4cac",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/fx_puff_pepper.webp": {
+  "in": "f4781d2a26b0e5e3",
+  "out": "382d6a7aa1830588",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/fx_stars.webp": {
+  "in": "c36e54c6f43df2c3",
+  "out": "4328e7ff4c51a39d",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/fx_tell.webp": {
+  "in": "7268a82fb80689d3",
+  "out": "a50c5b3e22559edb",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/hero_bell.webp": {
+  "in": "f60ef42b870175dc",
+  "out": "d385d05744bc9634",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/mill_lv1_a.webp": {
+  "in": "19621cbeb7a31f95",
+  "out": "a1011c6f13332ae2",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/mill_lv1_b.webp": {
+  "in": "005690d877d752c4",
+  "out": "d4a30fb5db8ac105",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/mill_lv2_a.webp": {
+  "in": "d2e40bf156e70211",
+  "out": "1c83871511256d76",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/mill_lv2_b.webp": {
+  "in": "7c4c770191e440a6",
+  "out": "2f02ea044923d948",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/mill_lv3_a.webp": {
+  "in": "58e125e1ac2da1c3",
+  "out": "042d565f17b2df72",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/mill_lv3_b.webp": {
+  "in": "e224831daad68321",
+  "out": "b3ab79e9791a94cb",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/muzzle_flick_1.webp": {
+  "in": "6c9d2442209dab7b",
+  "out": "041e883917f29c5f",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/muzzle_flick_2.webp": {
+  "in": "b3801255eca1f5b3",
+  "out": "7576a46617cc24d6",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/muzzle_pepper_1.webp": {
+  "in": "f599698dac845f5c",
+  "out": "9f752509dec88890",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/muzzle_pepper_2.webp": {
+  "in": "4c32c404effbbd3f",
+  "out": "fd153f12aef6b34d",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/muzzle_pepper_3.webp": {
+  "in": "2f720415f4692a7f",
+  "out": "f508c082d778c344",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/shot_flick_1.webp": {
+  "in": "c34233f92766f3ed",
+  "out": "ea1e69f7465c53ca",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/shot_flick_2.webp": {
+  "in": "3147297f04031b92",
+  "out": "3f32fa27f244b18b",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/shot_flick_3.webp": {
+  "in": "9207c216fd776bdb",
+  "out": "8627baceb38029da",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/shot_flick_4.webp": {
+  "in": "cc20b873cb955003",
+  "out": "0a3df28282719921",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/shot_pepper_1.webp": {
+  "in": "c4d56d711d6d7500",
+  "out": "24a4d0cfcb6051de",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/shot_pepper_2.webp": {
+  "in": "0ef3c473b26c3ed9",
+  "out": "8095c51658b2931a",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/hero/art/shot_pepper_3.webp": {
+  "in": "3bad5bb44ea1254e",
+  "out": "7d84a7765f321dbe",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/world/art/counter_cap_left.png": {
+  "in": "355677ad8574e7f0",
+  "out": "95de56dc476e29e5",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/world/art/counter_cap_right.png": {
+  "in": "bc75f0a55d48f85a",
+  "out": "7a29808f86fdc531",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/world/art/cube.png": {
+  "in": "d87fcd7a5d28a49a",
+  "out": "f04dc2f39bd027ee",
+  "recipe": "9eb0e59a1d1efa4e"
+ },
+ "Shared/packs/world/art/gate_door.png": {
+  "in": "af53b2cf3a83ef05",
+  "out": "6b1f5d5d7d887821",
+  "recipe": "9eb0e59a1d1efa4e"
+ }
+}

@@ -116,6 +116,7 @@ def harmonise(c, al, name):
         was = c @ GREY
         light = ease(was, 0.55, 0.8)
         w = RECIPE['warmStrength'] * (light * ease(sat, 0.15, 0.07) + (1 - light) * ease(sat, 0.065, 0.03)) * ease(was, 0.12, 0.35)
+        w *= ease(c[..., 1] - c[..., 0], 0.055, 0.02)          # water, suds and steam stay pale aqua, not green
         c[..., 2] *= cold ** -w
         c[..., 0] *= cold ** (w * 0.25)
         c *= (was / np.maximum(c @ GREY, 1e-4))[..., None]
