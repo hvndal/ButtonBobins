@@ -1,0 +1,41 @@
+"""Gathers the interface art into one package folder for tools/export_swift_assets.js.
+
+usage: python3 tools/ui_art/pack.py <group1 folder> <group2 folder> <grok staging folder> <grok staging2 folder> <folder with the title and opening pictures> <out folder>
+then:  node tools/export_swift_assets.js pack shared ui <out folder>
+
+Names start with ui_, except opening_0 to opening_5, which take the place of the browser's code-drawn stills.
+"""
+import json
+import os
+import shutil
+import sys
+from PIL import Image
+
+G1, G2, Q1, Q2, MADE, OUT = sys.argv[1:7]
+FILES = {
+    # head-up display
+    'ui_cog': f'{G2}/hud_cog.png', 'ui_ribbon': f'{G2}/hud_ribbon_found.png', 'ui_ribbon_dim': f'{G1}/hud/ribbon_dim.png', 'ui_pad': f'{G2}/hud_pad.png',
+    **{f'ui_purr_{i}': f'{Q1}/hud/purr_{i}.png' for i in range(6)}, 'ui_purr_full': f'{Q1}/hud/purr_full_a.png',
+    # touch
+    **{f'ui_touch_{n}': f'{G2}/touch_{n}.png' for n in ('jump', 'throw', 'headbutt', 'swap', 'pause', 'stick_ring', 'stick_knob')},
+    # cards
+    'ui_strip_caption': f'{G2}/strip_caption.png', 'ui_strip_hint': f'{G2}/strip_hint.png', 'ui_strip_opening': f'{G2}/strip_opening.png',
+    'ui_panel_pocket': f'{G2}/panel_pocket.png', 'ui_pocket_select': f'{G2}/pocket_select.png', 'ui_pocket_flick': f'{G2}/pocket_flick.png',
+    'ui_pocket_pepper': f'{Q1}/gun/mill_crank_a.png', 'ui_burst': f'{Q2}/menu/name_burst.png',
+    'ui_panel': f'{G2}/panel_9.png', 'ui_frame': f'{G2}/frame_9.png', 'ui_ornament': f'{G2}/frame_ornament_top.png',
+    # menus
+    'ui_button': f'{Q2}/menu/menu_button@3x.png', 'ui_button_down': f'{Q2}/menu/menu_button_pressed@3x.png',
+    'ui_room_locked': f'{G2}/room_9_locked.png', 'ui_key': f'{G2}/icon_lock.png', 'ui_bell': f'{G2}/icon_hits.png',
+    'ui_title_en': f'{MADE}/title_scene_en.jpg', 'ui_title': f'{MADE}/title_scene.jpg',
+    **{f'opening_{i}': f'{MADE}/opening_{i}.jpg' for i in range(6)},
+}
+shutil.rmtree(OUT, ignore_errors=True)
+os.makedirs(OUT + '/art')
+art = {}
+for name, src in FILES.items():
+    file = f'art/{name}{os.path.splitext(src)[1]}'
+    shutil.copyfile(src, f'{OUT}/{file}')
+    w, h = Image.open(src).size
+    art[name] = {'file': file, 'w': w, 'h': h, 'ref': 0, 'ax': 0, 'ay': 0, 'box': 0}
+json.dump(art, open(OUT + '/art.json', 'w'))
+print(len(art), 'pictures')
