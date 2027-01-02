@@ -23,7 +23,7 @@ final class LevelTests: XCTestCase {
 
     func testClearedLevelsOpenThings() throws {
         XCTAssertTrue(Levels.isOpen(1, cleared: []))
-        XCTAssertFalse(Levels.isOpen(2, cleared: [1]))          // not built yet
+        XCTAssertFalse(Levels.isOpen(4, cleared: [3]))          // not built yet
         XCTAssertEqual(Levels.pockets(cleared: []), ["flick"])
         XCTAssertEqual(Levels.pockets(cleared: [1]), ["flick", "pepper"])
         var start = RunStart()
