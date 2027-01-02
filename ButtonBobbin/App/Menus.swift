@@ -70,7 +70,7 @@ struct TitleView: View {
     let onLevels: () -> Void
     let onOptions: () -> Void
     var body: some View {
-        Card(dim: 0.4) {
+        MenuCard(dim: 0.4) {
             Heading(text: L("app.name"))
             Text(L("app.subtitle")).font(.system(.title2, design: .serif)).foregroundStyle(Palette.gold)
             Button(L("menu.play"), action: onStart).buttonStyle(Brass())
@@ -85,7 +85,7 @@ struct LevelSelectView: View {
     let onPick: (Int) -> Void
     let onBack: () -> Void
     var body: some View {
-        Card(dim: 0.75) {
+        MenuCard(dim: 0.75) {
             Heading(text: L("menu.level_select"))
             // The house cut away: the attic on top, the kitchen at the bottom.
             ForEach(Levels.acts.reversed(), id: \.self) { act in
@@ -166,7 +166,7 @@ struct OptionsView: View {
     @ObservedObject var save: SaveModel
     let onBack: () -> Void
     var body: some View {
-        Card(dim: 0.8) {
+        MenuCard(dim: 0.8) {
             Heading(text: L("menu.settings"))
             SettingsList(save: save)
             Button(L("menu.back"), action: onBack).buttonStyle(Brass())
@@ -208,7 +208,7 @@ struct ResultsView: View {
     let onRetry: () -> Void
     let onLevels: () -> Void
     var body: some View {
-        Card(dim: 0.8) {
+        MenuCard(dim: 0.8) {
             Heading(text: L("results.title"))
             Text(L("level.1")).font(.title2).foregroundStyle(Palette.gold)
             Grid(alignment: .leading, horizontalSpacing: 40, verticalSpacing: 8) {
