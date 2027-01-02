@@ -8,11 +8,14 @@ Built to grow (owner, 2 Jan): ship 15 levels first, then add levels, sprites and
 
 Done: Levels 1 to 3, new interface, film look and harmoniser merged on the working branch. Art from pull requests 9, 10 and 11 is copied file by file; those are not merged.
 
+Priority (owner, 2 Jan): code and gameplay first; new sprites and design upgrades come later, as needed.
+
 Next, in order:
 1. Finish the running check of the merged build (simulator screenshots, review, fixes).
-2. Tone wave, in parallel packages: lighting (`tone/INTEGRATE.md`), faces, foes and boss entrances, kitten rig (`rig/INTEGRATE.md`), title, menus and words (`tone/words`, translations need a native read), new flour cloud look.
-3. Levels 4 to 15: shared mechanics, then one package per level (`acts/shared.md`, `acts/act2.md` to `act5.md`, `acts/levelNN.json`, `acts/BUILD.md` if present, checker in `acts/check`).
-4. Accessibility, performance, saves, controller, Game Center, audio pass, App Store material (`blueprint/PLAN.md`).
-5. Owner only: TestFlight signing, play on a real iPhone, price entry, native Japanese read.
+2. Wire in what is already prepared and needs no new art: kitten rig (`rig/INTEGRATE.md`), lighting, faces, title and words (`tone/INTEGRATE.md`). No further art polish rounds here.
+3. Levels 4 to 15 in code with existing art: shared mechanics, then one package per level (`acts/`). In parallel: saves with a version number, controller, accessibility, performance, audio.
+4. Full playthrough test, bug fixing, App Store material (`blueprint/PLAN.md`).
+5. Later, as needed: new sprites (possibly hundreds), smoother animation, lasting upgrades.
+6. Owner only: TestFlight signing, play on a real iPhone, price entry, native Japanese read.
 
 Proof before claiming anything: `swift test`, green iOS CI, and simulator screenshots that were looked at.
