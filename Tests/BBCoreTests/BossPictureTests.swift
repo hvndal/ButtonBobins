@@ -39,6 +39,8 @@ final class BossPictureTests: XCTestCase {
                 let s = try share(level: n, def: def, boss: boss, viewW: w, left: l, right: r)
                 print("PICTURE level \(n) \(screen): clear of the buttons \(Int(s.clear * 100))%, whole \(Int(s.whole * 100))%, pair out \(s.pairOut)")
                 XCTAssertEqual(s.pairOut, 0, "level \(n) \(screen)")
+                let least = ["phone": [0.95, 0.65, 0.9], "iPad": [0.95, 0.6, 0.33]][screen]![n - 1]        // the rest of the time the pair needs the room
+                XCTAssertGreaterThan(s.whole, least, "level \(n) \(screen)")
             }
         }
     }

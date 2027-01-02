@@ -12,3 +12,6 @@ l02-09100-suds 2 -bbLevel 2 -bbReplay 9100 -bbStay
 l02-12000-ladle 2 -bbLevel 2 -bbReplay 12000 -bbStay
 l02-15550-jet 2 -bbLevel 2 -bbReplay 15550 -bbStay
 l02-19700-bridge 2 -bbLevel 2 -bbReplay 19700 -bbStay
+l02-film-off 2 -bbLevel 2 -bbReplay 2990 -bbStay -bbFilm off
+l02-film-full 2 -bbLevel 2 -bbReplay 2990 -bbStay -bbFilm full
+l02-ja 2 -bbLevel 2 -bbReplay 12000 -bbStay -AppleLanguages (ja)

@@ -28,9 +28,7 @@ struct LevelSelectView: View {
 
     /// The act being played: the list opens at its floor.
     private var act: Int {
-        let cleared = Set(save.cleared.keys)
-        let next = Levels.all.last { Levels.isOpen($0.id, cleared: cleared) }?.id ?? 1
-        return min(5, (next - 1) / 3 + 1)
+        min(5, (Levels.next(cleared: Set(save.cleared.keys)) - 1) / 3 + 1)
     }
 
     private func floor(_ act: Int) -> some View {
@@ -65,7 +63,7 @@ struct LevelSelectView: View {
     }
 
     private func room(_ id: Int) -> some View {
-        let open = Levels.isOpen(id, cleared: Set(save.cleared.keys))
+        let open = Levels.isBuilt(id)
         let result = save.cleared[id]
         return Button { AudioManager.shared.playSfx("ui-tap"); onPick(id) } label: {
             HStack(spacing: 6) {
@@ -78,12 +76,11 @@ struct LevelSelectView: View {
                             ArtIcon(name: "ui_cog", height: 17).padding(.leading, 4)
                             Text(verbatim: "\(result.cogs)").font(BBFont.font(.body, 13, relativeTo: .caption))
                         }
-                    } else if !Levels.isBuilt(id) {
+                    } else if !open {
                         Text(L("levels.soon")).font(BBFont.font(.body, 12, relativeTo: .caption))
                     }
                 }
                 Spacer(minLength: 0)
-                if !open { ArtIcon(name: "ui_key", height: 24) }
             }
             .padding(.horizontal, 15).padding(.vertical, 9)
             .frame(maxWidth: .infinity, minHeight: 58, alignment: .leading)
@@ -101,7 +98,7 @@ struct LevelSelectView: View {
         if let r = save.cleared[id] {
             return "\(L("levels.cleared")), \(L("results.ribbons")) \(String(format: L("results.ribbons_count"), r.ribbons.count)), \(L("hud.cogs")) \(r.cogs)"
         }
-        return open ? "" : L(Levels.isBuilt(id) ? "levels.locked" : "levels.soon")
+        return open ? "" : L("levels.soon")
     }
 }
 

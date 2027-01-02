@@ -66,11 +66,11 @@ struct GameView: View {
     /// The first open room not cleared yet, or the first of all.
     private var nextLevel: Int {
         let cleared = Set(save.cleared.keys)
-        return Levels.all.first { Levels.isOpen($0.id, cleared: cleared) && !cleared.contains($0.id) }?.id ?? Levels.all[0].id
+        return Levels.next(cleared: cleared)
     }
 
     private func next(after level: Int) -> (() -> Void)? {
-        guard Levels.isOpen(level + 1, cleared: Set(save.cleared.keys)) else { return nil }
+        guard Levels.isBuilt(level + 1) else { return nil }
         return { start(level + 1) }
     }
 
@@ -108,12 +108,11 @@ struct GameView: View {
 
     private func start(_ level: Int, debug: DebugLaunch = DebugLaunch()) {
         let cleared = Set(save.cleared.keys)
-        // The debug launch argument opens any built level; the menus keep the order.
         var chosen = Levels.def(level), file = Assets.layout(level: level)
         #if DEBUG
         if let gym = debug.gym { chosen = Gym.def; file = Assets.gym(gym) }
         #endif
-        guard let def = chosen, def.built, debug.level != nil || debug.gym != nil || Levels.isOpen(level, cleared: cleared) else { return }
+        guard let def = chosen, def.built else { return }
         guard let tuningURL = Bundle.main.url(forResource: "tuning", withExtension: "json"),
               let tuning = try? JSONValue.load(tuningURL),
               let layout = file else {

@@ -4,7 +4,7 @@ import Foundation
 /// Resources/LevelN/levelN.json, its pictures Resources/LevelN. One file per level; only that level's work edits it.
 struct LevelDef: Sendable {
     let id: Int
-    /// Playable: shown as open in Level Select once the level before it is cleared.
+    /// Playable: shown as open in Level Select.
     var built = false
     /// The loop, a file name without extension in audio/.
     var music = ""
@@ -56,7 +56,7 @@ enum Levels {
     static func ids(act: Int) -> [Int] { [1, 2, 3].map { (act - 1) * 3 + $0 } }
     static func def(_ id: Int) -> LevelDef? { all.first { $0.id == id } }
     static func isBuilt(_ id: Int) -> Bool { def(id)?.built ?? false }
-    /// Paid up front: no locks to buy past. A room opens when the one before it is cleared.
-    static func isOpen(_ id: Int, cleared: Set<Int>) -> Bool { isBuilt(id) && (id == 1 || cleared.contains(id - 1)) }
+    /// Paid up front, so nothing is locked: every level that is built is open. The one to play next is the first not yet cleared.
+    static func next(cleared: Set<Int>) -> Int { all.first { $0.built && !cleared.contains($0.id) }?.id ?? all[0].id }
     static func pockets(cleared: Set<Int>) -> [String] { ["flick"] + all.filter { cleared.contains($0.id) }.flatMap(\.givesPocket) }
 }

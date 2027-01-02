@@ -24,8 +24,8 @@ final class LevelTests: XCTestCase {
     }
 
     func testClearedLevelsOpenThings() throws {
-        XCTAssertTrue(Levels.isOpen(1, cleared: []))
-        if let next = Levels.all.first(where: { !$0.built }) { XCTAssertFalse(Levels.isOpen(next.id, cleared: [next.id - 1])) }
+        XCTAssertEqual(Levels.next(cleared: []), 1); XCTAssertEqual(Levels.next(cleared: [1]), 2)
+        XCTAssertEqual(Levels.next(cleared: Set(Levels.all.map(\.id))), 1)
         XCTAssertEqual(Levels.pockets(cleared: []), ["flick"])
         XCTAssertEqual(Levels.pockets(cleared: [1]), ["flick", "pepper"])
         XCTAssertEqual(LevelDef(id: 11, givesPocket: ["cork", "firefly"]).givesPocket.count, 2)
