@@ -9,8 +9,10 @@ final class RouteTests: XCTestCase {
 
     static func load(_ path: String) throws -> JSONValue { try JSONValue.load(root.appendingPathComponent(path)) }
 
-    static func newGame(_ start: RunStart = RunStart(), level: LevelDef = Level01.def) throws -> Game {
-        let tuning = Tuning(try load("tuning/tuning.json"))
+    /// `onRoute` leaves the gun levels' damage out, which the browser the route comes from does not have.
+    static func newGame(_ start: RunStart = RunStart(), level: LevelDef = Level01.def, onRoute: Bool = false) throws -> Game {
+        var tuning = Tuning(try load("tuning/tuning.json"))
+        if onRoute { tuning = tuning.withoutGunBonus() }
         return Game(level: level, layout: try load("ButtonBobbin/Resources/Level\(level.id)/level\(level.id).json"), tuning: tuning, start: start)
     }
 
@@ -22,7 +24,7 @@ final class RouteTests: XCTestCase {
     }
 
     func testBrowserRouteClearsLevelTheSameWay() throws {
-        let game = try Self.newGame()
+        let game = try Self.newGame(onRoute: true)
         let inputs = try Self.route()
         var fed = 0, ticks = 0, row = 0
         let trace = try Self.load("Tests/BBCoreTests/Fixtures/route1_trace.json")

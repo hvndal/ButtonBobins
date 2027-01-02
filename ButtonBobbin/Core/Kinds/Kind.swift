@@ -15,6 +15,8 @@ final class KindDef: Sendable {
     let hazard: Bool
     /// How much harder the screen shakes when it pops.
     let killShake: Double
+    /// A boss or mid-boss: the gun's level adds less against it (combat.pepper.levels.bossDamage).
+    let boss: Bool
     /// Once, when the level is built. Must not rely on entities later in the list.
     let make: Hook?
     /// Every step it is not hidden, before the pair moves.
@@ -30,11 +32,11 @@ final class KindDef: Sendable {
     /// A sneeze cloud reached it: true if that was all it did.
     let onSneeze: (@Sendable (Game, Entity) -> Bool)?
 
-    init(_ kind: Kind, solid: Bool = false, hazard: Bool = false, killShake: Double = 1, make: Hook? = nil, step: Hook? = nil,
+    init(_ kind: Kind, solid: Bool = false, hazard: Bool = false, killShake: Double = 1, boss: Bool = false, make: Hook? = nil, step: Hook? = nil,
          touch: (@Sendable (Game, Entity, Int) -> Void)? = nil, isCoral: (@Sendable (Entity) -> Bool)? = nil, onPounce: Hook? = nil,
          onDamage: (@Sendable (Game, Entity, String) -> Void)? = nil, onKill: (@Sendable (Game, Entity, String) -> Void)? = nil,
          onSneeze: (@Sendable (Game, Entity) -> Bool)? = nil) {
-        self.kind = kind; self.solid = solid; self.hazard = hazard; self.killShake = killShake
+        self.kind = kind; self.solid = solid; self.hazard = hazard; self.killShake = killShake; self.boss = boss
         self.make = make; self.step = step; self.touch = touch; self.isCoral = isCoral; self.onPounce = onPounce
         self.onDamage = onDamage; self.onKill = onKill; self.onSneeze = onSneeze
     }

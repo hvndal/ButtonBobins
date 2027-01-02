@@ -104,7 +104,9 @@ struct GameView: View {
         run.cleared = cleared
         if debug.level == nil { save.seenOpening = true }
         Assets.shared.open(level: level)
-        let game = Game(level: def, layout: layout, tuning: Tuning(tuning), start: run)
+        // A recorded route stays in step only without the gun levels' damage.
+        let numbers = debug.replayFrom == nil ? Tuning(tuning) : Tuning(tuning).withoutGunBonus()
+        let game = Game(level: def, layout: layout, tuning: numbers, start: run)
         paused = false
         results = nil
         scene = GameScene(game: game, settings: s, debug: debug, onClear: {
