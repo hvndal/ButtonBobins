@@ -58,6 +58,7 @@ final class GoldenTests: XCTestCase {
         case .impact(let k, let x, let y, let on, let kill): return "impact \(k.rawValue) \(q(x)) \(q(y)) \(on) \(kill)"
         case .gunLevel(let n): return "gunLevel \(n)"
         case .checkpoint: return "checkpoint"
+        case .breakaway(let x, let y): return "breakaway \(q(x)) \(q(y))"
         case .cleared: return "cleared"
         }
     }

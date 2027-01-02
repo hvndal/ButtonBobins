@@ -11,6 +11,7 @@ extension Game {
                 && (p.hb.dir > 0 ? e.x1 > front - eps && e.x0 < front + reach : e.x0 < front + eps && e.x1 > front - reach)
         }
         if head.own {
+            if p.leader == .bobbin { return }              // the Tail-Spin slips through, it breaks nothing
             let serial = "s\(p.hb.serial)"
             for e in ents where !e.hidden && e.bodyHit != serial && ahead(e) && (e.def.onStrike != nil || e.spec["opensBy"].str != nil) && strike(e, by: "dash") {
                 e.bodyHit = serial

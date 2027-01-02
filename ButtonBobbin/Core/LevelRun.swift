@@ -150,7 +150,7 @@ extension Game {
         let pit = head.pits.first { p.x >= $0.x0 && p.x <= $0.x1 && ($0.phase.isEmpty || $0.phase == bossPhase) }
         guard p.y < pit?.y ?? pitY else { return }
         guard let pit else { restoreCheckpoint(); return }
-        hits += 1; lifeHits += 1; bells -= 1
+        hits += 1; lifeHits += 1; bells -= 1; lastBellF = frame
         shakeF = frame; shakeAmp = k.shakeHurt
         events.append(.hit(bells: bells))
         if bells <= 0 { restoreCheckpoint(); return }

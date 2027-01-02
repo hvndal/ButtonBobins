@@ -41,6 +41,7 @@ extension Game {
     }
 
     func takeoff(_ v: Double, _ kind: AirKind) {
+        if head.own && p.grounded { takeCarrierSpeed() }
         p.vy = v
         p.grounded = false
         p.airKind = kind
@@ -103,6 +104,11 @@ extension Game {
     }
 
     private func doSwap() {
+        if head.own && (solo || !can("swap")) { return }
+        swapLeader()
+    }
+
+    func swapLeader() {
         if frame < p.swapCool { return }
         p.swapFrom = p.leader
         p.leader = p.leader == .button ? .bobbin : .button
@@ -116,14 +122,17 @@ extension Game {
 
     private func special() {
         if p.pounce != 0 { return }
-        if p.leader == .button {
+        if head.own && input.throwDir == 1 { upSpecial(); return }
+        if p.leader == .button || head.own {
+            if head.own && !can(p.leader == .button ? "dash" : "tailspin") { return }
             if p.hb.ph != 0 || frame < p.hbNext { return }
             if !p.grounded { if p.hbAirLeft <= 0 { return }; p.hbAirLeft -= 1 }
             hbSerial += 1
             p.hb.ph = 1; p.hb.left = k.hbActive; p.hb.rec = 0; p.hb.age = 0; p.hb.serial = hbSerial
             p.hb.hold = !p.grounded
             p.hbNext = frame + k.hbGap
-            p.dodgeUntil = max(p.dodgeUntil, frame + k.hbDodge)
+            p.dodgeUntil = max(p.dodgeUntil, frame + (head.own ? Int((rule("dodgeS") * k.fps).rounded()) : k.hbDodge))
+            if head.own && p.leader == .bobbin { p.m.low = true }
             p.hb.speed = k.hbSpeed
             p.flut = 0
             if p.hb.hold { p.vy = 0 }
@@ -181,8 +190,9 @@ extension Game {
     func stepPlayer(jumpP: Bool, jumpH: Bool, specP: inout Bool, throwHeld: Bool, swapP: inout Bool, downP: Bool, swapH: Bool, purrP: Bool) {
         var downP = downP
         let f = frame
-        let dt = k.dt, bodyW = k.bodyW, bodyH = k.bodyH
-
+        let dt = k.dt, bodyW = k.bodyW
+        var jumpP = jumpP
+        if head.own && movesStep(jumpP: &jumpP, jumpH: jumpH, specP: &specP, swapP: &swapP, downP: &downP) { return }
         if p.grounded && p.rideEnt >= 0 {            // ride moving platforms
             let rd = ents[p.rideEnt]
             p.x += rd.dx; p.y += rd.dy
@@ -199,16 +209,17 @@ extension Game {
         if swapP { doSwap() }
         if specP { special() }
         hbTick()
+        let bodyH = p.m.low ? mv.lowH : k.bodyH
 
         let sx = p.stickX
-        let vt: Double
+        var vt: Double
         if p.hb.ph == 1 { vt = p.hb.dir * p.hb.speed }
         else if purr.dashLeft > 0 {
             var v = p.facing * k.puSpeed
             if sx != 0 && (sx > 0) != (p.facing > 0) { v = p.facing * k.run }
             vt = v
         } else {
-            vt = (sx == 0 || !p.gaitRun) ? 0 : (sx > 0 ? 1.0 : -1.0) * k.run * (p.leader == .bobbin ? k.bobbinMult : 1) * slow
+            vt = (sx == 0 || !p.gaitRun) ? 0 : (sx > 0 ? 1.0 : -1.0) * k.run * (p.leader == .bobbin ? k.bobbinMult : 1) * slow * pace
         }
 
         if jumpP { p.bufferUntil = f + (touchSource ? k.bufferT : k.bufferC) }
@@ -216,15 +227,19 @@ extension Game {
             if f <= p.bufferUntil { takeoff(k.v0, .jump); sfx("kitten-jump") }
         } else if jumpP && !p.jumpedSince && (f - p.lastGroundF) <= (touchSource ? k.coyoteT : k.coyoteC) {
             takeoff(k.v0, .jump); sfx("kitten-jump")
-        } else if jumpP && p.wallSide != 0 && (f - p.wallTouchF) <= k.wkCoyote {
-            let away = -p.wallSide * k.wkAway
-            takeoff(k.v0, .jump)
+        } else if jumpP && p.wallSide != 0 && (f - p.wallTouchF) <= k.wkCoyote && (!head.own || (p.m.kickSide != p.wallSide && can("kick"))) {
+            let away = -p.wallSide * (head.own ? mv.wallAway : k.wkAway)
+            p.m.kickSide = p.wallSide
+            takeoff(head.own ? mv.wallUp : k.v0, .jump)
             p.vx = away
             p.facing = away > 0 ? 1 : -1
-            p.lockUntil = f + k.wkLock
+            p.lockUntil = f + (head.own ? mv.wallLock : k.wkLock)
             cancelHeadbutt()
             sfx("kitten-jump")
-        }
+        } else if jumpP && head.own { _ = clothJump() }
+
+        // The speed of a carrier is kept in the air, as long as the stick goes along.
+        if p.m.carryV > 0 && !p.grounded && vt * p.vx > 0 { vt = (vt > 0 ? 1 : -1) * max(abs(vt), min(p.m.carryV, abs(p.vx))) }
 
         if !downP && touchPounceNow(throwHeld) { downP = true }
         if downP && !p.grounded && p.pounce == 0 && !(throwHeld && p.carry >= 0) {
@@ -238,7 +253,8 @@ extension Game {
         let vxOld = p.vx
         if p.hb.ph == 1 { p.vx = vt }
         else if p.lockUntil <= f { p.vx = moveToward(p.vx, vt) }
-        let dxStep = (vxOld + p.vx) * 0.5 * dt
+        var dxStep = (vxOld + p.vx) * 0.5 * dt
+        if head.own { pushTick(); dxStep += pushed.x }
         p.x += dxStep
         if p.grounded && p.pounce == 0 && p.hb.ph == 0 && abs(p.vx) > k.raw.d("fx.step.minVxKLs")
             && frame - p.stepF >= Int(k.raw.d("fx.step.everyFrames")) {
@@ -288,15 +304,22 @@ extension Game {
             vy0 = 0; vy1 = 0
             if p.pounceF <= 0 {
                 p.pounce = 0
-                let h = jumpH ? k.bounceHeld : k.bounce
-                takeoff((2 * k.gRise * h).squareRoot(), .bounce)
+                let h = head.own ? (jumpH ? mv.pounceHeld : mv.pounceFree) : (jumpH ? k.bounceHeld : k.bounce)
+                takeoff((2 * gRise * h).squareRoot(), .bounce)
+                p.m.kickSide = 0
                 p.dustF = frame
                 if p.pounceReact { addPip(); refillGun() }
                 p.pounceReact = false
                 vy0 = p.vy
-                vy1 = max(vy0 - k.gRise * dt, -k.maxFall)
+                vy1 = max(vy0 - gRise * dt, -k.maxFall)
                 dy = (vy0 + vy1) * 0.5 * dt
             }
+        } else if head.own && wallHang(&vy0, &vy1, &dy, jumpP: jumpP) {
+            // the mantle or the claws have decided
+        } else if p.flut == 3 {
+            vy0 = mv.flutterV; vy1 = vy0; dy = vy0 * dt
+            p.hoverLeft -= 1
+            if p.hoverLeft <= 0 { p.flut = 0; vy1 = 0; p.airKind = .fall }
         } else if p.flut == 2 {
             vy1 = -k.flFall
             p.hoverLeft -= 1
@@ -305,15 +328,22 @@ extension Game {
         } else if !p.grounded {
             if p.airKind == .jump && !p.cutDone && !jumpH && p.airF > k.cutMin && vy0 > 0 { vy0 *= k.cut; p.cutDone = true }
             let g: Double
-            if p.flut == 1 && vy0 > 0 { g = k.gRise }
-            else if vy0 < 0 { g = k.gFall }
-            else if p.airKind == .jump && jumpH && abs(vy0) < k.floatVy && k.raw["jump.apexFloat.enabled"].flag { g = k.gRise * k.floatMult }
-            else { g = k.gRise }
-            vy1 = max(vy0 - g * dt, -(input.axisY > 0.5 ? k.maxFallDown : k.maxFall))
+            if p.flut == 1 && vy0 > 0 { g = gRise }
+            else if vy0 < 0 { g = gFall }
+            else if p.airKind == .jump && jumpH && abs(vy0) < k.floatVy && k.raw["jump.apexFloat.enabled"].flag { g = gRise * k.floatMult }
+            else { g = gRise }
+            var cap = input.axisY > 0.5 ? k.maxFallDown : k.maxFall
+            if head.own {
+                if let c = slideCap() { cap = min(cap, c) }
+                if let c = air.fallCap { cap = min(cap, c) }
+            }
+            vy1 = max(vy0 - g * dt, -cap)
+            if let up = air.lift, vy1 < up { vy1 = min(up, vy0 + gRise * dt) }
             if p.flut == 1 && vy1 <= 0 { p.flut = 2; p.hoverLeft = k.flHover; vy1 = -k.flFall }
             dy = (vy0 + vy1) * 0.5 * dt
         }
         p.vy = vy1
+        if head.own { dy += pushed.y }
 
         let prevFeet = p.y, newFeet = prevFeet + dy
         var landIdx = -1
@@ -327,7 +357,10 @@ extension Game {
             let head = p.y + bodyH, newHead = head + dy
             var ceil = 1e9, bonk = false
             for s in ents where s.solid && !s.hidden && !s.oneWay && solidOverlapX(s) {
-                if head <= s.y0 + eps && newHead >= s.y0 - eps && s.y0 < ceil { ceil = s.y0; bonk = true }
+                if head <= s.y0 + eps && newHead >= s.y0 - eps && s.y0 < ceil {
+                    if p.m.rising && strike(s, by: "rise") { sfx("scissor-crunch"); shakeF = frame; shakeAmp = k.shakeKill; continue }
+                    ceil = s.y0; bonk = true
+                }
             }
             if bonk { p.y = ceil - bodyH; p.vy = 0 } else { p.y = newFeet }
         }
@@ -348,16 +381,17 @@ extension Game {
                 if abs(s.y1 - p.y) < 1e-4 { sup = m; break }
             }
             if sup >= 0 { p.rideEnt = sup }
-            else { p.grounded = false; p.rideEnt = -1; p.airKind = .fall; p.airF = 0; p.vy = 0 }
+            else { if head.own { takeCarrierSpeed() }; p.grounded = false; p.rideEnt = -1; p.airKind = .fall; p.airF = 0; p.vy = 0 }
         }
 
         // wall contact
         p.wallSide = 0
-        for s in ents where s.solid && !s.hidden && s.wall {
+        let reach = wallReach
+        for s in ents where s.solid && !s.hidden && hasGrip(s) {
             if s.y1 - s.y0 < k.wkMinH { continue }
             if !(p.y + k.wkContact < s.y1 && p.y + bodyH - k.wkContact > s.y0) { continue }
-            if abs(p.x + bodyW * 0.5 - s.x0) <= k.wkGrace + eps { p.wallSide = 1; p.wallTouchF = f; break }
-            if abs(p.x - bodyW * 0.5 - s.x1) <= k.wkGrace + eps { p.wallSide = -1; p.wallTouchF = f; break }
+            if abs(p.x + bodyW * 0.5 - s.x0) <= reach + eps { p.wallSide = 1; p.wallTouchF = f; break }
+            if abs(p.x - bodyW * 0.5 - s.x1) <= reach + eps { p.wallSide = -1; p.wallTouchF = f; break }
         }
         if p.grounded { p.lastGroundF = f }
     }

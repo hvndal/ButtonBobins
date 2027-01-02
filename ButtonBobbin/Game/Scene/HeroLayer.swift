@@ -127,7 +127,10 @@ extension GameScene {
             place("lead", assets.disc("lead", fill: Ink.rgb(0xffecbe, 0.55), ink: 0), world,
                   x: x - side * 0.2, y: y + body * 0.85, w: 0.9, h: 0.9, z: 19)
         }
-        if name.hasPrefix("bobbin_flutter") {
+        let moved = drawMoves(x: x, y: y, body: body)
+        if moved {
+            // MovesLayer has drawn them
+        } else if name.hasPrefix("bobbin_flutter") {
             figure("partner", "button_hang", cx: x + 0.08, feet: y, height: body, z: 19.5, flip: flip)
             figure("pair", name, cx: x - p.facing * 0.32, feet: y + t.d("render.anim.flutterLiftKL"), height: 1, z: 20, flip: flip)
         } else if name.hasPrefix("button_carry") {
@@ -158,7 +161,7 @@ extension GameScene {
             let tx = x + side * to.gx, ty = y + to.gy, sx = (shaker.x0 + shaker.x1) / 2, sy = shaker.y1
             placed("gun", "mill_lv\(g.gunLevel)_a", x: sx + (tx - sx) * e, y: sy + (ty - sy) * e + 1.7 * sin(.pi * u), z: 22,
                    rotation: settings.reduceShake ? 0 : -side * u * 4 * .pi, flip: flip, scale: 1 + 0.4 * (1 - u))
-        } else if let aim {
+        } else if let aim, !moved {
             drawAim(aim, x: x, y: y, squash: squash)
         }
     }

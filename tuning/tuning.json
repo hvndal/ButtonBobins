@@ -196,6 +196,25 @@
     "assistBells": 4,
     "note": "Design v3 'Health': three silver bells on Bobbin's scarf; each hit knocks one off and gives 1.2 s of safety; lose all three and restart at the last night-light. The Extra hit assist adds a fourth bell. The old tumble and dazed separation is gone (Bobbin Breakaway is NOT built)."
   },
+  "moves": {
+    "note": "The moves of Levels 4 to 15 (design v3 'How it moves', docs/production/acts/shared.md 1.3). Levels 1 to 3 keep their own numbers above until they are retuned on purpose. Distances in pt, 1 KL = 185.19 pt. The jump, run, dash and fall are the same as in Levels 1 to 3. After a change: BB_WRITE_MOVES=1 swift test --filter MovesTests, then tools/levels/test_levels.py on all twelve layouts.",
+    "pounce": { "heldPt": 380, "freePt": 260 },
+    "rise": { "pt": 220 },
+    "flutter": { "pt": 120, "s": 0.45 },
+    "tailspin": { "heightFrac": 0.6 },
+    "wall": { "upPtS": 1784, "awayPtS": 805, "lockS": 0.14, "reachPt": 30, "slideFromPtS": 90, "slideToPtS": 240, "slideS": 0.6, "note": "upPtS reaches 320 pt; awayPtS for lockS, then hands off, ends 300 pt away. One wall side can be kicked once until the pair touches ground, a ledge, a rope, a pounce or the other wall." },
+    "mantle": { "withinPt": 70, "s": 0.22 },
+    "scramble": { "ptS": 240, "slipPtS": 120, "holdDrain": 0.25, "tiredFrac": 0.25, "letGoPt": 250 },
+    "rope": { "upPtS": 280, "downPtS": 360, "letGoPt": 250, "swingMaxPtS": 700, "swingPushPtS2": 1500, "swingDamp": 0.6, "againS": 0.3, "reachPt": 30 },
+    "zip": { "fromPtS": 600, "toPtS": 832, "overS": 0.8, "letGoPt": 250 },
+    "carrierCapPtS": 832,
+    "heavyMult": 0.8,
+    "gravityEaseS": 0.5,
+    "pushCapPtS": 210,
+    "toss": { "pt": 420, "climbS": 0.5, "againS": 0.6, "widthPt": 80, "heightPt": 110, "reachPt": 40, "minPt": 100 },
+    "breakaway": { "s": 3, "strikes": 6, "damage": 20, "finish": 40, "reachKL": 9, "fastS": 10, "fastMult": 2, "tapS": 0.3 },
+    "bossDashS": 1.5
+  },
   "difficulty": {
     "note": "Levels 4 to 15. The rules every boss and every level share (docs/production/acts/BUILD.md F8); a level file adds only its own numbers. Tells are the same in Story and Regular; tellS is Expert's flat tell, 0 means as the boss says. hushMult: rising Hush and wind. restartAtPhase 1: a boss restarts at the phase, mid-bosses too.",
     "story": { "bossHp": 0.75, "restartAtPhase": 1, "resist": 0.9, "dodgeS": 0.16, "scrambleS": 2.4, "breakawayS": 25, "hushMult": 0.7, "tellS": 0 },

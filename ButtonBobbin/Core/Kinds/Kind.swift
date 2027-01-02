@@ -42,6 +42,8 @@ final class KindDef: Sendable {
     let onStrike: (@Sendable (Game, Entity, String) -> Bool)?
     /// Its `opensBy` came true. Left out: it is gone. Also called after a restart if it was open already.
     let onOpen: Hook?
+    /// Moves the pair each step while it hangs on this (Holds.swift: `grab`, `letGo`, ropes, zip lines).
+    let hold: (@Sendable (Game, Entity, HoldInput) -> Void)?
     /// Its `appearsBy` or `inPhase` came true.
     let onShow: Hook?
 
@@ -50,10 +52,11 @@ final class KindDef: Sendable {
          touch: (@Sendable (Game, Entity, Int) -> Void)? = nil, isCoral: (@Sendable (Entity) -> Bool)? = nil, onPounce: Hook? = nil,
          onDamage: (@Sendable (Game, Entity, String) -> Void)? = nil, onKill: (@Sendable (Game, Entity, String) -> Void)? = nil,
          onSneeze: (@Sendable (Game, Entity) -> Bool)? = nil, onBolt: (@Sendable (Game, Entity, Shot) -> Void)? = nil,
-         onStrike: (@Sendable (Game, Entity, String) -> Bool)? = nil, onOpen: Hook? = nil, onShow: Hook? = nil) {
+         onStrike: (@Sendable (Game, Entity, String) -> Bool)? = nil, onOpen: Hook? = nil, onShow: Hook? = nil,
+         hold: (@Sendable (Game, Entity, HoldInput) -> Void)? = nil) {
         self.kind = kind; self.solid = solid; self.hazard = hazard; self.killShake = killShake; self.boss = boss
         self.smashable = smashable; self.onSmash = onSmash; self.onBolt = onBolt; self.steady = steady
-        self.onStrike = onStrike; self.onOpen = onOpen; self.onShow = onShow
+        self.onStrike = onStrike; self.onOpen = onOpen; self.onShow = onShow; self.hold = hold
         self.make = make; self.step = step; self.touch = touch; self.isCoral = isCoral; self.onPounce = onPounce
         self.onDamage = onDamage; self.onKill = onKill; self.onSneeze = onSneeze
     }

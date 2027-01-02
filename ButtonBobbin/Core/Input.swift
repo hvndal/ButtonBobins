@@ -12,8 +12,9 @@ struct StepInput: Equatable, Sendable {
     var axisY = 0.0            // positive is down
     var throwDir = 0           // 0 forward, 1 lob, 2 down
 
+    /// `upJumps`: Up alone is a jump, as in the browser. Not where Up means climb, Rise and Toss (levels with a header).
     /// Merges the held buttons and sticks of every device the way game.js mergeInputs does.
-    static func merge(buttons: Int, sticksX: [Double], sticksY: [Double], deadzone: Double, pounceMin: Double) -> StepInput {
+    static func merge(buttons: Int, sticksX: [Double], sticksY: [Double], deadzone: Double, pounceMin: Double, upJumps: Bool = true) -> StepInput {
         var mask = buttons & ~Buttons.down
         var axX = 0.0, axY = 0.0
         let digX = Double(((buttons & Buttons.right) != 0 ? 1 : 0) - ((buttons & Buttons.left) != 0 ? 1 : 0))
@@ -23,7 +24,7 @@ struct StepInput: Equatable, Sendable {
         mask &= ~(Buttons.left | Buttons.right)
         if axX > deadzone { mask |= Buttons.right } else if axX < -deadzone { mask |= Buttons.left }
         if axY >= pounceMin { mask |= Buttons.down }
-        if mask & Buttons.up != 0 && mask & Buttons.throwBtn == 0 { mask |= Buttons.jump }
+        if upJumps && mask & Buttons.up != 0 && mask & Buttons.throwBtn == 0 { mask |= Buttons.jump }
         let stickUp = axY <= -pounceMin
         let dir = (mask & Buttons.up != 0 || stickUp) ? 1 : (mask & Buttons.down != 0 ? 2 : 0)
         return StepInput(mask: mask, axisX: axX, axisY: axY, throwDir: dir)

@@ -59,6 +59,7 @@ final class GameScene: SKScene {
         t = game.k.raw
         painter = LevelPainter.of(game.level.id)
         controls = Controls(tuning: game.k.raw)
+        controls.upJumps = !game.head.own
         super.init(size: CGSize(width: 844, height: 390))
         scaleMode = .resizeFill
         backgroundColor = Ink.rgb(0xd79c98)
@@ -198,6 +199,9 @@ final class GameScene: SKScene {
                 hint = hintKey(key)
                 hintUntil = game.frame + game.k.hintFrames
             case .checkpoint: if settings.haptics { haptic.impactOccurred(intensity: 0.6) }
+            case .breakaway(let x, let y):
+                burst(x, y, pepper: false, big: true)
+                if settings.haptics { haptic.impactOccurred() }
             case .cleared: break
             }
         }

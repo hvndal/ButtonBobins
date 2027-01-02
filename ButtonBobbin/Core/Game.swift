@@ -15,6 +15,8 @@ struct Player {
     var swapAt = -999, swapFrom = Leader.button, swapHold = 0, hbNext = 0
     /// What holds the pair (a rope, a zip line, a horse), its place in `ents`; -1 when nothing does.
     var held = -1
+    /// The moves of Levels 4 to 15.
+    var m = MoveState()
     var pounceReact = false, pounceX0 = 0.0, pounceY0 = 0.0, touchArm = false
     // picture only
     var muzzleF = -1_000_000_000, muzzleX = 0.0, muzzleY = 0.0, recoilF = -1_000_000_000, dustF = -1_000_000_000, stepF = -1_000_000_000
@@ -59,6 +61,8 @@ struct Options: Sendable {
     var extraHit = false, autoAim = false, pauseHush = false, touchPounce = true, outlines = false
     var reduceShake = false, reduceFlashing = false
     var difficulty = Difficulty.regular
+    /// Bobbin leaps off by himself when his scarf is full.
+    var autoBreakaway = true
 }
 
 struct RunStart {
@@ -124,6 +128,12 @@ final class Game {
     var stand = Stand()
     /// Hits since the last start or restart.
     var lifeHits = 0
+    // the moves of levels with a header (Moves.swift, Holds.swift, Brothers.swift)
+    var solo = false
+    var grav = 1.0, gravTo = 1.0, gravStep = 0.0, gravityAsked: Double?
+    var air = Air(), pushed = (x: 0.0, y: 0.0)
+    var toss: Toss?, tossAgainAt = 0
+    var away: Away?, scarf = 0.0, lastSwapP = -999, lastBellF = -99_999, warnedUntil = 0
     /// The last gun that was held: a night-light fills it up again, once a run.
     var lastGun: String?
 
@@ -149,7 +159,7 @@ final class Game {
         var purr: Int
         var gun: String?
         var wake: (left: Int, total: Int)?
-        var facts: Set<String>, bossPhase: String, beat, clock, tempo, tempoTo: Double, stand: Stand, lifeHits: Int
+        var facts: Set<String>, bossPhase: String, beat, clock, tempo, tempoTo: Double, stand: Stand, lifeHits: Int, solo: Bool
     }
 
     init(level: LevelDef, layout: JSONValue, tuning: Tuning, start: RunStart = RunStart()) {
@@ -180,6 +190,7 @@ final class Game {
         resetPlayer(sx, sy)
         if head.own { p.facing = head.startFacing; p.leader = head.startLeader }
         stand = Stand(x: sx, y: sy)
+        if head.own { beginMoves() }
         if let light { currentCheckpoint = light.idx; for e in ents where e.k == .nl && e.idx <= light.idx { e.lit = true } }
         bells = maxBells
         hushX = hushOff ? -1e9 : sx - k.hushStart
@@ -213,7 +224,7 @@ final class Game {
     private func snapshot(_ x: Double, _ y: Double) -> Snapshot {
         Snapshot(x: x, y: y, ents: ents.map { $0.copy() }, cogs: cogs, ribbons: ribbons, ribbonIds: ribbonIds, flags: flags,
                  hushX: hushX, carry: p.carry, leader: p.leader, purr: purr.banked, gun: gunAmmo != nil ? gunId : nil, wake: wake,
-                 facts: facts, bossPhase: bossPhase, beat: beat, clock: clock, tempo: tempo, tempoTo: tempoTo, stand: stand, lifeHits: lifeHits)
+                 facts: facts, bossPhase: bossPhase, beat: beat, clock: clock, tempo: tempo, tempoTo: tempoTo, stand: stand, lifeHits: lifeHits, solo: solo)
     }
 
     func saveHere(_ x: Double, _ y: Double) { checkpointState = snapshot(x, y) }
@@ -246,8 +257,9 @@ final class Game {
         p.graceUntil = keepGrace
         facts = cp.facts; bossPhase = cp.bossPhase; beat = cp.beat; clock = cp.clock; tempo = cp.tempo; tempoTo = cp.tempoTo
         stand = cp.stand; lifeHits = cp.lifeHits; camHold = nil
+        solo = cp.solo; gravityAsked = nil; scarf = 0; warnedUntil = 0; tossAgainAt = 0
         keepWon()
-        if head.own { resetPlayerMoves() }
+        if head.own { resetPlayerMoves(); grav = section?.gravity ?? 1; gravTo = grav }
         resetCamera()
         p.carry = cp.carry; p.carryAt = frame; p.carryDownRel = false
         p.leader = cp.leader
@@ -403,7 +415,7 @@ final class Game {
         setDownTick(downNow, downP)
         if throwHeld { tryFire() }
 
-        if head.own { clockTick(); updateGates() }
+        if head.own { air = Air(); pushed = (0, 0); clockTick(); updateGates() }
         updateEntities()
         purrTick()
         var spec = specP
@@ -512,6 +524,7 @@ final class Game {
         hits += 1; lifeHits += 1
         p.graceUntil = frame + k.hitGrace
         bells -= 1
+        lastBellF = frame
         shakeF = frame; shakeAmp = k.shakeHurt
         events.append(.hit(bells: bells))
         if bells > 0 { sfx("rider-hit"); askFreeze("hurt"); return }

@@ -35,6 +35,7 @@ extension Game {
         var vx = fc * k.throwV, vy = 0.0
         if dir == 1 { vx = fc * k.throwV * cos(k.lobRad); vy = k.throwV * sin(k.lobRad) }
         else if dir == 2 && !p.grounded { vx = 0; vy = -k.throwV }
+        if head.own { vx *= air.throwMult }
         e.state = .flying; e.vx = vx; e.vy = vy; e.travel = 0
         fireAt = frame + k.flickGap
         p.rescoopUntil = frame + k.rescoop
@@ -105,6 +106,11 @@ extension Game {
 
     private func aimDir() -> Aim {
         let ax = input.axisX, ay = (input.mask & Buttons.up) != 0 ? -1.0 : input.axisY
+        // Claws in a wall: Bobbin has turned round and shoots away from it.
+        if p.m.act == .cling || p.m.act == .climb || p.m.act == .slide {
+            let side = -(p.m.act == .slide ? p.wallSide : p.m.clothSide), up = k.raw.d("aim.anglesDeg.fwdUp") * Double.pi / 180
+            return Aim(s: side, rel: input.throwDir == 1 && p.m.act != .climb ? up : ay > k.aimMinStick ? -up : 0)
+        }
         let h: Double = abs(ax) > k.deadzone ? (ax > 0 ? 1 : -1) : 0
         var v: Double = abs(ay) > k.aimMinStick ? (ay < 0 ? 1 : -1) : 0
         if v < 0 && ((k.raw["aim.downOnlyAirborne"].flag && p.grounded) || ay >= k.pounceMin) { v = 0 }
@@ -172,7 +178,8 @@ extension Game {
     }
 
     func tryFire() {
-        if p.carry >= 0 || frame < fireAt || p.hb.ph != 0 || p.pounce != 0 || purr.dashLeft > 0 { return }
+        if solo || away != nil || toss != nil { return }
+        if p.carry >= 0 || frame < fireAt || (p.hb.ph != 0 && !head.own) || p.pounce != 0 || purr.dashLeft > 0 { return }
         let base = aimNow()
         if let ammo = gunAmmo, gunId == "crossbow" {
             fireCrossbow(ammo, base)
@@ -230,7 +237,7 @@ extension Game {
     }
 
     func tryEX() -> Bool {
-        if purr.dashLeft > 0 || purr.banked < k.exCost || p.carry >= 0 { return false }
+        if purr.dashLeft > 0 || purr.banked < k.exCost || p.carry >= 0 || solo || away != nil || toss != nil { return false }
         purr.banked -= k.exCost
         let ea = aimNow()
         if gunAmmo != nil && gunId == "crossbow" {
@@ -261,12 +268,16 @@ extension Game {
     }
 
     func bodyAttackTick() {
-        let dashing = purr.dashLeft > 0, lunge = p.hb.ph == 1
+        let dashing = purr.dashLeft > 0, lunge = p.hb.ph == 1 && !(head.own && p.leader == .bobbin)      // a Tail-Spin hurts nobody
         if !dashing && !lunge { return }
         let serial = dashing ? "d\(purr.serial)" : "h\(p.hb.serial)"
         var x0 = p.x - k.hurtW * 0.5, x1 = p.x + k.hurtW * 0.5 + (lunge ? p.facing * (40 * k.pt) : 0)
         if x1 < x0 { swap(&x0, &x1) }
         for e in ents where enemyHit(e, x0, x1, p.y, p.y + k.hurtH) && e.bodyHit != serial {
+            if lunge && !dashing && head.own && e.def.boss {          // a boss feels the head once in a while only
+                if let f = e.num["dashF"], Double(frame) - f < Double(mv.bossDashF) { continue }
+                e.num["dashF"] = Double(frame)
+            }
             e.bodyHit = serial
             lastHit = (p.x + p.facing * k.bodyW * 0.5, p.y + k.bodyH * 0.5)
             damage(e, dashing ? k.puDashDamage : k.hbDamage, dashing ? "purr-dash" : "headbutt", noPips: dashing)

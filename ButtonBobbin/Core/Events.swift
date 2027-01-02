@@ -12,6 +12,8 @@ enum GameEvent: Equatable, Sendable {
     /// The held gun rose to this level.
     case gunLevel(Int)
     case hint(id: String, key: String)
+    /// Bobbin leaps off the scarf to fight alone.
+    case breakaway(x: Double, y: Double)
     case checkpoint
     case cleared
 }

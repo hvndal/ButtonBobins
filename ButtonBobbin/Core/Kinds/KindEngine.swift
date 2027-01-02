@@ -50,8 +50,9 @@ extension Game {
 
     func touchEntities() {
         let bodyW = k.bodyW, hurtW = k.hurtW
-        let touchH = p.duck && p.grounded ? k.duckH : k.bodyH
-        let hitH = p.duck && p.grounded ? k.hurtDuckH : k.hurtH
+        let low = p.duck && p.grounded || p.m.low
+        let touchH = low ? k.duckH : k.bodyH
+        let hitH = low ? k.hurtDuckH : k.hurtH
         let px0 = p.x - bodyW * 0.5, px1 = p.x + bodyW * 0.5, py0 = p.y, py1 = p.y + touchH
         let hx0 = p.x - hurtW * 0.5, hx1 = p.x + hurtW * 0.5, hy1 = p.y + hitH
         var i = 0

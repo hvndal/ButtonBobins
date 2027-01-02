@@ -44,7 +44,7 @@ Units: level files are in KL, y up, floor at 0. **1 KL = 185.19 pt**, 1 pt = 0.0
 | Pounce, held [R] | 480 | 425 | 371 | 343 | 315 | 277 | 380 |
 | Pounce, not held [R] | 413 | 358 | 303 | 274 | 232 | - | 260 |
 | [R] Sponge / dome 1.4x (+440: 276) | 530 | 475 | 420 | 393 | 365 | 337 | 476 |
-| Jump off a carrier at the 832 cap [R] | 760 | 674 | 587 | 544 | 496 | 422 | 338 |
+| Jump off a carrier at the 832 cap [C] | 776 | 688 | 600 | 557 | 507 | 432 | 338 |
 | Gravity 0.7x (+440: 380) [R] | 647 | 592 | 537 | 510 | 482 | 449 | 486 |
 | Gravity 1.3x [R] | 399 | 345 | 290 | 262 | 226 | - | **261** |
 

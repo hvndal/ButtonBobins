@@ -9,6 +9,7 @@ final class Controls {
     var pending = 0                  // taps that must reach the next step even if already let go
     private(set) var usingTouch = true
     var onPause: () -> Void = {}
+    var upJumps = true
 
     private let tuning: JSONValue
     private var size = CGSize.zero
@@ -166,6 +167,6 @@ final class Controls {
         if menuDown && !padMenuWasDown { onPause() }
         padMenuWasDown = menuDown
         return StepInput.merge(buttons: buttons, sticksX: xs, sticksY: ys,
-                               deadzone: tuning.d("input.deadzone"), pounceMin: tuning.d("pounce.minDownStick"))
+                               deadzone: tuning.d("input.deadzone"), pounceMin: tuning.d("pounce.minDownStick"), upJumps: upJumps)
     }
 }

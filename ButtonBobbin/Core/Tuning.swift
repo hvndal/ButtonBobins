@@ -48,6 +48,8 @@ struct Tuning: Sendable {
     let scaleZoom, camLockBlend: Double
     let shakeHurt, shakeKill: Double
     let shakeFrames: Int
+    /// The moves of Levels 4 to 15.
+    let moves: MoveSet
 
     /// For the recorded routes: the gun rises but hits no harder, as in the browser build they were recorded in, so they
     /// stay in step.
@@ -164,5 +166,49 @@ struct Tuning: Sendable {
         scaleF = f(t.d("scaleMoment.holdS")); scaleEase = f(t.d("scaleMoment.easeS")); scaleZoom = t.d("scaleMoment.zoom")
         camLockBlend = dt / t.d("combat.crackle.camLockEaseS")
         shakeHurt = t.d("fx.shake.hurtPt"); shakeKill = t.d("fx.shake.killPt"); shakeFrames = Int(t.d("fx.shake.frames"))
+        moves = MoveSet(t, pt: pt, fps: fps)
+    }
+}
+
+/// tuning.json "moves" in KL and steps.
+struct MoveSet: Sendable {
+    let pounceHeld, pounceFree, rise, flutterV, lowH: Double
+    let flutterF: Int
+    let wallUp, wallAway, wallReach, slideFrom, slideTo, slideF: Double
+    let wallLock: Int
+    let mantle: Double, mantleF: Int
+    let climb, slip, holdDrain, tired, clothLetGo: Double
+    let ropeUp, ropeDown, ropeLetGo, swingMax, swingPush, swingDamp, ropeReach: Double
+    let againF: Int
+    let zipFrom, zipTo, zipOver, zipLetGo: Double
+    let carrierCap, heavy, gravityStep, pushCap, soloRun: Double
+    let toss, tossW, tossH, tossReach, tossMin: Double
+    let tossClimbF, tossAgainF: Int
+    let awayF, awayStrikes, awayFastF, awayTapF: Int
+    let awayDamage, awayFinish, awayReach, awayFast: Double
+    let bossDashF: Int
+
+    init(_ t: JSONValue, pt: Double, fps: Double) {
+        func n(_ key: String) -> Double { t.d("moves." + key) }
+        func f(_ key: String) -> Int { Int((n(key) * fps).rounded()) }
+        pounceHeld = n("pounce.heldPt") * pt; pounceFree = n("pounce.freePt") * pt
+        rise = n("rise.pt") * pt
+        flutterF = f("flutter.s"); flutterV = n("flutter.pt") / n("flutter.s") * pt
+        lowH = n("tailspin.heightFrac") * t.d("body.heightKL")
+        wallUp = n("wall.upPtS") * pt; wallAway = n("wall.awayPtS") * pt; wallReach = n("wall.reachPt") * pt; wallLock = f("wall.lockS")
+        slideFrom = n("wall.slideFromPtS") * pt; slideTo = n("wall.slideToPtS") * pt; slideF = n("wall.slideS") * fps
+        mantle = n("mantle.withinPt") * pt; mantleF = f("mantle.s")
+        climb = n("scramble.ptS") * pt; slip = n("scramble.slipPtS") * pt; holdDrain = n("scramble.holdDrain"); tired = n("scramble.tiredFrac")
+        clothLetGo = n("scramble.letGoPt") * pt
+        ropeUp = n("rope.upPtS") * pt; ropeDown = n("rope.downPtS") * pt; ropeLetGo = n("rope.letGoPt") * pt; ropeReach = n("rope.reachPt") * pt
+        swingMax = n("rope.swingMaxPtS") * pt; swingPush = n("rope.swingPushPtS2") * pt; swingDamp = n("rope.swingDamp"); againF = f("rope.againS")
+        zipFrom = n("zip.fromPtS") * pt; zipTo = n("zip.toPtS") * pt; zipOver = n("zip.overS"); zipLetGo = n("zip.letGoPt") * pt
+        carrierCap = n("carrierCapPtS") * pt; heavy = n("heavyMult"); gravityStep = 1 / (n("gravityEaseS") * fps); pushCap = n("pushCapPtS") * pt
+        soloRun = t.d("run.buttonAlonePtS") / t.d("run.speedPtS")
+        toss = n("toss.pt") * pt; tossW = n("toss.widthPt") * pt; tossH = n("toss.heightPt") * pt; tossReach = n("toss.reachPt") * pt; tossMin = n("toss.minPt") * pt
+        tossClimbF = f("toss.climbS"); tossAgainF = f("toss.againS")
+        awayF = f("breakaway.s"); awayStrikes = Int(n("breakaway.strikes")); awayFastF = f("breakaway.fastS"); awayTapF = f("breakaway.tapS")
+        awayDamage = n("breakaway.damage"); awayFinish = n("breakaway.finish"); awayReach = n("breakaway.reachKL"); awayFast = n("breakaway.fastMult")
+        bossDashF = f("bossDashS")
     }
 }
