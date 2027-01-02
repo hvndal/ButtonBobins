@@ -16,14 +16,16 @@ struct LevelDef: Sendable {
     var refillLights: Set<Int> = []
     /// Flags set from the start when another level has been cleared.
     var flagsIfCleared: [Int: String] = [:]
-    /// The gun that clearing this level adds to the Pocket choice on title cards.
-    var givesPocket: String?
-    /// Catalog keys: the big line of the title card, and the name on the Freed! card.
+    /// The guns that clearing this level adds to the Pocket choice on title cards.
+    var givesPocket: [String] = []
+    /// Catalog keys: the big line of the title card (empty: the level's own title), and the name on the Freed! card.
     var titleCardKey = ""
     var bossKey = ""
     /// The picture on the Freed! card.
     var freedArt = ""
-    /// The Hush stays away for the whole level.
+    /// The boss is not freed here (Level 13: he wins). No card, no picture.
+    var noFreedCard = false
+    /// The Hush stays away for the whole level. (Levels with a schema 2 file: always. There it is scenery, or a kind.)
     var hushOff = false
     /// A Climb: the frame holds the pair in the middle and follows its feet up and down (tuning camera.climb).
     var climb = false
@@ -56,5 +58,5 @@ enum Levels {
     static func isBuilt(_ id: Int) -> Bool { def(id)?.built ?? false }
     /// Paid up front: no locks to buy past. A room opens when the one before it is cleared.
     static func isOpen(_ id: Int, cleared: Set<Int>) -> Bool { isBuilt(id) && (id == 1 || cleared.contains(id - 1)) }
-    static func pockets(cleared: Set<Int>) -> [String] { ["flick"] + all.filter { cleared.contains($0.id) }.compactMap(\.givesPocket) }
+    static func pockets(cleared: Set<Int>) -> [String] { ["flick"] + all.filter { cleared.contains($0.id) }.flatMap(\.givesPocket) }
 }

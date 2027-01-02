@@ -240,7 +240,45 @@ window.BB_TUNING = Object.freeze({
   "assistBells": 4,
   "note": "Design v3 'Health': three silver bells on Bobbin's scarf; each hit knocks one off and gives 1.2 s of safety; lose all three and restart at the last night-light. The Extra hit assist adds a fourth bell. The old tumble and dazed separation is gone (Bobbin Breakaway is NOT built)."
  },
+ "difficulty": {
+  "note": "Levels 4 to 15. The rules every boss and every level share (docs/production/acts/BUILD.md F8); a level file adds only its own numbers. Tells are the same in Story and Regular; tellS is Expert's flat tell, 0 means as the boss says. hushMult: rising Hush and wind. restartAtPhase 1: a boss restarts at the phase, mid-bosses too.",
+  "story": {
+   "bossHp": 0.75,
+   "restartAtPhase": 1,
+   "resist": 0.9,
+   "dodgeS": 0.16,
+   "scrambleS": 2.4,
+   "breakawayS": 25,
+   "hushMult": 0.7,
+   "tellS": 0
+  },
+  "regular": {
+   "bossHp": 1,
+   "restartAtPhase": 0,
+   "resist": 0.8,
+   "dodgeS": 0.1,
+   "scrambleS": 1.6,
+   "breakawayS": 35,
+   "hushMult": 1,
+   "tellS": 0
+  },
+  "expert": {
+   "bossHp": 1.25,
+   "restartAtPhase": 0,
+   "resist": 0.8,
+   "dodgeS": 0.08,
+   "scrambleS": 1.6,
+   "breakawayS": 50,
+   "hushMult": 1,
+   "tellS": 0.4
+  }
+ },
  "camera": {
+  "own": {
+   "fallPt": 120,
+   "glideS": 0.5,
+   "note": "Levels with a header. fallPt: how far the pair falls below its last ground before the picture follows (and only if there is ground under it). glideS: the glide from one kind of picture to another, a Stage to a boss screen."
+  },
   "leadAheadFrac": 0.6,
   "leadEaseS": 0.4,
   "turnPanS": 0.6,

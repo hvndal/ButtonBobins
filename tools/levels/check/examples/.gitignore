@@ -1,0 +1,3 @@
+# written by make_examples.py each time the tests run
+bad/
+good_*.json

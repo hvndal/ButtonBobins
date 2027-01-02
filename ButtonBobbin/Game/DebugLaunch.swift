@@ -3,6 +3,8 @@ import Foundation
 /// Launch arguments for screenshots and CI. Only in DEBUG builds; Release ignores them all.
 ///   -bbScreen title|levels|options|credits|results    open a menu
 ///   -bbLevel <n>                              start that level, cleared the one before or not
+///   -bbLight <n>                              start at that night-light (Levels 4 to 15)
+///   -bbStory <id>                             open that story card of the level's file (Levels 4 to 15)
 ///   -bbReplay <step>                          play the recorded browser route, starting at that step
 ///   -bbCogs <n>                               start with the gun and this many cogs, for the gun levels
 ///   -bbFilm off|soft|full, -bbStay            force the film level; freeze after the replay step
@@ -10,6 +12,8 @@ import Foundation
 struct DebugLaunch {
     var screen: String?
     var level: Int?
+    var light: Int?
+    var story: String?
     var replayFrom: Int?
     var film: String?
     var cogs: Int?
@@ -27,6 +31,8 @@ struct DebugLaunch {
         }
         d.screen = value("-bbScreen")
         d.level = value("-bbLevel").flatMap { Int($0) }
+        d.light = value("-bbLight").flatMap { Int($0) }
+        d.story = value("-bbStory")
         d.replayFrom = value("-bbReplay").flatMap { Int($0) }
         d.film = value("-bbFilm")
         d.cogs = value("-bbCogs").flatMap { Int($0) }

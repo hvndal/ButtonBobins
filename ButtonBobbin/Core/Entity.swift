@@ -20,6 +20,8 @@ final class Entity {
     var hidden = false, solid = false, oneWay = false, wall = false, dead = false
     var hp = 0.0, maxHp = 0.0
     var state = Phase.none
+    /// What it is made of ("cloth", "wood" ...), as the level file says. Claws climb cloth and sponge.
+    var surf = ""
     var popId = "", mate = "", art = "", fill = "", ribbon = "", hintId = "", hintKey = "", room = "", gate = ""
     var reveals: [String] = []
     var waves: [[String]] = []
@@ -52,7 +54,7 @@ final class Entity {
         def = found
         self.spec = spec
         id = s("id"); popId = s("popId"); mate = s("mate"); art = s("art"); fill = s("fill"); ribbon = s("ribbon")
-        hintId = s("hintId"); hintKey = s("hintKey"); room = s("room"); gate = s("gate")
+        surf = s("surf"); hintId = s("hintId"); hintKey = s("hintKey"); room = s("room"); gate = s("gate")
         x0 = d("x0"); x1 = d("x1"); y0 = d("y0"); y1 = d("y1"); x = d("x"); y = d("y")
         hidden = spec["hidden"].flag; wall = spec["wall"].flag; wave = spec["wave"].flag; burp = spec["burp"].flag
         cube = spec["cube"].flag; scale = spec["scale"].flag
@@ -68,7 +70,7 @@ final class Entity {
         let c = Entity(def: def)
         c.num = num; c.spec = spec; c.id = id; c.x0 = x0; c.x1 = x1; c.y0 = y0; c.y1 = y1; c.x = x; c.y = y; c.w = w; c.h = h
         c.hidden = hidden; c.solid = solid; c.oneWay = oneWay; c.wall = wall; c.dead = dead; c.hp = hp; c.maxHp = maxHp
-        c.state = state; c.popId = popId; c.mate = mate; c.art = art; c.fill = fill; c.ribbon = ribbon; c.hintId = hintId
+        c.state = state; c.popId = popId; c.mate = mate; c.art = art; c.surf = surf; c.fill = fill; c.ribbon = ribbon; c.hintId = hintId
         c.hintKey = hintKey; c.room = room; c.gate = gate; c.reveals = reveals; c.waves = waves; c.wave = wave; c.burp = burp
         c.cube = cube; c.scale = scale; c.slot = slot; c.side = side; c.trig = trig; c.band = band; c.idx = idx; c.minGapS = minGapS
         c.vx = vx; c.vy = vy; c.travel = travel; c.t = t; c.kt = kt; c.y0r = y0r; c.sx = sx; c.dx = dx; c.dy = dy

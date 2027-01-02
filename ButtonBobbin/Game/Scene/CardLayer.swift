@@ -17,6 +17,7 @@ extension GameScene {
         case .title: drawTitleCard(card)
         case .freed: drawFreed(card)
         case .cut: drawCutCard(card)
+        case .story, .capture: drawStoryCard(card)
         case .sneeze, .scale: break
         }
     }
@@ -67,8 +68,10 @@ extension GameScene {
     private func drawTitleCard(_ card: Card) {
         let box = drawFrame(), s = hudScale, big = s * min(BBFont.textScale, 1.2)
         let pick = card.options.count > 1, x = box.midX, h = size.height
-        lettering("t1", L("level.\(game.level.id)"), x: x, y: h * (pick ? 0.8 : 0.7), size: 19 * big, color: Ink.gold, z: 203, maxWidth: box.width * 0.7, maxHeight: h * 0.09)
-        lettering("t2", L(game.level.titleCardKey), .display, x: x, y: h * (pick ? 0.65 : 0.5), size: 38 * s, color: Ink.cream, edge: Ink.color, z: 203,
+        // A level without a film title of its own shows its plain title, large.
+        let film = game.level.titleCardKey
+        if !film.isEmpty { lettering("t1", L("level.\(game.level.id)"), x: x, y: h * (pick ? 0.8 : 0.7), size: 19 * big, color: Ink.gold, z: 203, maxWidth: box.width * 0.7, maxHeight: h * 0.09) }
+        lettering("t2", L(film.isEmpty ? "level.\(game.level.id)" : film), .display, x: x, y: h * (pick ? 0.65 : 0.5), size: 38 * s, color: Ink.cream, edge: Ink.color, z: 203,
                   maxWidth: box.width * 0.72, maxHeight: h * (pick ? 0.2 : 0.3))
         if pick {
             let panel = assets.art("ui_panel_pocket"), pw = panel.w / 2 * s, ph = panel.h / 2 * s, y = h * 0.37

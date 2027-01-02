@@ -8,6 +8,6 @@ enum Level01 {
                               refillLights: [4],
                               // Level 2 cleared: the third ribbon is reachable.
                               flagsIfCleared: [2: "spiceRack"],
-                              givesPocket: "pepper",
+                              givesPocket: ["pepper"],
                               titleCardKey: "card.shelf", bossKey: "char.sack", freedArt: "sack_freed")
 }

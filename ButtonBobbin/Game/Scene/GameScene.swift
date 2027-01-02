@@ -195,16 +195,23 @@ final class GameScene: SKScene {
                 hurtF = game.frame
                 if settings.haptics { haptic.impactOccurred() }
             case .hint(_, let key):
-                let touch = ["tutorial.keys_flick": "tutorial.touch_throw", "tutorial.keys_cube": "tutorial.touch_cube",
-                             "tutorial.keys_pounce": "tutorial.touch_pounce"]
-                hint = controls.usingTouch ? (touch[key] ?? key) : "tutorial.controller"
-                if !controls.usingTouch { hint = "" }
+                hint = hintKey(key)
                 hintUntil = game.frame + game.k.hintFrames
             case .checkpoint: if settings.haptics { haptic.impactOccurred(intensity: 0.6) }
             case .cleared: break
             }
         }
         game.events.removeAll()
+    }
+
+    /// Hints that name keys ("tutorial.keys_...") have a twin for touch, "tutorial.touch_...". With a controller they stay away.
+    /// Any other hint names no button and is the same for all.
+    private func hintKey(_ key: String) -> String {
+        let keys = "tutorial.keys_"
+        guard key.hasPrefix(keys) else { return key }
+        if !controls.usingTouch { return "" }
+        let what = key.dropFirst(keys.count)
+        return "tutorial.touch_" + (what == "flick" ? "throw" : what)
     }
 
     // MARK: - render

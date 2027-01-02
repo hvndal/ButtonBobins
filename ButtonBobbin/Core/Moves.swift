@@ -1,0 +1,3 @@
+extension Game {
+    func resetPlayerMoves() {}
+}

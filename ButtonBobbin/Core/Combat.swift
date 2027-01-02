@@ -159,6 +159,7 @@ extension Game {
     /// A full gun in the paws. The crossbow is in Crossbow.swift.
     func giveGun(_ id: String = "pepper") {
         gunId = id
+        lastGun = id
         gunAmmo = gunMagazine
         if id == "pepper" { millEver = true }
     }
@@ -182,7 +183,7 @@ extension Game {
                 let a = n == 1 ? 0 : (Double(i) / Double(n - 1) - 0.5) * fan
                 spawnShot(.pepper, base, k.ppSpeed, k.ppDmg, k.ppRange / k.ppSpeed, k.ppRadius, a)
             }
-            let left = level.endlessAmmo ? ammo : ammo - 1
+            let left = endlessAmmo ? ammo : ammo - 1
             gunAmmo = left > 0 ? left : nil
             sfx("pepper-shot")
             p.recoilF = frame
@@ -216,6 +217,7 @@ extension Game {
             e.hp = 0; e.dead = true
             sfx("enemy-pop")
             shakeF = frame; shakeAmp = k.shakeKill * e.def.killShake
+            if head.own && !e.id.isEmpty { announce("kill:" + e.id, forGood: e.def.boss) }
             e.def.onKill?(self, e, why)
         } else {
             e.def.onDamage?(self, e, why)
@@ -271,6 +273,11 @@ extension Game {
         }
     }
 
+    /// Something that is no enemy and no wall but answers to a shot: a switch, a bell, a lamp.
+    private func struckThing(_ s: Shot) -> Entity? {
+        ents.first { $0.def.onStrike != nil && !$0.solid && !$0.hidden && s.x + s.r > $0.x0 && s.x - s.r < $0.x1 && s.y + s.r > $0.y0 && s.y - s.r < $0.y1 }
+    }
+
     private func solidAt(_ x: Double, _ y: Double) -> Entity? {
         ents.first { $0.solid && !$0.hidden && !$0.oneWay && x > $0.x0 && x < $0.x1 && y > $0.y0 && y < $0.y1 }
     }
@@ -305,6 +312,11 @@ extension Game {
                 dead = true
                 events.append(.impact(s.kind, x: s.x, y: s.y, on: false, kill: false))
                 if s.kind == .crossbow || s.kind == .splinter { wall.def.onBolt?(self, wall, s) }
+                strike(wall, by: "gun:" + s.kind.gun)
+            }
+            if !dead && head.own, let e = struckThing(s), strike(e, by: "gun:" + s.kind.gun) {
+                dead = true
+                events.append(.impact(s.kind, x: s.x, y: s.y, on: false, kill: false))
             }
             if dead { shots.remove(at: i) } else { shots[i] = s }
             i -= 1

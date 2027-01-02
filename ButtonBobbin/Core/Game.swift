@@ -13,6 +13,8 @@ struct Player {
     var pounce = 0, pounceF = 0, rideEnt = -1, graceUntil = 0, dodgeUntil = 0, carry = -1, carryAt = 0, carryDownRel = false
     var hb = Headbutt()
     var swapAt = -999, swapFrom = Leader.button, swapHold = 0, hbNext = 0
+    /// What holds the pair (a rope, a zip line, a horse), its place in `ents`; -1 when nothing does.
+    var held = -1
     var pounceReact = false, pounceX0 = 0.0, pounceY0 = 0.0, touchArm = false
     // picture only
     var muzzleF = -1_000_000_000, muzzleX = 0.0, muzzleY = 0.0, recoilF = -1_000_000_000, dustF = -1_000_000_000, stepF = -1_000_000_000
@@ -23,7 +25,11 @@ struct Player {
 struct Headbutt { var ph = 0, left = 0, rec = 0, age = 0, serial = 0, hold = false, speed = 0.0, dir = 1.0 }
 
 struct Shot {
-    enum Kind: String, Sendable { case flick, pepper, button, crossbow, splinter }
+    enum Kind: String, Sendable {
+        case flick, pepper, button, crossbow, splinter
+        /// The gun it comes from, as level files name it ("gun:<id>").
+        var gun: String { self == .splinter ? "crossbow" : self == .button ? "flick" : rawValue }
+    }
     let kind: Kind
     var x, y: Double
     let x0, vx, vy, dmg, r: Double
@@ -38,11 +44,13 @@ struct Shot {
 struct Cloud { let x0, x1, y0, y1: Double; let until: Int }
 
 struct Card: Equatable {
-    enum Kind: String { case opening, title, freed, sneeze, scale, cut }
+    enum Kind: String { case opening, title, freed, sneeze, scale, cut, story, capture }
     var kind: Kind
     var f = 0
     var sel = 0
     var options: [String] = []
+    /// Which story card (the level file's "cards").
+    var id = ""
 }
 
 struct Purr { var banked = 0, dmg = 0.0, dashLeft = 0, serial = 0 }
@@ -50,6 +58,7 @@ struct Purr { var banked = 0, dmg = 0.0, dashLeft = 0, serial = 0 }
 struct Options: Sendable {
     var extraHit = false, autoAim = false, pauseHush = false, touchPounce = true, outlines = false
     var reduceShake = false, reduceFlashing = false
+    var difficulty = Difficulty.regular
 }
 
 struct RunStart {
@@ -58,6 +67,7 @@ struct RunStart {
     var seenOpening = false
     var cleared: Set<Int> = []     // the levels cleared so far
     var startX = 0.0               // debug: start part-way along
+    var startLight: Int?           // debug: start at this night-light (levels with a header)
 }
 
 /// One run of a level at a fixed 120 Hz, a port of web-playtest/game.js. Deterministic: no random, no wall clock.
@@ -66,6 +76,7 @@ final class Game {
     let k: Tuning
     let lengthKL: Double
     let levelCycleBeatS: Double
+    let pitY: Double
     var options: Options
 
     var screen = Screen.play
@@ -102,8 +113,23 @@ final class Game {
     var events: [GameEvent] = []
     var inTouch = false, touchHurtOk = true
 
+    // levels with a header (LevelRun.swift)
+    let head: LevelHeader
+    var facts: Set<String> = [], kept: Set<String> = []
+    var gates: [Gate] = []
+    var bossPhase = ""
+    /// Beats and seconds of play; a restart takes both back, so everything that moves by them is where it was.
+    var beat = 0.0, clock = 0.0
+    var tempo = 120.0, tempoTo = 120.0, tempoStep = 0.0
+    var stand = Stand()
+    /// Hits since the last start or restart.
+    var lifeHits = 0
+    /// The last gun that was held: a night-light fills it up again, once a run.
+    var lastGun: String?
+
     // camera (picture and nothing else reads it)
-    var viewW = 12.4
+    var viewW = 12.4 { didSet { if head.own && viewW != oldValue { resetLevelCamera() } } }
+    var camMode = "", camHold: Double?, camGround = 0.0, camBase = 0.0, camSlip = 0.0, camZoom = 1.0
     var camX = 0.0, camBottom = 0.0, camLead = 0.0, camFacing = 1.0, faceHold = 0, leadS = 0.4, lockBlend = 0.0
     var zoom = 1.0
 
@@ -123,6 +149,7 @@ final class Game {
         var purr: Int
         var gun: String?
         var wake: (left: Int, total: Int)?
+        var facts: Set<String>, bossPhase: String, beat, clock, tempo, tempoTo: Double, stand: Stand, lifeHits: Int
     }
 
     init(level: LevelDef, layout: JSONValue, tuning: Tuning, start: RunStart = RunStart()) {
@@ -131,22 +158,35 @@ final class Game {
         options = start.options
         pockets = Levels.pockets(cleared: start.cleared)
         lengthKL = layout.d("lengthKL")
-        levelCycleBeatS = 60 / tuning.raw.d("beat.bpmByLevel.\(level.id)")
+        head = LevelHeader(layout)
+        let bpm = head.bpm ?? tuning.raw.d("beat.bpmByLevel.\(level.id)")
+        levelCycleBeatS = 60 / bpm
+        tempo = bpm; tempoTo = bpm
+        pitY = head.pitY ?? tuning.pitY
         let kinds = level.kinds
         ents = layout["entities"].list.map { Entity(spec: $0, kinds: kinds) }
         for (i, e) in ents.enumerated() where !e.id.isEmpty { index[e.id] = i }
         cogTotal = ents.filter { $0.k == .cog }.count
         ribbonTotal = ents.filter { $0.k == .ribbon }.count
         for (other, name) in level.flagsIfCleared where start.cleared.contains(other) { flags[name] = 1 }
+        if head.own {
+            ribbonTotal += head.awards.count
+            for e in ents where e.spec["oneWay"].flag { e.oneWay = true }
+        }
         for e in ents { e.def.make?(self, e) }
-        let sx = max(0, min(start.startX, lengthKL - 1))
-        resetPlayer(sx, 0)
+        findGates()
+        let light = start.startLight.flatMap { n in ents.first { $0.k == .nl && $0.idx == n } }
+        let sx = light?.x ?? (start.startX > 0 ? max(0, min(start.startX, lengthKL - 1)) : head.startX), sy = light?.y0 ?? head.startY
+        resetPlayer(sx, sy)
+        if head.own { p.facing = head.startFacing; p.leader = head.startLeader }
+        stand = Stand(x: sx, y: sy)
+        if let light { currentCheckpoint = light.idx; for e in ents where e.k == .nl && e.idx <= light.idx { e.lit = true } }
         bells = maxBells
-        hushX = level.hushOff ? -1e9 : sx - k.hushStart
-        checkpointState = snapshot(sx, 0)
+        hushX = hushOff ? -1e9 : sx - k.hushStart
+        checkpointState = snapshot(sx, sy)
         resetCamera()
         events.append(.music(level.music, loop: true))
-        if start.opening && sx == 0 {
+        if start.opening && sx == head.startX {
             if start.seenOpening || !level.paintedOpening { openCard(.title) }
             else { cardQueue.append(.title); openCard(.opening) }
         }
@@ -172,8 +212,11 @@ final class Game {
 
     private func snapshot(_ x: Double, _ y: Double) -> Snapshot {
         Snapshot(x: x, y: y, ents: ents.map { $0.copy() }, cogs: cogs, ribbons: ribbons, ribbonIds: ribbonIds, flags: flags,
-                 hushX: hushX, carry: p.carry, leader: p.leader, purr: purr.banked, gun: gunAmmo != nil ? gunId : nil, wake: wake)
+                 hushX: hushX, carry: p.carry, leader: p.leader, purr: purr.banked, gun: gunAmmo != nil ? gunId : nil, wake: wake,
+                 facts: facts, bossPhase: bossPhase, beat: beat, clock: clock, tempo: tempo, tempoTo: tempoTo, stand: stand, lifeHits: lifeHits)
     }
+
+    func saveHere(_ x: Double, _ y: Double) { checkpointState = snapshot(x, y) }
 
     func checkpoint(_ e: Entity) {
         currentCheckpoint = e.idx
@@ -181,6 +224,7 @@ final class Game {
         hushSlack = 0
         // A refill light: a pair that has held the Mill gets it full, once a run.
         if level.refillLights.contains(e.idx) && millEver && !refilled.contains(e.idx) { refilled.insert(e.idx); giveGun() }
+        if head.own, let gun = lastGun, !refilled.contains(e.idx) { refilled.insert(e.idx); giveGun(gun) }
         checkpointState = snapshot(e.x, e.y0)
         events.append(.checkpoint)
         sfx("night-light-checkpoint")
@@ -200,6 +244,10 @@ final class Game {
         let keepGrace = p.graceUntil
         resetPlayer(cp.x, cp.y)
         p.graceUntil = keepGrace
+        facts = cp.facts; bossPhase = cp.bossPhase; beat = cp.beat; clock = cp.clock; tempo = cp.tempo; tempoTo = cp.tempoTo
+        stand = cp.stand; lifeHits = cp.lifeHits; camHold = nil
+        keepWon()
+        if head.own { resetPlayerMoves() }
         resetCamera()
         p.carry = cp.carry; p.carryAt = frame; p.carryDownRel = false
         p.leader = cp.leader
@@ -207,6 +255,14 @@ final class Game {
         restarts += 1
         sfx("respawn-night-light")
         events.append(.music("retry-jingle", loop: false))
+    }
+
+    /// Puts the pair somewhere else in the level, standing still.
+    func placePair(_ x: Double, _ y: Double) {
+        let was = p
+        resetPlayer(x, y)
+        p.leader = was.leader; p.facing = was.facing
+        resetPlayerMoves()
     }
 
     /// For the debug launch argument and tests: die here as if the last bell went.
@@ -217,14 +273,14 @@ final class Game {
     func openCard(_ kind: Card.Kind) {
         freeze = 0; freezeAsk = nil; fzEdge = 0
         card = Card(kind: kind, options: kind == .title ? pockets : [])
-        if kind == .scale { zoom = scaleZoom(0) }
+        if kind == .scale { zoom = camZoom * scaleZoom(0) }
         if kind == .sneeze { sfx("sneeze-cloud") }
     }
 
     private func endCard() {
         guard let c = card else { return }
         card = nil
-        if c.kind == .scale { zoom = 1 }
+        if c.kind == .scale { zoom = camZoom }
         if !cardQueue.isEmpty { openCard(cardQueue.removeFirst()) }
         else if c.kind == .sneeze { finishClear() }
     }
@@ -252,7 +308,7 @@ final class Game {
         let ok = (pressed & (Buttons.jump | Buttons.throwBtn | Buttons.special)) != 0 && c.f >= k.cardMin
         switch c.kind {
         case .scale:
-            if c.f >= k.scaleF { endCard() } else { zoom = scaleZoom(c.f) }
+            if c.f >= k.scaleF { endCard() } else { zoom = camZoom * scaleZoom(c.f) }
         case .opening:
             let len = openingBeats.reduce(0, +)
             if pressed != 0 && c.f >= Int((k.raw.d("opening.skipAfterS") * k.fps).rounded()) { endCard() }
@@ -272,6 +328,8 @@ final class Game {
             if c.f >= Int((k.raw.d("combat.crackle.cards.freedS") * k.fps).rounded()) { endCard() }
         case .sneeze:
             if c.f >= k.sneezeF { endCard() }
+        case .story, .capture:
+            if (ok && c.kind == .story) || c.f >= Int(((story(c.id)?.s ?? 0) * k.fps).rounded()) { endCard() }
         case .cut:
             if ok || c.f >= Int((k.raw.d("combat.crackle.cards.cutS") * k.fps).rounded()) { endCard() }
         }
@@ -345,6 +403,7 @@ final class Game {
         setDownTick(downNow, downP)
         if throwHeld { tryFire() }
 
+        if head.own { clockTick(); updateGates() }
         updateEntities()
         purrTick()
         var spec = specP
@@ -358,7 +417,8 @@ final class Game {
 
         if p.pounce == 3 && p.pounceF <= 0 { p.pounce = 0 }
 
-        if p.y < k.pitY { restoreCheckpoint() }
+        if head.own { rememberStand(); fallCheck(); scaleZones(); exitCheck() }
+        else if p.y < k.pitY { restoreCheckpoint() }
         else if !cleared && p.x >= lengthKL && p.y >= level.clearMinY {
             if let card = level.exitCard, !exitShown { exitShown = true; openCard(card) } else { finishClear() }
         }
@@ -367,6 +427,7 @@ final class Game {
     func finishClear() {
         if cleared { return }
         cleared = true
+        giveAwards()
         screen = .clear
         events.append(.cleared)
         events.append(.music("level-clear-jingle", loop: false))
@@ -375,6 +436,7 @@ final class Game {
     // MARK: - camera
 
     func resetCamera() {
+        if head.own { resetLevelCamera(); return }
         camFacing = p.facing; faceHold = 0; leadS = k.leadEaseS
         camLead = camTargetLead()
         camX = p.x - camLead * viewW
@@ -403,6 +465,7 @@ final class Game {
     }
 
     private func updateCamera() {
+        if head.own { levelCameraStep(); return }
         if p.facing == camFacing { faceHold = 0 }
         else {
             faceHold += 1
@@ -428,7 +491,7 @@ final class Game {
     // MARK: - hush
 
     private func updateHush() {
-        if level.hushOff { return }
+        if hushOff { return }
         // A Stage never creeps or chases; the leash still drags the front along.
         if !options.pauseHush {
             let near = p.x - (k.hushMax + hushSlack)
@@ -446,7 +509,7 @@ final class Game {
     func hit(ignoreDodge: Bool = false) {
         if inTouch && !touchHurtOk { return }
         if ignoreDodge ? p.graceUntil > frame : safeNow { return }
-        hits += 1
+        hits += 1; lifeHits += 1
         p.graceUntil = frame + k.hitGrace
         bells -= 1
         shakeF = frame; shakeAmp = k.shakeHurt

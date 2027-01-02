@@ -75,6 +75,7 @@ extension Game {
     func onPounce(_ e: Entity) -> Bool {
         if !isCoral(e) { return false }
         e.def.onPounce?(self, e)
+        if head.own && !e.id.isEmpty { announce("pounce:" + e.id); strike(e, by: "pounce") }
         return true
     }
 

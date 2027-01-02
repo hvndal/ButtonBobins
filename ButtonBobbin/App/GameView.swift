@@ -121,6 +121,7 @@ struct GameView: View {
                               outlines: s.outlines, reduceShake: s.reduceShake, reduceFlashing: s.reduceFlashing)
         run.opening = debug.replayFrom == nil ? debug.level == nil || debug.opening : def.replayFromTitle
         run.seenOpening = save.seenOpening && !debug.opening
+        run.startLight = debug.light
         run.cleared = debug.level == nil ? cleared : cleared.union(1..<level)
         if debug.level == nil { save.seenOpening = true }
         UIArt.drop()
@@ -129,6 +130,7 @@ struct GameView: View {
         let numbers = debug.replayFrom == nil ? Tuning(tuning) : Tuning(tuning).withoutGunBonus()
         let game = Game(level: def, layout: layout, tuning: numbers, start: run)
         if let cogs = debug.cogs { game.cogs = cogs; game.giveGun() }
+        if let story = debug.story { game.openStory(story) }
         paused = false
         results = nil
         scene = GameScene(game: game, settings: s, debug: debug, onClear: {
