@@ -190,5 +190,13 @@
   "opening.skip_hint": "Toque para pular",
   "card.shelf": "Button & Bobbin em Prateleira Acima",
   "load.failed": "Algo não carregou.",
-  "load.retry": "Tentar de novo"
+  "load.retry": "Tentar de novo",
+  "credits.artwork": "Arte",
+  "credits.artwork_by": "Grok by xAI\nElevenLabs",
+  "credits.music": "Música e Som",
+  "credits.music_by": "ElevenLabs",
+  "credits.fonts": "Fontes",
+  "credits.fonts_note": "Usadas sob a SIL Open Font License 1.1.",
+  "credits.view_license": "Ver Licença",
+  "a11y.of": "%1$d de %2$d"
 }

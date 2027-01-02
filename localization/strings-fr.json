@@ -190,5 +190,13 @@
   "opening.skip_hint": "Touche pour passer",
   "card.shelf": "Button & Bobbin dans Haut les étagères",
   "load.failed": "Le chargement a échoué.",
-  "load.retry": "Réessayer"
+  "load.retry": "Réessayer",
+  "credits.artwork": "Illustrations",
+  "credits.artwork_by": "Grok by xAI\nElevenLabs",
+  "credits.music": "Musique et sons",
+  "credits.music_by": "ElevenLabs",
+  "credits.fonts": "Polices de caractères",
+  "credits.fonts_note": "Utilisées sous la SIL Open Font License 1.1.",
+  "credits.view_license": "Voir la licence",
+  "a11y.of": "%1$d sur %2$d"
 }
