@@ -25,13 +25,16 @@ tools/export_swift_assets.js, tools/export/ (lib, page_kit, shared, level_NN plu
 Tests/BBCoreTests/ RouteTests, GoldenTests, LevelTests, Fixtures/
 ```
 
+## The pair and the gun
+`pose()` picks the frame for the legs; `aimed()` swaps it for `aim_<pose>_<aim>`, the same legs with Bobbin's paws out, while he holds a gun or has just shot. The gun is its own sprite between that frame and `aim_paws_<aim>`, on the frame's `gx`, `gy`. Shots are drawn from the drawn muzzle and slide onto their real path; the simulation does not know. A new gun needs pictures `<gun>_lvN_a`, `_b` with the grip at their origin and the muzzle at `gx`. The pictures are made by `tools/art/build_hero_pack.py`. Gun levels come from `cogs` (`Game.gunLevel`, `combat.pepper.levels`); mark every boss kind `boss: true` or it takes the full bonus.
+
 ## Two scenes
 `GameScene` holds what is filmed: the world, the Hush, the pickup flash, the painted opening. The film filter is its shader. `GameScene.overlay` is a clear scene laid on top by `GameView`: HUD, captions, hints, cards, touch controls. It is never filtered and takes no touches (they go to `GameScene`). Draw HUD things into `hud`, world things into `world` (KL, y up), full-screen filmed things into `front` (points). The filter is not an `SKEffectNode`: that renders the bounds of its children, which overhang the screen, and the shader needs a screen-sized picture.
 
 ## Rules for working side by side
 1. File names are unique in the whole app target. Put `ButtonBobbin/**` code only where the map above says; no list needs editing to add a file.
 2. **Art.** Finished art comes as a package: a folder with `art.json` and the pictures it names.
-   - Entry: `"name": {"file": "art/x.png", "w": px, "h": px, "ref": 0, "ax": 0, "ay": 0, "box": 0}` for a sprite (`ref` is the kitten's body height in pixels, `ax`, `ay` its anchor), or `{"file", "x0", "x1", "y0", "y1"}` in KL for a picture that covers a world box.
+   - Entry: `"name": {"file": "art/x.png", "w": px, "h": px, "ref": 0, "ax": 0, "ay": 0, "box": 0}` for a sprite (`ref` is the kitten's body height in pixels, `ax`, `ay` its anchor; `gx`, `gy` a point on it in KL from the anchor, such as a grip), or `{"file", "x0", "x1", "y0", "y1"}` in KL for a picture that covers a world box.
    - Add it with `node tools/export_swift_assets.js pack <level|shared> <name> <folder>`. It lands in `packs/<name>/`; re-running the plain export never touches it.
    - A package replaces a picture by using the same name. Order: Shared, its packages, the level, its packages; the last one wins, packages in name order.
    - Used by more than one level or a menu: `shared`. Otherwise the level. Draw it with `assets.art("name")`, `baked`, `figure` or `place`. Never edit `art.json` of Shared or LevelN by hand: the export rewrites it.

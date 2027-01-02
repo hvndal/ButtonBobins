@@ -39,6 +39,8 @@ final class GameScene: SKScene {
     var landF = -999, airWas = false, moveF = -999, throwF = -999, hurtF = -999
     var runPose = "rider_run_1"
     var lastCarry = -1
+    var marks: [String: Int] = [:]        // the frame a picture-only moment began, by name
+    var spots: [String: CGPoint] = [:]    // where it is, or how far off, KL
     var replay: [StepInput] = []
     var replayIndex = 0
     var warpLeft = 0
@@ -183,6 +185,10 @@ final class GameScene: SKScene {
             case .music(let name, let loop): AudioManager.shared.playMusic(name, loop: loop)
             case .burst(let x, let y, let h, let pepper, let big): burst(x, y + h / 2, pepper: pepper, big: big)
             case .cog(let x, let y): ring(x, y)
+            case .impact(let kind, let x, let y, let on, let kill): impact(kind, x, y, on: on, kill: kill)
+            case .gunLevel:
+                marks["gunLevel"] = game.frame
+                if settings.haptics { haptic.impactOccurred() }
             case .hit:
                 hurtF = game.frame
                 if settings.haptics { haptic.impactOccurred() }
@@ -223,8 +229,8 @@ final class GameScene: SKScene {
         let viewL = g.camX - g.viewW * 0.5 * (1 / g.zoom - 1), viewR = g.camX + g.viewW * 0.5 * (1 + 1 / g.zoom)
         painter.backdrop(self, viewL, viewR)
         for (i, e) in g.ents.enumerated() { drawEntity(i, e, viewL, viewR) }
+        drawPlayer()          // first: the shots leave from the muzzle it finds
         drawShots()
-        drawPlayer()
         drawHush()
         drawFlash()
         drawHud()
