@@ -12,6 +12,11 @@ import sys
 from PIL import Image
 
 G1, G2, Q1, Q2, MADE, OUT = sys.argv[1:7]
+# The floors of the house (Level Select), cut from the cutaway map: act by act, x0 x1 y0 y1.
+HOUSE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../Art/Reference/23-house-cutaway-map.png')
+FLOORS = {1: (190, 1156, 1622, 1972), 2: (190, 1156, 1290, 1584), 3: (190, 1156, 656, 936), 4: (190, 1156, 952, 1262), 5: (190, 1156, 330, 634)}
+for act, (x0, x1, y0, y1) in FLOORS.items():
+    Image.open(HOUSE).convert('RGB').crop((x0, y0, x1, y1)).save(f'{MADE}/floor_{act}.jpg', quality=90)
 FILES = {
     # head-up display
     'ui_cog': f'{G2}/hud_cog.png', 'ui_ribbon': f'{G2}/hud_ribbon_found.png', 'ui_ribbon_dim': f'{G1}/hud/ribbon_dim.png', 'ui_pad': f'{G2}/hud_pad.png',
@@ -27,6 +32,7 @@ FILES = {
     'ui_button': f'{Q2}/menu/menu_button@3x.png', 'ui_button_down': f'{Q2}/menu/menu_button_pressed@3x.png',
     'ui_room_locked': f'{G2}/room_9_locked.png', 'ui_key': f'{G2}/icon_lock.png', 'ui_bell': f'{G2}/icon_hits.png',
     'ui_title_en': f'{MADE}/title_scene_en.jpg', 'ui_title': f'{MADE}/title_scene.jpg',
+    **{f'ui_floor_{i}': f'{MADE}/floor_{i}.jpg' for i in range(1, 6)},
     **{f'opening_{i}': f'{MADE}/opening_{i}.jpg' for i in range(6)},
 }
 shutil.rmtree(OUT, ignore_errors=True)
