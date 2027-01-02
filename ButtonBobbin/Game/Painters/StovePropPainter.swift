@@ -56,9 +56,8 @@ extension GameScene {
                      w: (a.x1 - a.x0) * scale, h: (a.y1 - a.y0) * scale, z: z, alpha: alpha, rotation: rotation)
     }
 
-    /// The cream flash of a hit. Reduce flashing leaves it out.
+    /// A hit shows as it does on every other foe. Reduce flashing leaves it out.
     func stoveFlash(_ n: SKSpriteNode, _ e: Entity) {
-        n.color = Ink.cream
-        n.colorBlendFactor = e.hurtF > 0 && !settings.reduceFlashing ? 0.5 : 0
+        if e.hurtF > 0 && !settings.reduceFlashing { n.alpha *= 0.7 }
     }
 }

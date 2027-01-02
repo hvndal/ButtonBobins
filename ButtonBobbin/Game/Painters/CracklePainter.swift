@@ -21,8 +21,12 @@ enum CracklePainter {
             s.baked(d.key, name, dx: d.cx, z: 6)
             if d.e.state == .burnerGlow { s.stoveArt(d.key + ".t", "landing", x: d.cx, y: 0.5, scale: 0.8, z: 7) }
         },
+        // Laid over the HUD, which may not hide what the pair has to hit (they hang behind its corner on a phone).
         .l3knot: KindPainter { s, d in
-            s.stoveFlash(s.stoveArt(d.key, "knot", x: d.cx, y: (d.e.y0 + d.e.y1) / 2, z: 16), d.e)
+            let a = s.assets.art("knot"), k = Double(s.sc)
+            let n = s.place(d.key, a.texture, s.hud, x: (d.cx - s.game.camX) * k, y: ((d.e.y0 + d.e.y1) / 2 - s.game.camBottom) * k,
+                            w: (a.x1 - a.x0) * k, h: (a.y1 - a.y0) * k, z: 110)
+            s.stoveFlash(n, d.e)
         },
         .l3tray: KindPainter { s, d in
             if d.e.state != .trayUp { return }

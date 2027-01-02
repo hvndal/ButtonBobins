@@ -83,6 +83,19 @@ final class Level3Tests: XCTestCase {
         }
     }
 
+    /// On an iPad the arena is wider than the screen: the camera follows the pair and never shows past either end.
+    func testNarrowScreenKeepsTheArenaInView() throws {
+        let g = try game(at: 205.5)
+        g.viewW = 7.8
+        run(g, 2 * Self.hz)
+        XCTAssertEqual(g.camX, CrackleStage.a1, accuracy: 0.2)
+        run(g, 2 * Self.hz, StepInput(mask: Buttons.right, axisX: 1))
+        XCTAssertEqual(g.camX + g.viewW, CrackleStage.a1 + CrackleStage.arenaW, accuracy: 0.8)
+        g.viewW = 12.4
+        run(g, 2)
+        XCTAssertEqual(g.camX, CrackleStage.a1, accuracy: 1e-9)
+    }
+
     // MARK: - the counter
 
     func testOnlyAnExBreaksTheCrumbWall() throws {

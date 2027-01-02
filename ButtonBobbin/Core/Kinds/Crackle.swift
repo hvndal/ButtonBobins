@@ -42,7 +42,7 @@ enum CrackleKinds {
 enum CrackleStage {
     static let a1 = 205.0, a3 = a1 + 106.6          // left edges of the first arena and of the stove
     static let body1 = a1 + 6.1, body3 = a3 + 6.4   // his left edge in each
-    static let bodyW = 4.0, bodyH = 3.1
+    static let bodyW = 4.0, bodyH = 3.1, arenaW = 10.4
     static func slotX(_ e: Entity, _ i: Int) -> Double { e.x0 + 0.9 + Double(i) * 1.1 }
 }
 
@@ -64,7 +64,8 @@ extension Game {
     private var knotTotal: Int { Int(crackleT("lever.knots")) }
 
     private func crackleBox(_ e: Entity) { e.x1 = e.x0 + Stage.bodyW; e.y0 = 0; e.y1 = Stage.bodyH }
-    private func crackleLock(_ x: Double?) { flags["camLockX"] = x }
+    /// Holds the camera on an arena from its left edge; a screen narrower than the arena (iPad) follows the pair inside it.
+    private func crackleLock(_ x: Double?) { flags["camLockX"] = x; flags["camLockX1"] = x.map { $0 + Stage.arenaW } }
     private func crackleGate(_ id: String, _ on: Bool) { byId(id)?.hidden = !on }
 
     // MARK: - Crackle
