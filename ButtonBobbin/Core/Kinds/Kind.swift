@@ -17,6 +17,9 @@ final class KindDef: Sendable {
     let killShake: Double
     /// A boss or mid-boss: the gun's level adds less against it (combat.pepper.levels.bossDamage).
     let boss: Bool
+    /// The Headbutt Dash breaks it, and what happens then (it is already hidden).
+    let smashable: Bool
+    let onSmash: Hook?
     /// Once, when the level is built. Must not rely on entities later in the list.
     let make: Hook?
     /// Every step it is not hidden, before the pair moves.
@@ -31,12 +34,16 @@ final class KindDef: Sendable {
     let onKill: (@Sendable (Game, Entity, String) -> Void)?
     /// A sneeze cloud reached it: true if that was all it did.
     let onSneeze: (@Sendable (Game, Entity) -> Bool)?
+    /// A crossbow bolt stuck in this solid.
+    let onBolt: (@Sendable (Game, Entity, Shot) -> Void)?
 
-    init(_ kind: Kind, solid: Bool = false, hazard: Bool = false, killShake: Double = 1, boss: Bool = false, make: Hook? = nil, step: Hook? = nil,
+    init(_ kind: Kind, solid: Bool = false, hazard: Bool = false, killShake: Double = 1, boss: Bool = false, smashable: Bool = false, onSmash: Hook? = nil,
+         make: Hook? = nil, step: Hook? = nil,
          touch: (@Sendable (Game, Entity, Int) -> Void)? = nil, isCoral: (@Sendable (Entity) -> Bool)? = nil, onPounce: Hook? = nil,
          onDamage: (@Sendable (Game, Entity, String) -> Void)? = nil, onKill: (@Sendable (Game, Entity, String) -> Void)? = nil,
-         onSneeze: (@Sendable (Game, Entity) -> Bool)? = nil) {
+         onSneeze: (@Sendable (Game, Entity) -> Bool)? = nil, onBolt: (@Sendable (Game, Entity, Shot) -> Void)? = nil) {
         self.kind = kind; self.solid = solid; self.hazard = hazard; self.killShake = killShake; self.boss = boss
+        self.smashable = smashable; self.onSmash = onSmash; self.onBolt = onBolt
         self.make = make; self.step = step; self.touch = touch; self.isCoral = isCoral; self.onPounce = onPounce
         self.onDamage = onDamage; self.onKill = onKill; self.onSneeze = onSneeze
     }

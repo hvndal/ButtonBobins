@@ -1,0 +1,14 @@
+# name seconds arguments (tools/ci_screenshots.sh). Steps of web-playtest/tests/route2.json.
+l02-start 2 -bbLevel 2
+l02-00300 2 -bbLevel 2 -bbReplay 300 -bbStay
+l02-01535-crust 2 -bbLevel 2 -bbReplay 1535 -bbStay
+l02-01560-crumbs 2 -bbLevel 2 -bbReplay 1560 -bbStay
+l02-02700-jar 2 -bbLevel 2 -bbReplay 2700 -bbStay
+l02-02990-crossbow 2 -bbLevel 2 -bbReplay 2990 -bbStay
+l02-03640-fork 2 -bbLevel 2 -bbReplay 3640 -bbStay
+l02-05950-glass 2 -bbLevel 2 -bbReplay 5950 -bbStay
+l02-06785-splash 2 -bbLevel 2 -bbReplay 6785 -bbStay
+l02-09100-suds 2 -bbLevel 2 -bbReplay 9100 -bbStay
+l02-12000-ladle 2 -bbLevel 2 -bbReplay 12000 -bbStay
+l02-15550-jet 2 -bbLevel 2 -bbReplay 15550 -bbStay
+l02-19700-bridge 2 -bbLevel 2 -bbReplay 19700 -bbStay

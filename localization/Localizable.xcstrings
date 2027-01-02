@@ -3937,6 +3937,54 @@
         }
       }
     },
+    "char.ladle": {
+      "comment": "Level 2 mid-boss: a soup ladle (kitchen tool) caught by the Hush, freed when beaten. A name for a card line; the same word as in caption.sfx.ladle.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Ladle"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "お玉"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "국자"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Die Schöpfkelle"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "La Louche"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "El Cucharón"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "A Concha"
+          }
+        }
+      }
+    },
     "char.snipsnap": {
       "comment": "Twin scissor blades who always argue.",
       "extractionState": "manual",
@@ -10077,6 +10125,54 @@
           "stringUnit": {
             "state": "needs_review",
             "value": "Button & Bobbin em Prateleira Acima"
+          }
+        }
+      }
+    },
+    "card.sink": {
+      "comment": "Level 2 title card in the style of a 1930s cartoon short: \"[Characters] in [Short title]\" (same format as card.crackle). Keep the format; make the short title a pun or a catchy phrase about the kitchen sink or its soapy water that works in your language. Max 44 characters.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Button & Bobbin in That Sinking Feeling"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ボタンとボビンの流しで大あわて"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "버튼과 보빈의 싱크대 대소동"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Button & Bobbin in Sturm im Spülbecken"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Button & Bobbin dans Tempête dans un évier"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Button y Bobbin en Con el agua al cuello"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Button & Bobbin em Tempestade em Pia d'Água"
           }
         }
       }

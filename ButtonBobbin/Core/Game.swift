@@ -23,13 +23,16 @@ struct Player {
 struct Headbutt { var ph = 0, left = 0, rec = 0, age = 0, serial = 0, hold = false, speed = 0.0, dir = 1.0 }
 
 struct Shot {
-    enum Kind: String, Sendable { case flick, pepper, button }
+    enum Kind: String, Sendable { case flick, pepper, button, crossbow, splinter }
     let kind: Kind
     var x, y: Double
     let x0, vx, vy, dmg, r: Double
     var life: Int
     // picture only
     let born: Int, level: Int
+    /// How many more it goes through, and which (places in `ents`) it has struck.
+    var pierce = 1
+    var struck: [Int] = []
 }
 
 struct Cloud { let x0, x1, y0, y1: Double; let until: Int }
@@ -82,7 +85,8 @@ final class Game {
     var purr = Purr()
     var shots: [Shot] = []
     var clouds: [Cloud] = []
-    var gunAmmo: Double? = nil                  // the Pepper Mill: nil is the endless flick
+    var gunAmmo: Double? = nil                  // nil is the endless flick
+    var gunId = "pepper"                        // which gun gunAmmo is for: "pepper" or "crossbow"
     var fireAt = 0, lastThrowP = -999, bells = 0, hbSerial = 0
     var slick = 1.0, slow = 1.0, sink = 0.0
     var freeze = 0, freezeAsk: Int? = nil, freezeAskKind = "", fzLast = -1_000_000_000, fzLog: [(f: Int, n: Int)] = [], fzEdge = 0, fzPrev = 0
@@ -116,7 +120,7 @@ final class Game {
         var carry: Int
         var leader: Leader
         var purr: Int
-        var gun: Bool
+        var gun: String?
         var wake: (left: Int, total: Int)?
     }
 
@@ -137,7 +141,7 @@ final class Game {
         let sx = max(0, min(start.startX, lengthKL - 1))
         resetPlayer(sx, 0)
         bells = maxBells
-        hushX = sx - k.hushStart
+        hushX = level.hushOff ? -1e9 : sx - k.hushStart
         checkpointState = snapshot(sx, 0)
         resetCamera()
         events.append(.music(level.music, loop: true))
@@ -167,7 +171,7 @@ final class Game {
 
     private func snapshot(_ x: Double, _ y: Double) -> Snapshot {
         Snapshot(x: x, y: y, ents: ents.map { $0.copy() }, cogs: cogs, ribbons: ribbons, ribbonIds: ribbonIds, flags: flags,
-                 hushX: hushX, carry: p.carry, leader: p.leader, purr: purr.banked, gun: gunAmmo != nil, wake: wake)
+                 hushX: hushX, carry: p.carry, leader: p.leader, purr: purr.banked, gun: gunAmmo != nil ? gunId : nil, wake: wake)
     }
 
     func checkpoint(_ e: Entity) {
@@ -189,7 +193,7 @@ final class Game {
         purr.banked = cp.purr; purr.dashLeft = 0
         freeze = 0; freezeAsk = nil; fzEdge = 0; shakeF = -1_000_000_000; shakeAmp = 0
         shots = []; clouds = []; gunAmmo = nil; fireAt = 0; pickF = -1_000_000_000
-        if cp.gun { giveGun() }
+        if let gun = cp.gun { giveGun(gun) }
         wake = cp.wake
         if let w = wake { pickF = frame + w.left; flags["millF"] = Double(frame - (w.total - w.left)) }
         let keepGrace = p.graceUntil
@@ -259,7 +263,7 @@ final class Game {
             if pressed & Buttons.right != 0 { c.sel = (c.sel + 1) % n; card = c }
             if ok {
                 pocket = c.options.isEmpty ? "flick" : c.options[c.sel]
-                if pocket != "flick" { giveGun() }
+                if pocket != "flick" { giveGun(pocket) }
                 checkpointState = snapshot(p.x, p.y)
                 endCard()
             }
@@ -352,7 +356,7 @@ final class Game {
         if p.pounce == 3 && p.pounceF <= 0 { p.pounce = 0 }
 
         if p.y < k.pitY { restoreCheckpoint() }
-        else if !cleared && p.x >= lengthKL { finishClear() }
+        else if !cleared && p.x >= lengthKL && p.y >= level.clearMinY { finishClear() }
     }
 
     func finishClear() {
@@ -372,9 +376,12 @@ final class Game {
         camLockStep(snap: true)
         let base = -k.groundFrac * k.viewH, top = base + (1 - k.vertFree) * k.viewH
         camBottom = p.y + k.bodyH > top ? p.y + k.bodyH - (1 - k.vertFree) * k.viewH : base
+        if level.climb { camBottom = max(base, p.y - climbCam("feetFrac") * k.viewH) }
     }
 
-    private func camTargetLead() -> Double { camFacing > 0 ? 1 - k.leadAhead : k.leadAhead }
+    private func climbCam(_ key: String) -> Double { k.raw.d("camera.climb." + key) }
+
+    private func camTargetLead() -> Double { level.climb ? climbCam("lead") : camFacing > 0 ? 1 - k.leadAhead : k.leadAhead }
 
     private func camLockStep(snap: Bool) {
         let lk = flags["camLockX"]
@@ -404,6 +411,11 @@ final class Game {
         var want = base
         let topLimit = base + (1 - k.vertFree) * k.viewH
         if p.y + k.bodyH > topLimit { want = p.y + k.bodyH - (1 - k.vertFree) * k.viewH }
+        if level.climb {
+            // The frame moves only when the feet leave their band of it, and never below the floor line.
+            let lo = climbCam("feetFrac") * k.viewH, hi = climbCam("feetMaxFrac") * k.viewH, feet = p.y - camBottom
+            want = max(base, feet < lo ? p.y - lo : (feet > hi ? p.y - hi : camBottom))
+        }
         let kv = 1 - exp(-k.dt * k.easeLog / max(1e-6, k.vertSnapS))
         camBottom += (want - camBottom) * kv
     }
@@ -411,6 +423,7 @@ final class Game {
     // MARK: - hush
 
     private func updateHush() {
+        if level.hushOff { return }
         // A Stage never creeps or chases; the leash still drags the front along.
         if !options.pauseHush {
             let near = p.x - (k.hushMax + hushSlack)
@@ -424,9 +437,10 @@ final class Game {
 
     private var safeNow: Bool { p.graceUntil > frame || p.dodgeUntil > frame }
 
-    func hit() {
+    /// `ignoreDodge`: the Headbutt Dash cannot slip it; the safety after a hit still counts.
+    func hit(ignoreDodge: Bool = false) {
         if inTouch && !touchHurtOk { return }
-        if safeNow { return }
+        if ignoreDodge ? p.graceUntil > frame : safeNow { return }
         hits += 1
         p.graceUntil = frame + k.hitGrace
         bells -= 1

@@ -23,6 +23,12 @@ struct LevelDef: Sendable {
     var bossKey = ""
     /// The picture on the Freed! card.
     var freedArt = ""
+    /// The Hush stays away for the whole level.
+    var hushOff = false
+    /// A Climb: the frame holds the pair in the middle and follows its feet up and down (tuning camera.climb).
+    var climb = false
+    /// How high the pair must be at the level's end to clear it, so the floor below a Climb is no way out.
+    var clearMinY = -1e9
 
     var kinds: [Kind: KindDef] {
         Dictionary((families + [CommonKinds.all]).joined().map { ($0.kind, $0) }, uniquingKeysWith: { a, _ in

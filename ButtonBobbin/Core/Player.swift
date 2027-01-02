@@ -233,6 +233,8 @@ extension Game {
             cancelHeadbutt()
         }
 
+        if p.hb.ph == 1 { smashAhead() }        // before the move, so what breaks does not block it
+
         let vxOld = p.vx
         if p.hb.ph == 1 { p.vx = vt }
         else if p.lockUntil <= f { p.vx = moveToward(p.vx, vt) }

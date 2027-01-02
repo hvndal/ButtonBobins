@@ -42,6 +42,7 @@ extension GameScene {
         let shift = spots["shift"] ?? .zero, ease = t.d("render.hero.shotEaseFrames")
         for (i, s) in game.shots.enumerated() {
             let u = max(0, 1 - Double(game.frame - s.born) / ease)
+            if s.kind == .crossbow || s.kind == .splinter { drawBolt(i, s, dx: Double(shift.x) * u, dy: Double(shift.y) * u); continue }
             let name = s.kind == .pepper ? "shot_pepper_\(s.level)" : "shot_\(s.kind.rawValue)_\(1 + (game.frame - s.born) / 4 % 4)"
             placed("shot\(i)", name, x: s.x + Double(shift.x) * u, y: s.y + Double(shift.y) * u, z: 24, rotation: atan2(s.vy, s.vx))
         }
@@ -56,9 +57,10 @@ extension GameScene {
         }
 
         let frames = Int(t.d("fx.muzzle.frames"))
+        let last = game.shots.last { $0.born == p.muzzleF }
         if since >= 0 && since < frames && !settings.reduceFlashing {
-            let level = game.shots.last { $0.born == p.muzzleF }?.level ?? 1
-            let gun = game.gunAmmo != nil || game.shots.contains { $0.born == p.muzzleF && $0.kind == .pepper }
+            let level = last?.level ?? 1, bolt = last?.kind == .crossbow || last?.kind == .splinter
+            let gun = !bolt && (game.gunAmmo != nil || last?.kind == .pepper)
             let name = gun ? "muzzle_pepper_\(level)" : (since < frames / 2 ? "muzzle_flick_2" : "muzzle_flick_1")
             let at = muzzle ?? CGPoint(x: p.muzzleX, y: p.muzzleY)
             placed("muzzle", name, x: Double(at.x), y: Double(at.y), z: 24.5, rotation: atan2(sin(p.aimRel), cos(p.aimRel) * p.aimSide),
@@ -81,6 +83,8 @@ extension GameScene {
             let star = kill ? 3 : (kind == .pepper ? 2 : 1)
             let names = settings.reduceFlashing ? ["fx_hit_4"] : ["fx_hit_\(star)", "fx_hit_4"]
             flipbook(names, x: x, y: y, z: 25, each: 1 / 15, scale: kill ? 0.9 : (kind == .pepper ? 0.6 : 0.75))
+        } else if kind == .crossbow || kind == .splinter {
+            flipbook(["fx_puff"], x: x, y: y, z: 25, each: 1 / 12, scale: 0.9)
         } else if kind == .pepper {
             flipbook(["fx_puff_pepper"], x: x, y: y, z: 25, each: 1 / 12, scale: 0.7)
         } else if !on {

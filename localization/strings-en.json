@@ -430,6 +430,11 @@
     "context": "Level 1 mid-boss: a flour sack caught in a cobweb, freed when beaten. A name for a card line; keep it gentle and old-fashioned, never rude."
   },
   {
+    "key": "char.ladle",
+    "en": "The Ladle",
+    "context": "Level 2 mid-boss: a soup ladle (kitchen tool) caught by the Hush, freed when beaten. A name for a card line; the same word as in caption.sfx.ladle."
+  },
+  {
     "key": "char.snipsnap",
     "en": "Snip & Snap",
     "context": "Twin scissor blades who always argue."
@@ -1011,6 +1016,12 @@
     "key": "card.shelf",
     "en": "Button & Bobbin in Up the Shelves",
     "context": "Level 1 title card in the style of a 1930s cartoon short: \"[Characters] in [Short title]\" (same format as card.crackle). Keep the format; make the short title a pun or a catchy phrase about climbing the shelves that works in your language. Max 44 characters.",
+    "max_chars": 44
+  },
+  {
+    "key": "card.sink",
+    "en": "Button & Bobbin in That Sinking Feeling",
+    "context": "Level 2 title card in the style of a 1930s cartoon short: \"[Characters] in [Short title]\" (same format as card.crackle). Keep the format; make the short title a pun or a catchy phrase about the kitchen sink or its soapy water that works in your language. Max 44 characters.",
     "max_chars": 44
   },
   {

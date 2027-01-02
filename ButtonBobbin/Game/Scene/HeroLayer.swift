@@ -88,17 +88,18 @@ extension GameScene {
             let recoil = g.frame - p.recoilF, frames = Int(t.d("fx.recoil.frames"))
             let kick = !settings.reduceShake && recoil >= 0 && recoil < frames ? (1 - Double(recoil) / Double(frames)) * t.d("fx.recoil.distKL") : 0
             // The crank goes round with the volleys.
-            let name = "mill_lv\(g.gunLevel)_\(Int(ammo) % 2 == 0 ? "a" : "b")"
+            let bow = g.gunId == "crossbow"
+            let name = bow ? heldCrossbow() : "mill_lv\(g.gunLevel)_\(Int(ammo) % 2 == 0 ? "a" : "b")"
             var pop = 1.0
             let age = Double(g.frame - (marks["gunLevel"] ?? -999_999)) / g.k.fps / t.d("render.hero.levelUpS")
-            if age >= 0 && age < 1 {
+            if !bow && age >= 0 && age < 1 {
                 if !settings.reduceShake { pop += t.d("render.hero.levelUpPop") * (1 - age) }
                 let n = settings.reduceFlashing ? 4 : 1 + Int(age * 4)
                 placed("levelup", "fx_collect_\(n)", x: gx + dx * 0.2, y: gy + dy * 0.2, z: 26, scale: 1.5, alpha: CGFloat(min(1, 2 * (1 - age))))
             }
             placed("gun", name, x: gx - dx * kick, y: gy - dy * kick, z: 20.4, rotation: a.side * up, flip: a.side < 0, scale: pop)
             placed("paws", "aim_paws_" + a.aim, x: gx - dx * kick, y: gy - dy * kick, z: 20.6, flip: a.side < 0)
-            reach = assets.art(name).gx * pop
+            reach = bow ? assets.art(name).x1 : assets.art(name).gx * pop
         }
         spots["muzzle"] = CGPoint(x: gx + dx * reach, y: gy + dy * reach)
     }

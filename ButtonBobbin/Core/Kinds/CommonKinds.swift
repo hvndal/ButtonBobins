@@ -42,7 +42,7 @@ extension Game {
         e.done = true; cogs += 1; e.ringF = k.cogRing
         events.append(.cog(x: e.x, y: e.y))
         sfx("cog-pickup"); sfx("colour-returns")
-        if gunAmmo != nil && k.gunCogs.contains(cogs) { events.append(.gunLevel(gunLevel)); sfx("gun-wake") }
+        if gunAmmo != nil && gunId == "pepper" && k.gunCogs.contains(cogs) { events.append(.gunLevel(gunLevel)); sfx("gun-wake") }
     }
 
     func takeRibbon(_ e: Entity) {
